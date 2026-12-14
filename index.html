@@ -405,7 +405,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.11';
+const APPV='3.12';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -637,6 +637,8 @@ function barsHTML(ln,s,tr){const bs=barsLayout(ln.cells,s.sig);if(!bs.length)ret
     if((bar.length===1&&bar[0].cont)||same)return'<span class="bx"><span class="sg pc">%</span></span>';
     return`<span class="bx">${bar.map(x=>{const dots=uneven&&Number.isInteger(x.b)&&x.b>1?`<span class="ct">${' ·'.repeat(x.b-1)}</span>`:'';return`<span class="sg" style="flex:${x.b}">${x.cont?`<span class="ct">${'·'.repeat(Math.max(1,Math.round(x.b)))}</span>`:CH.test(x.c)?`<b data-c="${esc(showChord(x.c,s,tr))}">${esc(showChord(x.c,s,tr))}</b>`:`<b class="x">${esc(x.c)}</b>`}${x.cont?'':dots}</span>`}).join('')}</span>`}).join('')}</div>${repHTML(ln.rep)}</div>`}
 const lineEmpty=l=>!l.text.trim()&&!l.ch.length&&!(l.cells&&l.cells.length);
+function trimPart(p){while(p.lines.length&&p.lines[0].k==='l'&&lineEmpty(p.lines[0]))p.lines.shift();while(p.lines.length&&p.lines[p.lines.length-1].k==='l'&&lineEmpty(p.lines[p.lines.length-1]))p.lines.pop()}
+function partToBars(p,sig){let n=0;p.lines=p.lines.filter(l=>!(l.k==='l'&&lineEmpty(l))).map(l=>{if(l.k!=='l'||!l.ch.length)return l;n++;const nl={...l,k:'bars',cells:[...l.ch].filter(c=>c.c.trim()).sort((a,b)=>a.p-b.p).map(c=>({c:c.c,b:sig})),text:'',ch:[]};return nl});return n}
 const trCells=(l,d,fl)=>{if(l.cells)l.cells=l.cells.map(c=>CH.test(c.c)?{...c,c:trChord(c.c,d,fl)}:c)};
 const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('sb.fold')||'[]')}catch(e){return[]}})());
 const saveFold=()=>{try{localStorage.setItem('sb.fold',JSON.stringify([...FOLD].slice(-3000)))}catch(e){}};
@@ -1521,7 +1523,7 @@ const A={
   lins:b=>{const {pi,li}=S.lm,w=+b.dataset.w;closeModal();mut(()=>E.draft.parts[pi].lines.splice(li+w,0,newLine('')));if(E.mode==='lyrics')focusLine(pi,li+w,0)},
   ldup:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{const c=clone(lineOf(pi,li));c.id='l'+gid();E.draft.parts[pi].lines.splice(li+1,0,c)})},
   lmv:b=>{const {pi,li}=S.lm,j=li+ +b.dataset.w,L=E.draft.parts[pi].lines;closeModal();if(j<0||j>=L.length)return;mut(()=>{[L[li],L[j]]=[L[j],L[li]]})},
-  lsplit:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{const ps=E.draft.parts,p=ps[pi];const np=newPart('Refrain','refrain');np.lines=p.lines.splice(li);ps.splice(pi+1,0,np)});toast('Nouvelle partie créée : choisis son type et son nom')},
+  lsplit:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{const ps=E.draft.parts,p=ps[pi];const np=newPart('Refrain','refrain');np.lines=p.lines.splice(li);trimPart(p);trimPart(np);if(!p.lines.length)p.lines.push(newLine(''));if(!np.lines.length)np.lines.push(newLine(''));ps.splice(pi+1,0,np)});toast('Nouvelle partie créée : choisis son type et son nom')},
   lclr:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{lineOf(pi,li).ch=[]})},
   ldel2:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{E.draft.parts[pi].lines.splice(li,1)})},
   pksize:b=>{const d=+b.dataset.d,c=S.prefs.pkSize??1;let n=d===0?(c+1)%3:clamp(c+d,0,2);S.prefs.pkSize=n;savePrefs();rPicker();const P=E.pk;requestAnimationFrame(()=>{const el=$(`#ebody .el[data-pi="${P.pi}"][data-li="${P.li}"]`),card=$('#modal .card');if(!el||!card)return;setTimeout(()=>{const r=el.getBoundingClientRect(),limit=window.innerHeight-card.offsetHeight-24;let dy=0;if(r.bottom>limit)dy=r.bottom-limit;if(r.top-dy<edH())dy=r.top-edH();if(Math.abs(dy)>2)window.scrollBy({top:dy,behavior:'smooth'})},220)})},
@@ -1630,7 +1632,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='sort'){S.prefs.sort=t.value;savePrefs();rSearch();return}
   if(S.view==='create'&&S.C&&t.dataset.cf==='type'){const b=S.C.blocks[+t.dataset.cb],old=PT[b.type][0];if(!b.name.trim()||b.name.replace(/\s*\d+$/,'')===old){const n=t.value==='couplet'?' '+(S.C.blocks.filter(x=>x.type==='couplet'&&x!==b).length+1):'';b.name=PT[t.value][0]+n}b.type=t.value;b.touched=true;b.auto=false;rBlocks();return}
   if(S.view!=='edit'||!E)return;
-  if(t.dataset.pf==='type'){const p=E.draft.parts[+t.dataset.pi],old=PT[p.type][0];mut(()=>{if(!p.name.trim()||p.name.replace(/\s*\d+$/,'')===old)p.name=PT[t.value][0]+(t.value==='couplet'?' '+E.draft.parts.filter(x=>x.type==='couplet').length+1:'');p.type=t.value})}
+  if(t.dataset.pf==='type'){const p=E.draft.parts[+t.dataset.pi],old=PT[p.type][0];mut(()=>{if(!p.name.trim()||p.name.replace(/\s*\d+$/,'')===old)p.name=PT[t.value][0]+(t.value==='couplet'?' '+E.draft.parts.filter(x=>x.type==='couplet').length+1:'');p.type=t.value;if(t.value==='solo'&&p.kind!=='staff'){const n=partToBars(p,E.draft.sig||4);if(n)setTimeout(()=>toast(plural(n,'ligne')+' passée'+(n>1?'s':'')+' en grille (annulable avec ↶)'),0)}})}
   else if(t.dataset.pf==='t'){const p=E.draft.parts[+t.dataset.pi],v=parseT(t.value);if(Number.isNaN(v)){toast('Minutage : écris par ex. 1:23');t.value=fmtT(p.t);return}if(v!==p.t)mut(()=>{p.t=v},false);t.value=fmtT(v)}
   else if(t.dataset.f==='yt'&&t.value&&!ytId(t.value))toast('Lien YouTube non reconnu');
   else if(t.dataset.f==='key')keyChanged(E.keyPrev,t.value.trim())});
