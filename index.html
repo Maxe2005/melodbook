@@ -237,9 +237,18 @@ body.an .ln{cursor:pointer;border-radius:6px}body.an .ln:hover{background:var(--
 .hl li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .hl li:last-child{border-bottom:0}
 .hl .o{flex:1;text-align:left;background:none;border:0;padding:8px 0;min-height:52px}
+.hlink{border:0;background:none;padding:0;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.hlink .i{width:.8em;height:.8em;color:var(--mute)}
+details.fold summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:36px}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary h2{margin:0}
+details.fold summary .i{color:var(--mute);transition:transform .2s}
+details.fold[open] summary .i{transform:rotate(180deg)}
+details.fold[open] summary{margin-bottom:8px}
 .url{font-family:var(--mono);font-size:13px;word-break:break-all;background:var(--bg);border-radius:8px;padding:8px;margin:8px 0}
 </style>
 <section id="v-more" class="view" hidden></section>
+<section id="v-history" class="view" hidden></section>
 </main>
 
 <style>
@@ -310,7 +319,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.10';
+const APPV='2.11';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -532,12 +541,12 @@ function show(v,fromPop){if(S.view==='edit'&&v!=='edit'&&E&&E.dirty&&!E.leaving)
   if(v!=='edit')closeTimer(true);
   if(S.view!==v&&!fromPop)history.pushState({v},'');
   S.view=v;$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
-  const tv={list:'lists',import:'search',edit:'song'}[v]||v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tv));
+  const tv={list:'lists',import:'search',edit:'song',history:'more'}[v]||v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tv));
   render();
   if(v==='song'){const t=S.tabs.find(x=>x.id===S.cur);window.scrollTo(0,t&&t.y||0)}else window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{if(!$('#modal').hidden){closeModal();history.pushState({v:S.view},'');return}if(S.tools){S.tools=false;rTools();history.pushState({v:S.view},'');return}show((e.state&&e.state.v)||'search',true)});
 function render(){const v=S.view;document.body.classList.toggle('an',v==='song'&&S.annot);
-  if(v==='search')rSearch();else if(v==='lists')rLists();else if(v==='list')rList();else if(v==='song')rSong();else if(v==='edit')rEdit();else if(v==='more')rMore();else if(v==='import')rImportStatic();rTools()}
+  if(v==='search')rSearch();else if(v==='lists')rLists();else if(v==='list')rList();else if(v==='song')rSong();else if(v==='edit')rEdit();else if(v==='more')rMore();else if(v==='history')rHistory();else if(v==='import')rImportStatic();rTools()}
 
 /* ---------- ARTISTES ---------- */
 const akey=a=>norm(a).replace(/^(the|les?|la)\s+/,'').replace(/[^a-z0-9]+/g,'');
@@ -898,17 +907,28 @@ function closeTimer(silent){clearInterval(vti);try{YTP&&YTP.destroy()}catch(e){}
 
 /* ---------- PLUS ---------- */
 const BOOKMARKLET='javascript:(()=>{const l=[...new Set([...document.querySelectorAll(\'a[href*="/tab/"]\')].map(a=>a.href.split(/[?#]/)[0]).filter(h=>/\\/tab\\/[^/]+\\/[^/]+-\\d+$/.test(h)))];const t=document.createElement(\'textarea\');t.value=l.join(\'\\n\');t.style.cssText=\'position:fixed;left:8px;right:8px;top:8px;height:55%;z-index:2147483647;font:13px monospace;background:#fff;color:#000;border:2px solid #f5b800\';document.body.appendChild(t);t.focus();t.select();try{document.execCommand(\'copy\')}catch(e){}alert(l.length+\' liens trouvés. Ils sont copiés (sinon, copie le texte affiché).\')})()';
+function histRows(list){return list.map(h=>{const s=S.songs.get(h.id);if(!s)return'';return`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title)}</span><span class="a1">${esc(s.artist||'—')} · ${esc(ago(h.at))}</span></button></li>`}).join('')}
+function rHistory(){const v=$('#v-history');
+  if(!v.dataset.built){v.dataset.built=1;v.innerHTML=`<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Historique</h1>
+  <div class="srch" style="margin-top:14px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="hq" placeholder="Chercher dans l'historique" autocomplete="off" aria-label="Chercher dans l'historique"></div>
+  <p class="sm" id="hcount" style="margin-top:12px"></p><ul class="hl" id="hres"></ul><div id="hfoot"></div>`;
+    $('#hq').addEventListener('input',rHistory)}
+  const q=norm($('#hq').value.trim());const all=S.hist.filter(h=>S.songs.has(h.id));
+  const list=q?all.filter(h=>{const x=ix(S.songs.get(h.id));return x.t.includes(q)}).sort((a,b)=>{const xa=ix(S.songs.get(a.id)),xb=ix(S.songs.get(b.id));return qRank(q,xa.nt,xa.na)-qRank(q,xb.nt,xb.na)||b.at-a.at}):all;
+  $('#hcount').textContent=all.length?(q?plural(list.length,'chanson')+' sur '+all.length:plural(all.length,'chanson')+' ouverte'+(all.length>1?'s':'')+' récemment'):'';
+  $('#hres').innerHTML=histRows(list)||`<li class="empty" style="display:block;border:0"><p>${all.length?'Aucune chanson ne correspond.':'Les chansons que tu ouvres apparaîtront ici.'}</p></li>`;
+  $('#hfoot').innerHTML=all.length&&!q?`<button class="btn" style="margin-top:14px" data-a="clhist">Effacer l'historique</button>`:''}
 async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=' · '+(e.usage/1048576).toFixed(1)+' Mo utilisés'}}catch(e){}
   try{if(navigator.storage&&navigator.storage.persisted)S.persisted=await navigator.storage.persisted()}catch(e){}
   const url=location.href.replace(/[?#].*$/,'');const P=S.prefs;
   $('#v-more').innerHTML=`<div class="top"><h1>Plus</h1></div>
-  <div class="card2"><h2>Historique</h2>${S.hist.length?`<ul class="hl">${S.hist.slice(0,40).map(h=>{const s=S.songs.get(h.id);if(!s)return'';return`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title)}</span><span class="a1">${esc(s.artist||'—')} · ${esc(ago(h.at))}</span></button></li>`}).join('')}</ul><button class="btn" style="margin-top:8px" data-a="clhist">Effacer l'historique</button>`:'<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
-  <div class="card2"><h2>Importer mes favoris UG</h2><ol class="steps" style="margin:4px 0 10px">
+  <div class="card2"><h2><button class="hlink" data-a="gohist">Historique ${ic('right')}</button></h2>${S.hist.length?`<ul class="hl">${histRows(S.hist.filter(h=>S.songs.has(h.id)).slice(0,3))}</ul>${S.hist.length>3?`<button class="btn" style="margin-top:8px" data-a="gohist">Tout l'historique (${S.hist.filter(h=>S.songs.has(h.id)).length})</button>`:''}`:'<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
+  <details class="card2 fold"><summary><h2>Importer mes favoris UG</h2>${ic('down')}</summary><ol class="steps" style="margin:4px 0 10px">
    <li>Copie le code ci-dessous et crée un favori Chrome nommé <b>liensug</b> dont l'adresse est ce code.</li>
    <li>Sur ultimate-guitar.com, connecté, ouvre « My tabs », choisis « All » et fais défiler jusqu'en bas.</li>
    <li>Tape <b>liensug</b> dans la barre d'adresse et touche le favori : tous les liens sont copiés.</li>
    <li>Ici : Ajouter, colle les liens, puis « Créer les chansons ».</li></ol>
-   <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></div>
+   <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></details>
   <div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone et ont leur propre songbook. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
   <div class="card2"><h2>Sauvegarde</h2><p class="sm">${plural(n,'chanson')} et ${plural(S.lists.size,'liste')} sur ce téléphone${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer</button></div>
@@ -1048,7 +1068,8 @@ const A={
     const nx=$(`#ebody .ep[data-pi="${pi+1}"]`);if(nx){const y=nx.getBoundingClientRect().top+window.scrollY-80;window.scrollTo({top:y,behavior:'smooth'})}},
   vseek:b=>{const p=E.draft.parts[+b.dataset.pi];if(!YTP||!YTP.seekTo||p.t==null)return;YTP.seekTo(p.t,true);YTP.playVideo()},
   /* plus */
-  clhist:()=>{S.hist=[];saveMeta('history',S.hist);rMore()},
+  clhist:()=>{ask('Effacer tout l\u2019historique ?','Effacer',()=>{S.hist=[];saveMeta('history',S.hist);render()})},
+  gohist:()=>{const h=$('#hq');if(h)h.value='';show('history')},
   shareapp:async()=>{const url=location.href.replace(/[?#].*$/,'');try{await navigator.share({title:'Mon songbook',text:'Mon app de grilles d’accords, à installer sur ton téléphone :',url})}catch(e){if(!(e&&e.name==='AbortError'))A.copyapp()}},
   copybm:async()=>{try{await navigator.clipboard.writeText(BOOKMARKLET);toast('Code copié')}catch(e){const r=document.createRange();r.selectNodeContents($('#bmk'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast('Sélectionné : copie-le')}},
   copyapp:async()=>{try{await navigator.clipboard.writeText(location.href.replace(/[?#].*$/,''));toast('Lien copié')}catch(e){toast('Copie impossible : sélectionne le lien')}},
