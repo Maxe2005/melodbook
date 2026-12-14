@@ -71,11 +71,12 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
 .srch input{padding-left:44px;min-height:50px}
 .res{list-style:none;margin:4px 0 0;padding:0}
 .res li{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--line)}
-.res .o{flex:1;text-align:left;background:none;border:0;padding:10px 0;min-height:58px}
+.res .o{flex:1;text-align:left;background:none;border:0;padding:8px 0;min-height:54px;display:flex;align-items:center;gap:8px}
 .t1{display:block;font-weight:500}.a1{display:block;font-size:14px;color:var(--mute)}
-.bdgs{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
-.bdg{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;line-height:1.3}
-.bdg .i{width:11px;height:11px}
+.bdgs{display:flex;gap:4px;flex:none;align-items:center;justify-content:flex-end}
+.res .o .txt{flex:1;min-width:0}
+.bdg{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;line-height:1;min-width:24px;height:22px}
+.bdg .i{width:12px;height:12px}
 .bdg.v{background:color-mix(in srgb,#e03b3b 15%,transparent);color:light-dark(#a32020,#ff9a9a)}
 .bdg.k{background:color-mix(in srgb,#7c6cf0 18%,transparent);color:light-dark(#4b3db8,#b9b0ff)}
 .bdg.s{background:color-mix(in srgb,#2f9a72 18%,transparent);color:light-dark(#1d6b4e,#7fd6b0)}
@@ -372,7 +373,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.5';
+const APPV='3.6';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -538,8 +539,8 @@ function ugFromUrl(u){const m=String(u||'').trim().match(/^https?:\/\/(?:tabs\.|
 const srcTypeOf=s=>s.srcType||(/ultimate-guitar\.com/i.test(s.src||'')?'ug':(s.src||s.srcNote)?'ext':'');
 const SRC_LBL={ug:'Ultimate Guitar',orig:'Création originale',ext:'Autre source'};
 const missing=s=>({grid:isEmptySong(s),video:!ytId(s.yt),key:!String(s.key||'').trim(),src:!srcTypeOf(s)});
-function badgesHTML(s){const b=[];if(ytId(s.yt))b.push(`<span class="bdg v">${ic('play',1)}Vidéo</span>`);if(String(s.key||'').trim())b.push(`<span class="bdg k">${ic('music')}${esc(s.key)}</span>`);
-  const st=srcTypeOf(s);if(st)b.push(`<span class="bdg s">${st==='ug'?'UG':st==='orig'?'Création':'Source'}</span>`);return b.length?`<span class="bdgs">${b.join('')}</span>`:''}
+function badgesHTML(s){const b=[];if(ytId(s.yt))b.push(`<span class="bdg v" title="Vidéo YouTube" aria-label="Vidéo YouTube">${ic('play',1)}</span>`);if(String(s.key||'').trim())b.push(`<span class="bdg k" title="Tonalité de base" aria-label="Tonalité ${esc(s.key)}">${esc(s.key)}</span>`);
+  const st=srcTypeOf(s);if(st)b.push(st==='ug'?`<span class="bdg s" title="Source : Ultimate Guitar">UG</span>`:st==='orig'?`<span class="bdg s" title="Création originale" aria-label="Création originale">${ic('edit')}</span>`:`<span class="bdg s" title="Autre source" aria-label="Autre source">${ic('ext')}</span>`);return b.length?`<span class="bdgs">${b.join('')}</span>`:''}
 const isEmptySong=s=>s.parts.every(p=>p.kind==='staff'?staffEmpty(p):p.lines.every(l=>!l.text.trim()&&!l.ch.length));
 const ugLinksIn=t=>[...new Set([...String(t||'').matchAll(/https?:\/\/(?:tabs\.|www\.|m\.)?ultimate-guitar\.com\/[^\s"'<>,;]+/gi)].map(m=>m[0].replace(/[).]+$/,'')))].filter(ugFromUrl);
 const tabKey=u=>{const m=String(u||'').match(/-(\d+)\/?(?:[?#].*)?$/);return m?'id'+m[1]:String(u||'').toLowerCase().replace(/[?#].*$/,'').replace(/\/$/,'')};
@@ -550,7 +551,7 @@ function parseAny(raw){const r=looksChordPro(raw)?fromChordPro(raw):fromPlain(ra
   r.empty=r.parts.every(p=>p.lines.every(l=>!l.text.trim()&&!l.ch.length));return r}
 /* Pianiste : le capo (guitare) est ignoré */
 function bakeCapo(s){s.capo=0;return s}
-function buildSong(r,over={}){const s=emptySong();Object.assign(s,{title:r.meta.title||'',artist:r.meta.artist||'',capo:r.meta.capo||0,bpm:r.meta.bpm||0,sig:r.meta.sig||4,key:r.meta.key||'',yt:r.meta.yt||'',src:r.meta.src||'',notes:r.meta.notes||'',parts:r.parts},over);s.fl0=s.fl=detectFlats(s);bakeCapo(s);return s}
+function buildSong(r,over={}){const s=emptySong();Object.assign(s,{title:r.meta.title||'',artist:r.meta.artist||'',capo:r.meta.capo||0,bpm:r.meta.bpm||0,sig:r.meta.sig||4,key:r.meta.key||'',yt:r.meta.yt||'',src:r.meta.src||'',srcType:r.meta.srcType||'',srcNote:r.meta.srcNote||'',notes:r.meta.notes||'',parts:r.parts},over);s.fl0=s.fl=detectFlats(s);bakeCapo(s);return s}
 function normalizeSong(s){ // accepte les anciennes sauvegardes (format « body »)
   if(!s||typeof s!=='object')return null;let out;
   if(Array.isArray(s.parts))out={...emptySong(),...s};
@@ -654,7 +655,7 @@ function rSearch(){const raw=S.q.trim(),q=norm(raw),{app}=ugLinks(raw);
   rows.sort((a,b)=>q?(a.rk-b.rk)||(so==='artist'?cmp(a.s.artist,b.s.artist)||cmp(a.s.title,b.s.title):cmp(a.s.title,b.s.title)):(so==='title'?cmp(a.s.title,b.s.title):so==='artist'?cmp(a.s.artist,b.s.artist)||cmp(a.s.title,b.s.title):so==='opened'?(b.s.opened||0)-(a.s.opened||0):(b.s.updated||0)-(a.s.updated||0)));
   $('#count').textContent=plural(rows.length,'chanson')+(q?(rows.length>1?' trouvées':' trouvée'):'');
   const vis=rows.slice(0,S.limit);
-  $('#res').innerHTML=vis.length?vis.map(({s,hit})=>`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title||'Sans titre')}${hit==='p'?'<span class="tag">dans les paroles</span>':''}${isEmptySong(s)?'<span class="tag">grille à compléter</span>':''}</span><span class="a1">${esc(s.artist||'Artiste inconnu')}${s.shift?' · transposée':''}</span>${badgesHTML(s)}<span></span></button><button class="ib ${s.fav?'on':''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav?'Retirer des favoris':'Ajouter aux favoris'}">${ic('star',s.fav)}</button></li>`).join(''):`<li class="empty" style="display:block;border:0"><p>${S.filter==='fav'&&!q?'Aucun favori pour l’instant : touche l’étoile d’une chanson.':'Rien dans ton songbook. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
+  $('#res').innerHTML=vis.length?vis.map(({s,hit})=>`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="txt"><span class="t1">${esc(s.title||'Sans titre')}${hit==='p'?'<span class="tag">dans les paroles</span>':''}${isEmptySong(s)?'<span class="tag">grille à compléter</span>':''}</span><span class="a1">${esc(s.artist||'Artiste inconnu')}${s.shift?' · transposée':''}</span></span>${badgesHTML(s)}</button><button class="ib ${s.fav?'on':''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav?'Retirer des favoris':'Ajouter aux favoris'}">${ic('star',s.fav)}</button></li>`).join(''):`<li class="empty" style="display:block;border:0"><p>${S.filter==='fav'&&!q?'Aucun favori pour l’instant : touche l’étoile d’une chanson.':'Rien dans ton songbook. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
   $('#more').innerHTML=rows.length>S.limit?`<button class="btn w" style="margin-top:12px" data-a="morerows">Afficher plus (${rows.length-S.limit})</button>`:''}
 
 /* ---------- AJOUT / IMPORT ---------- */
