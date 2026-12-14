@@ -364,7 +364,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.2';
+const APPV='3.3';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -859,7 +859,7 @@ function rEdit(){if(!E){S.view='song';return rSong()}const d=E.draft;
 function rEditBody(){const d=E.draft;
   $('#ehint').textContent={chords:'Touche une lettre ou un « · » (espace) pour placer un accord pile sur la bonne syllabe. Touche un accord pour le changer, le déplacer ou le retirer.',lyrics:'Modifie les paroles : les accords suivent le texte. Entrée crée une ligne, retour arrière en début de ligne fusionne avec la précédente.',text:'Édite tout en texte : [Am] avant la syllabe, « ## Refrain @1:23 » pour une partie avec son minutage, « > » pour un commentaire, « %% » pour une note.'}[E.mode];
   let b='';if(E.fromCreate&&E.mode==='chords')b+=`<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;if(E.mode!=='text'&&!E.vt)b+=`<button class="btn w" style="margin:4px 0 8px" data-a="vtopen">${ic('clock')}Minuter les parties avec la vidéo</button>`;if(E.moving)b+=`<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
-  if(d.shift)b+=`<div class="banner"><span>La chanson est affichée transposée (${d.shift>0?'+':''}${d.shift}). Ici tu vois le ton d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
+  if(d.shift)b+=`<div class="banner"><span>La chanson est affichée transposée (${d.shift>0?'+':''}${d.shift}). Ici tu vois la tonalité d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
   $('#ebanner').innerHTML=b;
   if(E.mode==='text'){$('#ebody').innerHTML=`<textarea id="etx" spellcheck="false" autocapitalize="off">${esc(E.text)}</textarea><details class="help"><summary class="sm" style="min-height:40px;display:flex;align-items:center">Aide sur le format texte</summary><pre>{title: Titre}  {artist: Artiste}
 {tempo: 92}  {time: 4/4}  {youtube: https://youtu.be/…}
@@ -1298,7 +1298,7 @@ const A={
   tup:()=>{const s=cur();s.shift=(s.shift||0)+1;if(s.shift>11)s.shift-=12;saveSong(s);rSong();rTools()},
   tdown:()=>{const s=cur();s.shift=(s.shift||0)-1;if(s.shift<-11)s.shift+=12;saveSong(s);rSong();rTools()},
   acc:()=>{const s=cur();s.fl=!s.fl;saveSong(s);rSong();rTools()},
-  reset:()=>{const s=cur();s.shift=0;s.fl=!!s.fl0;saveSong(s);closeModal();rSong();rTools();toast('Ton d’origine')},
+  reset:()=>{const s=cur();s.shift=0;s.fl=!!s.fl0;saveSong(s);closeModal();rSong();rTools();toast('Tonalité d’origine')},
   fav:()=>{const s=cur();s.fav=!s.fav;saveSong(s);rSong();rTools()},
   fup:()=>{S.prefs.font=Math.min(30,S.prefs.font+1);savePrefs();rSong()},
   fdown:()=>{S.prefs.font=Math.max(12,S.prefs.font-1);savePrefs();rSong()},
