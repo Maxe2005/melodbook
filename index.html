@@ -339,7 +339,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.14';
+const APPV='2.15';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -897,6 +897,8 @@ function lmenu(pi,li){const ln=lineOf(pi,li);S.lm={pi,li};modal(`<h2>Ligne ${li+
   <button class="big w acc" style="margin-top:12px" data-a="lmok">Terminé</button>`)}
 function pmenu(pi){const p=E.draft.parts[pi];S.pm=pi;const yt=ytId(E.draft.yt);modal(`<h2>${esc(p.name)}</h2>
   ${yt&&p.t!=null?`<button class="mi" data-a="ptest">${ic('play',1)}Tester le minutage (${fmtT(p.t)})</button>`:''}
+  <button class="mi" data-a="pins" data-w="0">${ic('up')}Insérer une partie au-dessus</button>
+  <button class="mi" data-a="pins" data-w="1">${ic('down')}Insérer une partie en dessous</button>
   <button class="mi" data-a="pmv" data-w="-1">${ic('up')}Monter la partie</button>
   <button class="mi" data-a="pmv" data-w="1">${ic('down')}Descendre la partie</button>
   <button class="mi" data-a="pdup">${ic('copy')}Dupliquer la partie</button>
@@ -1150,6 +1152,7 @@ const A={
   pmenu:b=>pmenu(+b.dataset.pi),
   ptest:()=>{const p=E.draft.parts[S.pm],id=ytId(E.draft.yt);closeModal();window.open(`https://youtu.be/${id}?t=${p.t}`,'_blank','noopener')},
   pmv:b=>{const pi=S.pm,j=pi+ +b.dataset.w,ps=E.draft.parts;if(j<0||j>=ps.length)return;closeModal();mut(()=>{[ps[pi],ps[j]]=[ps[j],ps[pi]]})},
+  pins:b=>{const at=S.pm+ +b.dataset.w;closeModal();const p=newPart('Partie','autre');p.lines.push(newLine(''));mut(()=>E.draft.parts.splice(at,0,p));toast('Partie ajoutée : choisis son type (Couplet, Refrain…)');const el=$(`#ebody .ep[data-pi="${at}"]`);if(el){window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-80,behavior:'smooth'});el.animate&&el.animate([{boxShadow:'0 0 0 3px var(--acc)'},{boxShadow:'0 0 0 0 transparent'}],{duration:1400})}},
   pdup:()=>{const pi=S.pm;closeModal();mut(()=>{const c=clone(E.draft.parts[pi]);c.id='p'+gid();c.lines.forEach(l=>l.id='l'+gid());E.draft.parts.splice(pi+1,0,c)})},
   pmerge:()=>{const pi=S.pm;closeModal();mut(()=>{const ps=E.draft.parts;ps[pi-1].lines.push(...ps[pi].lines);ps.splice(pi,1)})},
   pdel:()=>{const pi=S.pm;closeModal();mut(()=>{E.draft.parts.splice(pi,1);if(!E.draft.parts.length){const p=newPart('Couplet 1','couplet');p.lines.push(newLine(''));E.draft.parts.push(p)}});toast('Partie supprimée (annulable)')},
