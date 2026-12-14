@@ -329,6 +329,12 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 .mi .i{color:var(--mute)}.mi.on .i{color:var(--ch)}
 .mq{font-size:17px;margin:0 0 16px}
 .pk{display:grid;gap:10px}
+#modal .card.pkcard{padding:0 14px 14px;max-height:var(--pkh,50vh);overscroll-behavior:contain;transition:max-height .2s}
+.pktop{position:sticky;top:0;z-index:1;background:var(--bg);padding:4px 0 8px;display:grid;gap:8px}
+.pkgrab{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:34px}
+.pkgrab .hb{flex:1;display:flex;justify-content:center;border:0;background:none;min-height:30px;padding:0}.pkgrab .hb span{width:44px;height:5px;border-radius:3px;background:var(--line)}
+.pkgrab .ib{width:38px;height:34px;font-size:18px}
+.pkact{position:sticky;bottom:-14px;background:var(--bg);padding:8px 0 14px;margin-bottom:-14px;z-index:1}
 .pkh{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--s1);border-radius:12px}
 .pctx{font-family:var(--mono);font-size:16px;white-space:pre;overflow:hidden;text-align:center}
 .pctx mark{background:var(--acc);color:var(--onacc);border-radius:3px;padding:0 1px}
@@ -373,7 +379,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.6';
+const APPV='3.7';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -939,14 +945,16 @@ function pickerOpen(pi,li,p,idx){const ln=lineOf(pi,li);if(!ln)return;const c=id
   requestAnimationFrame(()=>{const el=$(`#ebody .el[data-pi="${pi}"][data-li="${li}"]`),card=$('#modal .card');if(!el||!card)return;const r=el.getBoundingClientRect(),limit=window.innerHeight-card.offsetHeight-24;let dy=0;if(r.bottom>limit)dy=r.bottom-limit;if(r.top-dy<edH())dy=r.top-edH();if(Math.abs(dy)>2)window.scrollBy({top:dy,behavior:'smooth'})})}
 function rPicker(first){const P=E.pk,ln=lineOf(P.pi,P.li),t=ln.text;const used=allChords(E.draft);
   const ctx=`${esc(t.slice(Math.max(0,P.p-12),P.p))}<mark>${esc(t[P.p]&&t[P.p]!==' '?t[P.p]:'␣')}</mark>${esc(t.slice(P.p+1,P.p+13))}`;
-  const h=`<div class="pk"><div class="pkh"><button class="ib" data-a="pkl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="pkr" aria-label="Une lettre à droite">${ic('right')}</button></div>
-  <input type="text" id="pkv" value="${esc(P.val)}" placeholder="Accord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord">
+  const sz=S.prefs.pkSize??1,szl=["Petite","Moyenne","Grande"];
+  const h=`<div class="pk"><div class="pktop"><div class="pkgrab"><button class="ib" data-a="pksize" data-d="-1" aria-label="Réduire la fenêtre" ${sz<=0?'aria-disabled="true"':''}>${ic('down')}</button><button class="hb" data-a="pksize" data-d="0" aria-label="Changer la taille de la fenêtre (${szl[sz]})"><span></span></button><button class="ib" data-a="pksize" data-d="1" aria-label="Agrandir la fenêtre" ${sz>=2?'aria-disabled="true"':''}>${ic('up')}</button></div><div class="pkh"><button class="ib" data-a="pkl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="pkr" aria-label="Une lettre à droite">${ic('right')}</button></div>
+  <input type="text" id="pkv" value="${esc(P.val)}" placeholder="Accord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
   ${used.length?`<div class="pkc">${used.slice(0,18).map(c=>`<button data-a="pkuse" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
   <div class="pkr">${ROOTS.map(r=>`<button data-a="pkroot" data-r="${r}" class="${P.root===r?'on':''}">${r}</button>`).join('')}</div>
   <div class="pkq">${QUALS.map(q=>`<button data-a="pkq" data-q="${q}" class="${P.q===q&&P.root?'on':''}">${q||'maj'}</button>`).join('')}</div>
   <div class="pkb"><span class="sm">Basse</span>${['',...ROOTS].map(r=>`<button data-a="pkbass" data-r="${r}" class="${P.bass===r?'on':''}">${r?'/'+r:'—'}</button>`).join('')}</div>
-  <div class="g3">${P.idx>=0?`<button class="big dan" data-a="pkdel">${ic('trash')}Retirer</button><button class="big" data-a="pkmove">${ic('move')}Déplacer</button>`:`<button class="big" data-a="mclose">Annuler</button><span></span>`}<button class="big acc" data-a="pkok">${ic('check')}Placer</button></div></div>`;
-  if(first)modal(h,true);else{$('#modal .card').innerHTML=h}
+  <div class="g3 pkact">${P.idx>=0?`<button class="big dan" data-a="pkdel">${ic('trash')}Retirer</button><button class="big" data-a="pkmove">${ic('move')}Déplacer</button>`:`<button class="big" data-a="mclose">Annuler</button><span></span>`}<button class="big acc" data-a="pkok">${ic('check')}Placer</button></div></div>`;
+  if(first)modal(h,true);else{const c=$('#modal .card'),st=c.scrollTop;c.innerHTML=h;c.scrollTop=st}
+  {const c=$('#modal .card');c.classList.add('pkcard');c.style.setProperty('--pkh',['32vh','50vh','85vh'][sz])}
   $('#pkv').addEventListener('input',e=>{P.val=e.target.value.trim();P.root='';P.q='';P.bass='';$$('.pkr button,.pkq button,.pkb button').forEach(b=>b.classList.remove('on'))})}
 const compose=P=>P.root?P.root+P.q+(P.bass?'/'+P.bass:''):P.val;
 function placeChord(c){const P=E.pk;if(!c){toast('Choisis un accord');return}c=c.slice(0,16);
@@ -1401,6 +1409,7 @@ const A={
   lsplit:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{const ps=E.draft.parts,p=ps[pi];const np=newPart('Refrain','refrain');np.lines=p.lines.splice(li);ps.splice(pi+1,0,np)});toast('Nouvelle partie créée : choisis son type et son nom')},
   lclr:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{lineOf(pi,li).ch=[]})},
   ldel2:()=>{const {pi,li}=S.lm;closeModal();mut(()=>{E.draft.parts[pi].lines.splice(li,1)})},
+  pksize:b=>{const d=+b.dataset.d,c=S.prefs.pkSize??1;let n=d===0?(c+1)%3:clamp(c+d,0,2);S.prefs.pkSize=n;savePrefs();rPicker();const P=E.pk;requestAnimationFrame(()=>{const el=$(`#ebody .el[data-pi="${P.pi}"][data-li="${P.li}"]`),card=$('#modal .card');if(!el||!card)return;setTimeout(()=>{const r=el.getBoundingClientRect(),limit=window.innerHeight-card.offsetHeight-24;let dy=0;if(r.bottom>limit)dy=r.bottom-limit;if(r.top-dy<edH())dy=r.top-edH();if(Math.abs(dy)>2)window.scrollBy({top:dy,behavior:'smooth'})},220)})},
   pkl:()=>{const P=E.pk;if(P.p>0){P.p--;rLine(P.pi,P.li);rPicker()}},
   pkr:()=>{const P=E.pk,ln=lineOf(P.pi,P.li);if(P.p<ln.text.length){P.p++;rLine(P.pi,P.li);rPicker()}},
   pkroot:b=>{const P=E.pk;P.root=b.dataset.r;P.val=compose(P);rPicker()},
