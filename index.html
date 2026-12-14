@@ -416,7 +416,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.13';
+const APPV='3.14';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -1268,6 +1268,7 @@ async function renderAbcInto(el,abc,opt={}){if(!el)return;try{const A=await load
 
 /* ---------- éditeur de partition (dans l'éditeur de chanson) ---------- */
 const rawKey=s=>s.key||songKey({...s,shift:0,fl:s.fl0});
+function autoFl(s){const sh=s.shift||0;if(!sh)return!!s.fl0;const m=String(rawKey(s)||'').match(KEYRE);if(!m)return!!s.fl;const i=IDX[m[1].replace('♯','#').replace('♭','b')];if(i==null)return!!s.fl;const j=((i+sh)%12+12)%12,t=m[2]?MIN5:MAJ5,fa=t[SH[j]],fb=t[FL[j]];if(SH[j]===FL[j])return(fa||0)<0;const da=fa==null?99:Math.abs(fa),db=fb==null?99:Math.abs(fb);return db<da||(db===da&&!!m[2])}
 function effKey(s,pi){let k=rawKey(s);for(let i=0;i<=pi&&i<s.parts.length;i++)if(s.parts[i].mod)k=s.parts[i].mod;return k}
 const stfOpts=(s,pi)=>({sig:s.sig||4,key:pi==null?rawKey(s):effKey(s,pi),bpm:s.bpm||0});
 function newStaffPart(name='Intro',type='intro'){const p=newPart(name,type);p.kind='staff';p.staff={two:true,rh:[],lh:[]};p.lines=[];return p}
@@ -1461,8 +1462,8 @@ const A={
   play:b=>playAt(b.dataset.t),
   vclose:()=>closeVideo(),
   tclose:()=>{S.tools=false;rSong();rTools()},
-  tup:()=>{const s=cur();s.shift=(s.shift||0)+1;if(s.shift>11)s.shift-=12;saveSong(s);rSong();rTools()},
-  tdown:()=>{const s=cur();s.shift=(s.shift||0)-1;if(s.shift<-11)s.shift+=12;saveSong(s);rSong();rTools()},
+  tup:()=>{const s=cur();s.shift=(s.shift||0)+1;if(s.shift>11)s.shift-=12;s.fl=autoFl(s);saveSong(s);rSong();rTools()},
+  tdown:()=>{const s=cur();s.shift=(s.shift||0)-1;if(s.shift<-11)s.shift+=12;s.fl=autoFl(s);saveSong(s);rSong();rTools()},
   acc:()=>{const s=cur();s.fl=!s.fl;saveSong(s);rSong();rTools()},
   reset:()=>{const s=cur();s.shift=0;s.fl=!!s.fl0;saveSong(s);closeModal();rSong();rTools();toast('Tonalité d’origine')},
   fav:()=>{const s=cur();s.fav=!s.fav;saveSong(s);rSong();rTools()},
