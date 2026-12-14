@@ -81,3 +81,10 @@ affichées avec la bibliothèque libre abcjs (chargée au premier usage puis gar
 et écoutées au tempo de la chanson.
 
 Dans le mode Texte de l'éditeur, une partition s'écrit entre `{start_of_abc}` et `{end_of_abc}`.
+
+## Grilles de mesures et répétitions
+
+Une ligne peut être de type **Grille** (solos, intros) : une suite d'accords avec leur durée en temps ou en mesures.
+En mode Texte : `| Am | F . G . | C | % | x2` — une mesure par `|`, les accords d'une mesure se la partagent,
+`.` prolonge l'accord d'un temps, `%` répète la mesure précédente, `x2` à la fin répète la ligne.
+Une ligne de paroles peut finir par `x2`, et une partie par `## Refrain x2`.
