@@ -342,7 +342,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.0';
+const APPV='3.1';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -511,10 +511,8 @@ function parseAny(raw){const r=looksChordPro(raw)?fromChordPro(raw):fromPlain(ra
   const link=r.meta.src||(String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i)||[''])[0];const ug=ugFromUrl(link);
   if(ug){r.ug=ug;if(!r.meta.src&&/^https:/.test(ug.url))r.meta.src=ug.url;if(!r.meta.title)r.meta.title=ug.title;if(!r.meta.artist)r.meta.artist=ug.artist}
   r.empty=r.parts.every(p=>p.lines.every(l=>!l.text.trim()&&!l.ch.length));return r}
-/* Pianiste : le capo (guitare) est intégré aux accords pour donner les notes réellement jouées */
-function bakeCapo(s){const c=+s.capo||0;s.capo=0;if(!c||c<0||c>11)return s;const fl=detectFlats(s);
-  for(const p of s.parts)for(const l of p.lines)l.ch=l.ch.map(x=>({...x,c:CH.test(x.c)?trChord(x.c,c,fl):x.c}));
-  if(s.key){const m=s.key.match(/^([A-G][#b♯♭]?)(.*)$/);if(m)s.key=trN(m[1],c,fl)+m[2]}s.fl0=s.fl=detectFlats(s);return s}
+/* Pianiste : le capo (guitare) est ignoré */
+function bakeCapo(s){s.capo=0;return s}
 function buildSong(r,over={}){const s=emptySong();Object.assign(s,{title:r.meta.title||'',artist:r.meta.artist||'',capo:r.meta.capo||0,bpm:r.meta.bpm||0,sig:r.meta.sig||4,key:r.meta.key||'',yt:r.meta.yt||'',src:r.meta.src||'',notes:r.meta.notes||'',parts:r.parts},over);s.fl0=s.fl=detectFlats(s);bakeCapo(s);return s}
 function normalizeSong(s){ // accepte les anciennes sauvegardes (format « body »)
   if(!s||typeof s!=='object')return null;let out;
@@ -805,6 +803,13 @@ async function versionsModal(){const s=cur();const vs=(await DB.versionsOf(s.id)
 let E=null;
 const ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],QUALS=['','m','7','m7','maj7','sus2','sus4','add9','dim','aug','6','9','5','m7b5'];
 function openEditor(s,isNew){E={draft:clone(strip(s)),isNew:!!isNew,mode:E&&E.mode||'chords',undo:[],redo:[],dirty:!!isNew,text:'',pk:null,moving:null,leaving:false,metaOpen:!!isNew,typing:false};stopScroll();metStop();S.tools=false;show('edit')}
+const KEYRE=/^([A-G][#b♯♭]?)(m(?!aj))?/;
+const flatKey=(r,minor)=>/b|♭/.test(r)||(minor?['D','G','C','F'].includes(r):r==='F');
+function keyChanged(prev,nv){if(!E)return;E.keyPrev=nv;const a=String(prev||'').match(KEYRE),b=String(nv||'').match(KEYRE);if(!a||!b)return;
+  const ia=IDX[a[1].replace('♯','#').replace('♭','b')],ib=IDX[b[1].replace('♯','#').replace('♭','b')];if(ia===undefined||ib===undefined||ia===ib||!!a[2]!==!!b[2])return;
+  if(!allChords(E.draft).length)return;let d=((ib-ia)%12+12)%12;if(d>6)d-=12;
+  S.kchg={d,fl:flatKey(b[1],!!b[2]),from:prev,to:nv};
+  modal(`<h2>Transposer la chanson ?</h2><p class="mq">Tu passes de <b>${esc(prev)}</b> à <b>${esc(nv)}</b> (${d>0?'+':''}${d} demi-ton${Math.abs(d)>1?'s':''}). Veux-tu transposer tous les accords dans la nouvelle tonalité ?</p><div class="g2"><button class="big" data-a="kno">Juste la tonalité</button><button class="big acc" data-a="kyes">Tout transposer</button></div>`)}
 const edH=()=>{const h=$('.ehead');return(h?h.offsetHeight:60)+12};
 function snap(){E.undo.push(JSON.stringify(E.draft));if(E.undo.length>200)E.undo.shift();E.redo=[];E.dirty=true;updUndo()}
 function mut(fn,rerender=true){snap();fn();if(rerender)rEditBody()}
@@ -861,7 +866,7 @@ function autosize(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px
 function rLine(pi,li){const el=$(`#ebody .el[data-pi="${pi}"][data-li="${li}"]`),ln=lineOf(pi,li);if(!el||!ln)return;const tmp=document.createElement('div');tmp.innerHTML=E.mode==='chords'?lineChordEdit(ln,pi,li):lineLyricEdit(ln,pi,li);el.replaceWith(tmp.firstElementChild)}
 function remap(old,neu,ch){let a=0;while(a<old.length&&a<neu.length&&old[a]===neu[a])a++;let b=0;while(b<old.length-a&&b<neu.length-a&&old[old.length-1-b]===neu[neu.length-1-b])b++;const oe=old.length-b,d=neu.length-old.length;
   return ch.map(c=>c.p<a?c:c.p>=oe?{...c,p:c.p+d}:{...c,p:Math.min(a,neu.length)}).map(c=>({...c,p:clamp(c.p,0,neu.length)}))}
-function typingSnap(){if(!E.typing)snap();E.typing=true;clearTimeout(E.tt);E.tt=setTimeout(()=>E.typing=false,900)}
+function typingSnap(){if(!E.typing)snap();E.typing=true;clearTimeout(E.tt);E.tt=setTimeout(()=>{if(E)E.typing=false},900)}
 function onLyricInput(ta){const pi=+ta.dataset.pi,li=+ta.dataset.li,ln=lineOf(pi,li);if(!ln)return;typingSnap();let v=ta.value;
   if(v.includes('\n')){const parts=v.split('\n');const first=parts.shift();ln.ch=ln.k==='l'?remap(ln.text,first,ln.ch):[];ln.text=first;E.draft.parts[pi].lines.splice(li+1,0,...parts.map(t=>newLine(t.replace(/\s+$/,''),[],ln.k)));rEditBody();focusLine(pi,li+parts.length,'end');return}
   if(ln.k==='l'){ln.ch=remap(ln.text,v,ln.ch);ln.text=v;const pre=ta.previousElementSibling;if(pre)pre.textContent=chordRow(ln);ta.style.width=(Math.max(v.length,chordRow(ln).length)+3)+'ch'}else ln.text=v;
@@ -1072,6 +1077,8 @@ const A={
   cbmerge:()=>{const C=S.C,i=S.cbi;C.blocks[i].lines=C.blocks[i].lines.concat(C.blocks[i+1].lines);C.blocks[i].touched=true;C.blocks[i].auto=false;C.blocks.splice(i+1,1);closeModal();rBlocks()},
   cbdup:()=>{const C=S.C,i=S.cbi;C.blocks.splice(i+1,0,{...clone(C.blocks[i]),touched:true,auto:false});closeModal();rBlocks()},
   cbdel:()=>{const C=S.C;C.blocks.splice(S.cbi,1);closeModal();rBlocks()},
+  kno:()=>{closeModal();S.kchg=null},
+  kyes:()=>{const k=S.kchg;closeModal();if(!k||!E)return;let n=0;mut(()=>{for(const p of E.draft.parts)for(const l of p.lines)l.ch=l.ch.map(c=>{if(!CH.test(c.c))return c;n++;return{...c,c:trChord(c.c,k.d,k.fl)}});E.draft.fl=E.draft.fl0=k.fl});S.kchg=null;toast(plural(n,'accord')+' transposé'+(n>1?'s':'')+' en '+k.to)},
   nofc:()=>{E.fromCreate=false;rEditBody()},
   pcopy:()=>{const pi=S.pm,ps=E.draft.parts,t=ps[pi];const others=ps.map((p,i)=>({p,i})).filter(x=>x.i!==pi).sort((a,b)=>(b.p.type===t.type)-(a.p.type===t.type));modal(`<h2>Copier les accords de…</h2><p class="sm" style="margin-bottom:8px">Les accords sont recopiés ligne par ligne, à la même position, sur « ${esc(t.name)} ».</p>${others.map(x=>`<button class="mi" data-a="pcopyfrom" data-i="${x.i}"><span style="color:${pcol(x.p)}">${ic('copy')}</span>${esc(x.p.name)} <span class="sm">· ${x.p.lines.reduce((n,l)=>n+l.ch.length,0)} accords</span></button>`).join('')}<button class="big w" style="margin-top:12px" data-a="mclose">Annuler</button>`)},
   pcopyfrom:b=>{const src=E.draft.parts[+b.dataset.i],tgt=E.draft.parts[S.pm];closeModal();let n=0;mut(()=>{tgt.lines.forEach((tl,i)=>{const sl=src.lines[i];if(!sl||tl.k!=='l')return;tl.ch=sl.ch.map(c=>({...c}));n+=tl.ch.length;const mx=tl.ch.length?Math.max(...tl.ch.map(c=>c.p)):-1;if(tl.text.length<mx+1)tl.text=tl.text.padEnd(mx+1,' ')});if(src.lines.length>tgt.lines.length&&!tgt.lines.some(l=>l.text.trim()))tgt.lines=src.lines.map(l=>({...clone(l),id:'l'+gid()}))});toast(plural(n,'accord')+' copié'+(n>1?'s':''))},
@@ -1245,12 +1252,13 @@ document.addEventListener('change',e=>{const t=e.target;
   if(S.view!=='edit'||!E)return;
   if(t.dataset.pf==='type'){const p=E.draft.parts[+t.dataset.pi],old=PT[p.type][0];mut(()=>{if(!p.name.trim()||p.name.replace(/\s*\d+$/,'')===old)p.name=PT[t.value][0]+(t.value==='couplet'?' '+E.draft.parts.filter(x=>x.type==='couplet').length+1:'');p.type=t.value})}
   else if(t.dataset.pf==='t'){const p=E.draft.parts[+t.dataset.pi],v=parseT(t.value);if(Number.isNaN(v)){toast('Minutage : écris par ex. 1:23');t.value=fmtT(p.t);return}if(v!==p.t)mut(()=>{p.t=v},false);t.value=fmtT(v)}
-  else if(t.dataset.f==='yt'&&t.value&&!ytId(t.value))toast('Lien YouTube non reconnu')});
+  else if(t.dataset.f==='yt'&&t.value&&!ytId(t.value))toast('Lien YouTube non reconnu');
+  else if(t.dataset.f==='key')keyChanged(E.keyPrev,t.value.trim())});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden){closeModal();return}
   if(e.target.classList&&e.target.classList.contains('lt')&&E&&E.mode==='lyrics'){onLyricKey(e);return}
   if(e.key==='Enter'){const id=e.target.id;if(id==='nl')A.newlist();else if(id==='mnl')A.mnew();else if(id==='mren')A.mrenok();else if(id==='pkv'){e.preventDefault();A.pkok()}}});
 window.addEventListener('resize',setStkH);
-document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.art)updArt(e.target,true)});
+document.addEventListener('focusin',e=>{if(e.target.id==='fk'&&E)E.keyPrev=(E.draft.key||'').trim();if(e.target.dataset&&e.target.dataset.art)updArt(e.target,true)});
 document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.art)setTimeout(()=>{if(document.activeElement!==t){const w=t.closest('.artf');if(w)$('.arts',w).innerHTML=''}},250)});
 
 /* ---------- démarrage ---------- */
