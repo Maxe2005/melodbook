@@ -26,7 +26,7 @@ h2{font:400 24px/1.15 var(--serif);margin:0 0 12px}
 main{max-width:780px;margin:0 auto;padding:18px 16px 110px}
 body.to main{padding-bottom:400px}
 body.dk main{padding-bottom:calc(110px + var(--dkx,0px))}
-#dock{position:fixed;left:0;right:0;bottom:61px;z-index:4;background:var(--bg);border-top:1px solid var(--line);max-width:780px;margin:0 auto;padding:6px 8px}
+#dock{position:fixed;left:0;right:0;bottom:calc(var(--navh,61px) - 2px);z-index:4;background:var(--bg);border-top:1px solid var(--line);max-width:780px;margin:0 auto;padding:6px 8px}
 #dock .drow{display:flex;align-items:center;gap:6px}
 #dock .map{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:0;border:0}
 #dock .map button{flex:none;min-width:34px;min-height:34px;padding:0 9px;font-size:13px;border-radius:99px;justify-content:center}
@@ -36,7 +36,7 @@ body.dk main{padding-bottom:calc(110px + var(--dkx,0px))}
 #dock .lstb .i{width:16px;height:16px}#dock .lstb.on{background:var(--ink);color:var(--bg)}
 #dock .dlist{padding:2px 0 8px}#dock .dlist .lnav{border:0;margin:0;padding:0}#dock .dlist .big{min-height:46px}
 body.ev main{padding-bottom:calc(28vh + 190px)}
-#evid{position:fixed;left:0;right:0;bottom:61px;z-index:4;background:var(--s1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 12px;max-width:780px;margin:0 auto}
+#evid{position:fixed;left:0;right:0;bottom:calc(var(--navh,61px) - 2px);z-index:4;background:var(--s1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 12px;max-width:780px;margin:0 auto}
 #evid iframe{display:block;width:100%;aspect-ratio:16/9;max-height:28vh;border:0;border-radius:10px;background:#000}
 .evc{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:6px;align-items:center;margin-top:8px}
 .evc button{min-height:44px;border:0;border-radius:12px;background:var(--s2);font-weight:500;padding:0 12px;color:var(--ink)}
@@ -342,7 +342,7 @@ details.fold[open] summary{margin-bottom:8px}
 </main>
 
 <style>
-#tools{position:fixed;left:0;right:0;bottom:61px;z-index:4;background:var(--s1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:2px 14px 12px;display:grid;gap:8px;max-width:780px;margin:0 auto;max-height:calc(100vh - 140px);overflow-y:auto}
+#tools{position:fixed;left:0;right:0;bottom:calc(var(--navh,61px) - 2px);z-index:4;background:var(--s1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:2px 14px 12px;display:grid;gap:8px;max-width:780px;margin:0 auto;max-height:calc(100vh - 140px);overflow-y:auto}
 .grab{display:flex;justify-content:center;padding:6px;border:0;background:none;width:100%}.grab span{width:44px;height:5px;border-radius:3px;background:var(--line)}
 .seg{display:grid;grid-template-columns:58px minmax(0,1fr) 58px;background:var(--s2);border-radius:14px;overflow:hidden;min-height:54px}
 .seg.x4{grid-template-columns:58px minmax(0,1fr) 58px 64px}
@@ -416,7 +416,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.14';
+const APPV='3.15';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -1146,7 +1146,7 @@ function learnModal(c){const info=chordInfo(c);if(!info){toast('Accord non recon
   <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`)}
 function playChord(arp){const info=chordInfo(S.lchord);if(!info)return;try{MET.ac=MET.ac||new (window.AudioContext||window.webkitAudioContext)();const a=MET.ac;a.resume();
   const ps=[...(info.bpos!==null?[info.bpos]:[]),...info.pos].sort((x,y)=>x-y);
-  ps.forEach((p,i)=>{const t=a.currentTime+(arp?i*.22:i*.015),f=440*Math.pow(2,(48+p-69)/12),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+(arp?1.2:2.2));o.connect(g).connect(a.destination);o.start(t);o.stop(t+2.3)})}catch(e){toast('Son indisponible')}}
+  ps.forEach((p,i)=>{const t=a.currentTime+(arp?i*.22:i*.015),f=440*Math.pow(2,(48+p-69)/12);softNote(a,f,t,arp?1.1:1.8,.85)})}catch(e){toast('Son indisponible')}}
 
 /* ---------- PARTITIONS (portées) : modèle, ABC, son ---------- */
 /* Une partie « partition » : p.kind='staff', p.staff={two:bool, rh:[ev], lh:[ev]}
@@ -1250,12 +1250,21 @@ function playStaff(st,bpm,shift){try{if(staffPlayStop){staffPlayStop();return fa
       for(const m of e.p){if(prev&&prev.tie&&prev.p.includes(m)&&open[m]){open[m].dur+=dur}else{const n={m:m+(shift||0),start:t,dur};notes.push(n);open[m]=n}}
       for(const k of Object.keys(open))if(!e.p.includes(+k))delete open[k];
       prev=e;t+=dur}end=Math.max(end,t)}
-  const nodes=[];for(const n of notes){const st2=t0+n.start,f=440*Math.pow(2,(n.m-69)/12),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;
-    g.gain.setValueAtTime(.0001,st2);g.gain.exponentialRampToValueAtTime(.2,st2+.015);g.gain.exponentialRampToValueAtTime(.06,st2+Math.min(.35,n.dur));g.gain.exponentialRampToValueAtTime(.0001,st2+n.dur+.08);
-    o.connect(g).connect(a.destination);o.start(st2);o.stop(st2+n.dur+.1);nodes.push(o)}
+  const nodes=[];for(const n of notes)nodes.push(softNote(a,440*Math.pow(2,(n.m-69)/12),t0+n.start,n.dur,1));
   const timer=setTimeout(()=>{staffPlayStop=null;document.dispatchEvent(new Event('staffplayend'))},(end+.3)*1000);
   staffPlayStop=()=>{nodes.forEach(o=>{try{o.stop()}catch(e){}});clearTimeout(timer);staffPlayStop=null;document.dispatchEvent(new Event('staffplayend'))};return true}catch(e){toast('Son indisponible');return false}}
-function playKey(m){try{MET.ac=MET.ac||new (window.AudioContext||window.webkitAudioContext)();const a=MET.ac;a.resume();const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.55)}catch(e){}}
+/* Synthé doux (remplace le son triangle) : timbre au choix dans Réglages */
+function sbBus(a){if(a.__bus)return a.__bus;const c=a.createDynamicsCompressor();c.threshold.value=-18;c.knee.value=12;c.ratio.value=4;c.attack.value=.005;c.release.value=.2;const g=a.createGain();g.gain.value=.75;c.connect(g).connect(a.destination);a.__bus=c;return c}
+function softNote(a,f,t,dur,vel){vel=(vel||1)*Math.min(1,Math.pow(262/f,.35))*.32;const tb=S.prefs.timbre||'doux',bus=sbBus(a),out=a.createGain(),lp=a.createBiquadFilter(),osc=[];lp.type='lowpass';lp.Q.value=.3;
+  const add=(type,mul,gv,det)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f*mul;if(det)o.detune.value=det;g.gain.value=gv;o.connect(g).connect(lp);osc.push(o)};
+  let att=.012,sus=.35,dec=.9,rel=.18;
+  if(tb==='epiano'){add('sine',1,1,0);add('sine',2,.18,3);add('sine',4,.05,-4);lp.frequency.value=Math.min(4200,f*6);att=.006;sus=.3;dec=1.1;rel=.25}
+  else if(tb==='feutre'){add('sine',1,1,0);add('sine',2,.07,0);lp.frequency.value=Math.min(1800,f*3);att=.025;sus=.45;dec=1.4;rel=.3}
+  else{add('sine',1,1,0);add('triangle',1,.25,0);add('sine',2,.12,0);lp.frequency.value=Math.min(2600,f*4);lp.frequency.setValueAtTime(Math.min(5000,f*8),t);lp.frequency.exponentialRampToValueAtTime(Math.min(2600,f*3),t+.25)}
+  lp.connect(out).connect(bus);const g=out.gain,end=t+Math.max(.08,dur);
+  g.setValueAtTime(0,t);g.linearRampToValueAtTime(vel,t+att);g.setTargetAtTime(vel*sus,t+att,dec/3);const ve=end<=t+att?vel*Math.max(.05,(end-t)/att):vel*sus+(vel-vel*sus)*Math.exp(-(end-t-att)/(dec/3));g.setValueAtTime(ve,end);g.setTargetAtTime(0,end,rel/3);
+  osc.forEach(o=>{o.start(t);o.stop(end+rel*2)});return{stop(){osc.forEach(o=>{try{o.stop()}catch(e){}})}}}
+function playKey(m){try{MET.ac=MET.ac||new (window.AudioContext||window.webkitAudioContext)();const a=MET.ac;a.resume();softNote(a,440*Math.pow(2,(m-69)/12),a.currentTime+.01,.4,1)}catch(e){}}
 
 /* abcjs (bibliothèque libre de rendu musical), chargée au premier usage puis gardée hors ligne */
 let abcjsP=null;
@@ -1391,7 +1400,8 @@ async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&
   <div class="card2"><h2>Réglages</h2>
    <label class="f">Thème</label><div class="segm">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-a="pref" data-k="theme" data-v="${k}" class="${P.theme===k?'on':''}">${l}</button>`).join('')}</div>
    <label class="f">Vidéo YouTube</label><div class="segm">${[['embed','Lecteur intégré'],['app','App YouTube']].map(([k,l])=>`<button data-a="pref" data-k="video" data-v="${k}" class="${P.video===k?'on':''}">${l}</button>`).join('')}</div>
-   <label class="f">Son du métronome</label><div class="segm">${[['1','Activé'],['0','Coupé']].map(([k,l])=>`<button data-a="pref" data-k="click" data-v="${k}" class="${(P.click?'1':'0')===k?'on':''}">${l}</button>`).join('')}</div></div>
+   <label class="f">Son du métronome</label><div class="segm">${[['1','Activé'],['0','Coupé']].map(([k,l])=>`<button data-a="pref" data-k="click" data-v="${k}" class="${(P.click?'1':'0')===k?'on':''}">${l}</button>`).join('')}</div>
+   <label class="f">Son des partitions et accords</label><div class="segm">${[['doux','Piano doux'],['epiano','Piano électrique'],['feutre','Feutré']].map(([k,l])=>`<button data-a="pref" data-k="timbre" data-v="${k}" class="${(P.timbre||'doux')===k?'on':''}">${l}</button>`).join('')}</div></div>
   <p class="sm" style="text-align:center;margin:20px 0">Mon songbook ${APPV} · hors ligne · tes données restent sur ce téléphone</p>`}
 function backupJSON(){return JSON.stringify({app:'songbook',v:2,at:new Date().toISOString(),songs:[...S.songs.values()].map(s=>strip(s)),lists:[...S.lists.values()]})}
 async function restoreBackup(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('Ce fichier n’est pas une sauvegarde lisible');return}
@@ -1614,8 +1624,10 @@ const A={
   bexport:()=>{const d=new Date().toISOString().slice(0,10);downloadFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'application/json');toast('Sauvegarde exportée dans tes téléchargements')},
   bshare:async()=>{const d=new Date().toISOString().slice(0,10);if(!(await shareFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'Sauvegarde songbook')))A.bexport()},
   persist:async()=>{try{const ok=await navigator.storage.persist();toast(ok?'Données protégées':'Le navigateur a refusé : installe l’app sur l’écran d’accueil puis réessaie')}catch(e){toast('Non disponible ici')}rMore()},
-  pref:b=>{const k=b.dataset.k,v=b.dataset.v;S.prefs[k]=k==='click'?v==='1':v;savePrefs();if(k==='theme'){if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;try{localStorage.setItem('sb.theme',JSON.stringify(v))}catch(e){}}rMore()}
+  pref:b=>{const k=b.dataset.k,v=b.dataset.v;S.prefs[k]=k==='click'?v==='1':v;savePrefs();if(k==='theme'){if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;try{localStorage.setItem('sb.theme',JSON.stringify(v))}catch(e){}}if(k==='timbre')demoTimbre();rMore()}
 };
+(function(){const n=document.getElementById('nav');if(!n)return;const f=()=>document.documentElement.style.setProperty('--navh',n.getBoundingClientRect().height+'px');f();try{new ResizeObserver(f).observe(n)}catch(e){addEventListener('resize',f)}})();
+function demoTimbre(){try{MET.ac=MET.ac||new (window.AudioContext||window.webkitAudioContext)();const a=MET.ac;a.resume();const t=a.currentTime+.05;[60,64,67,72].forEach((m,i)=>softNote(a,440*Math.pow(2,(m-69)/12),t+i*.18,1.2-i*.18,.9))}catch(e){}}
 function savePrefs(){saveMeta('prefs',S.prefs)}
 
 /* ---------- événements ---------- */
