@@ -319,7 +319,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.11';
+const APPV='2.12';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -686,7 +686,7 @@ function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
   if(!s){$('#map').innerHTML='';el.innerHTML=`<div class="empty" style="padding-top:60px"><p class="b1">Aucune chanson ouverte</p><p>Choisis une chanson dans Recherche ou dans une de tes listes.</p><button class="btn acc" data-a="tab" data-v="search" style="margin-top:12px">${ic('search')}Rechercher</button></div>`;setStkH();return}
   const k=s.shift||0,key=songKey(s),yt=ytId(s.yt);
   let h=`<header class="sh"><h1>${esc(s.title||'Sans titre')}</h1>${s.artist?`<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>`:''}<div class="meta">`;
-  if(key)h+=`<span class="pill">Ton ${esc(key)}${k?` (${k>0?'+':''}${k})`:''}</span>`;
+  if(key)h+=`<span class="pill">Tonalité ${esc(key)}${k?` (${k>0?'+':''}${k})`:''}</span>`;
   if(s.capo)h+=`<span class="pill">Capo ${s.capo}</span>`;
   if(s.bpm)h+=`<button class="pill" data-a="met">${ic('metro')}${s.bpm} BPM · ${s.sig||4}/4</button>`;
   if(yt)h+=`<button class="pill acc" data-a="play" data-t="${ytStart(s.yt)}">${ic('video')}Vidéo</button>`;
@@ -706,7 +706,7 @@ function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
 function rTools(){const t=$('#tools'),s=cur(),on=!!(S.view==='song'&&S.tools&&s&&!S.annot);t.hidden=!on;document.body.classList.toggle('to',on);if(!on)return;
   const k=s.shift||0,key=songKey(s)||'—',tab=S.tabs.find(x=>x.id===s.id);
   t.innerHTML=`<button class="grab" data-a="tclose" aria-label="Masquer les outils"><span></span></button>
-  <div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Ton</small>${esc(key)}${k?` (${k>0?'+':''}${k})`:''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>
+  <div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k?` (${k>0?'+':''}${k})`:''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>
   <div class="seg"><button data-a="sdown" aria-label="Défiler moins vite">${ic('minus')}</button><button class="mid" data-a="scroll">${S.scroll?ic('pause')+'Pause':ic('play',1)+'Défiler'}<small>vitesse ${S.prefs.speed}</small></button><button data-a="sup" aria-label="Défiler plus vite">${ic('plus')}</button></div>
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on?ic('pause'):ic('metro')}♩ ${s.bpm||'—'}<small>${s.sig||4}/4 · métronome</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
   <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('addl')}Ajouter à…</button></div>
@@ -762,7 +762,7 @@ function pdfModal(){const s=cur();modal(`<h2>Exporter en PDF</h2>
   <div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="pdfgo">${ic('file')}Créer le PDF</button></div>`)}
 function doPrint(){const s=cur(),tr=$('#pt').checked,cols=$('#pc').checked,notes=$('#pn').checked;closeModal();
   const key=tr?songKey(s):(s.key||songKey({...s,shift:0,fl:s.fl0}));
-  const meta=[key&&'Ton '+key,s.capo&&'Capo '+s.capo,s.bpm&&'♩ '+s.bpm+' · '+(s.sig||4)+'/4'].filter(Boolean).join(' · ');
+  const meta=[key&&'Tonalité '+key,s.capo&&'Capo '+s.capo,s.bpm&&'♩ '+s.bpm+' · '+(s.sig||4)+'/4'].filter(Boolean).join(' · ');
   const p=$('#print');p.className=cols?'cols':'';p.innerHTML=`<h1>${esc(s.title)}</h1>${s.artist?`<p class="pa">${esc(s.artist)}</p>`:''}${meta?`<p class="pm">${esc(meta)}</p>`:''}${notes&&s.notes?`<div class="note">${esc(s.notes)}</div>`:''}<div class="pbody">${bodyHTML(s,{print:true,tr,notes})}</div><p class="pf">Mon songbook</p>`;
   const old=document.title;document.title=safeName(s.title+(s.artist?' - '+s.artist:''));
   const done=()=>{document.title=old;window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
