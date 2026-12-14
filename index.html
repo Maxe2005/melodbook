@@ -84,7 +84,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
 <section id="v-search" class="view">
 <div class="top"><h1>Mon songbook</h1><p class="sm" id="st"></p></div>
 <div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-6-6"/></svg><input type="search" id="q" placeholder="Titre, artiste ou paroles" autocomplete="off" aria-label="Rechercher dans ton songbook"></div>
-<div class="ugrow" id="ugrow"><a id="ugw" class="btn" href="https://www.ultimate-guitar.com/" target="_blank" rel="noopener"></a><a id="uga" class="btn acc" href="#" data-ugapp="1"></a><button class="btn" data-a="goimp"></button></div><p class="ugq" id="ugq" hidden></p>
+<div class="ugrow" id="ugrow"><a id="uga" class="btn acc" href="#" data-ugapp="1"></a><a id="ugw" class="btn" href="https://www.ultimate-guitar.com/" target="_blank" rel="noopener"></a><button class="btn" data-a="goimp"></button></div><p class="ugq" id="ugq" hidden></p>
 <div class="segm" id="smode"><button data-a="smode" data-m="songs">Chansons</button><button data-a="smode" data-m="artists">Artistes</button></div>
 <div id="recent"></div>
 <div class="chips" id="schips"><button data-a="filt" data-f="all">Toutes</button><button data-a="filt" data-f="fav">Favoris</button><button data-a="filt" data-f="todo" id="ftodo" hidden>À compléter</button><select id="sort" aria-label="Trier" style="width:auto;margin-left:auto;padding:6px 10px;min-height:38px"><option value="recent">Modifiées</option><option value="opened">Ouvertes</option><option value="title">Titre</option><option value="artist">Artiste</option></select></div>
@@ -310,7 +310,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.9';
+const APPV='2.10';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
