@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mon songbook</title>
 <meta name="description" content="Songbook personnel hors ligne : grilles d'accords, transposition, parties, listes, vidéo YouTube minutée, export PDF.">
-<meta name="theme-color" content="#141414">
+<meta name="theme-color" content="#1b1530">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -121,7 +121,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
 <textarea id="imp" rows="8" placeholder="…ou colle le texte ici" spellcheck="false"></textarea>
 <div id="iug"></div>
 <p class="err" id="ierr"></p>
-<div class="f3"><div><label class="f" for="it">Titre</label><input type="text" id="it"></div><div><label class="f" for="ic">Capo</label><input type="number" id="ic" min="0" max="12" inputmode="numeric"></div></div>
+<div style="margin:12px 0"><label class="f" for="it">Titre</label><input type="text" id="it"><input type="hidden" id="ic"></div>
 <div class="artf"><label class="f" for="ia">Artiste</label><input type="text" id="ia" data-art="1" autocomplete="off" placeholder="Choisis un artiste connu ou écris-en un nouveau"><div class="artb"></div><div class="arts"></div></div>
 <div class="ytf"><label class="f" for="iy">Vidéo YouTube (facultatif)</label><div class="row"><input type="url" id="iy" inputmode="url" placeholder="Colle le lien de la vidéo" style="flex:1;min-width:0"><a class="btn" data-yts="import" href="https://www.youtube.com/" target="_blank" rel="noopener">Chercher sur YouTube</a></div><p class="sm" id="iyh" style="margin-top:4px">Le bouton ouvre YouTube avec le titre et l’artiste : copie le lien de la bonne vidéo et colle-le ici.</p></div>
 <div class="row"><button class="btn acc" data-a="isave" id="isv"></button><button class="btn" data-a="isample">Essayer avec un exemple</button></div>
@@ -342,7 +342,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.16';
+const APPV='3.0';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -431,7 +431,7 @@ function fromPlain(raw){
     if((m=tr.match(/^(?:tempo|bpm)\s*[:=]?\s*(\d{2,3})/i))){meta.bpm=+m[1];continue}
     if((m=tr.match(/^\[([^\]]+)\]$/))&&!CH.test(m[1])){cur=newPart(frName(m[1]),guessType(m[1]));parts.push(cur);continue}
     if(!tr){if(cur&&cur.lines.length&&(cur.lines[cur.lines.length-1].text.trim()||cur.lines[cur.lines.length-1].ch.length))cur.lines.push(newLine(''));continue}
-    if(isTab(l)){ens().lines.push(newLine(l.replace(/\s+$/,''),[],'tab'));continue}
+    if(isTab(l))continue;
     if(isChordLine(l)){const ch=chordsAt(l),nx=L[i+1];
       if(nx!==undefined&&nx.trim()&&!isChordLine(nx)&&!isTab(nx)&&!/^\s*\[[^\]]+\]\s*$/.test(nx)){let text=nx.replace(/\s+$/,'');const mx=Math.max(...ch.map(c=>c.p));if(text.length<mx+1)text=text.padEnd(mx+1,' ');ens().lines.push(newLine(text,ch));i++;continue}
       const text=' '.repeat(l.replace(/\s+$/,'').length);ens().lines.push(newLine(text,ch));continue}
@@ -445,7 +445,7 @@ function fromChordPro(raw){
   const meta={title:'',artist:'',capo:0,src:'',bpm:0,sig:0,key:'',yt:'',notes:''};
   const parts=[];let cur=null,inTab=false,last=null;const ens=()=>{if(!cur){cur=newPart('Début','autre');parts.push(cur)}return cur};
   for(const l0 of String(raw||'').replace(/\r/g,'').replace(/\t/g,'    ').split('\n')){const l=l0.replace(/\s+$/,''),tr=l.trim();let m;
-    if(inTab){if(/^\{\s*(eot|end_of_tab)\s*\}$/i.test(tr)){inTab=false;continue}ens().lines.push(last=newLine(l,[],'tab'));continue}
+    if(inTab){if(/^\{\s*(eot|end_of_tab)\s*\}$/i.test(tr))inTab=false;continue}
     if((m=tr.match(/^\{\s*([\w_]+)\s*(?::\s*(.*?))?\s*\}$/))){const k=m[1].toLowerCase(),v=(m[2]||'').trim();
       if(k==='title'||k==='t')meta.title=v;else if(k==='artist'||k==='a'||k==='subtitle'||k==='st')meta.artist=meta.artist||v;else if(k==='capo')meta.capo=Math.min(12,parseInt(v)||0);
       else if(k==='tempo')meta.bpm=parseInt(v)||0;else if(k==='time'){const n=parseInt(v);if(n)meta.sig=n}else if(k==='key')meta.key=v;else if(k==='youtube'||k==='video')meta.yt=v;else if(k==='source')meta.src=/^https:\/\//.test(v)?v:'';else if(k==='note')meta.notes=v;
@@ -458,7 +458,7 @@ function fromChordPro(raw){
     if(/^>\s?/.test(tr)){ens().lines.push(last=newLine(tr.replace(/^>\s?/,''),[],'cmt'));continue}
     if((m=tr.match(/^\[([^\]]+)\]$/))&&!CH.test(m[1])){cur=newPart(frName(m[1]),guessType(m[1]));parts.push(cur);continue}
     if(!tr){if(cur&&cur.lines.length)ens().lines.push(last=newLine(''));continue}
-    if(!/\[/.test(l)&&isTab(l)){ens().lines.push(last=newLine(l,[],'tab'));continue}
+    if(!/\[/.test(l)&&isTab(l))continue;
     if(!/\[/.test(l)&&isChordLine(l)){ens().lines.push(last=newLine(' '.repeat(l.length),chordsAt(l)));continue}
     let text='',ch=[],i=0;const re=/\[([^\]]*)\]/g;let mm;
     while((mm=re.exec(l))){text+=l.slice(i,mm.index);if(mm[1].trim())ch.push({p:text.length,c:mm[1].trim()});i=re.lastIndex}
@@ -511,7 +511,11 @@ function parseAny(raw){const r=looksChordPro(raw)?fromChordPro(raw):fromPlain(ra
   const link=r.meta.src||(String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i)||[''])[0];const ug=ugFromUrl(link);
   if(ug){r.ug=ug;if(!r.meta.src&&/^https:/.test(ug.url))r.meta.src=ug.url;if(!r.meta.title)r.meta.title=ug.title;if(!r.meta.artist)r.meta.artist=ug.artist}
   r.empty=r.parts.every(p=>p.lines.every(l=>!l.text.trim()&&!l.ch.length));return r}
-function buildSong(r,over={}){const s=emptySong();Object.assign(s,{title:r.meta.title||'',artist:r.meta.artist||'',capo:r.meta.capo||0,bpm:r.meta.bpm||0,sig:r.meta.sig||4,key:r.meta.key||'',yt:r.meta.yt||'',src:r.meta.src||'',notes:r.meta.notes||'',parts:r.parts},over);s.fl0=s.fl=detectFlats(s);return s}
+/* Pianiste : le capo (guitare) est intégré aux accords pour donner les notes réellement jouées */
+function bakeCapo(s){const c=+s.capo||0;s.capo=0;if(!c||c<0||c>11)return s;const fl=detectFlats(s);
+  for(const p of s.parts)for(const l of p.lines)l.ch=l.ch.map(x=>({...x,c:CH.test(x.c)?trChord(x.c,c,fl):x.c}));
+  if(s.key){const m=s.key.match(/^([A-G][#b♯♭]?)(.*)$/);if(m)s.key=trN(m[1],c,fl)+m[2]}s.fl0=s.fl=detectFlats(s);return s}
+function buildSong(r,over={}){const s=emptySong();Object.assign(s,{title:r.meta.title||'',artist:r.meta.artist||'',capo:r.meta.capo||0,bpm:r.meta.bpm||0,sig:r.meta.sig||4,key:r.meta.key||'',yt:r.meta.yt||'',src:r.meta.src||'',notes:r.meta.notes||'',parts:r.parts},over);s.fl0=s.fl=detectFlats(s);bakeCapo(s);return s}
 function normalizeSong(s){ // accepte les anciennes sauvegardes (format « body »)
   if(!s||typeof s!=='object')return null;let out;
   if(Array.isArray(s.parts))out={...emptySong(),...s};
@@ -519,7 +523,8 @@ function normalizeSong(s){ // accepte les anciennes sauvegardes (format « body 
   else return null;
   out.id=typeof s.id==='string'&&/^[\w-]{1,60}$/.test(s.id)?s.id:'s'+gid();out.title=String(out.title||'Sans titre').slice(0,120);out.artist=String(out.artist||'').slice(0,120);
   out.parts=out.parts.filter(p=>p&&Array.isArray(p.lines)).map(p=>({id:String(p.id||'p'+gid()),name:String(p.name||'Partie').slice(0,40),type:PT[p.type]?p.type:'autre',t:typeof p.t==='number'&&p.t>=0?p.t:null,lines:p.lines.filter(Boolean).map(l=>({id:String(l.id||'l'+gid()),k:['l','tab','cmt'].includes(l.k)?l.k:'l',text:String(l.text||''),ch:Array.isArray(l.ch)?l.ch.filter(c=>c&&typeof c.c==='string'&&c.p>=0).map(c=>({p:Math.floor(c.p),c:c.c.slice(0,16)})):[],note:String(l.note||'')}))}));
-  if(!out.parts.length)out.parts=finishParts([]);return out}
+  out.parts.forEach(p=>{p.lines=p.lines.filter(l=>l.k!=='tab')});out.parts=out.parts.filter(p=>p.lines.length||p.t!=null);
+  if(!out.parts.length)out.parts=finishParts([]);bakeCapo(out);return out}
 
 /* ---------- rendu d'une ligne : accords au-dessus des paroles ---------- */
 function unitsHTML(ln,s,tr){const t=ln.text,cs=[...ln.ch].sort((a,b)=>a.p-b.p);const segs=[];
@@ -610,13 +615,12 @@ function rSearch(){const raw=S.q.trim(),q=norm(raw),{app}=ugLinks(raw);
   rows.sort((a,b)=>q?(a.rk-b.rk)||(so==='artist'?cmp(a.s.artist,b.s.artist)||cmp(a.s.title,b.s.title):cmp(a.s.title,b.s.title)):(so==='title'?cmp(a.s.title,b.s.title):so==='artist'?cmp(a.s.artist,b.s.artist)||cmp(a.s.title,b.s.title):so==='opened'?(b.s.opened||0)-(a.s.opened||0):(b.s.updated||0)-(a.s.updated||0)));
   $('#count').textContent=plural(rows.length,'chanson')+(q?(rows.length>1?' trouvées':' trouvée'):'');
   const vis=rows.slice(0,S.limit);
-  $('#res').innerHTML=vis.length?vis.map(({s,hit})=>`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title||'Sans titre')}${hit==='p'?'<span class="tag">dans les paroles</span>':''}${isEmptySong(s)?'<span class="tag">à compléter</span>':''}</span><span class="a1">${esc(s.artist||'Artiste inconnu')}${s.capo?' · capo '+s.capo:''}${s.shift?' · transposée':''}${ytId(s.yt)?' · vidéo':''}</span></button><button class="ib ${s.fav?'on':''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav?'Retirer des favoris':'Ajouter aux favoris'}">${ic('star',s.fav)}</button></li>`).join(''):`<li class="empty" style="display:block;border:0"><p>${S.filter==='fav'&&!q?'Aucun favori pour l’instant : touche l’étoile d’une chanson.':'Rien dans ton songbook. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
+  $('#res').innerHTML=vis.length?vis.map(({s,hit})=>`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title||'Sans titre')}${hit==='p'?'<span class="tag">dans les paroles</span>':''}${isEmptySong(s)?'<span class="tag">à compléter</span>':''}</span><span class="a1">${esc(s.artist||'Artiste inconnu')}${s.shift?' · transposée':''}${ytId(s.yt)?' · vidéo':''}</span></button><button class="ib ${s.fav?'on':''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav?'Retirer des favoris':'Ajouter aux favoris'}">${ic('star',s.fav)}</button></li>`).join(''):`<li class="empty" style="display:block;border:0"><p>${S.filter==='fav'&&!q?'Aucun favori pour l’instant : touche l’étoile d’une chanson.':'Rien dans ton songbook. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
   $('#more').innerHTML=rows.length>S.limit?`<button class="btn w" style="margin-top:12px" data-a="morerows">Afficher plus (${rows.length-S.limit})</button>`:''}
 
 /* ---------- AJOUT / IMPORT ---------- */
 const SAMPLE=`{title: Chemin du port}
 {artist: Exemple}
-{capo: 2}
 {tempo: 92}
 
 ## Intro
@@ -703,14 +707,14 @@ function listNav(){const c=S.listCtx;if(!c)return'';const l=S.lists.get(c.id);if
   let p=-1,n=-1;for(let i=c.idx-1;i>=0;i--)if(S.songs.has(ids[i])){p=i;break}for(let i=c.idx+1;i<ids.length;i++)if(S.songs.has(ids[i])){n=i;break}
   return`<div class="lnav"><p class="sm" style="margin:0 0 8px">${esc(l.name)} · ${c.idx+1} sur ${ids.length}</p><div class="g2">${p>=0?`<button class="big" data-a="lgo" data-i="${p}">${ic('back')}<span>${esc(S.songs.get(ids[p]).title)}</span></button>`:'<span></span>'}${n>=0?`<button class="big" data-a="lgo" data-i="${n}"><span>${esc(S.songs.get(ids[n]).title)}</span>${ic('right')}</button>`:'<span></span>'}</div></div>`}
 async function fillSong(txt){const s=cur();if(!s)return;if(!String(txt).trim()){toast('Colle d\u2019abord le texte de la grille');return}const r=parseAny(txt);if(r.empty){toast('Aucune grille trouvée dans ce texte');return}
-  s.parts=r.parts;if(!s.capo&&r.meta.capo)s.capo=r.meta.capo;if(!s.bpm&&r.meta.bpm)s.bpm=r.meta.bpm;if(!s.yt&&r.meta.yt)s.yt=r.meta.yt;s.fl0=s.fl=detectFlats(s);s.shift=0;
+  s.parts=r.parts;s.capo=r.meta.capo||0;if(!s.bpm&&r.meta.bpm)s.bpm=r.meta.bpm;if(!s.yt&&r.meta.yt)s.yt=r.meta.yt;s.fl0=s.fl=detectFlats(s);s.shift=0;bakeCapo(s);
   await saveSong(s);S.justFilled=s.id;rSong();window.scrollTo(0,0);toast('Grille ajoutée')}
 function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
   if(!s){$('#map').innerHTML='';el.innerHTML=`<div class="empty" style="padding-top:60px"><p class="b1">Aucune chanson ouverte</p><p>Choisis une chanson dans Recherche ou dans une de tes listes.</p><button class="btn acc" data-a="tab" data-v="search" style="margin-top:12px">${ic('search')}Rechercher</button></div>`;setStkH();return}
   const k=s.shift||0,key=songKey(s),yt=ytId(s.yt);
   let h=`<header class="sh"><h1>${esc(s.title||'Sans titre')}</h1>${s.artist?`<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>`:''}<div class="meta">`;
   if(key)h+=`<span class="pill">Tonalité ${esc(key)}${k?` (${k>0?'+':''}${k})`:''}</span>`;
-  if(s.capo)h+=`<span class="pill">Capo ${s.capo}</span>`;
+  
   if(s.bpm)h+=`<button class="pill" data-a="met">${ic('metro')}${s.bpm} BPM · ${s.sig||4}/4</button>`;
   if(yt)h+=`<button class="pill acc" data-a="play" data-t="${ytStart(s.yt)}">${ic('video')}Vidéo</button>`;
   if(s.fav)h+=`<span class="pill acc">${ic('star',1)}Favori</span>`;
@@ -721,7 +725,7 @@ function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
     <div class="row">${/^https:\/\//.test(s.src||'')?`<a class="btn" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>`:''}<button class="btn acc" data-a="fillpaste">${ic('clip')}Coller la grille</button></div>
     <textarea id="fillta" rows="5" placeholder="…ou colle le texte ici" style="margin-top:10px;font-family:var(--mono);font-size:14px"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-a="fillsave">Enregistrer la grille</button>${n?`<button class="btn" data-a="nexttodo" style="margin-left:auto">Passer ${ic('right')}</button>`:''}</div>
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><label class="f" for="filly">Vidéo YouTube (facultatif)</label><div class="row"><input type="url" id="filly" inputmode="url" placeholder="Colle le lien de la vidéo" value="${esc(s.yt||'')}" style="flex:1;min-width:0"><a class="btn" data-yts="song" href="https://www.youtube.com/" target="_blank" rel="noopener">${ic('video')}Chercher</a></div><p class="sm" id="fillyh" style="margin-top:4px">${s.yt&&ytId(s.yt)?'Vidéo enregistrée.':'Le bouton ouvre YouTube avec le titre et l\u2019artiste : copie le lien de la bonne vidéo et colle-le ici.'}</p></div>
-    <p class="sm" style="margin-top:8px">Les versions « Official » et « Pro » d\u2019UG ne se copient pas en texte : choisis une version « Chords » ou « Tab ».</p></div>`;document.body.classList.toggle('an',S.annot);rMap(s);return}
+    <p class="sm" style="margin-top:8px">Les versions « Official » et « Pro » d\u2019UG ne se copient pas en texte : choisis une version « Chords ».</p></div>`;document.body.classList.toggle('an',S.annot);rMap(s);return}
   if(s.notes)h+=`<div class="note">${esc(s.notes)}</div>`;
   if(S.learn)h+=`<div class="hint"><span>Mode apprentissage : touche un accord pour voir ses notes au piano.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
   if(S.annot)h+=`<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
@@ -787,7 +791,7 @@ function pdfModal(){const s=cur();modal(`<h2>Exporter en PDF</h2>
   <div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="pdfgo">${ic('file')}Créer le PDF</button></div>`)}
 function doPrint(){const s=cur(),tr=$('#pt').checked,cols=$('#pc').checked,notes=$('#pn').checked;closeModal();
   const key=tr?songKey(s):(s.key||songKey({...s,shift:0,fl:s.fl0}));
-  const meta=[key&&'Tonalité '+key,s.capo&&'Capo '+s.capo,s.bpm&&'♩ '+s.bpm+' · '+(s.sig||4)+'/4'].filter(Boolean).join(' · ');
+  const meta=[key&&'Tonalité '+key,s.bpm&&'♩ '+s.bpm+' · '+(s.sig||4)+'/4'].filter(Boolean).join(' · ');
   const p=$('#print');p.className=cols?'cols':'';p.innerHTML=`<h1>${esc(s.title)}</h1>${s.artist?`<p class="pa">${esc(s.artist)}</p>`:''}${meta?`<p class="pm">${esc(meta)}</p>`:''}${notes&&s.notes?`<div class="note">${esc(s.notes)}</div>`:''}<div class="pbody">${bodyHTML(s,{print:true,tr,notes})}</div><p class="pf">Mon songbook</p>`;
   const old=document.title;document.title=safeName(s.title+(s.artist?' - '+s.artist:''));
   const done=()=>{document.title=old;window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
@@ -813,8 +817,8 @@ function rEdit(){if(!E){S.view='song';return rSong()}const d=E.draft;
   <details class="emeta" ${E.metaOpen?'open':''} id="emeta"><summary>Infos de la chanson</summary><div class="grid">
    <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>
    <div class="s2 artf" style="margin:0"><label class="f" for="fa">Artiste</label><input type="text" id="fa" data-f="artist" data-art="1" autocomplete="off" value="${esc(d.artist)}"><div class="artb"></div><div class="arts"></div></div>
-   <div><label class="f" for="fc">Capo</label><input type="number" id="fc" data-f="capo" min="0" max="12" inputmode="numeric" value="${d.capo||''}"></div>
-   <div><label class="f" for="fk">Tonalité (facultatif)</label><input type="text" id="fk" data-f="key" value="${esc(d.key)}" placeholder="Am"></div>
+   
+   <div class="s2"><label class="f" for="fk">Tonalité (facultatif)</label><input type="text" id="fk" data-f="key" value="${esc(d.key)}" placeholder="Am"></div>
    <div><label class="f" for="fb">Tempo (BPM)</label><input type="number" id="fb" data-f="bpm" min="30" max="260" inputmode="numeric" value="${d.bpm||''}" placeholder="92"></div>
    <div><label class="f" for="fs">Mesure</label><select id="fs" data-f="sig">${[2,3,4,5,6,7].map(n=>`<option value="${n}" ${(d.sig||4)===n?'selected':''}>${n} temps</option>`).join('')}</select></div>
    <div class="s2"><label class="f" for="fy">Vidéo YouTube</label><div class="row"><input type="url" id="fy" data-f="yt" value="${esc(d.yt)}" placeholder="Colle le lien de la vidéo" inputmode="url" style="flex:1;min-width:0"><a class="btn" data-yts="edit" href="https://www.youtube.com/" target="_blank" rel="noopener">Chercher</a></div><p class="sm" id="fyh" style="margin-top:4px"></p></div>
@@ -827,15 +831,14 @@ function rEditBody(){const d=E.draft;
   let b='';if(E.fromCreate&&E.mode==='chords')b+=`<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;if(E.mode!=='text'&&!E.vt)b+=`<button class="btn w" style="margin:4px 0 8px" data-a="vtopen">${ic('clock')}Minuter les parties avec la vidéo</button>`;if(E.moving)b+=`<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
   if(d.shift)b+=`<div class="banner"><span>La chanson est affichée transposée (${d.shift>0?'+':''}${d.shift}). Ici tu vois le ton d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
   $('#ebanner').innerHTML=b;
-  if(E.mode==='text'){$('#ebody').innerHTML=`<textarea id="etx" spellcheck="false" autocapitalize="off">${esc(E.text)}</textarea><details class="help"><summary class="sm" style="min-height:40px;display:flex;align-items:center">Aide sur le format texte</summary><pre>{title: Titre}  {artist: Artiste}  {capo: 2}
+  if(E.mode==='text'){$('#ebody').innerHTML=`<textarea id="etx" spellcheck="false" autocapitalize="off">${esc(E.text)}</textarea><details class="help"><summary class="sm" style="min-height:40px;display:flex;align-items:center">Aide sur le format texte</summary><pre>{title: Titre}  {artist: Artiste}
 {tempo: 92}  {time: 4/4}  {youtube: https://youtu.be/…}
 
 ## Couplet 1 @0:25      → partie + minutage vidéo
 [Am]Le matin se lè[F]ve  → accord juste avant la syllabe
 [Am]  [F]  [C]  [G]      → ligne d'accords seule
 > (×2)                  → commentaire
-%% Gratter doucement     → note sur la ligne précédente
-{sot} … {eot}           → tablature</pre></details>`;return}
+%% Gratter doucement     → note sur la ligne précédente</pre></details>`;return}
   $('#ebody').innerHTML=d.parts.map((p,pi)=>partEditHTML(p,pi)).join('')+`<button class="big w" data-a="addpart" style="margin-top:6px">${ic('plus')}Ajouter une partie</button>`;
   if(E.mode==='lyrics')$$('#ebody .lt').forEach(autosize)}
 function partEditHTML(p,pi){return`<div class="ep" data-pi="${pi}" style="--pc:${pcol(p)}"><div class="eph"><select data-pf="type" data-pi="${pi}" aria-label="Type de partie">${Object.entries(PT).map(([k,[n]])=>`<option value="${k}" ${p.type===k?'selected':''}>${n}</option>`).join('')}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Minutage vidéo (min:s)"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>
@@ -887,7 +890,7 @@ function placeChord(c){const P=E.pk;if(!c){toast('Choisis un accord');return}c=c
     if(P.p>=ln.text.length)ln.text=ln.text.padEnd(P.p+1,' ');ln.ch.sort((a,b)=>a.p-b.p)},false);
   const {pi,li}=P;closeModal();rLine(pi,li)}
 function lmenu(pi,li){const ln=lineOf(pi,li);S.lm={pi,li};modal(`<h2>Ligne ${li+1}</h2>
-  <div class="segm">${[['l','Paroles'],['tab','Tablature'],['cmt','Commentaire']].map(([k,l])=>`<button data-a="lkind" data-k="${k}" class="${ln.k===k?'on':''}">${l}</button>`).join('')}</div>
+  <div class="segm">${[['l','Paroles'],['cmt','Commentaire']].map(([k,l])=>`<button data-a="lkind" data-k="${k}" class="${ln.k===k?'on':''}">${l}</button>`).join('')}</div>
   <label class="f" for="lnote">Note sur cette ligne</label><textarea id="lnote" rows="2">${esc(ln.note||'')}</textarea>
   <div style="margin-top:8px">
   <button class="mi" data-a="lins" data-w="0">${ic('up')}Insérer une ligne au-dessus</button>
@@ -911,7 +914,7 @@ function pmenu(pi){const p=E.draft.parts[pi];S.pm=pi;const yt=ytId(E.draft.yt);m
   <button class="mi dan" data-a="pdel">${ic('trash')}Supprimer la partie</button>
   <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`)}
 function applyText(){if(E.mode!=='text')return true;const r=fromChordPro(E.text);if(!r.parts.length){toast('Le texte ne contient aucune partie');return false}
-  const d=E.draft;d.parts=r.parts;for(const k of ['title','artist','key','yt','notes'])if(r.meta[k])d[k]=r.meta[k];if(r.meta.capo)d.capo=r.meta.capo;if(r.meta.bpm)d.bpm=r.meta.bpm;if(r.meta.sig)d.sig=r.meta.sig;if(r.meta.src)d.src=r.meta.src;return true}
+  const d=E.draft;d.parts=r.parts;for(const k of ['title','artist','key','yt','notes'])if(r.meta[k])d[k]=r.meta[k];if(r.meta.capo){d.capo=r.meta.capo;bakeCapo(d)}if(r.meta.bpm)d.bpm=r.meta.bpm;if(r.meta.sig)d.sig=r.meta.sig;if(r.meta.src)d.src=r.meta.src;return true}
 function setMode(m){if(m===E.mode)return;if(E.mode==='text'){const before=JSON.stringify(E.draft);if(!applyText())return;if(JSON.stringify(E.draft)!==before){E.undo.push(before);E.redo=[];E.dirty=true}}
   if(m==='text')E.text=toChordPro(E.draft);E.mode=m;E.pk=null;E.moving=null;rEdit()}
 async function saveEditor(){if(E.mode==='text'&&!applyText())return;const d=E.draft;d.title=(d.title||'').trim()||'Sans titre';d.artist=(d.artist||'').trim();d.parts=d.parts.length?d.parts:finishParts([]);
@@ -1001,7 +1004,7 @@ function newCreate(){S.C={step:1,title:'',artist:'',capo:'',bpm:'',yt:'',text:''
 function rCreate(){if(!S.C)newCreate();const C=S.C,v=$('#v-create');const st=[['Infos','1'],['Paroles et parties','2'],['Accords','3']];
   let h=`<button class="btn back" data-a="goback">${ic('back')}Retour</button><h1>Créer une chanson</h1>
   <div class="steps3">${st.map(([l,n],i)=>`<button data-a="cstep" data-s="${i+1}" class="${C.step===i+1?'on':C.step>i+1?'done':''}"><b>${n}</b>${l}</button>`).join('')}</div>`;
-  if(C.step===1){h+=`<div class="f3"><div><label class="f" for="cti">Titre</label><input type="text" id="cti" value="${esc(C.title)}" placeholder="Titre de la chanson"></div><div><label class="f" for="ccp">Capo</label><input type="number" id="ccp" min="0" max="12" inputmode="numeric" value="${esc(C.capo)}"></div></div>
+  if(C.step===1){h+=`<div style="margin:12px 0"><label class="f" for="cti">Titre</label><input type="text" id="cti" value="${esc(C.title)}" placeholder="Titre de la chanson"></div>
     <div class="artf"><label class="f" for="cta">Artiste</label><input type="text" id="cta" data-art="1" autocomplete="off" value="${esc(C.artist)}" placeholder="Choisis un artiste connu ou écris-en un nouveau"><div class="artb"></div><div class="arts"></div></div>
     <div class="f3"><div><label class="f" for="cyt">Vidéo YouTube (facultatif)</label><input type="url" id="cyt" inputmode="url" value="${esc(C.yt)}" placeholder="Colle le lien de la vidéo"></div><div><label class="f" for="cbp">Tempo</label><input type="number" id="cbp" min="30" max="260" inputmode="numeric" value="${esc(C.bpm)}" placeholder="BPM"></div></div>
     <div class="row" style="margin-top:-4px"><a class="btn" data-yts="create" href="https://www.youtube.com/" target="_blank" rel="noopener">${ic('video')}Chercher sur YouTube</a></div><p class="sm" id="cyth" style="margin-top:4px"></p>

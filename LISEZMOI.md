@@ -1,5 +1,7 @@
 # Mon songbook
 
+Application de partitions et grilles d'accords pensée pour le piano.
+
 Une application de grilles d'accords **qui t'appartient** : tout le code est dans ce dossier,
 et tes chansons sont enregistrées **sur ton téléphone** (base IndexedDB du navigateur).
 Aucun compte, aucun serveur, aucune dépendance à Claude.
@@ -49,7 +51,7 @@ Tout est dans `index.html`. Après une modification, change `VERSION` dans `sw.j
 ## Format texte des chansons (mode « Texte » de l'éditeur, fichiers .cho)
 
 ```
-{title: Titre}  {artist: Artiste}  {capo: 2}  {tempo: 92}  {time: 4/4}
+{title: Titre}  {artist: Artiste}  {tempo: 92}  {time: 4/4}
 {youtube: https://youtu.be/xxxxxxxxxxx}
 
 ## Couplet 1 @0:25            ← partie + minutage vidéo
@@ -57,7 +59,6 @@ Tout est dans `index.html`. Après une modification, change `VERSION` dans `sw.j
 [Am]  [F]  [C]  [G]            ← ligne d'accords seule
 > (×2)                         ← commentaire
 %% Gratter doucement           ← note sur la ligne précédente
-{sot} … {eot}                  ← tablature
 ```
 
 ## Bouton « UG »
@@ -65,3 +66,7 @@ Tout est dans `index.html`. Après une modification, change `VERSION` dans `sw.j
 Sur Android, le bouton jaune tente d'ouvrir **directement l'app Ultimate Guitar** (`com.ultimateguitar.tabs`)
 sur la recherche. Si l'app ne prend pas en charge ce lien, c'est le site qui s'ouvre. Dans tous les cas,
 le titre est copié : il suffit de le coller dans la recherche de l'app.
+
+## Pour les pianistes
+
+Les tablatures sont ignorées à l'import. Si une grille UG indique un capo, les accords sont automatiquement transposés pour donner les notes réellement jouées.
