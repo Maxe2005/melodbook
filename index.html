@@ -25,6 +25,16 @@ h2{font:400 24px/1.15 var(--serif);margin:0 0 12px}
 .i.f{fill:currentColor}
 main{max-width:780px;margin:0 auto;padding:18px 16px 110px}
 body.to main{padding-bottom:400px}
+body.ev main{padding-bottom:calc(28vh + 190px)}
+#evid{position:fixed;left:0;right:0;bottom:61px;z-index:4;background:var(--s1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 12px;max-width:780px;margin:0 auto}
+#evid iframe{display:block;width:100%;aspect-ratio:16/9;max-height:28vh;border:0;border-radius:10px;background:#000}
+.evc{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:6px;align-items:center;margin-top:8px}
+.evc button{min-height:44px;border:0;border-radius:12px;background:var(--s2);font-weight:500;padding:0 12px;color:var(--ink)}
+.evc .pp{background:var(--acc);color:var(--onacc);min-width:64px}
+.evc b{font:600 22px/1 var(--mono);text-align:center;font-variant-numeric:tabular-nums}
+.takerow{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+.takerow .btn{min-height:40px;font-size:14px}
+.takeb span{font-family:var(--mono)}
 [hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--s1);text-decoration:none;font-size:15px;font-weight:500;color:var(--ink)}
 .btn.acc,.big.acc{background:var(--acc);color:var(--onacc);border-color:transparent}
@@ -284,6 +294,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 }
 </style>
 <div id="tools" hidden></div>
+<div id="evid" hidden></div>
 <nav class="tabs" aria-label="Navigation" id="nav"></nav>
 <div id="modal" hidden></div>
 <div id="toast" role="status" hidden></div>
@@ -297,7 +308,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.1';
+const APPV='2.2';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -480,6 +491,7 @@ $('#nav').innerHTML=TABS.map(([v,l,i])=>`<button data-a="tab" data-v="${v}">${ic
 function show(v,fromPop){if(S.view==='edit'&&v!=='edit'&&E&&E.dirty&&!E.leaving){ask('Quitter l’éditeur sans enregistrer tes modifications ?','Quitter',()=>{E.leaving=true;show(v,fromPop)});if(fromPop)history.pushState({v:'edit'},'');return}
   if(S.view==='song')rememberScroll();
   if(v!=='song'){stopScroll();S.tools=false;S.annot=false}
+  if(v!=='edit')closeTimer(true);
   if(S.view!==v&&!fromPop)history.pushState({v},'');
   S.view=v;$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
   const tv={list:'lists',import:'search',edit:'song'}[v]||v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tv));
@@ -720,7 +732,7 @@ function rEdit(){if(!E){S.view='song';return rSong()}const d=E.draft;
   $('#emeta').addEventListener('toggle',e=>E.metaOpen=e.target.open);updArt($('#fa'),false);if(d.yt)updYtHint($('#fy'),$('#fyh'));rEditBody();updUndo()}
 function rEditBody(){const d=E.draft;
   $('#ehint').textContent={chords:'Touche une lettre ou un « · » (espace) pour placer un accord pile sur la bonne syllabe. Touche un accord pour le changer, le déplacer ou le retirer.',lyrics:'Modifie les paroles : les accords suivent le texte. Entrée crée une ligne, retour arrière en début de ligne fusionne avec la précédente.',text:'Édite tout en texte : [Am] avant la syllabe, « ## Refrain @1:23 » pour une partie avec son minutage, « > » pour un commentaire, « %% » pour une note.'}[E.mode];
-  let b='';if(E.moving)b+=`<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
+  let b='';if(E.mode!=='text'&&!E.vt)b+=`<button class="btn w" style="margin:4px 0 8px" data-a="vtopen">${ic('clock')}Minuter les parties avec la vidéo</button>`;if(E.moving)b+=`<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
   if(d.shift)b+=`<div class="banner"><span>La chanson est affichée transposée (${d.shift>0?'+':''}${d.shift}). Ici tu vois le ton d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
   $('#ebanner').innerHTML=b;
   if(E.mode==='text'){$('#ebody').innerHTML=`<textarea id="etx" spellcheck="false" autocapitalize="off">${esc(E.text)}</textarea><details class="help"><summary class="sm" style="min-height:40px;display:flex;align-items:center">Aide sur le format texte</summary><pre>{title: Titre}  {artist: Artiste}  {capo: 2}
@@ -735,6 +747,7 @@ function rEditBody(){const d=E.draft;
   $('#ebody').innerHTML=d.parts.map((p,pi)=>partEditHTML(p,pi)).join('')+`<button class="big w" data-a="addpart" style="margin-top:6px">${ic('plus')}Ajouter une partie</button>`;
   if(E.mode==='lyrics')$$('#ebody .lt').forEach(autosize)}
 function partEditHTML(p,pi){return`<div class="ep" data-pi="${pi}" style="--pc:${pcol(p)}"><div class="eph"><select data-pf="type" data-pi="${pi}" aria-label="Type de partie">${Object.entries(PT).map(([k,[n]])=>`<option value="${k}" ${p.type===k?'selected':''}>${n}</option>`).join('')}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Minutage vidéo (min:s)"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>
+  ${E.vt?`<div class="takerow"><button class="btn acc takeb" data-a="vtake" data-pi="${pi}">${ic('clock')}Prendre <span>${fmtT(Math.floor(curT()))}</span></button>${p.t!=null?`<button class="btn" data-a="vseek" data-pi="${pi}">${ic('play',1)}Écouter depuis ${fmtT(p.t)}</button>`:''}</div>`:''}
   <div class="epl">${p.lines.map((ln,li)=>E.mode==='chords'?lineChordEdit(ln,pi,li):lineLyricEdit(ln,pi,li)).join('')}</div><button class="addl" data-a="addline" data-pi="${pi}">${ic('plus')}Ligne</button></div>`}
 const lmBtn=(pi,li)=>`<button class="ib lm" data-a="lmenu" data-pi="${pi}" data-li="${li}" aria-label="Options de la ligne">${ic('dots')}</button>`;
 function lineChordEdit(ln,pi,li){const at=`data-pi="${pi}" data-li="${li}"`,note=ln.note?`<div class="lnote">${esc(ln.note)}</div>`:'';
@@ -809,6 +822,22 @@ function setMode(m){if(m===E.mode)return;if(E.mode==='text'){const before=JSON.s
 async function saveEditor(){if(E.mode==='text'&&!applyText())return;const d=E.draft;d.title=(d.title||'').trim()||'Sans titre';d.artist=(d.artist||'').trim();d.parts=d.parts.length?d.parts:finishParts([]);
   if(!E.isNew){const prev=S.songs.get(d.id);if(prev)await addVersion(prev)}if(E.isNew){d.fl0=d.fl=detectFlats(d)}
   const s=clone(d);await saveSong(s);const wasNew=E.isNew;E.dirty=false;E.leaving=true;toast(wasNew?'Chanson créée':'Modifications enregistrées');openSong(s.id);E=null}
+
+/* minutage des parties avec le lecteur YouTube */
+let YTP=null,ytReady=null,vti=0;
+function loadYT(){if(ytReady)return ytReady;ytReady=new Promise((res,rej)=>{if(window.YT&&window.YT.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytReady=null;rej(new Error('yt'))};document.head.appendChild(sc);setTimeout(()=>rej(new Error('timeout')),15000)});return ytReady}
+function curT(){try{return YTP&&YTP.getCurrentTime?(YTP.getCurrentTime()||0):0}catch(e){return 0}}
+function tickT(){const t=fmtT(Math.floor(curT()));const el=$('#vtime');if(el)el.textContent=t;$$('.takeb span').forEach(x=>x.textContent=t);
+  const pp=$('#vtplay');if(pp&&YTP&&YTP.getPlayerState){const st=YTP.getPlayerState();pp.innerHTML=st===1||st===3?ic('pause'):ic('play',1)}}
+async function openTimer(){const id=ytId(E.draft.yt);if(!id){E.metaOpen=true;rEdit();toast('Ajoute d\u2019abord le lien YouTube dans « Infos de la chanson »');setTimeout(()=>{const f=$('#fy');if(f)f.focus()},100);return}
+  E.vt=true;const v=$('#evid');v.hidden=false;document.body.classList.add('ev');
+  v.innerHTML=`<div id="ytp"></div><div class="evc"><button data-a="vtb" data-d="-5" aria-label="Reculer de 5 secondes">−5 s</button><b id="vtime">0:00</b><button data-a="vtb" data-d="5" aria-label="Avancer de 5 secondes">+5 s</button><button class="pp" id="vtplay" data-a="vtplay" aria-label="Lecture ou pause">${ic('play',1)}</button><button data-a="vtclose" aria-label="Fermer le lecteur">${ic('x')}</button></div><p class="sm" style="margin-top:6px">Mets en pause au début d\u2019une partie, puis touche « Prendre » sur cette partie.</p>`;
+  rEditBody();
+  try{await loadYT()}catch(e){toast('YouTube ne répond pas : vérifie ta connexion');closeTimer();return}
+  if(!E||!E.vt)return;
+  YTP=new YT.Player('ytp',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,start:ytStart(E.draft.yt)},events:{onError:()=>toast('Cette vidéo refuse d\u2019être lue hors de YouTube : choisis-en une autre')}});
+  clearInterval(vti);vti=setInterval(tickT,250)}
+function closeTimer(silent){clearInterval(vti);try{YTP&&YTP.destroy()}catch(e){}YTP=null;const v=$('#evid');if(v){v.hidden=true;v.innerHTML=''}document.body.classList.remove('ev');if(E&&E.vt){E.vt=false;if(!silent&&S.view==='edit')rEditBody()}}
 
 /* ---------- PLUS ---------- */
 async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=' · '+(e.usage/1048576).toFixed(1)+' Mo utilisés'}}catch(e){}
@@ -941,6 +970,13 @@ const A={
   pkdel:()=>{const P=E.pk;mut(()=>{lineOf(P.pi,P.li).ch.splice(P.idx,1)},false);const {pi,li}=P;closeModal();rLine(pi,li)},
   pkmove:()=>{const P=E.pk;E.moving={pi:P.pi,li:P.li,idx:P.idx};closeModal();rEditBody()},
   mvcancel:()=>{E.moving=null;rEditBody()},
+  vtopen:()=>openTimer(),
+  vtclose:()=>closeTimer(),
+  vtplay:()=>{if(!YTP||!YTP.getPlayerState)return;const st=YTP.getPlayerState();if(st===1||st===3)YTP.pauseVideo();else YTP.playVideo();setTimeout(tickT,80)},
+  vtb:b=>{if(!YTP||!YTP.seekTo)return;YTP.seekTo(Math.max(0,curT()+ +b.dataset.d),true);setTimeout(tickT,80)},
+  vtake:b=>{if(!YTP){toast('Le lecteur se charge…');return}const pi=+b.dataset.pi,p=E.draft.parts[pi],t=Math.floor(curT());mut(()=>{p.t=t});toast(p.name+' : '+fmtT(t));
+    const nx=$(`#ebody .ep[data-pi="${pi+1}"]`);if(nx){const y=nx.getBoundingClientRect().top+window.scrollY-80;window.scrollTo({top:y,behavior:'smooth'})}},
+  vseek:b=>{const p=E.draft.parts[+b.dataset.pi];if(!YTP||!YTP.seekTo||p.t==null)return;YTP.seekTo(p.t,true);YTP.playVideo()},
   /* plus */
   clhist:()=>{S.hist=[];saveMeta('history',S.hist);rMore()},
   shareapp:async()=>{const url=location.href.replace(/[?#].*$/,'');try{await navigator.share({title:'Mon songbook',text:'Mon app de grilles d’accords, à installer sur ton téléphone :',url})}catch(e){if(!(e&&e.name==='AbortError'))A.copyapp()}},
