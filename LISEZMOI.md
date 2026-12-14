@@ -1,0 +1,67 @@
+# Mon songbook
+
+Une application de grilles d'accords **qui t'appartient** : tout le code est dans ce dossier,
+et tes chansons sont enregistrées **sur ton téléphone** (base IndexedDB du navigateur).
+Aucun compte, aucun serveur, aucune dépendance à Claude.
+
+## Contenu du dossier
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Toute l'application (interface + code), sans bibliothèque externe |
+| `sw.js` | Fait marcher l'app hors connexion |
+| `manifest.webmanifest` | Permet de l'installer comme une vraie app (icône, plein écran, menu Partager) |
+| `icon*.png`, `icon.svg` | Icônes |
+
+## Mettre l'app en ligne (gratuit, une seule fois, faisable depuis le téléphone)
+
+Pour s'installer sur l'écran d'accueil et marcher hors ligne, l'app doit avoir une adresse web.
+Le plus simple est **GitHub Pages**, qui est gratuit et permanent. Seul le code y est publié : tes chansons restent sur ton téléphone.
+
+1. Crée un compte gratuit sur github.com.
+2. Crée un nouveau dépôt (*New repository*), par exemple `songbook`, en **Public**.
+3. *Add file → Upload files* : envoie tous les fichiers de ce dossier (décompressé), puis *Commit changes*.
+4. *Settings → Pages* : Source = *Deploy from a branch*, branche `main`, dossier `/ (root)`, puis *Save*.
+5. Une à deux minutes plus tard, l'app est disponible à l'adresse `https://TON-PSEUDO.github.io/songbook/`.
+
+## L'installer sur le téléphone (Samsung A56 / Chrome)
+
+Ouvre l'adresse dans Chrome, puis **⋮ → Ajouter à l'écran d'accueil → Installer**.
+L'app s'ouvre alors en plein écran et fonctionne sans connexion.
+Elle apparaît aussi dans le menu **Partager** d'Android : depuis UG, tu peux partager une page vers « Songbook ».
+
+## La partager avec des amis
+
+Envoie-leur l'adresse (onglet **Plus → Partager l'app**). Chacun a son propre songbook sur son téléphone.
+Pour envoyer une chanson : ouvre-la, puis **⋯ → Partager la chanson**. Ton ami l'ouvre avec **Ajouter → Ouvrir un fichier**.
+
+## Sauvegardes
+
+Va dans **Plus → Sauvegarde → Exporter**. Tu obtiens un fichier `.json` avec toutes tes chansons et listes,
+que tu peux réimporter ici ou sur un autre appareil. Fais-le régulièrement, par exemple sur ton Drive.
+Le bouton « Protéger mes données » demande au navigateur de ne jamais vider l'espace de l'app.
+
+## Modifier le code
+
+Tout est dans `index.html`. Après une modification, change `VERSION` dans `sw.js`
+(par exemple `songbook-2.1`) pour que les téléphones récupèrent la nouvelle version au prochain lancement.
+
+## Format texte des chansons (mode « Texte » de l'éditeur, fichiers .cho)
+
+```
+{title: Titre}  {artist: Artiste}  {capo: 2}  {tempo: 92}  {time: 4/4}
+{youtube: https://youtu.be/xxxxxxxxxxx}
+
+## Couplet 1 @0:25            ← partie + minutage vidéo
+[Am]Le matin se lè[F]ve        ← accord juste avant la syllabe
+[Am]  [F]  [C]  [G]            ← ligne d'accords seule
+> (×2)                         ← commentaire
+%% Gratter doucement           ← note sur la ligne précédente
+{sot} … {eot}                  ← tablature
+```
+
+## Bouton « UG »
+
+Sur Android, le bouton jaune tente d'ouvrir **directement l'app Ultimate Guitar** (`com.ultimateguitar.tabs`)
+sur la recherche. Si l'app ne prend pas en charge ce lien, c'est le site qui s'ouvre. Dans tous les cas,
+le titre est copié : il suffit de le coller dans la recherche de l'app.
