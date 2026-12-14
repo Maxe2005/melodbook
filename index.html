@@ -25,6 +25,16 @@ h2{font:400 24px/1.15 var(--serif);margin:0 0 12px}
 .i.f{fill:currentColor}
 main{max-width:780px;margin:0 auto;padding:18px 16px 110px}
 body.to main{padding-bottom:400px}
+body.dk main{padding-bottom:calc(110px + var(--dkx,0px))}
+#dock{position:fixed;left:0;right:0;bottom:61px;z-index:4;background:var(--bg);border-top:1px solid var(--line);max-width:780px;margin:0 auto;padding:6px 8px}
+#dock .drow{display:flex;align-items:center;gap:6px}
+#dock .map{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:0;border:0}
+#dock .map button{flex:none;min-width:34px;min-height:34px;padding:0 9px;font-size:13px;border-radius:99px;justify-content:center}
+#dock .map button small{font-size:10px;opacity:.8;margin-left:2px}
+#dock .fall{flex:none;width:34px;height:34px;border-radius:99px;border:1px solid var(--line);background:var(--s1);color:var(--mute);display:flex;align-items:center;justify-content:center;padding:0}
+#dock .lstb{flex:none;height:34px;border-radius:99px;border:1px solid var(--line);background:var(--s1);color:var(--ink);display:flex;align-items:center;gap:0;padding:0 8px}
+#dock .lstb .i{width:16px;height:16px}#dock .lstb.on{background:var(--ink);color:var(--bg)}
+#dock .dlist{padding:2px 0 8px}#dock .dlist .lnav{border:0;margin:0;padding:0}#dock .dlist .big{min-height:46px}
 body.ev main{padding-bottom:calc(28vh + 190px)}
 #evid{position:fixed;left:0;right:0;bottom:61px;z-index:4;background:var(--s1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 12px;max-width:780px;margin:0 auto}
 #evid iframe{display:block;width:100%;aspect-ratio:16/9;max-height:28vh;border:0;border-radius:10px;background:#000}
@@ -207,7 +217,7 @@ body.an .ln{cursor:pointer;border-radius:6px}body.an .ln:hover{background:var(--
 .lnav .big{font-size:14px;overflow:hidden}.lnav .big span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <section id="v-song" class="view" hidden>
-<div class="stk" id="stk"><div id="tbar"></div><div id="vid" hidden></div><div id="met"></div><div id="map"></div></div>
+<div class="stk" id="stk"><div id="tbar"></div><div id="vid" hidden></div><div id="met"></div></div>
 <div id="songc"></div>
 </section>
 
@@ -391,6 +401,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 }
 </style>
 <div id="tools" hidden></div>
+<div id="dock" hidden></div>
 <div id="evid" hidden></div>
 <nav class="tabs" aria-label="Navigation" id="nav"></nav>
 <div id="modal" hidden></div>
@@ -405,7 +416,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.12';
+const APPV='3.13';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -783,8 +794,8 @@ function rLists(){const q=norm(S.lq.trim());const ls=listsSorted().filter(l=>!q|
    (!S.lists.size?'<li class="empty" style="display:block;border:0"><p class="b1">Aucune liste</p><p>Crée une liste pour une répète, un concert ou un feu de camp.</p></li>':(!ls.length?'<li class="empty" style="display:block;border:0"><p>Aucune liste ne correspond.</p></li>':''))}
 function rList(){const l=S.lists.get(S.curList);if(!l){S.view='lists';$('#v-list').hidden=true;$('#v-lists').hidden=false;return rLists()}
   const ids=l.songIds||[],has=ids.some(id=>S.songs.has(id));
-  $('#v-list').innerHTML=`<button class="btn back" data-a="goback">${ic('back')}Listes</button><h1>${esc(l.name)}</h1>
-  <div class="row" style="margin:14px 0 6px">${has?`<button class="btn acc" data-a="lplay">${ic('play',1)}Jouer la liste</button>`:''}<button class="btn" data-a="laddsongs">${ic('plus')}Ajouter</button><button class="btn" data-a="lren">${ic('edit')}Renommer</button><button class="btn dan" data-a="ldel">${ic('trash')}</button></div>
+  $('#v-list').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn back" style="margin:0" data-a="lhome">${ic('back')}Listes</button><button class="ib" data-a="lopts" aria-label="Options de la liste">${ic('dots')}</button></div><h1>${esc(l.name)}</h1>
+  <div class="row" style="margin:14px 0 6px">${has?`<button class="btn acc" data-a="lplay">${ic('play',1)}Jouer la liste</button>`:''}<button class="btn" data-a="laddsongs">${ic('plus')}Ajouter des chansons</button></div>
   <ul class="ll">${ids.map((id,i)=>{const s=S.songs.get(id);if(!s)return'';return`<li class="lrow"><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i+1}</span><span><span class="t1">${esc(s.title)}</span><span class="a1">${esc(s.artist||'')}</span></span></button><button class="ib" data-a="lup" data-i="${i}" aria-label="Monter">${ic('up')}</button><button class="ib" data-a="ldown" data-i="${i}" aria-label="Descendre">${ic('down')}</button><button class="ib" data-a="lrm" data-i="${i}" aria-label="Retirer de la liste">${ic('x')}</button></li>`}).join('')}</ul>
   ${has?'':'<div class="empty"><p>Liste vide. Touche « Ajouter » pour y mettre des chansons.</p></div>'}`}
 function addSongsModal(){const l=S.lists.get(S.curList);if(!l)return;modal(`<h2>Ajouter à « ${esc(l.name)} »</h2><input type="search" id="mq" placeholder="Chercher une chanson" autocomplete="off"><div id="mres" style="margin-top:8px"></div><button class="big w acc" style="margin-top:12px" data-a="mclose">Terminé</button>`);
@@ -810,7 +821,14 @@ const saveTabs=()=>saveMeta('tabs',{tabs:S.tabs.map(t=>({id:t.id,pin:t.pin})),cu
 function closeTab(id){S.tabs=S.tabs.filter(t=>t.id!==id);if(S.cur===id){const n=S.tabs[S.tabs.length-1];S.cur=n?n.id:null;stopScroll();metStop();closeVideo()}saveTabs();rSong();rTools();if(S.cur){const t=S.tabs.find(x=>x.id===S.cur);window.scrollTo(0,t&&t.y||0)}}
 function rTabsBar(){const show2=S.tabs.length>1||S.tabs.some(t=>t.pin);
   $('#tbar').innerHTML=show2?`<div class="tbar">${S.tabs.map(t=>{const s=S.songs.get(t.id);if(!s)return'';return`<div class="tb ${t.id===S.cur?'on':''}"><button data-a="swtab" data-id="${esc(t.id)}">${t.pin?ic('pin'):''}<span>${esc(s.title)}</span></button><button class="ib" data-a="cltab" data-id="${esc(t.id)}" aria-label="Fermer ${esc(s.title)}">${ic('x')}</button></div>`}).join('')}</div>`:''}
-function rMap(s){const anyOpen=s&&s.parts.some(p=>!FOLD.has(p.id));$('#map').innerHTML=s&&s.parts.length>1?`<div class="map"><button class="fall" data-a="foldall" aria-label="${anyOpen?'Tout replier':'Tout déplier'}" title="${anyOpen?'Tout replier':'Tout déplier'}">${ic(anyOpen?'up':'down')}</button>${s.parts.map((p,pi)=>`<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}">${p.mod&&pi>0?'↗ ':''}${esc(p.name)}${p.t!=null&&ytId(s.yt)?ic('play',1):''}</button>`).join('')}</div>`:'';setStkH()}
+function partShort(s,pi){const p=s.parts[pi],ab={intro:'In',couplet:'C',pre:'PR',refrain:'R',pont:'P',solo:'S',outro:'O'}[p.type];if(!ab)return p.name.slice(0,3);const same=s.parts.filter(x=>x.type===p.type);
+  if(same.length<2||(p.type==='refrain'&&new Set(same.map(x=>x.name)).size===1))return ab;return ab+(same.indexOf(p)+1)}
+function listCtxOk(){const c=S.listCtx;if(!c)return null;const l=S.lists.get(c.id);if(!l||(l.songIds||[])[c.idx]!==S.cur)return null;return{c,l}}
+function rMap(s){rDock(s)}
+function rDock(s){const d=$('#dock');s=s||cur();const map=s&&s.parts.length>1,lc=listCtxOk(),on=S.view==='song'&&s&&(map||lc)&&!S.tools;d.hidden=!on;document.body.classList.toggle('dk',!!on);if(!on){d.innerHTML='';return}
+  const anyOpen=s.parts.some(p=>!FOLD.has(p.id));
+  d.innerHTML=`${lc&&S.lbar?`<div class="dlist">${listNav()}</div>`:''}<div class="drow">${map?`<button class="fall" data-a="foldall" aria-label="${anyOpen?'Tout replier':'Tout déplier'}" title="${anyOpen?'Tout replier':'Tout déplier'}">${ic(anyOpen?'up':'down')}</button><div class="map">${s.parts.map((p,pi)=>`<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}" data-full="${esc(p.name)}" data-short="${esc(partShort(s,pi))}" aria-label="${esc(p.name)}">${p.mod&&pi>0?'↗':''}${esc(partShort(s,pi))}${p.rep>1?'<small>×'+p.rep+'</small>':''}</button>`).join('')}</div>`:'<span style="flex:1"></span>'}${lc?`<button class="lstb ${S.lbar?'on':''}" data-a="ltog" aria-label="${S.lbar?'Masquer':'Afficher'} la navigation de la liste">${ic('list')}${ic(S.lbar?'down':'up')}</button>`:''}</div>`;
+  updateMapActive()}
 function setStkH(){document.documentElement.style.setProperty('--stkh',($('#stk').offsetHeight+8)+'px')}
 function listNav(){const c=S.listCtx;if(!c)return'';const l=S.lists.get(c.id);if(!l)return'';const ids=l.songIds||[];if(ids[c.idx]!==S.cur)return'';
   let p=-1,n=-1;for(let i=c.idx-1;i>=0;i--)if(S.songs.has(ids[i])){p=i;break}for(let i=c.idx+1;i<ids.length;i++)if(S.songs.has(ids[i])){n=i;break}
@@ -838,9 +856,9 @@ function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
   if(s.notes)h+=`<div class="note">${esc(s.notes)}</div>`;
   if(S.learn)h+=`<div class="hint"><span>Mode apprentissage : touche un accord pour voir ses notes au piano.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
   if(S.annot)h+=`<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
-  h+=`<div class="sb" style="font-size:${S.prefs.font}px">${bodyHTML(s,{edit:true})}</div>`+listNav();
+  h+=`<div class="sb" style="font-size:${S.prefs.font}px">${bodyHTML(s,{edit:true})}</div>`+'';
   el.innerHTML=h;document.body.classList.toggle('an',S.annot);document.body.classList.toggle('learn',!!S.learn);rMap(s);updateMapActive();renderStaffs(el,s,s.shift||0)}
-function rTools(){const t=$('#tools'),s=cur(),on=!!(S.view==='song'&&S.tools&&s&&!S.annot&&!S.learn);t.hidden=!on;document.body.classList.toggle('to',on);if(!on)return;
+function rTools(){const t=$('#tools'),s=cur(),on=!!(S.view==='song'&&S.tools&&s&&!S.annot&&!S.learn);t.hidden=!on;document.body.classList.toggle('to',on);rDock(s);if(!on)return;
   const k=s.shift||0,key=songKey(s)||'—',tab=S.tabs.find(x=>x.id===s.id);
   t.innerHTML=`<button class="grab" data-a="tclose" aria-label="Masquer les outils"><span></span></button>
   <div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k?` (${k>0?'+':''}${k})`:''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>
@@ -859,7 +877,7 @@ function songMenu(){const s=cur();modal(`<h2>${esc(s.title)}</h2>
   <button class="mi dan" data-a="delsong">${ic('trash')}Supprimer la chanson</button>
   <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`)}
 let mapRaf=0;function updateMapActive(){cancelAnimationFrame(mapRaf);mapRaf=requestAnimationFrame(()=>{if(S.view!=='song')return;const secs=$$('#songc .part');if(!secs.length)return;const lim=$('#stk').offsetHeight+30;let a=0;secs.forEach((e,i)=>{if(e.getBoundingClientRect().top<lim)a=i});
-  const bs=$$('#map [data-a=goto]');bs.forEach((b,i)=>b.classList.toggle('on',i===a));const b=bs[a];if(b&&b.dataset.act!=='1'){bs.forEach(x=>delete x.dataset.act);b.dataset.act='1';const m=b.parentElement;m.scrollTo({left:b.offsetLeft-m.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})}})}
+  const bs=$$('#dock [data-a=goto]');bs.forEach((b,i)=>{const on=i===a;b.classList.toggle('on',on);const lab=on?b.dataset.full:b.dataset.short;const keep=b.querySelector('small');const mod=b.textContent.startsWith('↗')?'↗':'';if(b.dataset.lab!==lab){b.dataset.lab=lab;b.textContent=mod+(on&&lab.length>16?lab.slice(0,15)+'…':lab);if(keep)b.appendChild(keep)}});const b=bs[a];if(b&&b.dataset.act!=='1'){bs.forEach(x=>delete x.dataset.act);b.dataset.act='1';const m=b.parentElement;m.scrollTo({left:b.offsetLeft-m.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})}})}
 window.addEventListener('scroll',updateMapActive,{passive:true});
 
 /* vidéo YouTube */
@@ -1385,7 +1403,10 @@ async function restoreBackup(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('Ce
 
 /* ---------- actions ---------- */
 const A={
-  tab:b=>{const v=b.dataset.v;if(v==='lists'){S.lq=S.lq;show('lists');return}show(v)},
+  tab:b=>{const v=b.dataset.v;if(v==='lists'){if(S.view==='list'){S.curList=null;show('lists');return}if(S.view!=='lists'&&S.curList&&S.lists.has(S.curList)){show('list');return}show('lists');return}show(v)},
+  lhome:()=>{S.curList=null;show('lists')},
+  lopts:()=>{modal(`<h2>${esc((S.lists.get(S.curList)||{}).name||'')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button><button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`)},
+  ltog:()=>{S.lbar=!S.lbar;rDock()},
   goback:()=>history.back(),
   goimp:()=>{resetImport();show('import')},
   ipaste:async()=>{try{const t=await navigator.clipboard.readText();if(!t.trim()){toast('Le presse-papiers est vide');return}$('#imp').value=t;impEd={};impPreview()}catch(e){toast('Accès refusé : appuie longuement dans la zone de texte puis « Coller »');$('#imp').focus()}},
@@ -1481,7 +1502,7 @@ const A={
   lgo:b=>{const c=S.listCtx,l=S.lists.get(c.id),i=+b.dataset.i;const pinned=S.tabs.find(t=>t.id===S.cur&&t.pin);openSong(l.songIds[i],{id:l.id,idx:i});if(pinned)S.listCtx={id:l.id,idx:i}},
   lup:b=>{const l=S.lists.get(S.curList),i=+b.dataset.i;if(i<1)return;const a=[...l.songIds];[a[i-1],a[i]]=[a[i],a[i-1]];l.songIds=a;saveList(l);rList()},
   ldown:b=>{const l=S.lists.get(S.curList),i=+b.dataset.i;if(i>=l.songIds.length-1)return;const a=[...l.songIds];[a[i+1],a[i]]=[a[i],a[i+1]];l.songIds=a;saveList(l);rList()},
-  lrm:b=>{const l=S.lists.get(S.curList),i=+b.dataset.i;l.songIds=l.songIds.filter((_,j)=>j!==i);saveList(l);rList()},
+  lrm:b=>{const l=S.lists.get(S.curList),i=+b.dataset.i,so=S.songs.get(l.songIds[i]);ask(`Retirer « ${so?so.title:'cette chanson'} » de la liste « ${l.name} » ? La chanson reste dans ton songbook.`,'Retirer',()=>{l.songIds=l.songIds.filter((_,j)=>j!==i);saveList(l);rList()})},
   lren:()=>{const l=S.lists.get(S.curList);modal(`<h2>Renommer la liste</h2><input type="text" id="mren" value="${esc(l.name)}"><div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="mrenok">Enregistrer</button></div>`)},
   mrenok:()=>{const l=S.lists.get(S.curList),n=$('#mren').value.trim();if(!n)return;l.name=n.slice(0,60);saveList(l);closeModal();rList()},
   ldel:()=>{const l=S.lists.get(S.curList);ask(`Supprimer la liste « ${l.name} » ? Les chansons restent dans ton songbook.`,'Supprimer',async()=>{S.lists.delete(l.id);await DB.del('lists',l.id);S.curList=null;show('lists')})},
