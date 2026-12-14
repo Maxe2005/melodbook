@@ -309,7 +309,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.5';
+const APPV='2.6';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -684,6 +684,7 @@ function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
   if(isEmptySong(s)){const n=nextTodo(s.id);el.innerHTML=h+`<div class="card2"><h2>Grille à compléter</h2><ol class="steps" style="margin:4px 0 10px"><li>Ouvre la grille sur UG et copie tout son texte.</li><li>Reviens ici et touche « Coller la grille ».</li></ol>
     <div class="row">${/^https:\/\//.test(s.src||'')?`<a class="btn" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>`:''}<button class="btn acc" data-a="fillpaste">${ic('clip')}Coller la grille</button></div>
     <textarea id="fillta" rows="5" placeholder="…ou colle le texte ici" style="margin-top:10px;font-family:var(--mono);font-size:14px"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-a="fillsave">Enregistrer la grille</button>${n?`<button class="btn" data-a="nexttodo" style="margin-left:auto">Passer ${ic('right')}</button>`:''}</div>
+    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><label class="f" for="filly">Vidéo YouTube (facultatif)</label><div class="row"><input type="url" id="filly" inputmode="url" placeholder="Colle le lien de la vidéo" value="${esc(s.yt||'')}" style="flex:1;min-width:0"><a class="btn" data-yts="song" href="https://www.youtube.com/" target="_blank" rel="noopener">${ic('video')}Chercher</a></div><p class="sm" id="fillyh" style="margin-top:4px">${s.yt&&ytId(s.yt)?'Vidéo enregistrée.':'Le bouton ouvre YouTube avec le titre et l\u2019artiste : copie le lien de la bonne vidéo et colle-le ici.'}</p></div>
     <p class="sm" style="margin-top:8px">Les versions « Official » et « Pro » d\u2019UG ne se copient pas en texte : choisis une version « Chords » ou « Tab ».</p></div>`;document.body.classList.toggle('an',S.annot);rMap(s);return}
   if(s.notes)h+=`<div class="note">${esc(s.notes)}</div>`;
   if(S.annot)h+=`<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
@@ -1059,7 +1060,7 @@ document.addEventListener('click',e=>{
   const m=$('#modal');if(e.target===m){closeModal();return}
   const b=e.target.closest('[data-a]');
   if(b){if(b.getAttribute('aria-disabled')==='true')return;const f=A[b.dataset.a];if(f){f(b,e)}return}
-  const yts=e.target.closest('[data-yts]');if(yts){const im=yts.dataset.yts==='import';const t=im?$('#it').value:E&&E.draft.title,a=im?$('#ia').value:E&&E.draft.artist;const u=ytSearchUrl(t,a);if(!u){e.preventDefault();toast('Indique d\u2019abord le titre de la chanson');return}yts.href=u;return}
+  const yts=e.target.closest('[data-yts]');if(yts){const im=yts.dataset.yts==='import';const md=yts.dataset.yts,cs=cur();const t=md==='import'?$('#it').value:md==='song'?cs&&cs.title:E&&E.draft.title,a=md==='import'?$('#ia').value:md==='song'?cs&&cs.artist:E&&E.draft.artist;const u=ytSearchUrl(t,a);if(!u){e.preventDefault();toast('Indique d\u2019abord le titre de la chanson');return}yts.href=u;return}
   const ug=e.target.closest('[data-ug]');if(ug){const q=S.q.trim();if(q&&navigator.clipboard)navigator.clipboard.writeText(q).then(()=>toast('Titre copié : colle-le dans la recherche UG si besoin')).catch(()=>{});return}
   if(e.target.closest('a'))return;
   if(S.view==='edit'&&E&&E.mode==='chords'){const ec=e.target.closest('.ec');if(!ec)return;const el=ec.closest('.el'),pi=+el.dataset.pi,li=+el.dataset.li,p=+ec.dataset.p,ln=lineOf(pi,li);
@@ -1074,6 +1075,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset&&t.dataset.art)updArt(t,true);
   if(t.id==='iy'){impEd.y=true;updYtHint(t,$('#iyh'));return}
   if(t.id==='fy')updYtHint(t,$('#fyh'));
+  if(t.id==='filly'){const s=cur(),v=t.value.trim(),h=$('#fillyh');if(!s)return;if(!v){if(s.yt){s.yt='';saveSong(s)}updYtHint(t,h);return}if(ytId(v)){if(s.yt!==v){s.yt=v;saveSong(s);toast('Vidéo enregistrée')}h.textContent='Vidéo enregistrée.';h.style.color=''}else updYtHint(t,h);return}
   if(t.id==='q'){S.q=t.value;S.limit=200;rSearch();return}
   if(t.id==='imp'){impPreview();return}
   if(['it','ia','ic'].includes(t.id)){impEd[t.id[1]]=true;if(t.id==='ia')return;return}
