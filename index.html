@@ -118,6 +118,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
 <ol class="steps"><li>Sur UG, ouvre la version qui te plaît et copie le texte de la grille.</li><li>Colle-le ici (ou ouvre un fichier .txt / .cho reçu d'un ami).</li><li>Vérifie l'aperçu : parties, accords, titre et capo sont reconnus.</li></ol>
 <div class="row" style="margin-bottom:10px"><button class="btn acc" data-a="ipaste" id="ipb"></button><button class="btn" data-a="ifile" id="ifb"></button><button class="btn" data-a="iblank">Chanson vide</button></div>
 <textarea id="imp" rows="8" placeholder="…ou colle le texte ici" spellcheck="false"></textarea>
+<div id="iug"></div>
 <p class="err" id="ierr"></p>
 <div class="f3"><div><label class="f" for="it">Titre</label><input type="text" id="it"></div><div><label class="f" for="ic">Capo</label><input type="number" id="ic" min="0" max="12" inputmode="numeric"></div></div>
 <div class="artf"><label class="f" for="ia">Artiste</label><input type="text" id="ia" data-art="1" autocomplete="off" placeholder="Choisis un artiste connu ou écris-en un nouveau"><div class="artb"></div><div class="arts"></div></div>
@@ -308,7 +309,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.2';
+const APPV='2.3';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -441,7 +442,18 @@ function toChordPro(s,opt={}){const tr=opt.tr,o=[];
       if(l.note)for(const n of l.note.split('\n'))o.push('%% '+n)}
     if(tab)o.push('{eot}')}
   return o.join('\n').replace(/^\n+/,'')+'\n'}
-function parseAny(raw){return looksChordPro(raw)?fromChordPro(raw):fromPlain(raw)}
+/* Lien Ultimate Guitar : titre, artiste et type déduits de l'adresse */
+function ugFromUrl(u){const m=String(u||'').trim().match(/^https?:\/\/(?:tabs\.|www\.|m\.)?ultimate-guitar\.com\/(?:tab\/)?([a-z0-9_-]+)\/([a-z0-9_-]+)\/?(?:[?#].*)?$/i);if(!m)return null;
+  let slug=m[2].toLowerCase().replace(/-\d+$/,''),kind='';const km=slug.match(/-(ukulele-chords|bass-tabs?|guitar-pro|chords|tabs?|bass|ukulele|official|power|drums|video|pro)$/);if(km){kind=km[1];slug=slug.slice(0,-km[0].length)}
+  const words=slug.split(/[-_]+/).filter(Boolean);if(!words.length)return null;
+  const title=words.join(' ').replace(/^./,c=>c.toUpperCase());
+  const aw=m[1].toLowerCase().split(/[-_]+/).filter(Boolean),guess=aw.map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+  const known=artistIndex().get(akey(guess));
+  return{title,artist:known?known.name:guess,knownArtist:!!known,kind,url:String(u).trim()}}
+function parseAny(raw){const r=looksChordPro(raw)?fromChordPro(raw):fromPlain(raw);
+  const link=r.meta.src||(String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i)||[''])[0];const ug=ugFromUrl(link);
+  if(ug){r.ug=ug;if(!r.meta.src&&/^https:/.test(ug.url))r.meta.src=ug.url;if(!r.meta.title)r.meta.title=ug.title;if(!r.meta.artist)r.meta.artist=ug.artist}
+  r.empty=r.parts.every(p=>p.lines.every(l=>!l.text.trim()&&!l.ch.length));return r}
 function buildSong(r,over={}){const s=emptySong();Object.assign(s,{title:r.meta.title||'',artist:r.meta.artist||'',capo:r.meta.capo||0,bpm:r.meta.bpm||0,sig:r.meta.sig||4,key:r.meta.key||'',yt:r.meta.yt||'',src:r.meta.src||'',notes:r.meta.notes||'',parts:r.parts},over);s.fl0=s.fl=detectFlats(s);return s}
 function normalizeSong(s){ // accepte les anciennes sauvegardes (format « body »)
   if(!s||typeof s!=='object')return null;let out;
@@ -567,8 +579,10 @@ const SAMPLE=`{title: Chemin du port}
 [Am]   [F]   [C]   [G]   [Am]`;
 let impEd={};
 function rImportStatic(){}
-function impPreview(){const raw=$('#imp').value;$('#ierr').textContent='';if(!raw.trim()){$('#ipv').innerHTML='';return}
-  const r=parseAny(raw);if(!impEd.t)$('#it').value=r.meta.title;if(!impEd.a)$('#ia').value=r.meta.artist;if(!impEd.c)$('#ic').value=r.meta.capo||'';if(!impEd.y&&r.meta.yt)$('#iy').value=r.meta.yt;updArt($('#ia'),document.activeElement===$('#ia'));updYtHint($('#iy'),$('#iyh'));
+function impPreview(){const raw=$('#imp').value;$('#ierr').textContent='';$('#iug').innerHTML='';if(!raw.trim()){$('#ipv').innerHTML='';return}
+  const r=parseAny(raw);
+  if(r.ug)$('#iug').innerHTML=`<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Lien Ultimate Guitar reconnu : titre et artiste remplis${r.ug.knownArtist?' (artiste déjà dans ton songbook)':''}.${r.empty?' Il manque encore la grille : ouvre-la sur UG, copie le texte et colle-le sous le lien.':''}</span>${r.empty&&/^https:/.test(r.ug.url)?`<a class="btn acc" href="${esc(r.ug.url)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>`:''}</div>`;
+  if(!impEd.t)$('#it').value=r.meta.title;if(!impEd.a)$('#ia').value=r.meta.artist;if(!impEd.c)$('#ic').value=r.meta.capo||'';if(!impEd.y&&r.meta.yt)$('#iy').value=r.meta.yt;updArt($('#ia'),document.activeElement===$('#ia'));updYtHint($('#iy'),$('#iyh'));
   const s=buildSong(r);$('#ipv').innerHTML=`<p class="sm" style="margin-top:18px">Aperçu · ${plural(r.parts.length,'partie')} reconnue${r.parts.length>1?'s':''}</p><div class="pv" style="font-size:16px">${bodyHTML(s,{print:true})}</div>`}
 function resetImport(){$('#imp').value='';['it','ia','ic','iy'].forEach(i=>$('#'+i).value='');impEd={};$('#ipv').innerHTML='';$('#ierr').textContent='';updArt($('#ia'),false);updYtHint($('#iy'),$('#iyh'))}
 async function handleFile(f){if(!f)return;if(f.size>5e6){toast('Fichier trop gros');return}const txt=await f.text();
