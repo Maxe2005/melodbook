@@ -86,7 +86,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
 <div class="ugrow"><a id="ug" class="btn acc" href="https://www.ultimate-guitar.com/" rel="noopener" data-ug="1"></a><button class="btn" data-a="goimp"></button></div>
 <div class="segm" id="smode"><button data-a="smode" data-m="songs">Chansons</button><button data-a="smode" data-m="artists">Artistes</button></div>
 <div id="recent"></div>
-<div class="chips" id="schips"><button data-a="filt" data-f="all">Toutes</button><button data-a="filt" data-f="fav">Favoris</button><select id="sort" aria-label="Trier" style="width:auto;margin-left:auto;padding:6px 10px;min-height:38px"><option value="recent">Modifiées</option><option value="opened">Ouvertes</option><option value="title">Titre</option><option value="artist">Artiste</option></select></div>
+<div class="chips" id="schips"><button data-a="filt" data-f="all">Toutes</button><button data-a="filt" data-f="fav">Favoris</button><button data-a="filt" data-f="todo" id="ftodo" hidden>À compléter</button><select id="sort" aria-label="Trier" style="width:auto;margin-left:auto;padding:6px 10px;min-height:38px"><option value="recent">Modifiées</option><option value="opened">Ouvertes</option><option value="title">Titre</option><option value="artist">Artiste</option></select></div>
 <p class="sm" id="count" style="margin-top:12px"></p>
 <ul class="res" id="res"></ul>
 <div id="more"></div>
@@ -309,7 +309,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='2.3';
+const APPV='2.4';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -450,6 +450,10 @@ function ugFromUrl(u){const m=String(u||'').trim().match(/^https?:\/\/(?:tabs\.|
   const aw=m[1].toLowerCase().split(/[-_]+/).filter(Boolean),guess=aw.map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
   const known=artistIndex().get(akey(guess));
   return{title,artist:known?known.name:guess,knownArtist:!!known,kind,url:String(u).trim()}}
+const isEmptySong=s=>s.parts.every(p=>p.lines.every(l=>!l.text.trim()&&!l.ch.length));
+const ugLinksIn=t=>[...new Set([...String(t||'').matchAll(/https?:\/\/(?:tabs\.|www\.|m\.)?ultimate-guitar\.com\/[^\s"'<>,;]+/gi)].map(m=>m[0].replace(/[).]+$/,'')))].filter(ugFromUrl);
+const tabKey=u=>{const m=String(u||'').match(/-(\d+)\/?(?:[?#].*)?$/);return m?'id'+m[1]:String(u||'').toLowerCase().replace(/[?#].*$/,'').replace(/\/$/,'')};
+function nextTodo(ex){return[...S.songs.values()].filter(s=>s.id!==ex&&isEmptySong(s)).sort((a,b)=>String(a.artist).localeCompare(String(b.artist),'fr')||String(a.title).localeCompare(String(b.title),'fr'))[0]}
 function parseAny(raw){const r=looksChordPro(raw)?fromChordPro(raw):fromPlain(raw);
   const link=r.meta.src||(String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i)||[''])[0];const ug=ugFromUrl(link);
   if(ug){r.ug=ug;if(!r.meta.src&&/^https:/.test(ug.url))r.meta.src=ug.url;if(!r.meta.title)r.meta.title=ug.title;if(!r.meta.artist)r.meta.artist=ug.artist}
@@ -537,7 +541,7 @@ function rSearch(){const raw=S.q.trim(),q=norm(raw),{app}=ugLinks(raw);
   const all=[...S.songs.values()];if(!DB.mem)$('#st').textContent=plural(all.length,'chanson')+' sur ce téléphone';
   $$('#smode button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.smode));$('#smode').hidden=!all.length;
   $('#q').placeholder=S.smode==='artists'?'Chercher un artiste':'Titre, artiste ou paroles';
-  $('#schips').hidden=S.smode==='artists';
+  $('#schips').hidden=S.smode==='artists';{const nt=all.filter(isEmptySong).length;$('#ftodo').hidden=!nt;$('#ftodo').textContent='À compléter ('+nt+')';if(!nt&&S.filter==='todo')S.filter='all'}
   if(S.smode==='artists'&&all.length){const idx=[...artistIndex().values()].filter(e=>!q||norm(e.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'fr',{sensitivity:'base'}));
     const none=all.filter(s=>!(s.artist||'').trim()).length;
     $('#recent').innerHTML='';$('#more').innerHTML='';$('#count').textContent=plural(idx.length,'artiste')+(q?(idx.length>1?' trouvés':' trouvé'):'');
@@ -546,12 +550,12 @@ function rSearch(){const raw=S.q.trim(),q=norm(raw),{app}=ugLinks(raw);
   const rec=S.hist.map(h=>S.songs.get(h.id)).filter(Boolean).slice(0,10);
   $('#recent').innerHTML=S.artist!==null?`<div class="afilter"><span>Artiste : <b>${esc(S.artist===''?'sans artiste':(aidx.get(S.artist)||{name:'?'}).name)}</b></span><button class="ib" data-a="artclear" aria-label="Voir toutes les chansons">${ic('x')}</button></div>`:!q&&rec.length?`<p class="sm" style="margin-top:4px">Récemment ouvertes</p><div class="recent">${rec.map(s=>`<button data-a="open" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.artist||'—')}</small></button>`).join('')}</div>`:'';
   if(!all.length){$('#count').textContent='';$('#more').innerHTML='';$('#res').innerHTML=`<li class="empty" style="display:block;border:0"><p class="b1">Ton songbook est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="goimp">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div></li>`;return}
-  let rows=[];for(const s of all){if(S.filter==='fav'&&!s.fav)continue;if(S.artist!==null&&akey(s.artist||'')!==S.artist)continue;if(!q){rows.push({s,hit:''});continue}const x=ix(s);if(x.t.includes(q))rows.push({s,hit:'t'});else if(x.l.includes(q))rows.push({s,hit:'p'})}
+  let rows=[];for(const s of all){if(S.filter==='fav'&&!s.fav)continue;if(S.filter==='todo'&&!isEmptySong(s))continue;if(S.artist!==null&&akey(s.artist||'')!==S.artist)continue;if(!q){rows.push({s,hit:''});continue}const x=ix(s);if(x.t.includes(q))rows.push({s,hit:'t'});else if(x.l.includes(q))rows.push({s,hit:'p'})}
   const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'fr',{sensitivity:'base'});const so=S.prefs.sort;
   rows.sort((a,b)=>(q&&a.hit!==b.hit?(a.hit==='t'?-1:1):0)||(so==='title'?cmp(a.s.title,b.s.title):so==='artist'?cmp(a.s.artist,b.s.artist)||cmp(a.s.title,b.s.title):so==='opened'?(b.s.opened||0)-(a.s.opened||0):(b.s.updated||0)-(a.s.updated||0)));
   $('#count').textContent=plural(rows.length,'chanson')+(q?(rows.length>1?' trouvées':' trouvée'):'');
   const vis=rows.slice(0,S.limit);
-  $('#res').innerHTML=vis.length?vis.map(({s,hit})=>`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title||'Sans titre')}${hit==='p'?'<span class="tag">dans les paroles</span>':''}</span><span class="a1">${esc(s.artist||'Artiste inconnu')}${s.capo?' · capo '+s.capo:''}${s.shift?' · transposée':''}${ytId(s.yt)?' · vidéo':''}</span></button><button class="ib ${s.fav?'on':''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav?'Retirer des favoris':'Ajouter aux favoris'}">${ic('star',s.fav)}</button></li>`).join(''):`<li class="empty" style="display:block;border:0"><p>${S.filter==='fav'&&!q?'Aucun favori pour l’instant : touche l’étoile d’une chanson.':'Rien dans ton songbook. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
+  $('#res').innerHTML=vis.length?vis.map(({s,hit})=>`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title||'Sans titre')}${hit==='p'?'<span class="tag">dans les paroles</span>':''}${isEmptySong(s)?'<span class="tag">à compléter</span>':''}</span><span class="a1">${esc(s.artist||'Artiste inconnu')}${s.capo?' · capo '+s.capo:''}${s.shift?' · transposée':''}${ytId(s.yt)?' · vidéo':''}</span></button><button class="ib ${s.fav?'on':''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav?'Retirer des favoris':'Ajouter aux favoris'}">${ic('star',s.fav)}</button></li>`).join(''):`<li class="empty" style="display:block;border:0"><p>${S.filter==='fav'&&!q?'Aucun favori pour l’instant : touche l’étoile d’une chanson.':'Rien dans ton songbook. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
   $('#more').innerHTML=rows.length>S.limit?`<button class="btn w" style="margin-top:12px" data-a="morerows">Afficher plus (${rows.length-S.limit})</button>`:''}
 
 /* ---------- AJOUT / IMPORT ---------- */
@@ -580,6 +584,13 @@ const SAMPLE=`{title: Chemin du port}
 let impEd={};
 function rImportStatic(){}
 function impPreview(){const raw=$('#imp').value;$('#ierr').textContent='';$('#iug').innerHTML='';if(!raw.trim()){$('#ipv').innerHTML='';return}
+  const links=ugLinksIn(raw);
+  if(links.length>=2){const have=new Set([...S.songs.values()].map(s=>tabKey(s.src)));const fresh=links.filter(l=>!have.has(tabKey(l)));S.bulk=fresh;
+    $('#iug').innerHTML=`<div class="card2" style="margin-top:12px"><h2>Import en lot</h2><p class="sm">${plural(links.length,'lien')} UG détecté${links.length>1?'s':''}${links.length-fresh.length?` · ${links.length-fresh.length} déjà dans ton songbook`:''}. Chaque chanson sera créée avec son titre, son artiste et son lien, marquée « à compléter » : tu colleras ensuite la grille de chacune.</p>
+    <ul class="hl" style="margin:8px 0;max-height:40vh;overflow:auto">${fresh.slice(0,300).map(l=>{const u=ugFromUrl(l);return`<li style="padding:6px 0"><span><span class="t1">${esc(u.title)}</span><span class="a1">${esc(u.artist)}${u.kind?' · '+esc(u.kind):''}</span></span></li>`}).join('')}</ul>
+    ${fresh.length?`<button class="btn acc w" data-a="ibulk">${ic('plus')}Créer ${plural(fresh.length,'chanson')}</button>`:'<p class="sm">Rien de nouveau à importer.</p>'}</div>`;
+    $('#ipv').innerHTML='';return}
+  S.bulk=null;
   const r=parseAny(raw);
   if(r.ug)$('#iug').innerHTML=`<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Lien Ultimate Guitar reconnu : titre et artiste remplis${r.ug.knownArtist?' (artiste déjà dans ton songbook)':''}.${r.empty?' Il manque encore la grille : ouvre-la sur UG, copie le texte et colle-le sous le lien.':''}</span>${r.empty&&/^https:/.test(r.ug.url)?`<a class="btn acc" href="${esc(r.ug.url)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>`:''}</div>`;
   if(!impEd.t)$('#it').value=r.meta.title;if(!impEd.a)$('#ia').value=r.meta.artist;if(!impEd.c)$('#ic').value=r.meta.capo||'';if(!impEd.y&&r.meta.yt)$('#iy').value=r.meta.yt;updArt($('#ia'),document.activeElement===$('#ia'));updYtHint($('#iy'),$('#iyh'));
@@ -636,6 +647,9 @@ function setStkH(){document.documentElement.style.setProperty('--stkh',($('#stk'
 function listNav(){const c=S.listCtx;if(!c)return'';const l=S.lists.get(c.id);if(!l)return'';const ids=l.songIds||[];if(ids[c.idx]!==S.cur)return'';
   let p=-1,n=-1;for(let i=c.idx-1;i>=0;i--)if(S.songs.has(ids[i])){p=i;break}for(let i=c.idx+1;i<ids.length;i++)if(S.songs.has(ids[i])){n=i;break}
   return`<div class="lnav"><p class="sm" style="margin:0 0 8px">${esc(l.name)} · ${c.idx+1} sur ${ids.length}</p><div class="g2">${p>=0?`<button class="big" data-a="lgo" data-i="${p}">${ic('back')}<span>${esc(S.songs.get(ids[p]).title)}</span></button>`:'<span></span>'}${n>=0?`<button class="big" data-a="lgo" data-i="${n}"><span>${esc(S.songs.get(ids[n]).title)}</span>${ic('right')}</button>`:'<span></span>'}</div></div>`}
+async function fillSong(txt){const s=cur();if(!s)return;if(!String(txt).trim()){toast('Colle d\u2019abord le texte de la grille');return}const r=parseAny(txt);if(r.empty){toast('Aucune grille trouvée dans ce texte');return}
+  s.parts=r.parts;if(!s.capo&&r.meta.capo)s.capo=r.meta.capo;if(!s.bpm&&r.meta.bpm)s.bpm=r.meta.bpm;if(!s.yt&&r.meta.yt)s.yt=r.meta.yt;s.fl0=s.fl=detectFlats(s);s.shift=0;
+  await saveSong(s);S.justFilled=s.id;rSong();window.scrollTo(0,0);toast('Grille ajoutée')}
 function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
   if(!s){$('#map').innerHTML='';el.innerHTML=`<div class="empty" style="padding-top:60px"><p class="b1">Aucune chanson ouverte</p><p>Choisis une chanson dans Recherche ou dans une de tes listes.</p><button class="btn acc" data-a="tab" data-v="search" style="margin-top:12px">${ic('search')}Rechercher</button></div>`;setStkH();return}
   const k=s.shift||0,key=songKey(s),yt=ytId(s.yt);
@@ -647,6 +661,11 @@ function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
   if(s.fav)h+=`<span class="pill acc">${ic('star',1)}Favori</span>`;
   if(/^https:\/\//.test(s.src||''))h+=`<a class="pill" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}Source</a>`;
   h+='</div>'+(S.annot?'':`<p class="tap">${S.tools?'Touche la grille pour masquer les outils':'Touche la grille pour les outils'}</p>`)+'</header>';
+  if(S.justFilled===s.id){const n=nextTodo(s.id);if(n)h+=`<div class="banner" style="margin-top:10px"><span>Grille ajoutée. Suivante à compléter : <b>${esc(n.title)}</b></span><button class="btn acc" data-a="nexttodo">${ic('right')}Suivante</button></div>`}
+  if(isEmptySong(s)){const n=nextTodo(s.id);el.innerHTML=h+`<div class="card2"><h2>Grille à compléter</h2><ol class="steps" style="margin:4px 0 10px"><li>Ouvre la grille sur UG et copie tout son texte.</li><li>Reviens ici et touche « Coller la grille ».</li></ol>
+    <div class="row">${/^https:\/\//.test(s.src||'')?`<a class="btn" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>`:''}<button class="btn acc" data-a="fillpaste">${ic('clip')}Coller la grille</button></div>
+    <textarea id="fillta" rows="5" placeholder="…ou colle le texte ici" style="margin-top:10px;font-family:var(--mono);font-size:14px"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-a="fillsave">Enregistrer la grille</button>${n?`<button class="btn" data-a="nexttodo" style="margin-left:auto">Passer ${ic('right')}</button>`:''}</div>
+    <p class="sm" style="margin-top:8px">Les versions « Official » et « Pro » d\u2019UG ne se copient pas en texte : choisis une version « Chords » ou « Tab ».</p></div>`;document.body.classList.toggle('an',S.annot);rMap(s);return}
   if(s.notes)h+=`<div class="note">${esc(s.notes)}</div>`;
   if(S.annot)h+=`<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
   h+=`<div class="sb" style="font-size:${S.prefs.font}px">${bodyHTML(s,{edit:true})}</div>`+listNav();
@@ -854,11 +873,18 @@ async function openTimer(){const id=ytId(E.draft.yt);if(!id){E.metaOpen=true;rEd
 function closeTimer(silent){clearInterval(vti);try{YTP&&YTP.destroy()}catch(e){}YTP=null;const v=$('#evid');if(v){v.hidden=true;v.innerHTML=''}document.body.classList.remove('ev');if(E&&E.vt){E.vt=false;if(!silent&&S.view==='edit')rEditBody()}}
 
 /* ---------- PLUS ---------- */
+const BOOKMARKLET='javascript:(()=>{const l=[...new Set([...document.querySelectorAll(\'a[href*="/tab/"]\')].map(a=>a.href.split(/[?#]/)[0]).filter(h=>/\\/tab\\/[^/]+\\/[^/]+-\\d+$/.test(h)))];const t=document.createElement(\'textarea\');t.value=l.join(\'\\n\');t.style.cssText=\'position:fixed;left:8px;right:8px;top:8px;height:55%;z-index:2147483647;font:13px monospace;background:#fff;color:#000;border:2px solid #f5b800\';document.body.appendChild(t);t.focus();t.select();try{document.execCommand(\'copy\')}catch(e){}alert(l.length+\' liens trouvés. Ils sont copiés (sinon, copie le texte affiché).\')})()';
 async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=' · '+(e.usage/1048576).toFixed(1)+' Mo utilisés'}}catch(e){}
   try{if(navigator.storage&&navigator.storage.persisted)S.persisted=await navigator.storage.persisted()}catch(e){}
   const url=location.href.replace(/[?#].*$/,'');const P=S.prefs;
   $('#v-more').innerHTML=`<div class="top"><h1>Plus</h1></div>
   <div class="card2"><h2>Historique</h2>${S.hist.length?`<ul class="hl">${S.hist.slice(0,40).map(h=>{const s=S.songs.get(h.id);if(!s)return'';return`<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title)}</span><span class="a1">${esc(s.artist||'—')} · ${esc(ago(h.at))}</span></button></li>`}).join('')}</ul><button class="btn" style="margin-top:8px" data-a="clhist">Effacer l'historique</button>`:'<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
+  <div class="card2"><h2>Importer mes favoris UG</h2><ol class="steps" style="margin:4px 0 10px">
+   <li>Copie le code ci-dessous et crée un favori Chrome nommé <b>liensug</b> dont l'adresse est ce code.</li>
+   <li>Sur ultimate-guitar.com, connecté, ouvre « My tabs », choisis « All » et fais défiler jusqu'en bas.</li>
+   <li>Tape <b>liensug</b> dans la barre d'adresse et touche le favori : tous les liens sont copiés.</li>
+   <li>Ici : Ajouter, colle les liens, puis « Créer les chansons ».</li></ol>
+   <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></div>
   <div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone et ont leur propre songbook. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
   <div class="card2"><h2>Sauvegarde</h2><p class="sm">${plural(n,'chanson')} et ${plural(S.lists.size,'liste')} sur ce téléphone${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer</button></div>
@@ -885,7 +911,12 @@ const A={
   ifile:()=>$('#fin').click(),
   iblank:()=>{const s=emptySong();s.parts=[{...newPart('Couplet 1','couplet'),lines:[newLine('')]}];openEditor(s,true)},
   isample:()=>{if(S.view!=='import'){resetImport();show('import')}$('#imp').value=SAMPLE;impEd={};impPreview()},
-  isave:async()=>{const raw=$('#imp').value;if(!raw.trim()){$('#ierr').textContent='Colle d’abord le texte de la grille.';return}
+  ibulk:async()=>{const list=S.bulk||[];if(!list.length)return;let n=0;for(const l of list){const u=ugFromUrl(l);if(!u)continue;const s=emptySong();Object.assign(s,{title:u.title,artist:u.artist,src:/^https:/.test(u.url)?u.url:'',parts:finishParts([])});await saveSong(s);n++}
+    S.bulk=null;resetImport();toast(plural(n,'chanson')+' créée'+(n>1?'s':'')+' : complète-les une par une');S.filter='todo';S.artist=null;S.smode='songs';S.q='';$('#q').value='';show('search')},
+  fillpaste:async()=>{try{const t=await navigator.clipboard.readText();if(!t.trim()){toast('Le presse-papiers est vide');return}fillSong(t)}catch(e){toast('Accès refusé : colle le texte dans la zone ci-dessous');const ta=$('#fillta');if(ta)ta.focus()}},
+  fillsave:()=>fillSong(($('#fillta')||{}).value||''),
+  nexttodo:()=>{const n=nextTodo(S.cur);if(n)openSong(n.id);else toast('Toutes les chansons sont complètes')},
+  isave:async()=>{if(S.bulk&&S.bulk.length){A.ibulk();return}const raw=$('#imp').value;if(!raw.trim()){$('#ierr').textContent='Colle d’abord le texte de la grille.';return}
     const y=$('#iy').value.trim();if(y&&!ytId(y)){$('#ierr').textContent='Le lien YouTube n\u2019est pas reconnu.';$('#iy').focus();return}
     const r=parseAny(raw),c=parseInt($('#ic').value,10);const s=buildSong(r,{title:$('#it').value.trim().slice(0,120)||r.meta.title||'Sans titre',artist:$('#ia').value.trim().slice(0,120),capo:c>0&&c<=12?c:0,yt:y||r.meta.yt||''});
     await saveSong(s);resetImport();toast('Chanson enregistrée');openSong(s.id)},
@@ -994,6 +1025,7 @@ const A={
   /* plus */
   clhist:()=>{S.hist=[];saveMeta('history',S.hist);rMore()},
   shareapp:async()=>{const url=location.href.replace(/[?#].*$/,'');try{await navigator.share({title:'Mon songbook',text:'Mon app de grilles d’accords, à installer sur ton téléphone :',url})}catch(e){if(!(e&&e.name==='AbortError'))A.copyapp()}},
+  copybm:async()=>{try{await navigator.clipboard.writeText(BOOKMARKLET);toast('Code copié')}catch(e){const r=document.createRange();r.selectNodeContents($('#bmk'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast('Sélectionné : copie-le')}},
   copyapp:async()=>{try{await navigator.clipboard.writeText(location.href.replace(/[?#].*$/,''));toast('Lien copié')}catch(e){toast('Copie impossible : sélectionne le lien')}},
   bexport:()=>{const d=new Date().toISOString().slice(0,10);downloadFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'application/json');toast('Sauvegarde exportée dans tes téléchargements')},
   bshare:async()=>{const d=new Date().toISOString().slice(0,10);if(!(await shareFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'Sauvegarde songbook')))A.bexport()},
