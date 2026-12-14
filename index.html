@@ -14,8 +14,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--s1:light-dark(#f3f3f1,#1e1e1e);--s2:light-dark(#e8e8e5,#2a2a2a);--ink:light-dark(#161616,#ededed);--mute:light-dark(#666,#9d9d9d);--line:light-dark(#dededa,#333);--ch:light-dark(#b35c00,#ffc94a);--acc:#ffc94a;--onacc:#1a1400;--note:light-dark(#fff3cc,#3a3112);--noteink:light-dark(#6b4a00,#ffe08a);--danger:light-dark(#c0262d,#ff7a7a);--serif:"Iowan Old Style","Palatino Linotype","Noto Serif",Georgia,serif;--mono:ui-monospace,"Roboto Mono","Droid Sans Mono",Menlo,Consolas,monospace;--sans:system-ui,Roboto,"Segoe UI",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{overscroll-behavior-y:none;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ch);outline-offset:2px}
@@ -416,7 +416,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.15';
+const APPV='3.16';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -1400,6 +1400,7 @@ async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&
   <div class="card2"><h2>Réglages</h2>
    <label class="f">Thème</label><div class="segm">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-a="pref" data-k="theme" data-v="${k}" class="${P.theme===k?'on':''}">${l}</button>`).join('')}</div>
    <label class="f">Vidéo YouTube</label><div class="segm">${[['embed','Lecteur intégré'],['app','App YouTube']].map(([k,l])=>`<button data-a="pref" data-k="video" data-v="${k}" class="${P.video===k?'on':''}">${l}</button>`).join('')}</div>
+   <label class="f">Application</label><button class="btn" data-a="reload" style="width:100%">Recharger l’app</button><p class="sm" style="margin-top:4px">Utile après une mise à jour. Tes chansons ouvertes en onglets sont conservées.</p>
    <label class="f">Son du métronome</label><div class="segm">${[['1','Activé'],['0','Coupé']].map(([k,l])=>`<button data-a="pref" data-k="click" data-v="${k}" class="${(P.click?'1':'0')===k?'on':''}">${l}</button>`).join('')}</div>
    <label class="f">Son des partitions et accords</label><div class="segm">${[['doux','Piano doux'],['epiano','Piano électrique'],['feutre','Feutré']].map(([k,l])=>`<button data-a="pref" data-k="timbre" data-v="${k}" class="${(P.timbre||'doux')===k?'on':''}">${l}</button>`).join('')}</div></div>
   <p class="sm" style="text-align:center;margin:20px 0">Mon songbook ${APPV} · hors ligne · tes données restent sur ce téléphone</p>`}
@@ -1623,6 +1624,7 @@ const A={
   copyapp:async()=>{try{await navigator.clipboard.writeText(location.href.replace(/[?#].*$/,''));toast('Lien copié')}catch(e){toast('Copie impossible : sélectionne le lien')}},
   bexport:()=>{const d=new Date().toISOString().slice(0,10);downloadFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'application/json');toast('Sauvegarde exportée dans tes téléchargements')},
   bshare:async()=>{const d=new Date().toISOString().slice(0,10);if(!(await shareFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'Sauvegarde songbook')))A.bexport()},
+  reload:()=>{try{sessionStorage.setItem('sb.resume','more')}catch(e){}location.reload()},
   persist:async()=>{try{const ok=await navigator.storage.persist();toast(ok?'Données protégées':'Le navigateur a refusé : installe l’app sur l’écran d’accueil puis réessaie')}catch(e){toast('Non disponible ici')}rMore()},
   pref:b=>{const k=b.dataset.k,v=b.dataset.v;S.prefs[k]=k==='click'?v==='1':v;savePrefs();if(k==='theme'){if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;try{localStorage.setItem('sb.theme',JSON.stringify(v))}catch(e){}}if(k==='timbre')demoTimbre();rMore()}
 };
@@ -1689,7 +1691,7 @@ document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.datase
   history.replaceState({v:'search'},'');
   const qp=new URLSearchParams(location.search);
   if(qp.has('text')||qp.has('url')||qp.has('title')){const txt=[qp.get('text')||'',qp.get('url')||''].filter(Boolean).join('\n');history.replaceState({v:'search'},'',location.pathname);resetImport();show('import');$('#imp').value=txt;impPreview();if(!impEd.t&&qp.get('title'))$('#it').value=qp.get('title')}
-  else render();
+  else{let rv=null;try{rv=sessionStorage.getItem('sb.resume');sessionStorage.removeItem('sb.resume')}catch(e){}if(rv==='more')show('more');else render()}
   if('serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{});
   try{if(navigator.storage&&navigator.storage.persisted&&!(await navigator.storage.persisted())&&S.songs.size>=1)navigator.storage.persist().catch(()=>{})}catch(e){}
 })();
