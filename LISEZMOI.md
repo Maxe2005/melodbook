@@ -21,10 +21,10 @@ Pour s'installer sur l'écran d'accueil et marcher hors ligne, l'app doit avoir 
 Le plus simple est **GitHub Pages**, qui est gratuit et permanent. Seul le code y est publié : tes chansons restent sur ton téléphone.
 
 1. Crée un compte gratuit sur github.com.
-2. Crée un nouveau dépôt (*New repository*), par exemple `songbook`, en **Public**.
+2. Crée un nouveau dépôt (*New repository*), par exemple `melodbook`, en **Public**.
 3. *Add file → Upload files* : envoie tous les fichiers de ce dossier (décompressé), puis *Commit changes*.
 4. *Settings → Pages* : Source = *Deploy from a branch*, branche `main`, dossier `/ (root)`, puis *Save*.
-5. Une à deux minutes plus tard, l'app est disponible à l'adresse `https://TON-PSEUDO.github.io/songbook/`.
+5. Une à deux minutes plus tard, l'app est disponible à l'adresse `https://TON-PSEUDO.github.io/melodbook/`.
 
 ## L'installer sur le téléphone (Samsung A56 / Chrome)
 
