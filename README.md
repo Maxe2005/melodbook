@@ -15,6 +15,8 @@ L'app reste sans outil de compilation : `index.html` charge les feuilles de styl
 |---|---|
 | `index.html` | Structure des écrans (vues), liens vers CSS et JS |
 | `css/01-base.css` … `09-composants.css` | Styles, dans l'ordre de la cascade |
+| `js/theme-initial.js` | Applique le thème avant l'affichage (fichier séparé à cause de la CSP) |
+| `lib/abcjs-basic-min.js` | abcjs 6.4.4 (licence MIT, `lib/abcjs-LICENSE.md`), chargé avec une empreinte SRI |
 | `js/00-noyau.js` | Version (`APPV`), icônes, stockage IndexedDB, état global |
 | `js/01-accords.js` | Reconnaissance et transposition des accords |
 | `js/02-modele-import-texte.js` | Modèle de chanson, lecture UG / ChordPro, grilles |
@@ -29,4 +31,5 @@ L'app reste sans outil de compilation : `index.html` charge les feuilles de styl
 
 **Publier une mise à jour :** augmenter `APPV` dans `js/00-noyau.js` et `VERSION` dans `sw.js`.
 **Ajouter un fichier :** l'ajouter dans `index.html` et dans la liste `FILES` de `sw.js` (hors ligne).
+**Sécurité :** la CSP de `index.html` interdit les scripts en ligne et les domaines non listés. Pour mettre abcjs à jour, remplacer le fichier dans `lib/` et recalculer `ABCJS_SRI` (commande dans `js/12-partitions.js`).
 Les fichiers sont formatés avec Prettier (`.prettierrc.json`).
