@@ -14,6 +14,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './css/08-creer.css',
   './css/09-composants.css',
   './css/10-grand-ecran.css',
+  './css/11-lecture.css',
   './js/00-noyau.js',
   './js/01-accords.js',
   './js/02-modele-import-texte.js',
@@ -33,6 +34,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/16-evenements.js',
   './js/17-demarrage.js',
   './js/18-grand-ecran.js',
+  './js/19-lecture.js',
   './js/affichage-initial.js'];
 
 self.addEventListener('install', e => {

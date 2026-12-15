@@ -243,6 +243,18 @@ async function rMore() {
        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
        : `Affichage ${DISPFR[P.disp]} imposé, quelle que soit la taille de l’écran.`
    }</p>
+   <label class="f">Lecture sur 2 colonnes</label><div class="segm">${[
+     ['auto', 'Auto'],
+     ['1', '1 colonne'],
+     ['2', '2 colonnes']
+   ]
+     .map(
+       ([k, l]) =>
+         `<button data-a="pref" data-k="cols" data-v="${k}" class="${(P.cols || 'auto') === k ? 'on' : ''}">${l}</button>`
+     )
+     .join(
+       ''
+     )}</div><p class="sm" style="margin-top:-4px">Auto : 2 colonnes sur tablette ou ordinateur tenus en paysage, quand la place le permet.</p>
    <label class="f">Vidéo YouTube</label><div class="segm">${[
      ['embed', 'Lecteur intégré'],
      ['app', 'App YouTube']

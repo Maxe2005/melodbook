@@ -520,6 +520,7 @@ const A = {
       rSong();
     }
     const el = document.getElementById('p-' + p.id);
+    if (el && c2Goto(el)) return;
     if (el) {
       const y = el.getBoundingClientRect().top + window.scrollY - $('#stk').offsetHeight - 6;
       window.scrollTo({ top: y, behavior: 'smooth' });
@@ -1872,7 +1873,8 @@ const A = {
   },
   bshare: async () => {
     const d = bkStamp();
-    if (!(await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book'))) A.bexport();
+    if (!(await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book')))
+      A.bexport();
   },
   reload: () => {
     try {
