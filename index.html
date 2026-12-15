@@ -464,7 +464,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.29';
+const APPV='3.30';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -753,7 +753,8 @@ function bodyHTML(s,opt={}){const yt=ytId(s.yt);
 /* ---------- utilitaires d'interface ---------- */
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
 function modal(h,light){const m=$('#modal');m.className=light?'light':'';m.innerHTML=`<div class="card" role="dialog" aria-modal="${light?'false':'true'}">${h}</div>`;m.hidden=false}
-function closeModal(){const m=$('#modal');if(S.anBack&&!m.hidden&&m.querySelector('.pno')&&cur()){S.anBack=false;anModal();const card=m.querySelector('.card'),el=m.querySelector(S.anBackTo||'#an-chords');if(card&&el)card.scrollTop+=el.getBoundingClientRect().top-card.getBoundingClientRect().top-10;return}S.anBack=false;m.hidden=true;m.innerHTML='';m.className='';S.mfn=null;if(E)E.pk=null;$$('.ec.tg').forEach(e=>e.classList.remove('tg'))}
+function closeModal(){const m=$('#modal');if(S.anBack&&!m.hidden&&m.querySelector('.pno')&&cur()){S.anBack=false;anModal();const card=m.querySelector('.card'),el=m.querySelector(S.anBackTo||'#an-chords');if(card&&el)card.scrollTop+=el.getBoundingClientRect().top-card.getBoundingClientRect().top-10;return}
+  if(S.anOpen){S.anOpen=false;if(S.tools&&S.view==='song'){S.tools=false;setTimeout(rTools,0)}}S.anBack=false;m.hidden=true;m.innerHTML='';m.className='';S.mfn=null;if(E)E.pk=null;$$('.ec.tg').forEach(e=>e.classList.remove('tg'))}
 function ask(msg,ok,fn,danger=true){S.mfn=fn;modal(`<p class="mq">${esc(msg)}</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big ${danger?'dan':'acc'}" data-a="mok">${esc(ok)}</button></div>`)}
 const ago=t=>{const d=(Date.now()-t)/1000;if(d<60)return"à l'instant";if(d<3600)return'il y a '+Math.floor(d/60)+' min';if(d<86400)return'il y a '+Math.floor(d/3600)+' h';if(d<86400*7)return'il y a '+plural(Math.floor(d/86400),'jour');return new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})};
 const dateLong=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -1436,7 +1437,7 @@ function analyse(s){const A={issues:[],parts:[]},all=anSeq(s),seq=all.filter(e=>
 const AN_STL={dia:['Diatonique','var(--ok,#2f9a72)'],alt:['Emprunt / dominante secondaire','#2b86c4'],out:['Hors tonalité','#e0822b'],bad:['Non reconnu','#d24a4a']};
 function anTiles(list,s,two,sec){const sh=x=>esc(showChord(x,s));return`<div class="anc">${list.map(o=>two?`<button data-a="anchord" data-c="${esc(o.c)}"${sec!=null?` data-sec="${sec}"`:''} class="two" style="--c:${AN_STL[o.st][1]};--c2:${AN_STL[o.st2||o.st][1]}"><b>${sh(o.c)}</b><span class="dg"><small>${o.rn?esc(o.rn):'?'}</small><small class="k2">${o.rn2?esc(o.rn2):'?'}</small></span><i>${o.n}×</i></button>`:`<button data-a="anchord" data-c="${esc(o.c)}"${sec!=null?` data-sec="${sec}"`:''} style="--c:${AN_STL[o.st][1]}"><b>${sh(o.c)}</b><small>${o.rn?esc(o.rn):'?'}</small><i>${o.n}×</i></button>`).join('')}</div>`}
 const anLegend=list=>`<p class="sm" style="margin:6px 0 0">${Object.entries(AN_STL).filter(([k])=>list.some(o=>o.st===k||o.st2===k)).map(([k,[l,c]])=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${l}</span>`).join('')}</p>`;
-function anModal(){const s=cur();if(!s)return;const A=analyse(s);S.an=A;const sh=x=>esc(showChord(x,s));const kd=k=>{if(!k)return'—';const m=k.match(/^([A-G][#b]?)(m?)$/);return m&&respell(s)?trN(m[1],s.shift||0,!!s.fl)+m[2]:k};
+function anModal(){const s=cur();if(!s)return;S.anOpen=true;const A=analyse(s);S.an=A;const sh=x=>esc(showChord(x,s));const kd=k=>{if(!k)return'—';const m=k.match(/^([A-G][#b]?)(m?)$/);return m&&respell(s)?trN(m[1],s.shift||0,!!s.fl)+m[2]:k};
   const trT=t=>s.shift?t.replace(/\b[A-G][#b♯♭]?[^\s,:»«()….]*/g,m=>CH.test(m)?showChord(m,s):m):t;
   const conf=A.conf>.6?'élevée':A.conf>.25?'moyenne':'faible',same=s.key&&anSame(anParseKey(s.key),A.cands[0]);
   let h=`<h2>Analyse du morceau</h2>`;
