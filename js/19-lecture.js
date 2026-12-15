@@ -33,7 +33,7 @@ function rRail() {
           .join('')}</div>`
       : '';
   $('#rail').innerHTML =
-    `${S.prefs.pane === false ? `<button class="btn w" data-a="panetog">${ic('panel')}Afficher la liste</button>` : ''}${plan}${lc ? `<div class="rlist">${listNav()}</div>` : ''}<p class="msec">Outils</p><div class="rtools">${toolsHTML(s)}</div>${colsOn() ? `<div class="row rpg"><button class="btn" data-a="pgprev" aria-label="Page précédente">${ic('back')}</button><span class="sm" id="c2pg"></span><button class="btn" data-a="pgnext" aria-label="Page suivante">${ic('right')}</button></div>` : ''}<div class="row rmore"><button class="btn" data-a="colstog">${ic('cols')}${colsOn() ? '1 colonne' : '2 colonnes'}</button><button class="btn" data-a="stage">${ic('stage')}Scène</button></div>`;
+    `${S.prefs.pane === false ? `<button class="btn w" data-a="panetog">${ic('panel')}Afficher la liste</button>` : ''}${plan}${lc ? `<div class="rlist">${listNav()}</div>` : ''}<p class="msec">Outils</p><div class="rtools">${toolsHTML(s)}</div>${colsOn() ? `<div class="row rpg"><button class="btn" data-a="pgprev" aria-label="Page précédente">${ic('back')}</button><span class="sm" id="c2pg"></span><button class="btn" data-a="pgnext" aria-label="Page suivante">${ic('right')}</button></div>` : ''}<div class="row rmore"><button class="btn" data-a="colstog" title="${colsOn() ? 'Lire sur 1 colonne' : 'Lire sur 2 colonnes'}">${ic('cols')}${colsOn() ? '1 col.' : '2 col.'}</button><button class="btn" data-a="stage">${ic('stage')}Scène</button></div>`;
   updateMapActive();
 }
 /* volet de gauche : la liste en cours, sinon toutes les chansons avec un champ de recherche */

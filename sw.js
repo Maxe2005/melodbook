@@ -1,6 +1,6 @@
 // Mélod’Book — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'melodbook-3.41';
+const VERSION = 'melodbook-3.42';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './lib/abcjs-basic-min.js',
   './js/theme-initial.js',
@@ -37,6 +37,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/18-grand-ecran.js',
   './js/19-lecture.js',
   './js/20-editeur-pc.js',
+  './js/21-dossier.js',
   './js/affichage-initial.js'];
 
 self.addEventListener('install', e => {

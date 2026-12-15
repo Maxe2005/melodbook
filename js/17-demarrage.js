@@ -26,6 +26,7 @@
     toast('Lecture des données impossible');
   }
   applyLayout();
+  bkdLoad();
   $('#st').textContent = ok
     ? plural(S.songs.size, 'chanson') + ' sur ce téléphone'
     : 'Stockage indisponible : rien ne sera gardé';
