@@ -88,3 +88,18 @@ Une ligne peut être de type **Grille** (solos, intros) : une suite d'accords av
 En mode Texte : `| Am | F . G . | C | % | x2` — une mesure par `|`, les accords d'une mesure se la partagent,
 `.` prolonge l'accord d'un temps, `%` répète la mesure précédente, `x2` à la fin répète la ligne.
 Une ligne de paroles peut finir par `x2`, et une partie par `## Refrain x2`.
+
+## Analyse du morceau
+
+Menu ⋯ d'une chanson › « Analyser le morceau » (ou bouton « Analyse » en mode apprentissage).
+
+- **Tonalité** : les 24 tonalités sont notées d'après tous les accords (appartenance à la gamme, premier et dernier accord, cadences V→I, IV→I, II-V-I). La même détection sert quand le champ « Tonalité de base » est vide.
+- **Suggestions** (chacune peut être appliquée ou ignorée ; une version est enregistrée avant chaque correction) :
+  - accord non reconnu (« Lam », « am », « Hm »…) avec sa correction probable ;
+  - accord isolé hors tonalité qui ressemble à un accord fréquent (faute de frappe probable) ;
+  - parties répétées (refrains, couplets) dont un accord diffère des autres ;
+  - écriture mixte ♯/♭ d'une même note ;
+  - modulation probable d'une partie (repère ajouté, avec retour à la tonalité si besoin) ;
+  - découpage d'une longue partie (paroles qui reviennent = refrain, grille qui recommence = nouveau couplet).
+- **Accords et degrés** : chaque accord avec son degré (I, vi, V7, ♭VII…) et sa couleur (diatonique, emprunt, hors tonalité).
+- **Progressions par partie** en chiffres romains, avec les enchaînements connus (pop I–V–vi–IV, II-V-I, cadence andalouse…).

@@ -360,6 +360,15 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 #modal{position:fixed;inset:0;background:rgb(0 0 0/.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:10px}
 #modal.light{background:transparent;pointer-events:none}
 #modal.light .card{pointer-events:auto;box-shadow:0 -6px 30px rgb(0 0 0/.25)}
+.anb{background:var(--card,var(--bg2));border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 0 4px}
+.anh{font-size:15px;margin:16px 0 8px}
+.ani{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px}
+.ani.sev2{border-color:#d24a4a66;background:#d24a4a0f}.ani.sev1{border-color:#e0822b66;background:#e0822b0d}
+.anic{flex:0 0 auto;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px;background:var(--line);font-weight:700}
+.anc{display:flex;flex-wrap:wrap;gap:6px}.anc button{display:flex;flex-direction:column;align-items:center;min-width:56px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);border-bottom:3px solid var(--c);background:none;color:inherit;font:inherit}
+.anc b{color:var(--ch);font-size:16px}.anc small{font-size:12px;opacity:.85}.anc i{font-size:11px;opacity:.6;font-style:normal}
+.anp{padding:6px 0 6px 10px;margin:0 0 8px}.anrn{font-family:var(--mono);font-size:14px;margin-top:2px;line-height:1.5;word-break:break-word}
+.lnk{background:none;border:0;padding:0;color:var(--ch);font:inherit;text-decoration:underline;cursor:pointer}
 #modal .card{background:var(--bg);border-radius:18px;padding:16px;width:100%;max-width:520px;max-height:86vh;overflow:auto;border:1px solid var(--line)}
 .mi{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:16px;color:var(--ink)}
 .mi .i{color:var(--mute)}.mi.on .i{color:var(--ch)}
@@ -416,7 +425,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.20';
+const APPV='3.21';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -470,7 +479,7 @@ const respell=s=>(s.shift||0)!==0||!!s.fl!==!!s.fl0;
 const showChord=(c,s,tr=true)=>CH.test(c)&&tr&&respell(s)?trChord(c,s.shift||0,!!s.fl):c;
 function allChords(s){const out=[];for(const p of s.parts){for(const l of p.lines){if(l.k==='l')for(const c of l.ch)if(CH.test(c.c)&&!out.includes(c.c))out.push(c.c);if(l.k==='bars')for(const c of l.cells||[])if(CH.test(c.c)&&!out.includes(c.c))out.push(c.c)}if(p.kind==='staff'&&p.staff)for(const v of ['rh','lh'])for(const e of p.staff[v]||[])if(e.c&&CH.test(e.c)&&!out.includes(e.c))out.push(e.c)}return out}
 function detectFlats(s){let f=0,h=0;for(const c of allChords(s)){const m=c.match(/^\(?[A-G]([#b♯♭])/);if(m){if(m[1]==='b'||m[1]==='♭')f++;else h++}}return f>h}
-function songKey(s){const raw=s.key||(()=>{for(const c of allChords(s)){const m=c.replace(/^\(/,'').match(/^([A-G][#b♯♭]?)(m(?!aj))?/);if(m)return m[1]+(m[2]?'m':'')}return''})();
+function songKey(s){const raw=s.key||detectKey(s);
   if(!raw)return'';const m=raw.match(/^([A-G][#b♯♭]?)(.*)$/);return m&&respell(s)?trN(m[1],s.shift||0,!!s.fl)+m[2]:raw}
 
 /* ---------- modèle ---------- */
@@ -871,7 +880,7 @@ function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><label class="f" for="filly">Vidéo YouTube (facultatif)</label><div class="row"><input type="url" id="filly" inputmode="url" placeholder="Colle le lien de la vidéo" value="${esc(s.yt||'')}" style="flex:1;min-width:0"><a class="btn" data-yts="song" href="https://www.youtube.com/" target="_blank" rel="noopener">${ic('video')}Chercher</a></div><p class="sm" id="fillyh" style="margin-top:4px">${s.yt&&ytId(s.yt)?'Vidéo enregistrée.':'Le bouton ouvre YouTube avec le titre et l\u2019artiste : copie le lien de la bonne vidéo et colle-le ici.'}</p></div>
     <p class="sm" style="margin-top:8px">Les versions « Official » et « Pro » d\u2019UG ne se copient pas en texte : choisis une version « Chords ».</p></div>`;document.body.classList.toggle('an',S.annot);rMap(s);return}
   if(s.notes)h+=`<div class="note">${esc(s.notes)}</div>`;
-  if(S.learn)h+=`<div class="hint"><span>Mode apprentissage : touche un accord pour voir ses notes au piano.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
+  if(S.learn)h+=`<div class="hint"><span>Mode apprentissage : touche un accord pour voir ses notes au piano.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn" data-a="anopen">Analyse</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
   if(S.annot)h+=`<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
   h+=`<div class="sb" style="font-size:${S.prefs.font}px">${bodyHTML(s,{edit:true})}</div>`+'';
   el.innerHTML=h;document.body.classList.toggle('an',S.annot);document.body.classList.toggle('learn',!!S.learn);rMap(s);updateMapActive();renderStaffs(el,s,s.shift||0)}
@@ -887,6 +896,7 @@ function songMenu(){const s=cur();modal(`<h2>${esc(s.title)}</h2>
   <button class="mi" data-a="pdf">${ic('file')}Exporter en PDF</button>
   <button class="mi" data-a="sharesong">${ic('share')}Partager la chanson (fichier)</button>
   <button class="mi" data-a="learn">${ic('music')}Mode apprentissage (accords au piano)</button>
+  <button class="mi" data-a="anopen">${ic('search')}Analyser le morceau (tonalité, erreurs, parties)</button>
   <button class="mi" data-a="annot">${ic('note')}Annoter des lignes</button>
   <button class="mi" data-a="versions">${ic('clock')}Historique des versions</button>
   <button class="mi" data-a="reset">${ic('refresh')}Revenir à la tonalité d'origine</button>
@@ -1154,6 +1164,151 @@ function pianoSVG(info){const wk=20,H=100,bh=62,bw=13,whites=[0,2,4,5,7,9,11],bl
   for(let o=0;o<3;o++){whites.forEach((n,i)=>{const p=o*12+n,x=(o*7+i)*wk,c=cls(p);w+=`<rect class="pw ${c}" x="${x}" y="0" width="${wk}" height="${H}" rx="2"/>`+(c?`<text x="${x+wk/2}" y="${H-8}">${esc(lbl(p))}</text>`:'')});
     blacks.forEach(([n,after])=>{const p=o*12+n,x=(o*7+after)*wk-bw/2,c=cls(p);b+=`<rect class="pb ${c}" x="${x}" y="0" width="${bw}" height="${bh}" rx="2"/>`+(c?`<text class="l" x="${x+bw/2}" y="${bh-6}" style="font-size:8px">${esc(lbl(p))}</text>`:'')})}
   return`<svg class="pno" viewBox="0 0 ${21*wk} ${H}" role="img" aria-label="Clavier de piano : ${esc(info.notes.map(x=>x.n).join(', '))}">${w}${b}</svg>`}
+/* ================= Analyse harmonique du morceau =================
+   - détection de tonalité (24 tonalités, appartenance à la gamme, accords de début/fin, cadences)
+   - degrés en chiffres romains, progressions connues
+   - fautes de frappe probables, incohérences entre parties répétées, écriture mixte ♯/♭
+   - modulations probables, découpage en parties plus fin */
+const AN_MAJ={0:'M',2:'m',4:'m',5:'M',7:'M',9:'m',11:'d'},AN_MIN={0:'m',2:'d',3:'M',5:'m',7:'m',8:'M',10:'M'};
+const AN_RN=['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
+function chQ(c){const m=String(c||'').replace(/♯/g,'#').replace(/♭/g,'b').match(/^\(?([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?\)?\*?$/);if(!m||IDX[m[1]]==null||!CH.test(c))return null;
+  const iv=chordIvs(m[2]),has=x=>iv.includes(x);
+  const q=has(3)&&!has(4)?(has(6)&&!has(7)?'d':'m'):has(4)?(has(8)&&!has(7)?'a':'M'):(has(5)||has(2))?'s':'5';
+  return{r:IDX[m[1]],b:m[3]&&IDX[m[3]]!=null?IDX[m[3]]:null,q,sev:has(10)?'7':has(11)?'M7':'',root:m[1]}}
+/* Statut d'un accord dans une tonalité : dia (diatonique), alt (emprunt / dominante secondaire), out (hors tonalité) */
+function anFit(x,t,mi){const d=((x.r-t)%12+12)%12,D=mi?AN_MIN:AN_MAJ,exp=D[d];
+  if(exp){if(x.q===exp||x.q==='s'||x.q==='5'||(exp==='d'&&x.q==='m'&&x.sev==='7'))return['dia',1,d];return mi&&d===7&&x.q==='M'?['dia',.9,d]:['alt',.2,d]}
+  if(mi&&d===11&&x.q==='d')return['dia',.8,d];
+  if(!mi&&((d===10&&x.q==='M')||(d===5&&x.q==='m')||(d===8&&x.q==='M')||(d===3&&x.q==='M')))return['alt',.35,d];
+  if(mi&&d===5&&x.q==='M')return['alt',.35,d];
+  if(x.q==='M'&&(D[(d+5)%12]!==undefined))return['alt',x.sev==='7'?.35:.15,d];
+  return['out',-.6,d]}
+const anTonic=(x,t,mi)=>x&&x.r===t&&(mi?x.q==='m':x.q==='M'||x.q==='s'||x.q==='5');
+/* Score d'une suite d'accords [{x,w}] pour la tonalité (t,mi) */
+function anScore(seq,t,mi,edges){let s=0,W=0;for(let i=0;i<seq.length;i++){const a=seq[i],f=anFit(a.x,t,mi);s+=f[1]*a.w;W+=a.w;if(anTonic(a.x,t,mi))s+=.5*a.w;
+    if(i){const p=seq[i-1].x,dp=((p.r-t)%12+12)%12;if(anTonic(a.x,t,mi)){if(dp===7&&(p.q==='M'||p.sev==='7'))s+=1.5;else if(dp===7&&mi&&p.q==='m')s+=.6;else if(dp===5)s+=.5;else if(dp===11&&p.q==='d')s+=.8}
+      const da=((a.x.r-t)%12+12)%12;if(dp===2&&da===7&&(p.q==='m'||p.q==='d'))s+=.7}}
+  if(edges!==false&&seq.length){if(anTonic(seq[0].x,t,mi))s+=2;if(anTonic(seq[seq.length-1].x,t,mi))s+=3}return W?s:0}
+/* Nom de tonalité avec l'écriture la plus simple (♯ ou ♭) */
+function anKeyName(t,mi,preferFlat){const tb=mi?MIN5:MAJ5,a=SH[t],b=FL[t];let n;if(a===b)n=a;else{const fa=tb[a],fb=tb[b],da=fa==null?99:Math.abs(fa),db=fb==null?99:Math.abs(fb);n=db<da?b:da<db?a:(preferFlat?b:a)}return n+(mi?'m':'')}
+const anFr=k=>{const m=String(k).match(/^([A-G][#b♯♭]?)(m?)$/);if(!m)return k;const r=m[1].replace('♯','#').replace('♭','b');return(FRN[r]||r)+(m[2]?' mineur':' majeur')};
+function anDetect(seq,preferFlat,edges){if(!seq.length)return[];const out=[];for(let t=0;t<12;t++)for(const mi of[false,true])out.push({t,mi,sc:anScore(seq,t,mi,edges)});
+  out.sort((a,b)=>b.sc-a.sc);const W=seq.reduce((a,b)=>a+b.w,0)||1;out.forEach(o=>{o.name=anKeyName(o.t,o.mi,preferFlat);o.n=o.sc/W});return out}
+/* Tous les accords du morceau, dans l'ordre, avec leur emplacement */
+function anSeq(s){const out=[];s.parts.forEach((p,pi)=>{if(p.kind==='staff')return;p.lines.forEach((l,li)=>{const rep=Math.min(4,l.rep||1);
+    if(l.k==='l')[...l.ch].sort((a,b)=>a.p-b.p).forEach(c=>out.push({c:c.c,x:chQ(c.c),pi,li,w:1*rep,ref:c,t:'ch',txt:l.text}));
+    else if(l.k==='bars')(l.cells||[]).forEach(c=>{if(c.c&&c.c!=='%')out.push({c:c.c,x:chQ(c.c),pi,li,w:Math.max(.5,(c.b||4)/4)*rep,ref:c,t:'cell'})})})});return out}
+const anFlat=s=>{let f=0,sh=0;for(const c of allChords(s)){const m=c.match(/^\(?[A-G]([#b♯♭])/);if(m)/[b♭]/.test(m[1])?f++:sh++}return f>sh};
+/* Tonalité détectée (utilisée quand le champ tonalité est vide) — mise en cache */
+const AN_C=new Map();
+function detectKey(s){const seq=anSeq(s).filter(e=>e.x);const sig=seq.length+'|'+seq.map(e=>e.c).join(',').length+'|'+(seq[0]&&seq[0].c)+'|'+(seq.length&&seq[seq.length-1].c);
+  const ck=s.id||'x',c=AN_C.get(ck);if(c&&c.sig===sig)return c.k;const r=anDetect(seq,anFlat(s));const k=r[0]?r[0].name:'';AN_C.set(ck,{sig,k});return k}
+function anParseKey(k){const m=String(k||'').trim().match(/^([A-G][#b♯♭]?)\s*(m(?!aj)|min|mineur)?/);if(!m)return null;const t=IDX[m[1].replace('♯','#').replace('♭','b')];return t==null?null:{t,mi:!!m[2]}}
+function anRoman(x,t,mi){const d=((x.r-t)%12+12)%12;let r=AN_RN[d];if(x.q==='m'||x.q==='d')r=r.toLowerCase();if(x.q==='d')r+=x.sev==='7'?'ø':'°';if(x.q==='a')r+='+';if(x.sev==='7')r+=x.q==='M'?'7':x.q==='d'?'':'7';if(x.sev==='M7')r+='Δ';if(x.q==='s')r+='sus';return r}
+const AN_PROG=[['I–V–vi–IV','la progression pop'],['vi–IV–I–V','la progression pop (version mineure)'],['I–vi–IV–V','la progression « années 50 »'],['ii–V–I','le II-V-I jazz'],['ii7–V7–I','le II-V-I jazz'],['i–♭VII–♭VI–V','la cadence andalouse'],['I–IV–V','le I-IV-V blues/rock'],['vi–ii–V–I','le cycle des quintes'],['I–♭VII–IV','la progression mixolydienne']];
+/* Variantes proches d'un accord (faute de frappe) */
+const AN_FR={do:'C',re:'D',ré:'D',mi:'E',fa:'F',sol:'G',la:'A',si:'B'};
+function anVariants(c){const v=new Set(),m=String(c).match(/^(\(?)([A-Ga-g][#b♯♭]?)(.*)$/);
+  const fr=String(c).match(/^(do|ré|re|mi|fa|sol|la|si)([#b♯♭]?)(.*)$/i);if(fr){v.add(AN_FR[fr[1].toLowerCase()]+fr[2]+fr[3])}
+  if(/^H/.test(c))v.add('B'+c.slice(1));
+  if(m){const R=m[2][0].toUpperCase()+m[2].slice(1),q=m[3];v.add(m[1]+R+q);
+    v.add(m[1]+R+q.replace(/^min/,'m').replace(/^-(?=\d|$)/,'m').replace(/^mi(?!n)/,'m'));
+    if(/^m(?!aj)/.test(q))v.add(m[1]+R+q.slice(1));else v.add(m[1]+R+'m'+q);
+    const i=IDX[R.replace('♯','#').replace('♭','b')];if(i!=null)for(const d of[1,-1]){const n=(i+d+12)%12;v.add(m[1]+SH[n]+q);v.add(m[1]+FL[n]+q)}}
+  v.delete(c);return[...v].filter(x=>chQ(x))}
+function anSpellFlat(pc,ref,pf){const kn=anKeyName(ref.t,ref.mi,pf).replace(/m$/,''),f5=(ref.mi?MIN5:MAJ5)[kn]??0,d=((pc-ref.t)%12+12)%12,D=ref.mi?AN_MIN:AN_MAJ;
+  if(D[d]!==undefined)return f5<0;if(ref.mi&&[4,9,11].includes(d))return f5<=-5;if(!ref.mi&&[1,3,8,10].includes(d))return f5<=2;return f5<0}
+function analyse(s){const A={issues:[],parts:[]},all=anSeq(s),seq=all.filter(e=>e.x),pf=anFlat(s);
+  A.cands=anDetect(seq,pf);const best=A.cands[0];A.key=best?best.name:'';
+  const sec=A.cands[1];A.conf=!best?0:Math.max(0,Math.min(1,(best.sc-sec.sc)/(Math.abs(best.sc)*.25+1)));
+  A.alts=A.cands.slice(1,4).filter(o=>best&&o.sc>best.sc*.85);
+  const ref=anParseKey(s.key)||(best?{t:best.t,mi:best.mi}:null);A.ref=ref;
+  /* tableau des accords */
+  const cnt=new Map();for(const e of all){const k=e.c;if(!cnt.has(k))cnt.set(k,{c:k,n:0,w:0,x:e.x,occ:[]});const o=cnt.get(k);o.n++;o.w+=e.w;o.occ.push(e)}
+  A.chords=[...cnt.values()].sort((a,b)=>b.w-a.w);
+  for(const o of A.chords){if(!o.x){o.st='bad';continue}if(!ref){o.st='dia';continue}const f=anFit(o.x,ref.t,ref.mi);o.st=f[0];o.rn=anRoman(o.x,ref.t,ref.mi)}
+  /* 1. accords non reconnus */
+  for(const o of A.chords.filter(o=>!o.x&&!OKT.test(o.c.trim())&&!/^n\.?c\.?$/i.test(o.c.trim()))){const v=anVariants(o.c);
+    A.issues.push({k:'typo',sev:2,title:`Accord non reconnu : « ${o.c} »`,txt:`${o.n} fois.${v.length?` Peut-être ${v.slice(0,1).join('')} ?`:' L’app ne peut ni le transposer ni le jouer.'}`,from:o.c,to:v[0]||null,occ:o.occ})}
+  /* 2. accord isolé hors tonalité qui ressemble à un accord fréquent du morceau */
+  const freq=new Map(A.chords.filter(o=>o.x).map(o=>[o.c,o]));
+  for(const o of A.chords){if(!o.x||!ref||o.n>1||o.st==='dia')continue;let bestV=null;for(const v of anVariants(o.c)){const f=freq.get(v);if(!f||f.st!=='dia')continue;const qv=v.replace(/^(\(?[A-G][#b♯♭]?)m(?!aj)/,'$1')===o.c.replace(/^(\(?[A-G][#b♯♭]?)m(?!aj)/,'$1');if(o.st==='alt'&&!(qv&&f.n>=3))continue;if(f.n>=2&&(!bestV||f.n>bestV.n))bestV=f}
+    if(bestV){const e=o.occ[0],p=s.parts[e.pi];A.issues.push({k:'typo',sev:1,title:`${o.c} n’apparaît qu’une fois`,txt:`Dans ${p.name||'une partie'}${e.txt&&e.txt.trim()?` (« ${e.txt.trim().slice(0,28)}${e.txt.trim().length>28?'…':''} »)`:''}. Il sort de la tonalité, alors que ${bestV.c} (${bestV.n} fois) y est : faute de frappe ?`,from:o.c,to:bestV.c,occ:o.occ})}}
+  /* 3. écriture mixte ♯ / ♭ */
+  const roots=new Map();for(const o of A.chords){if(!o.x)continue;const r=o.x.root;if(r.length<2)continue;const k=o.x.r;if(!roots.has(k))roots.set(k,new Map());const m=roots.get(k);m.set(r,(m.get(r)||0)+o.n)}
+  for(const[pc,m]of roots){if(m.size<2)continue;const flatName=FL[pc],sharpName=SH[pc],keyFlat=ref?anSpellFlat(pc,ref,pf):pf;
+    const to=keyFlat?flatName:sharpName,from=keyFlat?sharpName:flatName;A.issues.push({k:'enh',sev:1,title:`Écriture mixte : ${sharpName} et ${flatName}`,txt:`C’est la même note écrite de deux façons (${m.get(sharpName)||0} × ${sharpName}, ${m.get(flatName)||0} × ${flatName}). Dans cette tonalité, on écrit plutôt ${to}.`,fromRoot:from,toRoot:to})}
+  /* 4. parties répétées qui diffèrent légèrement */
+  const sigOf=pi=>all.filter(e=>e.pi===pi&&e.x);const groups=new Map();s.parts.forEach((p,pi)=>{if(p.kind==='staff')return;const g=p.type&&p.type!=='autre'?p.type:norm(p.name||'').replace(/\d+/g,'').trim();if(!g)return;if(!groups.has(g))groups.set(g,[]);groups.get(g).push(pi)});
+  for(const[g,pis]of groups){if(pis.length<2)continue;const sq=pis.map(sigOf);const byLen=new Map();sq.forEach((q,i)=>{if(q.length>=4){if(!byLen.has(q.length))byLen.set(q.length,[]);byLen.get(q.length).push(i)}});
+    for(const[L,idx]of byLen){if(idx.length<2)continue;
+      /* décalage (refrain modulé) : on compare après transposition vers la première */
+      const off=idx.map(i=>{const d=((sq[i][0].x.r-sq[idx[0]][0].x.r)%12+12)%12;return d});
+      for(let pos=0;pos<L;pos++){const vals=idx.map((i,j)=>{const x=sq[i][pos].x;return((x.r-off[j])%12+12)%12+x.q});const tally={};vals.forEach(v=>tally[v]=(tally[v]||0)+1);
+        const top=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0];if(top[1]===idx.length)continue;
+        let diffs=0;for(let p2=0;p2<L;p2++){const v2=idx.map((i,j)=>{const x=sq[i][p2].x;return((x.r-off[j])%12+12)%12+x.q});if(new Set(v2).size>1)diffs++}if(diffs>Math.max(2,L*.25))break;
+        if(top[1]>=2&&top[1]>idx.length/2){idx.forEach((i,j)=>{if(vals[j]===top[0])return;const e=sq[i][pos],good=sq[idx[vals.indexOf(top[0])]][pos];const tgt=off[j]===off[vals.indexOf(top[0])]?good.c:trChord(good.c,off[j]-off[vals.indexOf(top[0])],/b/.test(e.c));
+            const p=s.parts[e.pi];A.issues.push({k:'inc',sev:2,title:`${p.name} : ${e.c} au lieu de ${tgt} ?`,txt:`Les autres « ${PT[g]?PT[g][0]:g} » ont ${tgt} à cet endroit (${pos+1}ᵉ accord)${e.txt&&e.txt.trim()?`, ligne « ${e.txt.trim().slice(0,28)}${e.txt.trim().length>28?'…':''} »`:''}.`,from:e.c,to:tgt,occ:[e]})})}
+        else if(idx.length===2){const a=sq[idx[0]][pos],b=sq[idx[1]][pos];if(diffs<=2)A.issues.push({k:'inc',sev:0,title:`${s.parts[a.pi].name} et ${s.parts[b.pi].name} diffèrent`,txt:`${pos+1}ᵉ accord : ${a.c} d’un côté, ${b.c} de l’autre. Variation voulue ou oubli ?`,occ:[]})}}}}
+  /* 5. analyse par partie : degrés, progressions, modulations */
+  let curK=ref,lastDet=null;s.parts.forEach((p,pi)=>{const ps=all.filter(e=>e.pi===pi&&e.x);if(p.mod){const mk=anParseKey(p.mod);if(mk)curK=mk;lastDet=null}
+    else if(lastDet&&ref&&ps.length>=3&&anScore(ps,ref.t,ref.mi,false)>anScore(ps,curK.t,curK.mi,false)+ps.length*.3){lastDet.back={pi,key:anKeyName(ref.t,ref.mi,pf)};curK=ref;lastDet=null}
+    const P={pi,name:p.name,type:p.type,n:ps.length,key:curK?anKeyName(curK.t,curK.mi,pf):''};A.parts.push(P);if(!ps.length)return;
+    const dd=[];for(const e of ps){if(!dd.length||dd[dd.length-1].c!==e.c)dd.push(e)}
+    if(ps.length>=4&&curK){const loc=anDetect(ps,pf,false),lb=loc[0];const cs=anScore(ps,curK.t,curK.mi,false),W=ps.reduce((a,b)=>a+b.w,0);
+      if(lb&&(lb.t!==curK.t||lb.mi!==curK.mi)&&!(lb.t===(curK.t+(curK.mi?3:9))%12&&lb.mi!==curK.mi)&&(lb.sc-cs)/W>.3){
+        P.mod=lb.name;lastDet={k:'mod',sev:1,title:`Modulation probable : ${p.name} en ${lb.name}`,txt:`Les accords de cette partie collent mieux à ${anFr(lb.name)} qu’à ${anFr(anKeyName(curK.t,curK.mi,pf))}.`,pi,toKey:lb.name,back:null};A.issues.push(lastDet);
+        curK={t:lb.t,mi:lb.mi}}}
+    else if(p.mod&&ps.length>=4){const mk=anParseKey(p.mod);const loc=anDetect(ps,pf,false)[0];if(mk&&loc&&(loc.t!==mk.t||loc.mi!==mk.mi)&&anScore(ps,mk.t,mk.mi,false)<loc.sc*.7)A.issues.push({k:'mod',sev:0,title:`${p.name} : repère ${p.mod} à vérifier`,txt:`Les accords suggèrent plutôt ${loc.name}.`,pi,toKey:loc.name})}
+    if(curK){P.key=anKeyName(curK.t,curK.mi,pf);P.rn=dd.slice(0,16).map(e=>anRoman(e.x,curK.t,curK.mi));const str=P.rn.join('–'),core=P.rn.map(r=>r.replace(/(7|Δ|sus|ø)$/,'')).join('–');P.prog=AN_PROG.filter(([pr])=>(('–'+str+'–').includes('–'+pr+'–'))||(('–'+core+'–').includes('–'+pr+'–'))).map(x=>x[1]).filter((v,i,a)=>a.indexOf(v)===i);if(P.prog.length>1&&P.prog.includes(AN_PROG[0][1])&&P.prog.includes(AN_PROG[1][1])){const i0=('–'+str+'–').indexOf('–I–V–vi–IV–'),i1=('–'+str+'–').indexOf('–vi–IV–I–V–');P.prog=P.prog.filter(v=>v!==(i0<=i1?AN_PROG[1][1]:AN_PROG[0][1]))}}});
+  /* 6. découpage plus fin */
+  const normT=x=>norm(String(x||'')).replace(/[^a-z0-9]+/g,' ').trim();const lyr=new Map();s.parts.forEach((p,pi)=>p.lines.forEach((l,li)=>{const t=normT(l.text);if(l.k==='l'&&t.length>=12){if(!lyr.has(t))lyr.set(t,[]);lyr.get(t).push(pi+':'+li)}}));
+  s.parts.forEach((p,pi)=>{if(p.kind==='staff')return;const L=p.lines;if(L.filter(l=>l.k!=='cmt').length<6)return;
+    const sig=L.map(l=>l.k==='l'?l.ch.map(c=>c.c).join(' '):l.k==='bars'?(l.cells||[]).map(c=>c.c).join(' '):'');
+    const rep=L.map((l,li)=>{const t=normT(l.text);return t.length>=12&&(lyr.get(t)||[]).some(x=>x!==pi+':'+li)});
+    const cuts=new Map();
+    /* bloc de paroles qui reviennent (refrain probable) */
+    for(let li=1;li<L.length;li++){if(rep[li]&&!rep[li-1]&&rep[li+1]&&li>=2)cuts.set(li,{name:'Refrain',type:'refrain',why:'les paroles qui suivent reviennent ailleurs dans le morceau (refrain probable)'});
+      if(!rep[li]&&rep[li-1]&&rep[li-2]&&L[li].text.trim()&&li<=L.length-2&&!rep[li+1])cuts.set(li,{name:'Couplet',type:'couplet',why:'fin d’un bloc de paroles répétées'})}
+    /* la grille du début de la partie recommence */
+    const s0=sig.findIndex(x=>x),s1=s0>=0?sig.findIndex((x,i)=>i>s0&&x):-1;
+    if(s0>=0&&s1>0)for(let li=s1+1;li<L.length-1;li++){if(li-s0<4)continue;const n2=sig.findIndex((x,i)=>i>li&&x);if(sig[li]&&sig[li]===sig[s0]&&n2>0&&sig[n2]===sig[s1]&&![...cuts.keys()].some(k=>Math.abs(k-li)<3))cuts.set(li,{name:p.type==='refrain'?'Refrain':'Couplet',type:p.type==='refrain'?'refrain':'couplet',why:'la grille du début de la partie recommence ici'})}
+    for(const[li,c]of[...cuts].sort((a,b)=>a[0]-b[0])){if(li<2||li>L.length-2)continue;const t=(L[li].text||'').trim();A.issues.push({k:'cut',sev:0,title:`Découper ${p.name} avant « ${t.slice(0,26)||'…'}${t.length>26?'…':''} »`,txt:`Nouvelle partie « ${c.name} » : ${c.why}.`,pi,li,nm:c.name,ty:c.type})}
+    /* partie générique qui ressemble à un refrain */
+    if(p.type==='autre'){const r=rep.filter(Boolean).length/Math.max(1,L.filter(l=>l.text.trim()).length);if(r>=.6)A.issues.push({k:'name',sev:0,title:`${p.name} ressemble à un refrain`,txt:'La plupart de ses paroles reviennent ailleurs dans le morceau.',pi,nm:'Refrain',ty:'refrain'})}});
+  if(S.anSkip)A.issues=A.issues.filter(x=>!S.anSkip.has(x.title+'|'+x.txt));A.issues.sort((a,b)=>b.sev-a.sev);return A}
+/* ---------- interface ---------- */
+function anModal(){const s=cur();if(!s)return;const A=analyse(s);S.an=A;const sh=x=>esc(showChord(x,s));const kd=k=>{if(!k)return'—';const m=k.match(/^([A-G][#b]?)(m?)$/);return m&&respell(s)?trN(m[1],s.shift||0,!!s.fl)+m[2]:k};
+  const conf=A.conf>.6?'élevée':A.conf>.25?'moyenne':'faible',same=s.key&&anParseKey(s.key)&&A.cands[0]&&anParseKey(s.key).t===A.cands[0].t&&anParseKey(s.key).mi===A.cands[0].mi;
+  const stl={dia:['Diatonique','var(--ok,#2f9a72)'],alt:['Emprunt / dominante secondaire','#2b86c4'],out:['Hors tonalité','#e0822b'],bad:['Non reconnu','#d24a4a']};
+  let h=`<h2>Analyse du morceau</h2>`;
+  if(!A.chords.length){modal(h+`<p>Aucun accord à analyser.</p><button class="big w" data-a="mclose">Fermer</button>`);return}
+  h+=`<div class="anb"><p class="sm" style="margin:0">Tonalité détectée · confiance ${conf}</p><p style="margin:2px 0 6px;font-size:20px;font-weight:700"><span style="color:var(--ch)">${esc(kd(A.key))}</span> <span class="sm" style="font-weight:400">${esc(anFr(kd(A.key)))}</span></p>
+    ${A.alts.length?`<p class="sm" style="margin:0 0 6px">Autre${A.alts.length>1?'s':''} possibilité${A.alts.length>1?'s':''} : ${A.alts.map(o=>`<button class="lnk" data-a="ankey" data-k="${esc(o.name)}">${esc(kd(o.name))}</button>`).join(', ')}</p>`:''}
+    ${same?`<p class="sm" style="margin:0">C’est bien la tonalité de base indiquée.</p>`:`<p class="sm" style="margin:0 0 6px">${s.key?`Tonalité de base indiquée : <b>${esc(kd(s.key))}</b>.`:'Aucune tonalité de base indiquée.'}</p><button class="btn acc" data-a="ankey" data-k="${esc(A.key)}">${s.key?'Remplacer par ':'Enregistrer '}${esc(kd(A.key))}</button>`}</div>`;
+  const iss=A.issues;h+=`<h3 class="anh">Suggestions${iss.length?` (${iss.length})`:''}</h3>`;
+  if(!iss.length)h+=`<p class="sm">Rien à signaler : pas de faute de frappe probable, pas d’incohérence entre les parties répétées.</p>`;
+  const ico={typo:'⚠︎',inc:'≠',enh:'♯♭',mod:'↗',cut:'✂︎',name:'✎'};
+  h+=iss.map((x,i)=>{let act='';if((x.k==='typo'||x.k==='inc')&&x.to&&x.occ.length)act=`<button class="btn acc" data-a="anfix" data-i="${i}">Remplacer par ${sh(x.to)}</button>`;
+      else if(x.k==='enh')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Tout écrire en ${esc(x.toRoot)}</button>`;
+      else if(x.k==='mod')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Ajouter le repère ${esc(kd(x.toKey))}${x.back?` (et retour en ${esc(kd(x.back.key))})`:''}</button>`;
+      else if(x.k==='cut')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Découper ici</button>`;
+      else if(x.k==='name')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Renommer en ${esc(x.nm)}</button>`;
+      const T=s.shift&&(x.k==='typo'||x.k==='inc')?x.title.replace(/[A-G][#b♯♭]?[^\s,:»«()]*/g,m=>CH.test(m)?showChord(m,s):m):x.title;
+      return`<div class="ani sev${x.sev}"><div class="row" style="gap:8px;align-items:flex-start"><span class="anic">${ico[x.k]||'•'}</span><div style="flex:1;min-width:0"><b>${esc(T)}</b><p class="sm" style="margin:2px 0 0">${esc(x.txt)}</p>${act?`<div class="row" style="margin-top:8px;gap:6px">${act}<button class="btn" data-a="anskip" data-i="${i}">Ignorer</button></div>`:''}</div></div></div>`}).join('');
+  h+=`<h3 class="anh">Accords et degrés${A.ref?` en ${esc(kd(anKeyName(A.ref.t,A.ref.mi,anFlat(s))))}`:''}</h3><div class="anc">${A.chords.map(o=>`<button data-a="anchord" data-c="${esc(o.c)}" style="--c:${stl[o.st][1]}"><b>${sh(o.c)}</b><small>${o.rn?esc(o.rn):'?'}</small><i>${o.n}×</i></button>`).join('')}</div>
+    <p class="sm" style="margin:6px 0 0">${Object.entries(stl).filter(([k])=>A.chords.some(o=>o.st===k)).map(([k,[l,c]])=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${l}</span>`).join('')}</p>
+    <p class="sm" style="margin:4px 0 0">Touche un accord pour le voir au piano.</p>`;
+  const parts=A.parts.filter(P=>P.n);if(parts.length){h+=`<h3 class="anh">Progressions par partie</h3>`+parts.map(P=>`<div class="anp" style="border-left:3px solid ${pcol(s.parts[P.pi])}"><div class="row" style="justify-content:space-between"><b>${esc(P.name)}</b><span class="sm">${esc(kd(P.mod||P.key))}${P.mod?' ↗':''}</span></div>${P.rn?`<div class="anrn">${P.rn.map(esc).join(' – ')}${P.rn.length>=16?' …':''}</div>`:''}${P.prog&&P.prog.length?`<p class="sm" style="margin:2px 0 0">On y reconnaît ${esc(P.prog.join(' et '))}.</p>`:''}</div>`).join('')}
+  h+=`<p class="sm" style="margin-top:12px">L’analyse est une aide : elle se base sur les règles habituelles de l’harmonie et peut se tromper sur les morceaux très chromatiques ou modaux. Chaque correction peut être annulée depuis l’historique des versions.</p><button class="big w" style="margin-top:8px" data-a="mclose">Fermer</button>`;
+  modal(h)}
+async function anApply(i){const s=cur(),x=S.an&&S.an.issues[i];if(!s||!x)return;await addVersion(clone(s));let msg='';
+  if(x.k==='typo'||x.k==='inc'){for(const e of x.occ)e.ref.c=x.to;msg=`${x.from} → ${x.to}`}
+  else if(x.k==='enh'){const re=new RegExp('(^\\(?|/)'+x.fromRoot.replace('#','\\#')+'(?![#b])','g');const f=c=>c.replace(re,'$1'+x.toRoot);for(const p of s.parts){for(const l of p.lines){for(const c of l.ch||[])c.c=f(c.c);for(const c of l.cells||[])c.c=f(c.c)}}msg=`Écrit en ${x.toRoot}`}
+  else if(x.k==='mod'){s.parts[x.pi].mod=x.toKey;if(x.back)s.parts[x.back.pi].mod=x.back.key;msg='Repère de modulation ajouté'}
+  else if(x.k==='cut'){const p=s.parts[x.pi];const np=newPart(x.nm,x.ty);np.lines=p.lines.splice(x.li);trimPart(p);trimPart(np);s.parts.splice(x.pi+1,0,np);msg='Partie découpée'}
+  else if(x.k==='name'){const p=s.parts[x.pi];p.name=x.nm;p.type=x.ty;msg='Partie renommée'}
+  await saveSong(s);rSong();toast(msg);anModal()}
 function learnModal(c){const info=chordInfo(c);if(!info){toast('Accord non reconnu : '+c);return}S.lchord=c;const s=cur();
   const others=s?[...new Set(allChords(s).map(x=>showChord(x,s)))]:[];
   modal(`<h2 style="font-family:var(--sans);font-weight:700;color:var(--ch)">${esc(c)}</h2>${pianoSVG(info)}
@@ -1623,6 +1778,11 @@ const A={
   stfabc:b=>{const pi=+b.dataset.pi,p=E.draft.parts[pi];S.stfabcPi=pi;modal(`<h2>Texte ABC</h2><p class="sm" style="margin-bottom:8px">Notation musicale en texte. Tu peux coller ici une partition ABC trouvée sur Internet : notes, durées, accords [CEG], liaisons -, triolets (3, chiffrages "Cm", deux voix V:1 / V:2.</p><textarea id="stfabcv" rows="12" spellcheck="false" autocapitalize="off" style="font-family:var(--mono);font-size:14px">${esc(staffAbc(p.staff,stfOpts(E.draft,pi)).abc)}</textarea><div class="g2" style="margin-top:12px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="stfabcok">Appliquer</button></div>`)},
   stfabcok:()=>{const pi=S.stfabcPi,p=E.draft.parts[pi],r=parseAbc($('#stfabcv').value);closeModal();if(!r.staff.rh.length&&!r.staff.lh.length){toast('Aucune note reconnue dans ce texte');return}
     mut(()=>{p.staff=sanStaff(r.staff);p.staff.rh=normVoice(p.staff.rh,E.draft.sig);p.staff.lh=normVoice(p.staff.lh,E.draft.sig)},false);if(S.stf&&S.stf.pi===pi){S.stf.v='rh';S.stf.cur=p.staff.rh.length}rStaffCard(pi);toast(r.sig&&r.sig!==(E.draft.sig||4)?'Partition importée (attention : mesure '+r.sig+'/4 dans le texte, '+(E.draft.sig||4)+'/4 dans la chanson)':'Partition importée')},
+  anopen:()=>{closeModal();S.anSkip=S.anSkip||new Set();anModal()},
+  ankey:async b=>{const s=cur();await addVersion(clone(s));s.key=b.dataset.k;await saveSong(s);rSong();rTools();toast('Tonalité de base : '+b.dataset.k);anModal()},
+  anfix:b=>anApply(+b.dataset.i),
+  anskip:b=>{const x=S.an&&S.an.issues[+b.dataset.i];if(x)(S.anSkip=S.anSkip||new Set()).add(x.title+'|'+x.txt);anModal()},
+  anchord:b=>{const s=cur();closeModal();learnModal(showChord(b.dataset.c,s))},
   learn:()=>{closeModal();S.learn=!S.learn;S.annot=false;S.ed=null;if(S.learn){S.tools=false;stopScroll()}rSong();rTools()},
   learnall:()=>{const s=cur();const l=s?[...new Set(allChords(s).map(x=>showChord(x,s)))]:[];if(!l.length){toast('Aucun accord dans cette chanson');return}learnModal(l[0])},
   lchip:b=>learnModal(b.dataset.c),
