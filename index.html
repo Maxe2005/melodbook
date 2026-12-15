@@ -464,7 +464,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.28';
+const APPV='3.29';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -500,7 +500,7 @@ async function addVersion(prev){if(!prev)return;await DB.put('versions',{vid:'v'
 
 /* ---------- état ---------- */
 const S={songs:new Map(),lists:new Map(),view:'search',smode:'songs',artist:null,prev:[],cur:null,tabs:[],curList:null,listCtx:null,q:'',lq:'',filter:'all',limit:200,tools:false,annot:false,ed:null,scroll:false,hist:[],
-  prefs:{theme:'auto',video:'embed',click:true,font:17,speed:3,sort:'recent'},mfn:null,vid:null,persisted:null};
+  prefs:{theme:'auto',video:'embed',click:true,font:17,speed:3,sort:'recent',rpBan:true,rpNext:true},mfn:null,vid:null,persisted:null};
 const IX=new Map();
 const qRank=(q,...fs)=>{let r=3;for(const f of fs){if(!f)continue;if(f.startsWith(q))return 0;if((' '+f.replace(/[^a-z0-9]+/g,' ')).includes(' '+q))r=Math.min(r,1);else if(f.includes(q))r=Math.min(r,2)}return r};
 function ix(s){let x=IX.get(s.id);if(!x){x={nt:norm(s.title),na:norm(s.artist),t:norm((s.title||'')+' '+(s.artist||'')),l:norm(s.parts.map(p=>p.name+' '+p.lines.map(l=>l.text+' '+(l.note||'')).join(' ')).join(' ')+' '+(s.notes||''))};IX.set(s.id,x)}return x}
@@ -682,9 +682,9 @@ const rsStart=()=>`<span class="rps" title="Début de la reprise">${RS_S}</span>
 const rsEnd=n=>`<span class="rpe" title="Fin de la reprise">${RS_E}×${n}</span>`;
 const lineWords=l=>{if(!l)return'';const tx=String(l.text||'').replace(/\s+/g,' ').trim();if(tx)return tx.split(' ').slice(0,5).join(' ')+(tx.split(' ').length>5?'…':'');if(l.k==='bars')return(l.cells||[]).slice(0,4).map(c=>c.c).join(' | ');return[...(l.ch||[])].sort((a,b)=>a.p-b.p).slice(0,4).map(c=>c.c).join(' ')};
 /* Bandeau de fin de reprise : rappelle où reprendre ; un appui remonte au début et compte les passages */
-function rpEndHTML(key,n,label,words,tgt,print){const done=(S.rp&&S.rp[key])||0,last=done>=n-1;
+function rpEndHTML(key,n,label,words,tgt,print){if(S.prefs.rpBan===false)return'';const done=(S.rp&&S.rp[key])||0,last=done>=n-1;
   if(print)return`<div class="rpend">${RS_E}<b>×${n}</b><span>Reprendre ${esc(label)}${words?` : « ${esc(words)} »`:''}</span></div>`;
-  return`<button class="rpend${last&&done?' last':''}" data-a="rpgo" data-k="${esc(key)}" data-n="${n}" data-tgt="${esc(tgt)}">${RS_E}<b>${done?`${done+1}/${n}`:'×'+n}</b><span>${last&&done?'Dernier passage : on continue ↓':`↺ Reprendre ${esc(label)}${words?` : « ${esc(words)} »`:''}`}</span></button>`}
+  return`<button class="rpend${last&&done?' last':''}" data-a="rpgo" data-k="${esc(key)}" data-n="${n}" data-tgt="${esc(tgt)}">${RS_E}<b>${done?`${done+1}/${n}`:'×'+n}</b><span>${last&&done?(S.prefs.rpNext!==false?'Dernier passage : touche pour passer à la suite ↓':'Dernier passage : on continue ↓'):`↺ Reprendre ${esc(label)}${words?` : « ${esc(words)} »`:''}`}</span></button>`}
 /* Groupes de lignes répétés : la 1re ligne porte blk (nombre de lignes) et brep (nombre de fois) */
 function grpLines(lines,fn,rd){let o='',i=0;while(i<lines.length){const l=lines[i];if(l.blk>1&&l.brep>1){const n=Math.min(l.blk,lines.length-i);let inner='';for(let j=i;j<i+n;j++)inner+=fn(lines[j],j,j===i?'gs':'');
     o+=rd?`<div class="lgrp rd" id="g-${rd.pi}-${i}">${inner}${rpEndHTML('g'+rd.pi+'-'+i,l.brep,'au début du groupe',lineWords(l),'g-'+rd.pi+'-'+i,rd.print)}</div>`:`<div class="lgrp">${inner}<span class="rep lgr">×${l.brep}</span></div>`;i+=n}else{o+=fn(l,i,'');i++}}return o}
@@ -924,7 +924,7 @@ function listNav(){const c=S.listCtx;if(!c)return'';const l=S.lists.get(c.id);if
 async function fillSong(txt){const s=cur();if(!s)return;if(!String(txt).trim()){toast('Colle d\u2019abord le texte de la grille');return}const r=parseAny(txt);if(r.empty){toast('Aucune grille trouvée dans ce texte');return}
   s.parts=r.parts;s.capo=r.meta.capo||0;if(!s.bpm&&r.meta.bpm)s.bpm=r.meta.bpm;if(!s.yt&&r.meta.yt)s.yt=r.meta.yt;s.fl0=s.fl=detectFlats(s);s.shift=0;bakeCapo(s);
   await saveSong(s);S.justFilled=s.id;rSong();window.scrollTo(0,0);toast('Grille ajoutée')}
-function rSong(){const el=$('#songc'),s=cur();rTabsBar();rMet();
+function rSong(){{const sc=$('#songc');if(sc)sc.style.paddingBottom=''}const el=$('#songc'),s=cur();rTabsBar();rMet();
   if(!s){$('#map').innerHTML='';el.innerHTML=`<div class="empty" style="padding-top:60px"><p class="b1">Aucune chanson ouverte</p><p>Choisis une chanson dans Recherche ou dans une de tes listes.</p><button class="btn acc" data-a="tab" data-v="search" style="margin-top:12px">${ic('search')}Rechercher</button></div>`;setStkH();return}
   const k=s.shift||0,key=songKey(s),yt=ytId(s.yt);
   let h=`<header class="sh"><h1>${esc(s.title||'Sans titre')}</h1>${s.artist?`<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>`:''}<div class="meta">`;
@@ -1746,6 +1746,8 @@ async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&
    <label class="f">Thème</label><div class="segm">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-a="pref" data-k="theme" data-v="${k}" class="${P.theme===k?'on':''}">${l}</button>`).join('')}</div>
    <label class="f">Vidéo YouTube</label><div class="segm">${[['embed','Lecteur intégré'],['app','App YouTube']].map(([k,l])=>`<button data-a="pref" data-k="video" data-v="${k}" class="${P.video===k?'on':''}">${l}</button>`).join('')}</div>
    <label class="f">Application</label><button class="btn" data-a="reload" style="width:100%">Recharger l’app</button><p class="sm" style="margin-top:4px">Utile après une mise à jour. Tes chansons ouvertes en onglets sont conservées.</p>
+   <label class="f">Bandeau « Reprendre » en fin de reprise</label><div class="segm">${[['1','Affiché'],['0','Masqué']].map(([k,l])=>`<button data-a="pref" data-k="rpBan" data-v="${k}" class="${(P.rpBan!==false?'1':'0')===k?'on':''}">${l}</button>`).join('')}</div>
+   ${P.rpBan!==false?`<label class="f">Au dernier passage, un appui sur le bandeau</label><div class="segm">${[['1','Fait défiler la suite'],['0','Ne fait rien']].map(([k,l])=>`<button data-a="pref" data-k="rpNext" data-v="${k}" class="${(P.rpNext!==false?'1':'0')===k?'on':''}">${l}</button>`).join('')}</div>`:''}
    <label class="f">Son du métronome</label><div class="segm">${[['1','Activé'],['0','Coupé']].map(([k,l])=>`<button data-a="pref" data-k="click" data-v="${k}" class="${(P.click?'1':'0')===k?'on':''}">${l}</button>`).join('')}</div>
    <label class="f">Son des partitions et accords</label><div class="segm">${[['doux','Piano doux'],['epiano','Piano électrique'],['feutre','Feutré']].map(([k,l])=>`<button data-a="pref" data-k="timbre" data-v="${k}" class="${(P.timbre||'doux')===k?'on':''}">${l}</button>`).join('')}</div></div>
   <p class="sm" style="text-align:center;margin:20px 0">Mon songbook ${APPV} · hors ligne · tes données restent sur ce téléphone</p>`}
@@ -1958,11 +1960,14 @@ const A={
   stfabcok:()=>{const pi=S.stfabcPi,p=E.draft.parts[pi],r=parseAbc($('#stfabcv').value);closeModal();if(!r.staff.rh.length&&!r.staff.lh.length){toast('Aucune note reconnue dans ce texte');return}
     mut(()=>{p.staff=sanStaff(r.staff);p.staff.rh=normVoice(p.staff.rh,E.draft.sig);p.staff.lh=normVoice(p.staff.lh,E.draft.sig)},false);if(S.stf&&S.stf.pi===pi){S.stf.v='rh';S.stf.cur=p.staff.rh.length}rStaffCard(pi);toast(r.sig&&r.sig!==(E.draft.sig||4)?'Partition importée (attention : mesure '+r.sig+'/4 dans le texte, '+(E.draft.sig||4)+'/4 dans la chanson)':'Partition importée')},
   rpgo:b=>{const k=b.dataset.k,n=+b.dataset.n;S.rp=S.rp||{};const done=S.rp[k]||0;
-    if(done>=n-1){S.rp[k]=0;b.classList.remove('last');b.querySelector('b').textContent='×'+n;b.querySelector('span').textContent='✓ Reprises terminées';return}
+    if(done>=n-1){S.rp[k]=0;b.classList.remove('last');b.querySelector('b').textContent='×'+n;b.querySelector('span').textContent='✓ Reprises terminées';
+      if(S.prefs.rpNext!==false){const blk=document.getElementById(b.dataset.tgt);let nx=null;if(blk){if(blk.classList.contains('part')){nx=blk.nextElementSibling;while(nx&&!nx.classList.contains('part'))nx=nx.nextElementSibling}else{nx=blk.nextElementSibling;if(!nx){const sec=blk.closest('.part');nx=sec&&sec.nextElementSibling;while(nx&&!nx.classList.contains('part'))nx=nx.nextElementSibling}}}
+        if(nx){const y=nx.getBoundingClientRect().top+window.scrollY-(($('#stk')||{offsetHeight:0}).offsetHeight)-8,sc=$('#songc'),need=y+innerHeight-document.documentElement.scrollHeight;if(sc&&need>0)sc.style.paddingBottom=(parseFloat(sc.style.paddingBottom)||0)+need+'px';window.scrollTo({top:y,behavior:'smooth'});nx.classList.remove('rpflash');void nx.offsetWidth;nx.classList.add('rpflash')}}
+      return}
     S.rp[k]=done+1;const el=document.getElementById(b.dataset.tgt);if(!el)return;
     const sl=el.querySelector('.rps')||el;const y=sl.getBoundingClientRect().top+window.scrollY-(($('#stk')||{offsetHeight:0}).offsetHeight)-14;window.scrollTo({top:y,behavior:'smooth'});
     el.classList.remove('rpflash');void el.offsetWidth;el.classList.add('rpflash');
-    const last=S.rp[k]>=n-1;b.classList.toggle('last',last);b.querySelector('b').textContent=(S.rp[k]+1)+'/'+n;if(last)b.querySelector('span').textContent='Dernier passage : on continue ↓'},
+    const last=S.rp[k]>=n-1;b.classList.toggle('last',last);b.querySelector('b').textContent=(S.rp[k]+1)+'/'+n;if(last)b.querySelector('span').textContent=S.prefs.rpNext!==false?'Dernier passage : touche pour passer à la suite ↓':'Dernier passage : on continue ↓'},
   anopen:()=>{closeModal();S.anSkip=S.anSkip||new Set();anModal()},
   ankey:async b=>{const s=cur();await addVersion(clone(s));s.key=b.dataset.k;await saveSong(s);rSong();rTools();toast('Tonalité de base : '+b.dataset.k);anModal()},
   anfix:b=>anApply(+b.dataset.i),
@@ -1988,7 +1993,7 @@ const A={
   bshare:async()=>{const d=new Date().toISOString().slice(0,10);if(!(await shareFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'Sauvegarde songbook')))A.bexport()},
   reload:()=>{try{sessionStorage.setItem('sb.resume','more')}catch(e){}location.reload()},
   persist:async()=>{try{const ok=await navigator.storage.persist();toast(ok?'Données protégées':'Le navigateur a refusé : installe l’app sur l’écran d’accueil puis réessaie')}catch(e){toast('Non disponible ici')}rMore()},
-  pref:b=>{const k=b.dataset.k,v=b.dataset.v;S.prefs[k]=k==='click'?v==='1':v;savePrefs();if(k==='theme'){if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;try{localStorage.setItem('sb.theme',JSON.stringify(v))}catch(e){}}if(k==='timbre')demoTimbre();rMore()}
+  pref:b=>{const k=b.dataset.k,v=b.dataset.v;S.prefs[k]=['click','rpBan','rpNext'].includes(k)?v==='1':v;if(k==='rpBan'&&S.cur&&cur())rSong();savePrefs();if(k==='theme'){if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;try{localStorage.setItem('sb.theme',JSON.stringify(v))}catch(e){}}if(k==='timbre')demoTimbre();rMore()}
 };
 (function(){const n=document.getElementById('nav');if(!n)return;const f=()=>document.documentElement.style.setProperty('--navh',n.getBoundingClientRect().height+'px');f();try{new ResizeObserver(f).observe(n)}catch(e){addEventListener('resize',f)}})();
 function demoTimbre(){try{MET.ac=MET.ac||new (window.AudioContext||window.webkitAudioContext)();const a=MET.ac;a.resume();const t=a.currentTime+.05;[60,64,67,72].forEach((m,i)=>softNote(a,440*Math.pow(2,(m-69)/12),t+i*.18,1.2-i*.18,.9))}catch(e){}}
