@@ -50,7 +50,7 @@ function bkParse(name, size, txt) {
     return { name, size, err: 'Fichier illisible' };
   }
   if (!d || typeof d !== 'object' || !(d.songs || d.lists))
-    return { name, size, err: 'Ce n’est pas une sauvegarde Songbook' };
+    return { name, size, err: 'Ce n’est pas une sauvegarde Mélod’Book' };
   const raw = Array.isArray(d.songs) ? d.songs : Object.values(d.songs || {}),
     lists = (Array.isArray(d.lists) ? d.lists : Object.values(d.lists || {})).filter(
       l => l && typeof l.id === 'string'

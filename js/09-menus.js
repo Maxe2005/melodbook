@@ -225,7 +225,7 @@ async function doPrint() {
     .join(' · ');
   const p = $('#print');
   p.className = cols ? 'cols' : '';
-  p.innerHTML = `<h1>${esc(s.title)}</h1>${s.artist ? `<p class="pa">${esc(s.artist)}</p>` : ''}${meta ? `<p class="pm">${esc(meta)}</p>` : ''}${notes && s.notes ? `<div class="note">${esc(s.notes)}</div>` : ''}<div class="pbody">${bodyHTML(s, { print: true, tr, notes })}</div><p class="pf">Mon songbook</p>`;
+  p.innerHTML = `<h1>${esc(s.title)}</h1>${s.artist ? `<p class="pa">${esc(s.artist)}</p>` : ''}${meta ? `<p class="pm">${esc(meta)}</p>` : ''}${notes && s.notes ? `<div class="note">${esc(s.notes)}</div>` : ''}<div class="pbody">${bodyHTML(s, { print: true, tr, notes })}</div><p class="pf">Mélod’Book</p>`;
   const old = document.title;
   document.title = safeName(s.title + (s.artist ? ' - ' + s.artist : ''));
   const done = () => {

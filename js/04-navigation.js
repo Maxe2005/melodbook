@@ -6,7 +6,7 @@ const TABS = [
   ['more', 'Plus', 'more']
 ];
 $('#nav').innerHTML =
-  '<p class="sbt">Mon songbook</p>' +
+  '<p class="sbt">Mélod’Book</p>' +
   TABS.map(([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`).join('');
 function show(v, fromPop) {
   if (S.view === 'edit' && v !== 'edit' && E && E.dirty && !E.leaving) {

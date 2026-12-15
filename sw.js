@@ -1,6 +1,6 @@
-// Mon songbook — service worker : l'app fonctionne sans connexion.
+// Mélod’Book — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'songbook-3.40';
+const VERSION = 'melodbook-3.41';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './lib/abcjs-basic-min.js',
   './js/theme-initial.js',

@@ -1,4 +1,4 @@
-# Mon songbook
+# Mélod’Book
 
 App de grilles d'accords hors ligne (PWA) : import depuis Ultimate Guitar, transposition, éditeur d'accords à la syllabe, parties avec navigation, métronome, vidéo YouTube minutée, listes, historique, export PDF.
 

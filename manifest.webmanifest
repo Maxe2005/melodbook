@@ -1,6 +1,6 @@
 {
-  "name": "Mon songbook",
-  "short_name": "Songbook",
+  "name": "Mélod’Book",
+  "short_name": "Mélod’Book",
   "description": "Partitions et grilles d’accords pour piano, hors ligne : transposition, parties, listes, vidéo minutée, export PDF.",
   "lang": "fr",
   "start_url": "./",

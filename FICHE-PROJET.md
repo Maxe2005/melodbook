@@ -1,6 +1,6 @@
-# Fiche projet — Mon songbook
+# Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.40** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.41** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -17,6 +17,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 - **Dépôt :** `Maxe2005/songbook` sur GitHub.
 - **Adresse de l'app :** https://maxe2005.github.io/songbook/ (GitHub Pages, branche `main`).
+- **Nom de l'app :** **Mélod’Book** depuis la 3.41 (en lien avec le groupe Mélod’IMT ; avant : « Mon songbook »). Le nom interne `songbook` reste volontairement dans le dépôt, l'adresse, la base IndexedDB et le champ `app` des sauvegardes : les changer ferait perdre les chansons enregistrées ou rendrait les anciennes sauvegardes illisibles.
 - **Commits :** auteur `Maxe2005 <Maxe2005@users.noreply.github.com>`. Envoi avec `git -c push.negotiate=true push`.
 - **Publier une version :**
   1. augmenter `APPV` dans `js/00-noyau.js` ;

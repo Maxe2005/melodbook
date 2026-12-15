@@ -1,4 +1,4 @@
-# Mon songbook
+# Mélod’Book
 
 Application de partitions et grilles d'accords pensée pour le piano.
 
@@ -30,11 +30,11 @@ Le plus simple est **GitHub Pages**, qui est gratuit et permanent. Seul le code 
 
 Ouvre l'adresse dans Chrome, puis **⋮ → Ajouter à l'écran d'accueil → Installer**.
 L'app s'ouvre alors en plein écran et fonctionne sans connexion.
-Elle apparaît aussi dans le menu **Partager** d'Android : depuis UG, tu peux partager une page vers « Songbook ».
+Elle apparaît aussi dans le menu **Partager** d'Android : depuis UG, tu peux partager une page vers « Mélod’Book ».
 
 ## La partager avec des amis
 
-Envoie-leur l'adresse (onglet **Plus → Partager l'app**). Chacun a son propre songbook sur son téléphone.
+Envoie-leur l'adresse (onglet **Plus → Partager l'app**). Chacun a son propre Mélod’Book sur son téléphone.
 Pour envoyer une chanson : ouvre-la, puis **⋯ → Partager la chanson**. Ton ami l'ouvre avec **Ajouter → Ouvrir un fichier**.
 
 ## Sauvegardes
@@ -46,7 +46,7 @@ Le bouton « Protéger mes données » demande au navigateur de ne jamais vider 
 ## Modifier le code
 
 Tout est dans `index.html`. Après une modification, change `VERSION` dans `sw.js`
-(par exemple `songbook-2.1`) pour que les téléphones récupèrent la nouvelle version au prochain lancement.
+(par exemple `melodbook-2.1`) pour que les téléphones récupèrent la nouvelle version au prochain lancement.
 
 ## Format texte des chansons (mode « Texte » de l'éditeur, fichiers .cho)
 
