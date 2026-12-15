@@ -471,7 +471,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.34';
+const APPV='3.35';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -1056,16 +1056,16 @@ function mut(fn,rerender=true){snap();fn();if(rerender)rEditBody()}
 function updUndo(){const u=$('[data-a=eundo]'),r=$('[data-a=eredo]');if(u)u.setAttribute('aria-disabled',E.undo.length?'false':'true');if(r)r.setAttribute('aria-disabled',E.redo.length?'false':'true')}
 const lineOf=(pi,li)=>E.draft.parts[pi]&&E.draft.parts[pi].lines[li];
 /* garder la zone de travail à l'écran quand l'éditeur se redessine */
-function edAnchor(){const top=edH();if(E&&E.mode==='text'){const ta=$('#etx');if(!ta)return null;const r=ta.getBoundingClientRect(),lh=21,pad=parseFloat(getComputedStyle(ta).paddingTop)||0;
+function edAnchor(){const top=edH();if(E&&E.mode==='text')return null;if(false){const ta=$('#etx');if(!ta)return null;const r=ta.getBoundingClientRect(),lh=21,pad=parseFloat(getComputedStyle(ta).paddingTop)||0;
     const line=Math.max(0,Math.floor((top-r.top-pad)/lh));const L=(E.text||'').split('\n');let pi=-1;for(let i=0;i<=Math.min(line,L.length-1);i++)if(/^##\s/.test(L[i]))pi++;return{pi:String(Math.max(0,pi)),li:null,off:top+4,text:true}}
   for(const el of $$('#ebody .el')){const r=el.getBoundingClientRect();if(r.bottom>top+4)return{pi:el.dataset.pi,li:el.dataset.li,off:r.top}}
   for(const el of $$('#ebody .ep')){const r=el.getBoundingClientRect();if(r.bottom>top+4)return{pi:el.dataset.pi,li:null,off:r.top}}return null}
-function edRestore(a){if(!a)return;let y=null;
+function edRestore(a){if(!a||(E&&E.mode==='text'))return;let y=null;
   if(E&&E.mode==='text'){const ta=$('#etx');if(!ta)return;autosize(ta);const L=(E.text||'').split('\n');let n=-1,line=0;for(let i=0;i<L.length;i++){if(/^##\s/.test(L[i])){n++;if(n===+a.pi){line=i;break}}}
     const r=ta.getBoundingClientRect(),pad=parseFloat(getComputedStyle(ta).paddingTop)||0;y=r.top+pad+line*21-a.off}
   else{const el=(a.li!=null&&$(`#ebody .el[data-pi="${a.pi}"][data-li="${a.li}"]`))||$(`#ebody .ep[data-pi="${a.pi}"]`);if(el)y=el.getBoundingClientRect().top-a.off}
   if(y!==null&&Math.abs(y)>1)window.scrollTo(0,window.scrollY+y)}
-function keepScroll(fn){if(S.view!=='edit'||!$('#ebody'))return fn();const a=edAnchor(),m=$('main');m.style.minHeight=document.documentElement.scrollHeight+'px';try{fn()}finally{m.style.minHeight='';edRestore(a)}}
+function keepScroll(fn){if(S.view!=='edit'||!$('#ebody'))return fn();const a=edAnchor(),m=$('main');m.style.minHeight=document.documentElement.scrollHeight+'px';try{fn()}finally{if(E&&E.mode==='text'){const ta=$('#etx');if(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}}m.style.minHeight='';edRestore(a)}}
 function rEdit(){return keepScroll(rEdit0)}
 function rEditBody(){return keepScroll(rEditBody0)}
 function rEdit0(){if(!E){S.view='song';return rSong()}const d=E.draft;
@@ -1099,7 +1099,7 @@ function rEditBody0(){const d=E.draft;
 [Am]Le matin se lè[F]ve  → accord juste avant la syllabe
 [Am]  [F]  [C]  [G]      → ligne d'accords seule
 > (×2)                  → commentaire
-%% Gratter doucement     → note sur la ligne précédente</pre></details>`;return}
+%% Gratter doucement     → note sur la ligne précédente</pre></details>`;{const ta=$('#etx');if(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}}return}
   $('#ebody').innerHTML=d.parts.map((p,pi)=>emodHTML(p,pi)+partEditHTML(p,pi)).join('')+`<div class="g2" style="margin-top:6px"><button class="big" data-a="addpart">${ic('plus')}Partie</button><button class="big" data-a="addstaff">${ic('music')}Partition</button></div>`;
   if(E.mode==='lyrics')$$('#ebody .lt').forEach(autosize);
   d.parts.forEach((p,pi)=>{if(p.kind==='staff')renderStaffEdit(pi)})}
@@ -1131,7 +1131,8 @@ function lineLyricEdit(ln,pi,li){if(ln.k==='bars')return barsEditHTML(ln,pi,li);
   if(ln.k!=='l')return`<div class="el" ${at}><span class="lk">${ln.k==='tab'?'Tab':'Comm.'}</span><div class="lw"><textarea class="lt ${ln.k}" rows="1" ${ln.k==='tab'?'wrap="off"':''} ${at} spellcheck="false" autocapitalize="off" aria-label="Ligne ${li+1}">${esc(ln.text)}</textarea></div>${lmBtn(pi,li)}</div>`;
   const w=Math.max(ln.text.length,chordRow(ln).length)+3;
   return`<div class="el" ${at}><div class="lw"><pre class="lc" aria-hidden="true">${esc(chordRow(ln))}</pre><textarea class="lt" rows="1" wrap="off" ${at} spellcheck="true" style="width:${w}ch" aria-label="Paroles ligne ${li+1}">${esc(ln.text)}</textarea></div>${lmBtn(pi,li)}</div>`}
-function autosize(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}
+/* Ajuste la hauteur sans faire sauter la page : on bloque la hauteur du document pendant la mesure */
+function autosize(ta){const y=window.scrollY,m=$('main'),mh=m?m.style.minHeight:'';if(m)m.style.minHeight=document.documentElement.scrollHeight+'px';ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';if(m)m.style.minHeight=mh;if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y)}
 function rLine(pi,li){const el=$(`#ebody .el[data-pi="${pi}"][data-li="${li}"]`),ln=lineOf(pi,li);if(!el||!ln)return;const tmp=document.createElement('div');tmp.innerHTML=E.mode==='chords'?lineChordEdit(ln,pi,li):lineLyricEdit(ln,pi,li);el.replaceWith(tmp.firstElementChild)}
 function remap(old,neu,ch){let a=0;while(a<old.length&&a<neu.length&&old[a]===neu[a])a++;let b=0;while(b<old.length-a&&b<neu.length-a&&old[old.length-1-b]===neu[neu.length-1-b])b++;const oe=old.length-b,d=neu.length-old.length;
   return ch.map(c=>c.p<a?c:c.p>=oe?{...c,p:c.p+d}:{...c,p:Math.min(a,neu.length)}).map(c=>({...c,p:clamp(c.p,0,neu.length)}))}
