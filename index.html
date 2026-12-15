@@ -9,7 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>try{const t=JSON.parse(localStorage.getItem('sb.theme')||'"auto"');if(t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=JSON.parse(localStorage.getItem('sb.theme')||'"auto"');if(t!=='auto')document.documentElement.dataset.theme=t}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('sb.disp')||'"auto"'),w=innerWidth;document.documentElement.dataset.lay=['phone','tablet','pc'].includes(d)?d:w<700?'phone':w<=1100?'tablet':'pc'}catch(e){}</script>
 <link rel="stylesheet" href="css/01-base.css">
 <link rel="stylesheet" href="css/02-recherche.css">
 <link rel="stylesheet" href="css/03-import.css">
@@ -19,6 +20,7 @@
 <link rel="stylesheet" href="css/07-plus.css">
 <link rel="stylesheet" href="css/08-creer.css">
 <link rel="stylesheet" href="css/09-composants.css">
+<link rel="stylesheet" href="css/10-grand-ecran.css">
 </head>
 <body>
 <main>
@@ -93,6 +95,7 @@
 <script src="js/14-sauvegardes.js"></script>
 <script src="js/15-actions.js"></script>
 <script src="js/16-evenements.js"></script>
+<script src="js/18-grand-ecran.js"></script>
 <script src="js/17-demarrage.js"></script>
 </body>
 </html>

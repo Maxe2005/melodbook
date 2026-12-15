@@ -314,6 +314,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#modal').hidden) {
+    e.preventDefault();
     closeModal();
     return;
   }

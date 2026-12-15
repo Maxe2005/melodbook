@@ -5,9 +5,9 @@ const TABS = [
   ['song', 'Chanson', 'music'],
   ['more', 'Plus', 'more']
 ];
-$('#nav').innerHTML = TABS.map(
-  ([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`
-).join('');
+$('#nav').innerHTML =
+  '<p class="sbt">Mon songbook</p>' +
+  TABS.map(([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`).join('');
 function show(v, fromPop) {
   if (S.view === 'edit' && v !== 'edit' && E && E.dirty && !E.leaving) {
     ask('Quitter l’éditeur sans enregistrer tes modifications ?', 'Quitter', () => {

@@ -10,10 +10,10 @@ const snav = (a, icon, label, val, attrs = '') =>
   `<button class="srow nav" data-a="${a}" ${attrs}>${ic(icon)}<span class="sl">${label}</span><em>${val || ''}</em>${ic('right')}</button>`;
 const repChips = (id, a, cur, r) =>
   `<div class="chips" id="${id}">${[0, 2, 3, 4].map(n => `<button data-a="${a}" data-n="${n}" class="${(cur || 0) === n || (n === 0 && !(cur > 1)) ? 'on' : ''}">${n ? '×' + n : 'Non'}</button>`).join('')}<input type="number" class="repin${cur > 4 ? ' on' : ''}" data-r="${r}" min="2" max="99" inputmode="numeric" placeholder="×…" aria-label="Autre nombre de fois" value="${cur > 4 ? cur : ''}"></div>`;
-function songMenu() {
+function songMenu(pt) {
   const s = cur(),
     moved = (s.shift || 0) !== 0 || !!s.fl !== !!s.fl0;
-  modal(`${mhead(esc(s.title), esc(s.artist || ''))}
+  (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(s.title), esc(s.artist || ''))}
   <p class="msec">Travailler le morceau</p>${tiles([tile('learn', 'music', 'Apprendre'), tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('versions', 'clock', 'Versions')])}
   <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), tile('delsong', 'trash', 'Supprimer', '', 'dan')])}
   ${moved ? `<div style="margin-top:6px">${snav('reset', 'refresh', 'Revenir à la tonalité d’origine', esc(s.key || ''))}</div>` : ''}`);
