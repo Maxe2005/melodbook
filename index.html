@@ -453,7 +453,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.26';
+const APPV='3.27';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -645,9 +645,15 @@ function normalizeSong(s){ // accepte les anciennes sauvegardes (format « body 
   if(Array.isArray(s.parts))out={...emptySong(),...s};
   else if(typeof s.body==='string'){const r=parseAny(s.body);out=buildSong(r,{title:String(s.title||r.meta.title||''),artist:String(s.artist||r.meta.artist||''),capo:+s.capo||r.meta.capo||0,fav:!!s.fav,notes:String(s.notes||''),src:/^https:\/\//.test(s.src||'')?s.src:'',shift:+s.shift||0});out.fl=!!s.fl;out.fl0=!!s.fl0}
   else return null;
+  /* Sécurité : tout fichier importé est considéré comme hostile. On ne garde que les champs connus, avec le bon type. */
+  {const e=emptySong(),I=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d},T=(v,n)=>typeof v==='string'?v.slice(0,n):'',D=v=>{v=+v;return Number.isFinite(v)&&v>0?v:0};
+   const clean={id:out.id,title:out.title,artist:out.artist,parts:out.parts,srcType:out.srcType,srcNote:out.srcNote,
+     capo:I(out.capo,0,12,0),bpm:I(out.bpm,0,400,0),sig:I(out.sig,1,16,4),shift:I(out.shift,-11,11,0),key:/^[A-G][#b♯♭]?\s*(m|min|mineur|maj|majeur)?$/i.test(T(out.key,12).trim())?T(out.key,12).trim():'',
+     yt:T(out.yt,300),src:/^https:\/\/[^\s"'<>]+$/i.test(T(out.src,600))?T(out.src,600):'',notes:T(out.notes,5000),fav:out.fav===true,fl:out.fl===true,fl0:out.fl0===true,
+     created:D(out.created)||e.created,updated:D(out.updated)||e.updated,opened:D(out.opened)};out=clean}
   out.srcType=['ug','orig','ext'].includes(out.srcType)?out.srcType:srcTypeOf({...out,srcType:''});out.srcNote=String(out.srcNote||'').slice(0,120);
   out.id=typeof s.id==='string'&&/^[\w-]{1,60}$/.test(s.id)?s.id:'s'+gid();out.title=String(out.title||'Sans titre').slice(0,120);out.artist=String(out.artist||'').slice(0,120);
-  out.parts=out.parts.filter(p=>p&&Array.isArray(p.lines)).map(p=>({...(p.kind==='staff'?{kind:'staff',staff:sanStaff(p.staff)}:{}),...(typeof p.mod==='string'&&/^[A-G][#b♯♭]?m?$/.test(p.mod)?{mod:p.mod}:{}),...(p.rep>1?{rep:Math.min(99,p.rep|0)}:{}),id:String(p.id||'p'+gid()),name:String(p.name||'Partie').slice(0,40),type:PT[p.type]?p.type:'autre',t:typeof p.t==='number'&&p.t>=0?p.t:null,lines:p.lines.filter(Boolean).map(l=>({id:String(l.id||'l'+gid()),k:['l','tab','cmt','bars'].includes(l.k)?l.k:'l',...(l.k==='bars'?{cells:(Array.isArray(l.cells)?l.cells:[]).filter(c=>c&&typeof c.c==='string').slice(0,400).map(c=>({c:c.c.slice(0,16),b:Math.max(.25,Math.min(64,+c.b||4))}))}:{}),...(l.rep>1?{rep:Math.min(99,l.rep|0)}:{}),...(l.blk>1&&l.brep>1?{blk:Math.min(60,l.blk|0),brep:Math.min(99,l.brep|0)}:{}),text:String(l.text||''),ch:Array.isArray(l.ch)?l.ch.filter(c=>c&&typeof c.c==='string'&&c.p>=0).map(c=>({p:Math.floor(c.p),c:c.c.slice(0,16)})):[],note:String(l.note||'')}))}));
+  out.parts=out.parts.filter(p=>p&&Array.isArray(p.lines)).map(p=>({...(p.kind==='staff'?{kind:'staff',staff:sanStaff(p.staff)}:{}),...(typeof p.mod==='string'&&/^[A-G][#b♯♭]?m?$/.test(p.mod)?{mod:p.mod}:{}),...(p.rep>1?{rep:Math.min(99,p.rep|0)}:{}),id:/^[\w-]{1,40}$/.test(String(p.id))?String(p.id):'p'+gid(),name:String(p.name||'Partie').slice(0,40),type:PT[p.type]?p.type:'autre',t:typeof p.t==='number'&&p.t>=0?p.t:null,lines:p.lines.filter(Boolean).map(l=>({id:/^[\w-]{1,40}$/.test(String(l.id))?String(l.id):'l'+gid(),k:['l','tab','cmt','bars'].includes(l.k)?l.k:'l',...(l.k==='bars'?{cells:(Array.isArray(l.cells)?l.cells:[]).filter(c=>c&&typeof c.c==='string').slice(0,400).map(c=>({c:c.c.slice(0,16),b:Math.max(.25,Math.min(64,+c.b||4))}))}:{}),...(l.rep>1?{rep:Math.min(99,l.rep|0)}:{}),...(l.blk>1&&l.brep>1?{blk:Math.min(60,l.blk|0),brep:Math.min(99,l.brep|0)}:{}),text:String(l.text||''),ch:Array.isArray(l.ch)?l.ch.filter(c=>c&&typeof c.c==='string'&&c.p>=0).map(c=>({p:Math.floor(c.p),c:c.c.slice(0,16)})):[],note:String(l.note||'')}))}));
   out.parts.forEach(p=>{p.lines=p.lines.filter(l=>l.k!=='tab')});out.parts=out.parts.filter(p=>p.lines.length||p.t!=null||p.kind==='staff');
   if(!out.parts.length)out.parts=finishParts([]);bakeCapo(out);return out}
 
@@ -1727,7 +1733,7 @@ async function restoreBackup(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('Ce
   ask(`Importer ${plural(songs.length,'chanson')} et ${plural(lists.length,'liste')} ? Les chansons déjà présentes (même identifiant) seront remplacées.`,'Importer',async()=>{let n=0;
     const byTab=new Map();for(const x of S.songs.values())if(x.src)byTab.set(tabKey(x.src),x.id);const remap={};let skip=0;
     for(const s0 of songs){const s=normalizeSong(s0);if(!s)continue;if(s.src){const o=byTab.get(tabKey(s.src));if(o&&o!==s.id){remap[s.id]=o;skip++;continue}}S.songs.set(s.id,s);IX.delete(s.id);await DB.put('songs',strip(clone(s)));n++}
-    for(const l0 of lists){if(!l0||typeof l0.id!=='string'||!/^[\w-]{1,60}$/.test(l0.id))continue;const l={id:l0.id,name:String(l0.name||'Liste').slice(0,60),songIds:Array.isArray(l0.songIds)?l0.songIds.filter(x=>typeof x==='string').map(x=>remap[x]||x):[],created:l0.created||Date.now(),updated:Date.now()};S.lists.set(l.id,l);await DB.put('lists',l)}
+    for(const l0 of lists){if(!l0||typeof l0.id!=='string'||!/^[\w-]{1,60}$/.test(l0.id))continue;const l={id:l0.id,name:String(l0.name||'Liste').slice(0,60),songIds:Array.isArray(l0.songIds)?l0.songIds.filter(x=>typeof x==='string').map(x=>remap[x]||x):[],created:+l0.created>0?+l0.created:Date.now(),updated:Date.now()};S.lists.set(l.id,l);await DB.put('lists',l)}
     toast(plural(n,'chanson')+' importée'+(n>1?'s':'')+(skip?' · '+skip+' déjà présente'+(skip>1?'s':''):''));show('search')},false)}
 
 /* ---------- actions ---------- */
