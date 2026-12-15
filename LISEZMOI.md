@@ -88,6 +88,7 @@ Une ligne peut être de type **Grille** (solos, intros) : une suite d'accords av
 En mode Texte : `| Am | F . G . | C | % | x2` — une mesure par `|`, les accords d'une mesure se la partagent,
 `.` prolonge l'accord d'un temps, `%` répète la mesure précédente, `x2` à la fin répète la ligne.
 Une ligne de paroles peut finir par `x2`, et une partie par `## Refrain x2`.
+Plusieurs lignes à la suite se répètent en bloc entre `{start_of_repeat: 3}` et `{end_of_repeat}` (menu ⋯ de la ligne › « Répéter un groupe de lignes »). Tous les ×N acceptent un nombre libre jusqu'à 99 (×6, ×12, ×24…).
 
 ## Analyse du morceau
 
@@ -100,6 +101,7 @@ Menu ⋯ d'une chanson › « Analyser le morceau » (ou bouton « Analyse » en
   - parties répétées (refrains, couplets) dont un accord diffère des autres ;
   - écriture mixte ♯/♭ d'une même note ;
   - modulation probable d'une partie (repère ajouté, avec retour à la tonalité si besoin) ;
+  - répétitions d'affilée (même ligne, même groupe de lignes, même partie) à regrouper en ×N ;
   - découpage d'une longue partie (paroles qui reviennent = refrain, grille qui recommence = nouveau couplet).
 - **Tonalité principale** calculée sans les parties modulées.
 - **Accords et degrés** : chaque accord avec son degré (I, vi, V7, ♭VII…) et sa couleur (diatonique, emprunt, hors tonalité). Si la tonalité détectée diffère de celle indiquée, les deux degrés sont côte à côte.

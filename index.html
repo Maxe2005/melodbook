@@ -360,6 +360,9 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 #modal{position:fixed;inset:0;background:rgb(0 0 0/.5);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:10px}
 #modal.light{background:transparent;pointer-events:none}
 #modal.light .card{pointer-events:auto;box-shadow:0 -6px 30px rgb(0 0 0/.25)}
+.lgrp{position:relative;border-right:2px solid var(--ch);border-radius:0 8px 8px 0;padding-right:40px;margin:4px 0}
+.lgrp>.lgr{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin:0}
+.segm .repin{width:64px;flex:0 0 64px;min-height:0;padding:4px 6px;text-align:center;border-radius:10px}
 .anb{background:var(--card,var(--bg2));border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 0 4px}
 .anh{font-size:15px;margin:16px 0 8px}
 .ani{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px}
@@ -436,7 +439,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.24';
+const APPV='3.25';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -538,7 +541,7 @@ function fromPlain(raw){
 const looksChordPro=t=>/^\s*\{(title|t|artist|a|subtitle|st|capo|tempo|youtube|soc|start_of_\w+|c|comment)\s*[:}]/im.test(t)||/^##\s+\S/m.test(t)||/\[[A-G][^\]\s]{0,9}\][^\s\[\]]/.test(t)||/[^\s\[\]]\[[A-G][^\]\s]{0,9}\]/.test(t);
 function fromChordPro(raw){
   const meta={title:'',artist:'',capo:0,src:'',bpm:0,sig:0,key:'',yt:'',notes:''};
-  const parts=[];let cur=null,inTab=false,last=null,abc=null,pmod='';const ens=()=>{if(!cur){cur=newPart('Début','autre');parts.push(cur)}return cur};
+  const parts=[];let cur=null,inTab=false,last=null,abc=null,pmod='',grpS=null;const ens=()=>{if(!cur){cur=newPart('Début','autre');parts.push(cur)}return cur};
   for(const l0 of String(raw||'').replace(/\r/g,'').replace(/\t/g,'    ').split('\n')){const l=l0.replace(/\s+$/,''),tr=l.trim();let m;
     if(abc!==null){if(/^\{\s*(eoa|end_of_abc)\s*\}$/i.test(tr)){const r=parseAbc(abc.join('\n'));if(!cur||cur.kind==='staff'||cur.lines.some(x=>x.text.trim()||x.ch.length)){cur=newPart('Partition','intro');parts.push(cur)}cur.kind='staff';cur.lines=[];cur.staff=sanStaff(r.staff);abc=null}else abc.push(l0);continue}
     if(/^\{\s*(soa|start_of_abc)\b[^}]*\}$/i.test(tr)){abc=[];continue}
@@ -548,6 +551,8 @@ function fromChordPro(raw){
       else if(k==='tempo')meta.bpm=parseInt(v)||0;else if(k==='time'){const n=parseInt(v);if(n)meta.sig=n}else if(k==='key')meta.key=v;else if(k==='youtube'||k==='video')meta.yt=v;else if(k==='modulation'){if(KEYRE.test(v))pmod=v.slice(0,8)}else if(k==='source')meta.src=/^https:\/\//.test(v)?v:'';else if(k==='origin'&&/orig/i.test(v))meta.srcType='orig';else if(k==='source_note')meta.srcNote=v.slice(0,120);else if(k==='note')meta.notes=v;
       else if(k==='c'||k==='comment'||k==='ci'){ens().lines.push(last=newLine(v,[],'cmt'))}
       else if(k==='sot'||k==='start_of_tab'){inTab=true}
+      else if(k==='start_of_repeat'||k==='sor'){const c0=ens();grpS={part:c0,idx:c0.lines.length,n:Math.min(99,parseInt(String(v).replace(/\D/g,''))||2)}}
+      else if(k==='end_of_repeat'||k==='eor'){if(grpS&&grpS.part===cur){const L=cur.lines.length-grpS.idx;if(L>=1&&grpS.n>1){const f=cur.lines[grpS.idx];if(L===1)f.rep=grpS.n;else{f.blk=L;f.brep=grpS.n}}}grpS=null}
       else if(/^(soc|start_of_chorus|sov|start_of_verse|sob|start_of_bridge|start_of_\w+)$/.test(k)){const ty=/c/.test(k[2])||/chorus/.test(k)?'refrain':/bridge|sob/.test(k)?'pont':'couplet';cur=newPart(v||PT[ty][0],ty);if(pmod){cur.mod=pmod;pmod=''}parts.push(cur)}
       continue}
     if((m=tr.match(/^##\s*(.+?)(?:\s+@\s*([\dhms:]+))?$/))){let nm=m[1],rp=0;const rm=nm.match(/^(.*\S)\s+[x×]\s?(\d{1,2})$/);if(rm){nm=rm[1];rp=+rm[2]}cur=newPart(nm.slice(0,40),guessType(nm));if(rp>1)cur.rep=rp;if(pmod){cur.mod=pmod;pmod=''}const t=parseT(m[2]);if(m[2]&&!isNaN(t))cur.t=t;parts.push(cur);continue}
@@ -569,11 +574,13 @@ function fromChordPro(raw){
 function toChordPro(s,opt={}){const tr=opt.tr,o=[];
   if(s.title)o.push(`{title: ${s.title}}`);if(s.artist)o.push(`{artist: ${s.artist}}`);if(s.capo)o.push(`{capo: ${s.capo}}`);if(s.bpm)o.push(`{tempo: ${s.bpm}}`);if(s.sig&&s.sig!==4)o.push(`{time: ${s.sig}/4}`);if(s.key)o.push(`{key: ${s.key}}`);if(s.yt)o.push(`{youtube: ${s.yt}}`);if(s.src)o.push(`{source: ${s.src}}`);if(s.srcType==='orig')o.push('{origin: original}');if(s.srcNote)o.push(`{source_note: ${s.srcNote}}`);if(s.notes)o.push(`{note: ${s.notes.replace(/\n/g,' ')}}`);
   for(const p of s.parts){o.push('');if(p.mod)o.push(`{modulation: ${p.mod}}`);o.push(`## ${p.name}${p.rep>1?' x'+p.rep:''}${p.t!=null?' @'+fmtT(p.t):''}`);if(p.kind==='staff'){o.push('{start_of_abc}');o.push(...staffAbc(p.staff,stfOpts(s,s.parts.indexOf(p))).abc.split('\n'));o.push('{end_of_abc}');continue}let tab=false;
-    for(const l of p.lines){if(l.k==='tab'){if(!tab){o.push('{sot}');tab=true}o.push(l.text);continue}if(tab){o.push('{eot}');tab=false}
+    let gEnd=-1;p.lines.forEach((l,li)=>{if(li===gEnd){o.push('{end_of_repeat}');gEnd=-1}if(gEnd<0&&l.blk>1&&l.brep>1){o.push(`{start_of_repeat: ${l.brep}}`);gEnd=li+Math.min(l.blk,p.lines.length-li)}
+      if(l.k==='tab'){if(!tab){o.push('{sot}');tab=true}o.push(l.text);return}if(tab){o.push('{eot}');tab=false}
       if(l.k==='bars')o.push(barsToText(l.cells,s.sig,l.rep));
       else if(l.k==='cmt')o.push('> '+l.text);
       else{let t=l.text;const cs=[...l.ch].sort((a,b)=>b.p-a.p);const only=!t.trim();for(const c of cs){const cc=tr?showChord(c.c,s):c.c;if(t.length<c.p)t=t.padEnd(c.p,' ');t=t.slice(0,c.p)+'['+cc+']'+t.slice(c.p)}o.push((only?t.replace(/\]\s+\[/g,'] [').trim():t.replace(/\s+$/,''))+(l.rep>1?' x'+l.rep:''))}
-      if(l.note)for(const n of l.note.split('\n'))o.push('%% '+n)}
+      if(l.note)for(const n of l.note.split('\n'))o.push('%% '+n)});
+    if(gEnd>=0)o.push('{end_of_repeat}');
     if(tab)o.push('{eot}')}
   return o.join('\n').replace(/^\n+/,'')+'\n'}
 /* Lien Ultimate Guitar : titre, artiste et type déduits de l'adresse */
@@ -626,7 +633,7 @@ function normalizeSong(s){ // accepte les anciennes sauvegardes (format « body 
   else return null;
   out.srcType=['ug','orig','ext'].includes(out.srcType)?out.srcType:srcTypeOf({...out,srcType:''});out.srcNote=String(out.srcNote||'').slice(0,120);
   out.id=typeof s.id==='string'&&/^[\w-]{1,60}$/.test(s.id)?s.id:'s'+gid();out.title=String(out.title||'Sans titre').slice(0,120);out.artist=String(out.artist||'').slice(0,120);
-  out.parts=out.parts.filter(p=>p&&Array.isArray(p.lines)).map(p=>({...(p.kind==='staff'?{kind:'staff',staff:sanStaff(p.staff)}:{}),...(typeof p.mod==='string'&&/^[A-G][#b♯♭]?m?$/.test(p.mod)?{mod:p.mod}:{}),...(p.rep>1?{rep:Math.min(16,p.rep|0)}:{}),id:String(p.id||'p'+gid()),name:String(p.name||'Partie').slice(0,40),type:PT[p.type]?p.type:'autre',t:typeof p.t==='number'&&p.t>=0?p.t:null,lines:p.lines.filter(Boolean).map(l=>({id:String(l.id||'l'+gid()),k:['l','tab','cmt','bars'].includes(l.k)?l.k:'l',...(l.k==='bars'?{cells:(Array.isArray(l.cells)?l.cells:[]).filter(c=>c&&typeof c.c==='string').slice(0,400).map(c=>({c:c.c.slice(0,16),b:Math.max(.25,Math.min(64,+c.b||4))}))}:{}),...(l.rep>1?{rep:Math.min(16,l.rep|0)}:{}),text:String(l.text||''),ch:Array.isArray(l.ch)?l.ch.filter(c=>c&&typeof c.c==='string'&&c.p>=0).map(c=>({p:Math.floor(c.p),c:c.c.slice(0,16)})):[],note:String(l.note||'')}))}));
+  out.parts=out.parts.filter(p=>p&&Array.isArray(p.lines)).map(p=>({...(p.kind==='staff'?{kind:'staff',staff:sanStaff(p.staff)}:{}),...(typeof p.mod==='string'&&/^[A-G][#b♯♭]?m?$/.test(p.mod)?{mod:p.mod}:{}),...(p.rep>1?{rep:Math.min(99,p.rep|0)}:{}),id:String(p.id||'p'+gid()),name:String(p.name||'Partie').slice(0,40),type:PT[p.type]?p.type:'autre',t:typeof p.t==='number'&&p.t>=0?p.t:null,lines:p.lines.filter(Boolean).map(l=>({id:String(l.id||'l'+gid()),k:['l','tab','cmt','bars'].includes(l.k)?l.k:'l',...(l.k==='bars'?{cells:(Array.isArray(l.cells)?l.cells:[]).filter(c=>c&&typeof c.c==='string').slice(0,400).map(c=>({c:c.c.slice(0,16),b:Math.max(.25,Math.min(64,+c.b||4))}))}:{}),...(l.rep>1?{rep:Math.min(99,l.rep|0)}:{}),...(l.blk>1&&l.brep>1?{blk:Math.min(60,l.blk|0),brep:Math.min(99,l.brep|0)}:{}),text:String(l.text||''),ch:Array.isArray(l.ch)?l.ch.filter(c=>c&&typeof c.c==='string'&&c.p>=0).map(c=>({p:Math.floor(c.p),c:c.c.slice(0,16)})):[],note:String(l.note||'')}))}));
   out.parts.forEach(p=>{p.lines=p.lines.filter(l=>l.k!=='tab')});out.parts=out.parts.filter(p=>p.lines.length||p.t!=null||p.kind==='staff');
   if(!out.parts.length)out.parts=finishParts([]);bakeCapo(out);return out}
 
@@ -637,6 +644,8 @@ function unitsHTML(ln,s,tr){const t=ln.text,cs=[...ln.ch].sort((a,b)=>a.p-b.p);c
   let h='';for(const g of segs){const pieces=g.t?g.t.split(/(?<=\s)(?=\S)/):[''];pieces.forEach((pc,j)=>{const c=j===0?g.c:null;
     h+=`<span class="u">${c!==null&&c!==undefined?`${CH.test(c)?`<b data-c="${esc(showChord(c,s,tr))}">`:'<b class="x">'}${esc(showChord(c,s,tr))}</b>`:''}<span>${pc?esc(pc):'&#8203;'}</span></span>`})}
   return h}
+/* Groupes de lignes répétés : la 1re ligne porte blk (nombre de lignes) et brep (nombre de fois) */
+function grpLines(lines,fn){let o='',i=0;while(i<lines.length){const l=lines[i];if(l.blk>1&&l.brep>1){const n=Math.min(l.blk,lines.length-i);let inner='';for(let j=i;j<i+n;j++)inner+=fn(lines[j],j);o+=`<div class="lgrp">${inner}<span class="rep lgr">×${l.brep}</span></div>`;i+=n}else{o+=fn(l,i);i++}}return o}
 function lineHTML(ln,s,opt,pi,li){const at=` data-pi="${pi}" data-li="${li}"`;let h;
   if(ln.k==='bars')h=`<div class="ln"${at}>${barsHTML(ln,s,opt.tr!==false)}</div>`;
   else if(ln.k==='tab')h=`<pre class="tab ln"${at}>${esc(ln.text)}</pre>`;
@@ -697,7 +706,7 @@ const KEYFR=k=>{const m=String(k||'').match(/^([A-G])([#b♯♭]?)(m?)/);if(!m)r
 function modHTML(s,pi,tr){const p=s.parts[pi];if(!p.mod||pi===0)return'';const prev=effKey(s,pi-1),d=keyDiff(prev,p.mod);const sh=tr?(s.shift||0):0,fl=!!s.fl;const show=k=>sh||(tr&&respell(s))?trKeyName(k,sh,fl):k;
   return`<div class="modl">${ic('modu')}<span>Modulation en <b>${esc(show(p.mod))}</b> <span class="sm">(${esc(KEYFR(show(p.mod)))}${d?`, ${d>0?'+':''}${d} demi-ton${Math.abs(d)>1?'s':''}`:''})</span></span></div>`}
 function bodyHTML(s,opt={}){const yt=ytId(s.yt);
-  return s.parts.map((p,pi)=>modHTML(s,pi,opt.tr!==false)+`<section class="part${!opt.print&&FOLD.has(p.id)?' folded':''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print?`<span>${esc(p.name)}</span>`:`<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id)?'right':'down')}<span>${esc(p.name)}</span></button>`}${repHTML(p.rep)}${!opt.print&&p.kind==='staff'&&!staffEmpty(p)?`<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>`:''}${!opt.print&&p.t!=null&&yt?`<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play',1)}${fmtT(p.t)}</button>`:''}</h3>${!opt.print&&FOLD.has(p.id)?`<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>`:p.kind==='staff'?`<div class="stfv" data-pi="${pi}"></div>`:p.lines.map((ln,li)=>lineHTML(ln,s,opt,pi,li)).join('')}</section>`).join('')}
+  return s.parts.map((p,pi)=>modHTML(s,pi,opt.tr!==false)+`<section class="part${!opt.print&&FOLD.has(p.id)?' folded':''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print?`<span>${esc(p.name)}</span>`:`<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id)?'right':'down')}<span>${esc(p.name)}</span></button>`}${repHTML(p.rep)}${!opt.print&&p.kind==='staff'&&!staffEmpty(p)?`<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>`:''}${!opt.print&&p.t!=null&&yt?`<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play',1)}${fmtT(p.t)}</button>`:''}</h3>${!opt.print&&FOLD.has(p.id)?`<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>`:p.kind==='staff'?`<div class="stfv" data-pi="${pi}"></div>`:grpLines(p.lines,(ln,li)=>lineHTML(ln,s,opt,pi,li))}</section>`).join('')}
 
 /* ---------- utilitaires d'interface ---------- */
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
@@ -1032,7 +1041,7 @@ function rEditBody0(){const d=E.draft;
   d.parts.forEach((p,pi)=>{if(p.kind==='staff')renderStaffEdit(pi)})}
 function partEditHTML(p,pi){return`<div class="ep${FOLD.has(p.id)?' folded':''}" data-pi="${pi}" style="--pc:${pcol(p)}">${p.rep>1?`<div class="eprep">Partie jouée ${repHTML(p.rep)}</div>`:''}<div class="eph"><button class="ib efold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}" aria-label="${FOLD.has(p.id)?'Déplier':'Replier'} la partie">${ic(FOLD.has(p.id)?'right':'down')}</button><select data-pf="type" data-pi="${pi}" aria-label="Type de partie">${Object.entries(PT).map(([k,[n]])=>`<option value="${k}" ${p.type===k?'selected':''}>${n}</option>`).join('')}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Minutage vidéo (min:s)"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>
   ${E.vt?`<div class="takerow"><button class="btn acc takeb" data-a="vtake" data-pi="${pi}">${ic('clock')}Prendre <span>${fmtT(Math.floor(curT()))}</span></button>${p.t!=null?`<button class="btn" data-a="vseek" data-pi="${pi}">${ic('play',1)}Écouter depuis ${fmtT(p.t)}</button>`:''}</div>`:''}
-  ${FOLD.has(p.id)?`<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>`:p.kind==='staff'?staffCardHTML(p,pi):`<div class="epl">${p.lines.map((ln,li)=>E.mode==='chords'?lineChordEdit(ln,pi,li):lineLyricEdit(ln,pi,li)).join('')}</div><div class="row" style="gap:4px"><button class="addl" data-a="addline" data-pi="${pi}">${ic('plus')}Ligne</button><button class="addl" data-a="addbars" data-pi="${pi}">${ic('plus')}Grille de mesures</button></div>`}</div>`}
+  ${FOLD.has(p.id)?`<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>`:p.kind==='staff'?staffCardHTML(p,pi):`<div class="epl">${grpLines(p.lines,(ln,li)=>E.mode==='chords'?lineChordEdit(ln,pi,li):lineLyricEdit(ln,pi,li))}</div><div class="row" style="gap:4px"><button class="addl" data-a="addline" data-pi="${pi}">${ic('plus')}Ligne</button><button class="addl" data-a="addbars" data-pi="${pi}">${ic('plus')}Grille de mesures</button></div>`}</div>`}
 function emodHTML(p,pi){if(!p.mod||pi===0)return'';const d=keyDiff(effKey(E.draft,pi-1),p.mod);return`<div class="emod">${ic('modu')}<span>Modulation en <b>${esc(p.mod)}</b>${d?` <span class="sm">(${d>0?'+':''}${d})</span>`:''}</span><button class="btn" data-a="modedit" data-pi="${pi}">Modifier</button><button class="ib" data-a="moddel" data-pi="${pi}" aria-label="Supprimer la modulation">${ic('x')}</button></div>`}
 function modModal(pi){const prev=effKey(E.draft,pi-1),p=E.draft.parts[pi],m=String(prev).match(KEYRE);S.modPi=pi;
   const ri=IDX[m?m[1].replace('♯','#').replace('♭','b'):'C'],kn=(i,mi)=>{const a=SH[((i%12)+12)%12],b=FL[((i%12)+12)%12],t=mi?MIN5:MAJ5,fa=t[a],fb=t[b];return(fa==null?99:Math.abs(fa))<=(fb==null?99:Math.abs(fb))?a:b};
@@ -1092,9 +1101,23 @@ function placeChord(c){const P=E.pk;if(!c){toast('Choisis un accord');return}c=c
   mut(()=>{const ln=lineOf(P.pi,P.li);if(P.idx>=0){ln.ch[P.idx]={p:P.p,c};ln.ch=ln.ch.filter((x,i)=>i===P.idx||x.p!==P.p)}else{ln.ch=ln.ch.filter(x=>x.p!==P.p);ln.ch.push({p:P.p,c})}
     if(P.p>=ln.text.length)ln.text=ln.text.padEnd(P.p+1,' ');ln.ch.sort((a,b)=>a.p-b.p)},false);
   const {pi,li}=P;closeModal();rLine(pi,li)}
+/* Groupe répété contenant la ligne li (index de sa 1re ligne) */
+function grpOf(lines,li){for(let i=li;i>=0;i--){const l=lines[i];if(l.blk>1&&l.brep>1)return i+Math.min(l.blk,lines.length-i)>li?i:-1}return-1}
+function lgrpHTML(pi,li){const lines=E.draft.parts[pi].lines,g=grpOf(lines,li);
+  if(g>=0&&g<li){const f=lines[g],n=Math.min(f.blk,lines.length-g);return`<label class="f">Groupe de lignes répété</label><p class="sm" style="margin:0 0 6px">Cette ligne fait partie des lignes ${g+1} à ${g+n}, jouées ×${f.brep}.</p><button class="btn" data-a="lgrpgo" data-g="${g}">Modifier le groupe</button>`}
+  const f=lines[li],on=g===li,n=on?Math.min(f.blk,lines.length-li):0,max=lines.length-li;if(max<2)return'';
+  return`<label class="f">Répéter un groupe de lignes à partir d’ici</label><div class="segm" id="lgrpn">${[0,2,3,4,5,6].filter(k=>k<=max).map(k=>`<button data-a="lgrpn" data-n="${k}" class="${n===k?'on':''}">${k?k+' lignes':'Non'}</button>`).join('')}${max>6?`<input type="number" class="repin" data-r="gn" min="2" max="${max}" inputmode="numeric" placeholder="nb" aria-label="Autre nombre de lignes" value="${n>6?n:''}">`:''}</div>
+  ${on?`<p class="sm" style="margin:6px 0 4px">Nombre de fois</p><div class="segm" id="lgrpr">${[2,3,4].map(k=>`<button data-a="lgrpr" data-n="${k}" class="${f.brep===k?'on':''}">×${k}</button>`).join('')}<input type="number" class="repin" data-r="g" min="2" max="99" inputmode="numeric" placeholder="×…" aria-label="Autre nombre de fois" value="${f.brep>4?f.brep:''}"></div>`:''}`}
+function repIn(r,n){if(!E)return;
+    if(r==='p'){const p=E.draft.parts[S.pm];closeModal();mut(()=>{p.rep=n});return}
+    const {pi,li}=S.lm||{},ln=lineOf(pi,li);if(!ln)return;
+    if(r==='l'){mut(()=>{ln.rep=n},false);rLine(pi,li);$$('#lrepseg button').forEach(x=>x.classList.remove('on'));return}
+    if(r==='g'){mut(()=>{ln.brep=n});lmenu(pi,li);return}
+    if(r==='gn'){const max=E.draft.parts[pi].lines.length-li;mut(()=>{ln.blk=Math.min(n,max);ln.brep=ln.brep>1?ln.brep:2});lmenu(pi,li)}}
 function lmenu(pi,li){const ln=lineOf(pi,li);S.lm={pi,li};modal(`<h2>Ligne ${li+1}</h2>
   <div class="segm">${[['l','Paroles'],['bars','Grille'],['cmt','Commentaire']].map(([k,l])=>`<button data-a="lkind" data-k="${k}" class="${ln.k===k?'on':''}">${l}</button>`).join('')}</div>
-  <label class="f">Répéter la ligne</label><div class="segm" id="lrepseg">${[0,2,3,4].map(n=>`<button data-a="lrep" data-n="${n}" class="${(ln.rep||0)===n||(n===0&&!(ln.rep>1))?'on':''}">${n?'×'+n:'Non'}</button>`).join('')}</div>
+  <label class="f">Répéter la ligne</label><div class="segm" id="lrepseg">${[0,2,3,4].map(n=>`<button data-a="lrep" data-n="${n}" class="${(ln.rep||0)===n||(n===0&&!(ln.rep>1))?'on':''}">${n?'×'+n:'Non'}</button>`).join('')}<input type="number" class="repin" data-r="l" min="2" max="99" inputmode="numeric" placeholder="×…" aria-label="Autre nombre de fois" value="${ln.rep>4?ln.rep:''}"></div>
+  ${lgrpHTML(pi,li)}
   <label class="f" for="lnote">Note sur cette ligne</label><textarea id="lnote" rows="2">${esc(ln.note||'')}</textarea>
   <div style="margin-top:8px">
   <button class="mi" data-a="lins" data-w="0">${ic('up')}Insérer une ligne au-dessus</button>
@@ -1130,7 +1153,7 @@ function pmenu(pi){const p=E.draft.parts[pi];S.pm=pi;const yt=ytId(E.draft.yt);m
   <button class="mi" data-a="pmv" data-w="1">${ic('down')}Descendre la partie</button>
   <button class="mi" data-a="pdup">${ic('copy')}Dupliquer la partie</button>
   ${pi>0?`<button class="mi" data-a="modedit" data-pi="${pi}">${ic('modu')}${p.mod?'Modifier la modulation':'Ajouter une modulation avant cette partie'}</button>`:''}
-  <p class="sm" style="margin:4px 0">Répéter la partie</p><div class="segm">${[0,2,3,4].map(n=>`<button data-a="prep" data-n="${n}" class="${(p.rep||0)===n||(n===0&&!(p.rep>1))?'on':''}">${n?'×'+n:'Non'}</button>`).join('')}</div>
+  <p class="sm" style="margin:4px 0">Répéter la partie</p><div class="segm">${[0,2,3,4].map(n=>`<button data-a="prep" data-n="${n}" class="${(p.rep||0)===n||(n===0&&!(p.rep>1))?'on':''}">${n?'×'+n:'Non'}</button>`).join('')}<input type="number" class="repin" data-r="p" min="2" max="99" inputmode="numeric" placeholder="×…" aria-label="Autre nombre de fois" value="${p.rep>4?p.rep:''}"></div>
   <button class="mi" data-a="pinsstaff">${ic('music')}Insérer une partition en dessous</button>
   ${E.draft.parts.length>1&&p.kind!=='staff'?`<button class="mi" data-a="pcopy">${ic('copy')}Copier les accords d'une autre partie</button>`:''}
   ${pi>0&&p.kind!=='staff'&&E.draft.parts[pi-1].kind!=='staff'?`<button class="mi" data-a="pmerge">${ic('addl')}Fusionner avec la partie précédente</button>`:''}
@@ -1206,7 +1229,7 @@ const anFr=k=>{const m=String(k).match(/^([A-G][#b♯♭]?)(m?)$/);if(!m)return 
 function anDetect(seq,preferFlat,edges){if(!seq.length)return[];const out=[];for(let t=0;t<12;t++)for(const mi of[false,true])out.push({t,mi,sc:anScore(seq,t,mi,edges)});
   out.sort((a,b)=>b.sc-a.sc);const W=seq.reduce((a,b)=>a+b.w,0)||1;out.forEach(o=>{const e=seq.find(e=>e.x&&e.x.r===o.t&&e.x.root.length>1);o.name=e?e.x.root.replace('♯','#').replace('♭','b')+(o.mi?'m':''):anKeyName(o.t,o.mi,preferFlat);o.n=o.sc/W});return out}
 /* Tous les accords du morceau, dans l'ordre, avec leur emplacement */
-function anSeq(s){const out=[];s.parts.forEach((p,pi)=>{if(p.kind==='staff')return;p.lines.forEach((l,li)=>{const rep=Math.min(4,l.rep||1);
+function anSeq(s){const out=[];s.parts.forEach((p,pi)=>{if(p.kind==='staff')return;const pr=Math.min(4,p.rep||1),gf=p.lines.map(()=>1);p.lines.forEach((l,i)=>{if(l.blk>1&&l.brep>1)for(let j=i;j<Math.min(p.lines.length,i+l.blk);j++)gf[j]=Math.min(4,l.brep)});p.lines.forEach((l,li)=>{const rep=Math.min(8,(l.rep||1)*gf[li]*pr);
     if(l.k==='l')[...l.ch].sort((a,b)=>a.p-b.p).forEach(c=>out.push({c:c.c,x:chQ(c.c),pi,li,w:1*rep,ref:c,t:'ch',txt:l.text}));
     else if(l.k==='bars')(l.cells||[]).forEach(c=>{if(c.c&&c.c!=='%')out.push({c:c.c,x:chQ(c.c),pi,li,w:Math.max(.5,(c.b||4)/4)*rep,ref:c,t:'cell'})})})});return out}
 const anFlat=s=>{let f=0,sh=0;for(const c of allChords(s)){const m=c.match(/^\(?[A-G]([#b♯♭])/);if(m)/[b♭]/.test(m[1])?f++:sh++}return f>sh};
@@ -1285,6 +1308,31 @@ function anSections(s,W,ref,all,pf){const secs=[];let cur=null;
       const after=W.parts.find(Q=>Q.pi>S2.pis[S2.pis.length-1]&&Q.n);if(after)S2.notes.push(after.inMain?`Retour en ${anKeyName(ref.t,ref.mi,pf)} à partir de ${after.name}.`:`Pas de retour à la tonalité principale ensuite.`);else S2.notes.push('Le morceau se termine dans cette tonalité.');
       S2.ok=ok}}
   return secs}
+/* Répétitions d'affilée : lignes, groupes de lignes, parties */
+function anLineSig(l){if(l.k==='bars')return'b|'+(l.cells||[]).map(c=>c.c+':'+c.b).join(' ')+'|'+(l.note||'');const tx=String(l.text||'').replace(/\s+/g,' ').trim().toLowerCase(),ch=[...(l.ch||[])].sort((a,b)=>a.p-b.p).map(c=>c.c).join(' ');if(!tx&&!ch)return'';return l.k+'|'+tx+'|'+ch+'|'+(l.note||'')}
+function anLineLabel(l){if(l.k==='bars')return'| '+(l.cells||[]).map(c=>c.c).join(' | ')+' |';const tx=String(l.text||'').replace(/\s+/g,' ').trim();return tx||[...(l.ch||[])].sort((a,b)=>a.p-b.p).map(c=>c.c).join(' ')}
+const anCut=(x,n=30)=>x.length>n?x.slice(0,n)+'…':x;
+function anRepeats(s){const out=[];
+  s.parts.forEach((p,pi)=>{if(p.kind==='staff')return;const L=p.lines,n=L.length,sig=L.map(anLineSig),inG=new Array(n).fill(false);
+    L.forEach((l,i)=>{if(l.blk>1&&l.brep>1)for(let j=i+1;j<Math.min(n,i+l.blk);j++)inG[j]=true});
+    let i=0;while(i<n){const l=L[i];
+      if(l.blk>1&&l.brep>1){const B=Math.min(l.blk,n-i);let k=0;while(i+B*(k+2)<=n){let eq=true;for(let j=0;j<B;j++){const a=i+j,b=i+B*(k+1)+j;if(!sig[a]||sig[a]!==sig[b]||(L[a].rep||1)!==(L[b].rep||1)||(j===0?false:L[b].blk>1)||(j===0&&L[b].blk>1)){eq=false;break}}if(!eq)break;k++}
+        if(k){out.push({k:'rep',sev:0,mode:'grpx',pi,li:i,L:B,extra:k,nb:l.brep+k,title:`Le groupe de ${B} lignes ×${l.brep} est recopié juste après`,txt:`Dans ${p.name} (« ${anCut(anLineLabel(l))} »). Le passer à ×${l.brep+k} et supprimer ${k>1?'les copies':'la copie'}.`})}
+        i+=B*(k+1);continue}
+      if(!sig[i]||inG[i]){i++;continue}
+      let best=null;for(let B=1;B<=8&&i+2*B<=n;B++){let ok=true;for(let j=0;j<B;j++)if(!sig[i+j]||inG[i+j]||(j>0&&L[i+j].blk>1)){ok=false;break}if(!ok)break;
+        let k=1;while(i+B*(k+1)<=n){let eq=true;for(let j=0;j<B;j++){const a=i+j,b=i+B*k+j;if(sig[a]!==sig[b]||inG[b]||L[b].blk>1||(B>1&&(L[a].rep||1)!==(L[b].rep||1))){eq=false;break}}if(!eq)break;k++}
+        if(B>1){let allSame=true;for(let j=1;j<B;j++)if(sig[i+j]!==sig[i])allSame=false;if(allSame)continue}
+        if(k>=2&&(!best||B*k>best.B*best.k))best={B,k}}
+      if(best){const{B,k}=best;if(B===1){let tot=0;for(let j=0;j<k;j++)tot+=L[i+j].rep||1;out.push({k:'rep',sev:0,mode:'line',pi,li:i,L:1,n:k,tot,title:`« ${anCut(anLineLabel(l))} » ${k} fois d’affilée`,txt:`Dans ${p.name}, ligne${k>1?'s':''} ${i+1} à ${i+k}. Garder une seule ligne jouée ×${tot}.`})}
+        else out.push({k:'rep',sev:0,mode:'grp',pi,li:i,L:B,n:k,title:`${B} lignes répétées ${k} fois d’affilée`,txt:`Dans ${p.name}, lignes ${i+1} à ${i+B*k} (« ${anCut(anLineLabel(l),24)} »…). Garder un seul exemplaire, marqué ×${k}.`});
+        i+=B*k}else i++}});
+  /* parties identiques qui se suivent */
+  const psig=p=>p.kind==='staff'?'':p.lines.map(anLineSig).join('\n')+'|'+p.lines.map(l=>(l.rep||1)+':'+(l.blk||0)+':'+(l.brep||0)).join(',');
+  for(let i=0;i<s.parts.length;){const a=s.parts[i],sa=psig(a);let k=1;if(sa.replace(/[|\n:,0-9]/g,''))while(i+k<s.parts.length&&psig(s.parts[i+k])===sa&&!s.parts[i+k].mod&&norm(s.parts[i+k].name).replace(/\d+/g,'').trim()===norm(a.name).replace(/\d+/g,'').trim())k++;
+    if(k>=2){let tot=0;for(let j=0;j<k;j++)tot+=s.parts[i+j].rep||1;out.push({k:'rep',sev:0,mode:'part',pi:i,n:k,tot,title:`« ${a.name} » ${k} fois d’affilée`,txt:`Les ${k} parties sont identiques. Garder une seule partie jouée ×${tot}.`})}
+    i+=k}
+  return out}
 function analyse(s){const A={issues:[],parts:[]},all=anSeq(s),seq=all.filter(e=>e.x),pf=anFlat(s);
   /* 1er passage : tonalité sur les parties sans repère de modulation */
   const mk=anMarks(s);let base=seq.filter(e=>!mk[e.pi]);if(base.length<3)base=seq;let k0=anDetect(base,pf)[0];
@@ -1325,6 +1373,8 @@ function analyse(s){const A={issues:[],parts:[]},all=anSeq(s),seq=all.filter(e=>
         else if(idx.length===2){const a=sq[idx[0]][pos],b=sq[idx[1]][pos];if(diffs<=2)A.issues.push({k:'inc',sev:0,title:`${s.parts[a.pi].name} et ${s.parts[b.pi].name} diffèrent`,txt:`${pos+1}ᵉ accord : ${a.c} d’un côté, ${b.c} de l’autre. Variation voulue ou oubli ?`,occ:[]})}}}}
   /* 5. modulations */
   A.issues.push(...W.mods);A.secs=ref?anSections(s,W,best?{t:best.t,mi:best.mi}:ref,all,pf):[];
+  /* répétitions d'affilée */
+  A.issues.push(...anRepeats(s));
   /* 6. découpage plus fin */
   const normT=x=>norm(String(x||'')).replace(/[^a-z0-9]+/g,' ').trim();const lyr=new Map();s.parts.forEach((p,pi)=>p.lines.forEach((l,li)=>{const t=normT(l.text);if(l.k==='l'&&t.length>=12){if(!lyr.has(t))lyr.set(t,[]);lyr.get(t).push(pi+':'+li)}}));
   s.parts.forEach((p,pi)=>{if(p.kind==='staff')return;const L=p.lines;if(L.filter(l=>l.k!=='cmt').length<6)return;
@@ -1361,11 +1411,12 @@ function anModal(){const s=cur();if(!s)return;const A=analyse(s);S.an=A;const sh
     ${same?`<p class="sm" style="margin:0">C’est bien la tonalité de base indiquée.</p>`:`<p class="sm" style="margin:0 0 6px">${s.key?`Tonalité de base indiquée : <b>${esc(kd(s.key))}</b>.`:'Aucune tonalité de base indiquée.'}</p><button class="btn acc" data-a="ankey" data-k="${esc(A.key)}">${s.key?'Remplacer par ':'Enregistrer '}${esc(kd(A.key))}</button>`}</div>`;
   const iss=A.issues;h+=`<h3 class="anh">Suggestions${iss.length?` (${iss.length})`:''}</h3>`;
   if(!iss.length)h+=`<p class="sm">Rien à signaler : pas de faute de frappe probable, pas d’incohérence entre les parties répétées.</p>`;
-  const ico={typo:'⚠︎',inc:'≠',enh:'♯♭',mod:'↗',cut:'✂︎',name:'✎'};
+  const ico={typo:'⚠︎',inc:'≠',enh:'♯♭',mod:'↗',cut:'✂︎',name:'✎',rep:'×'};
   h+=iss.map((x,i)=>{let act='';if((x.k==='typo'||x.k==='inc')&&x.to&&x.occ.length)act=`<button class="btn acc" data-a="anfix" data-i="${i}">Remplacer par ${sh(x.to)}</button>`;
       else if(x.k==='enh')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Tout écrire en ${esc(x.toRoot)}</button>`;
       else if(x.k==='mod')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Ajouter le repère ${esc(kd(x.toKey))}${x.back?` (et retour en ${esc(kd(x.back.key))})`:''}</button>`;
       else if(x.k==='cut')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Découper ici</button>`;
+      else if(x.k==='rep')act=`<button class="btn acc" data-a="anfix" data-i="${i}">${x.mode==='grpx'?'Passer à ×'+x.nb:'Regrouper en ×'+(x.mode==='grp'?x.n:x.tot)}</button>`;
       else if(x.k==='name')act=`<button class="btn acc" data-a="anfix" data-i="${i}">Renommer en ${esc(x.nm)}</button>`;
       const T=(x.k==='typo'||x.k==='inc')?trT(x.title):x.title;
       return`<div class="ani sev${x.sev}"><div class="row" style="gap:8px;align-items:flex-start"><span class="anic">${ico[x.k]||'•'}</span><div style="flex:1;min-width:0"><b>${esc(T)}</b><p class="sm" style="margin:2px 0 0">${esc(x.txt)}</p>${act?`<div class="row" style="margin-top:8px;gap:6px">${act}<button class="btn" data-a="anskip" data-i="${i}">Ignorer</button></div>`:''}</div></div></div>`}).join('');
@@ -1389,8 +1440,12 @@ async function anApply(i){const s=cur(),x=S.an&&S.an.issues[i];if(!s||!x)return;
   else if(x.k==='enh'){const re=new RegExp('(^\\(?|/)'+x.fromRoot.replace('#','\\#')+'(?![#b])','g');const f=c=>c.replace(re,'$1'+x.toRoot);for(const p of s.parts){for(const l of p.lines){for(const c of l.ch||[])c.c=f(c.c);for(const c of l.cells||[])c.c=f(c.c)}}msg=`Écrit en ${x.toRoot}`}
   else if(x.k==='mod'){s.parts[x.pi].mod=x.toKey;if(x.back)s.parts[x.back.pi].mod=x.back.key;msg='Repère de modulation ajouté'}
   else if(x.k==='cut'){const p=s.parts[x.pi];const np=newPart(x.nm,x.ty);np.lines=p.lines.splice(x.li);trimPart(p);trimPart(np);s.parts.splice(x.pi+1,0,np);msg='Partie découpée'}
+  else if(x.k==='rep'){if(x.mode==='part'){s.parts[x.pi].rep=x.tot;s.parts.splice(x.pi+1,x.n-1);msg='Parties regroupées ×'+x.tot}
+    else{const L=s.parts[x.pi].lines,f=L[x.li];if(x.mode==='line'){f.rep=x.tot;L.splice(x.li+1,x.n-1);msg='Lignes regroupées ×'+x.tot}
+      else if(x.mode==='grp'){f.blk=x.L;f.brep=x.n;L.splice(x.li+x.L,x.L*(x.n-1));msg=x.L+' lignes regroupées ×'+x.n}
+      else if(x.mode==='grpx'){f.brep+=x.extra;L.splice(x.li+x.L,x.L*x.extra);msg='Groupe passé à ×'+f.brep}}}
   else if(x.k==='name'){const p=s.parts[x.pi];p.name=x.nm;p.type=x.ty;msg='Partie renommée'}
-  await saveSong(s);rSong();toast(msg);anModal()}
+  await saveSong(s);rSong();if(S.tools)rTools();toast(msg);anModal()}
 function learnModal(c){const info=chordInfo(c);if(!info){toast('Accord non reconnu : '+c);return}S.lchord=c;const s=cur();
   const others=s?[...new Set(allChords(s).map(x=>showChord(x,s)))]:[];
   modal(`<h2 style="font-family:var(--sans);font-weight:700;color:var(--ch)">${esc(c)}</h2>${pianoSVG(info)}
@@ -1793,7 +1848,10 @@ const A={
     if(to==='bars'){lineToBarsLine(ln,sig)}
     else if(from==='bars'){const cells=ln.cells||[];if(to==='l'){let t='';ln.ch=cells.map(c=>{const p=t.length;t+=' '.repeat(c.c.length+2);return{p,c:c.c}});ln.text=t.replace(/\s+$/,'')||' '}else{ln.text=barsToText(cells,sig,0);ln.ch=[]}delete ln.cells}
     else if(to!=='l')ln.ch=[];ln.k=to},false);closeModal();rEditBody()},
-  lrep:b=>{const {pi,li}=S.lm,ln=lineOf(pi,li),n=+b.dataset.n;mut(()=>{if(n>1)ln.rep=n;else delete ln.rep},false);rLine(pi,li);$$('#lrepseg button').forEach(x=>x.classList.toggle('on',x===b))},
+  lgrpn:b=>{const {pi,li}=S.lm,ln=lineOf(pi,li),n=+b.dataset.n;mut(()=>{if(n>1){ln.blk=n;ln.brep=ln.brep>1?ln.brep:2}else{delete ln.blk;delete ln.brep}});lmenu(pi,li)},
+  lgrpr:b=>{const {pi,li}=S.lm,ln=lineOf(pi,li),n=+b.dataset.n;mut(()=>{ln.brep=n});lmenu(pi,li)},
+  lgrpgo:b=>{const {pi}=S.lm;lmenu(pi,+b.dataset.g)},
+  lrep:b=>{const {pi,li}=S.lm,ln=lineOf(pi,li),n=+b.dataset.n;mut(()=>{if(n>1)ln.rep=n;else delete ln.rep},false);rLine(pi,li);$$('#lrepseg button').forEach(x=>x.classList.toggle('on',x===b));const ri=$('#lrepseg .repin');if(ri)ri.value=''},
   prep:b=>{const p=E.draft.parts[S.pm],n=+b.dataset.n;closeModal();mut(()=>{if(n>1)p.rep=n;else delete p.rep})},
   addbars:b=>{const pi=+b.dataset.pi,ls=E.draft.parts[pi].lines;mut(()=>{const nl=newLine('',[],'bars');nl.cells=[];ls.push(nl)});cellModal(pi,ls.length-1,-1)},
   cell:b=>cellModal(+b.dataset.pi,+b.dataset.li,+b.dataset.ci),
@@ -1927,6 +1985,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='sort'){S.prefs.sort=t.value;savePrefs();rSearch();return}
   if(S.view==='create'&&S.C&&t.dataset.cf==='type'){const b=S.C.blocks[+t.dataset.cb],old=PT[b.type][0];if(!b.name.trim()||b.name.replace(/\s*\d+$/,'')===old){const n=t.value==='couplet'?' '+(S.C.blocks.filter(x=>x.type==='couplet'&&x!==b).length+1):'';b.name=PT[t.value][0]+n}b.type=t.value;b.touched=true;b.auto=false;rBlocks();return}
   if(S.view!=='edit'||!E)return;
+  if(t.classList.contains('repin')){const n=Math.round(+t.value);const r=t.dataset.r;if(!(n>=2&&n<=99)){if(t.value)toast('Entre un nombre entre 2 et 99');return}setTimeout(()=>repIn(r,n),0);return}
   if(t.dataset.pf==='type'){const p=E.draft.parts[+t.dataset.pi],old=PT[p.type][0];mut(()=>{if(!p.name.trim()||p.name.replace(/\s*\d+$/,'')===old)p.name=PT[t.value][0]+(t.value==='couplet'?' '+E.draft.parts.filter(x=>x.type==='couplet').length+1:'');p.type=t.value;if(t.value==='solo'&&p.kind!=='staff'){const n=partToBars(p,E.draft.sig||4);if(n)setTimeout(()=>toast(plural(n,'ligne')+' passée'+(n>1?'s':'')+' en grille (annulable avec ↶)'),0)}})}
   else if(t.dataset.pf==='t'){const p=E.draft.parts[+t.dataset.pi],v=parseT(t.value);if(Number.isNaN(v)){toast('Minutage : écris par ex. 1:23');t.value=fmtT(p.t);return}if(v!==p.t)mut(()=>{p.t=v},false);t.value=fmtT(v)}
   else if(t.dataset.f==='yt'&&t.value&&!ytId(t.value))toast('Lien YouTube non reconnu');
