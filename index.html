@@ -371,6 +371,8 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 .srow.nav .sl{flex:1}.srow.nav em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}.srow.nav>.i:first-child{width:20px;height:20px;opacity:.8}
 .srow.note{align-items:flex-start}.srow.note .sl{padding-top:8px}.srow.note textarea{flex:1;min-height:0;font-size:15px;padding:8px 10px;resize:none}
 .chips{display:flex;gap:4px;flex-wrap:nowrap;background:var(--s1);border-radius:11px;padding:3px}
+.chips{overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.chips::-webkit-scrollbar{display:none}.chips>*{flex:0 0 auto}
+#todosub{margin-top:6px}
 .chips button{border:0;background:none;border-radius:8px;min-height:36px;padding:0 9px;font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}
 .chips button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
 .chips .repin{width:48px;min-height:36px;padding:0 4px;border:0;border-radius:8px;background:transparent;text-align:center;font-size:14px}.chips .repin.on{background:var(--bg);box-shadow:0 1px 3px #0002;color:var(--ink)}
@@ -469,7 +471,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.33';
+const APPV='3.34';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
