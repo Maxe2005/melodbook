@@ -192,7 +192,7 @@ function rSearch() {
     $('#count').textContent = '';
     $('#more').innerHTML = '';
     $('#res').innerHTML =
-      `<li class="empty" style="display:block;border:0"><p class="b1">Ton songbook est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="goimp">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div></li>`;
+      `<li class="empty" style="display:block;border:0"><p class="b1">Ton Mélod’Book est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="goimp">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div></li>`;
     return;
   }
   let rows = [];
@@ -238,7 +238,7 @@ function rSearch() {
             `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${hit === 'p' ? '<span class="tag">dans les paroles</span>' : ''}${isEmptySong(s) ? '<span class="tag">grille à compléter</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span></span>${badgesHTML(s)}</button><button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button></li>`
         )
         .join('')
-    : `<li class="empty" style="display:block;border:0"><p>${S.filter === 'fav' && !q ? 'Aucun favori pour l’instant : touche l’étoile d’une chanson.' : 'Rien dans ton songbook. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
+    : `<li class="empty" style="display:block;border:0"><p>${S.filter === 'fav' && !q ? 'Aucun favori pour l’instant : touche l’étoile d’une chanson.' : 'Rien dans ton Mélod’Book. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
   $('#more').innerHTML =
     rows.length > S.limit
       ? `<button class="btn w" style="margin-top:12px" data-a="morerows">Afficher plus (${rows.length - S.limit})</button>`

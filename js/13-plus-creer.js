@@ -219,7 +219,7 @@ async function rMore() {
    <li>Tape <b>liensug</b> dans la barre d'adresse et touche le favori : tous les liens sont copiés.</li>
    <li>Ici : Ajouter, colle les liens, puis « Créer les chansons ».</li></ol>
    <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></details>
-  <div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone et ont leur propre songbook. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
+  <div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone et ont leur propre Mélod’Book. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
   <div class="card2"><h2>Sauvegarde</h2><p class="sm">${plural(n, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ce téléphone${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer</button></div>
    <button class="btn w" style="margin-top:8px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button>
@@ -294,5 +294,5 @@ async function rMore() {
          `<button data-a="pref" data-k="timbre" data-v="${k}" class="${(P.timbre || 'doux') === k ? 'on' : ''}">${l}</button>`
      )
      .join('')}</div></div>
-  <p class="sm" style="text-align:center;margin:20px 0">Mon songbook ${APPV} · hors ligne · tes données restent sur ce téléphone</p>`;
+  <p class="sm" style="text-align:center;margin:20px 0">Mélod’Book ${APPV} · hors ligne · tes données restent sur ce téléphone</p>`;
 }

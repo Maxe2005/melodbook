@@ -824,7 +824,7 @@ const A = {
       i = +b.dataset.i,
       so = S.songs.get(l.songIds[i]);
     ask(
-      `Retirer « ${so ? so.title : 'cette chanson'} » de la liste « ${l.name} » ? La chanson reste dans ton songbook.`,
+      `Retirer « ${so ? so.title : 'cette chanson'} » de la liste « ${l.name} » ? La chanson reste dans ton Mélod’Book.`,
       'Retirer',
       () => {
         l.songIds = l.songIds.filter((_, j) => j !== i);
@@ -851,7 +851,7 @@ const A = {
   ldel: () => {
     const l = S.lists.get(S.curList);
     ask(
-      `Supprimer la liste « ${l.name} » ? Les chansons restent dans ton songbook.`,
+      `Supprimer la liste « ${l.name} » ? Les chansons restent dans ton Mélod’Book.`,
       'Supprimer',
       async () => {
         S.lists.delete(l.id);
@@ -1790,7 +1790,7 @@ const A = {
     const url = location.href.replace(/[?#].*$/, '');
     try {
       await navigator.share({
-        title: 'Mon songbook',
+        title: 'Mélod’Book',
         text: 'Mon app de grilles d’accords, à installer sur ton téléphone :',
         url
       });
@@ -1867,12 +1867,12 @@ const A = {
   },
   bexport: () => {
     const d = bkStamp();
-    downloadFile(`songbook-sauvegarde-${d}.json`, backupJSON(), 'application/json');
+    downloadFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'application/json');
     toast('Sauvegarde exportée dans tes téléchargements');
   },
   bshare: async () => {
     const d = bkStamp();
-    if (!(await shareFile(`songbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde songbook'))) A.bexport();
+    if (!(await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book'))) A.bexport();
   },
   reload: () => {
     try {

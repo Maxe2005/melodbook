@@ -1,6 +1,6 @@
-# Fiche projet — Mon songbook
+# Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.40** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.41** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -15,8 +15,9 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 ## 2. Dépôt et publication
 
-- **Dépôt :** `Maxe2005/songbook` sur GitHub.
-- **Adresse de l'app :** https://maxe2005.github.io/songbook/ (GitHub Pages, branche `main`).
+- **Dépôt :** `Maxe2005/melodbook` sur GitHub (s'appelait `songbook` jusqu'au 16 décembre 2026).
+- **Adresse de l'app :** https://maxe2005.github.io/melodbook/ (GitHub Pages, branche `main`).
+- **Nom de l'app :** **Mélod’Book** depuis la 3.41 (en lien avec le groupe Mélod’IMT ; avant : « Mon songbook »). Le dépôt et l'adresse ont suivi (`melodbook`). Le nom interne `songbook` reste volontairement pour la base IndexedDB et le champ `app` des sauvegardes : les changer ferait perdre les chansons enregistrées ou rendrait les anciennes sauvegardes illisibles.
 - **Commits :** auteur `Maxe2005 <Maxe2005@users.noreply.github.com>`. Envoi avec `git -c push.negotiate=true push`.
 - **Publier une version :**
   1. augmenter `APPV` dans `js/00-noyau.js` ;
@@ -189,6 +190,6 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 ## 10. Méthode de travail avec Claude
 
-- **Le dépôt est la source de vérité :** l'ajouter à la conversation (« add repo `Maxe2005/songbook` »), le cloner, travailler dessus.
+- **Le dépôt est la source de vérité :** l'ajouter à la conversation (« add repo `Maxe2005/melodbook` »), le cloner, travailler dessus.
 - **Tester avant de publier :** Playwright avec Chrome (`/usr/bin/google-chrome`), un serveur `python3 -m http.server`, un écran de téléphone de 390 × 844, et des imitations de `window.ABCJS` et `window.YT`. Vérifier aussi `node --check` sur chaque fichier JS modifié.
 - **À chaque livraison :** augmenter la version, faire le commit, l'envoyer, puis résumer en français ce qui change pour l'utilisateur.
