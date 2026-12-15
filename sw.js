@@ -1,6 +1,6 @@
 // Mon songbook — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'songbook-3.37';
+const VERSION = 'songbook-3.38';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './css/01-base.css',
   './css/02-recherche.css',

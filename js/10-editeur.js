@@ -270,6 +270,15 @@ function modModal(pi) {
     p = E.draft.parts[pi],
     m = String(prev).match(KEYRE);
   S.modPi = pi;
+  {
+    const cm = String(p.mod || '').match(/^([A-G][#b♯♭]?)(m?)$/);
+    const toR = r => {
+      const i = IDX[r.replace('♯', '#').replace('♭', 'b')];
+      return i == null ? null : ROOTS[i];
+    };
+    S.modR = cm ? toR(cm[1]) : null;
+    S.modMi = cm ? !!cm[2] : !!(m && m[2]);
+  }
   const ri = IDX[m ? m[1].replace('♯', '#').replace('♭', 'b') : 'C'],
     kn = (i, mi) => {
       const a = SH[((i % 12) + 12) % 12],
@@ -299,14 +308,14 @@ function modModal(pi) {
       })()
     : '';
   modal(`<h2>Modulation avant « ${esc(p.name)} »</h2><p class="sm" style="margin-bottom:8px">Tonalité jusqu'ici : <b>${esc(prev || 'non définie')}</b>. Nouvelle tonalité à partir de cette partie :</p>
+  <p class="sm" style="margin:0 0 4px">Choisis la note puis majeur ou mineur :</p>
+  <div class="pkr modroot">${ROOTS.map(r => `<button data-a="modroot" data-r="${r}" class="${S.modR === r ? 'on' : ''}">${r}</button>`).join('')}</div>
+  <div class="segm modq" style="margin:8px 0">${[['0', 'Majeur'], ['1', 'Mineur']].map(([k, l]) => `<button data-a="modq" data-v="${k}" class="${(S.modMi ? '1' : '0') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <label class="f" for="modv" style="margin-top:4px">Tonalité choisie (ou à taper)</label>
   <input type="text" id="modv" value="${esc(p.mod || '')}" placeholder="Dm, E, F#m…" autocomplete="off" autocapitalize="off">
   ${sugg ? `<div class="pkc modsug" style="margin-top:10px">${sugg}</div>` : ''}
   <label class="mi" style="margin-top:8px"><input type="checkbox" id="modtr"> Transposer aussi les accords et portées jusqu'à la prochaine modulation</label>
   <div class="g2" style="margin-top:12px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="modok">Valider</button></div>`);
-  setTimeout(() => {
-    const i = $('#modv');
-    if (i) i.focus();
-  }, 50);
 }
 const lmBtn = (pi, li) => {
   const l = E && lineOf(pi, li);

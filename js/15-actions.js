@@ -1,4 +1,9 @@
 /* ---------- actions ---------- */
+/* Met à jour la sélection visible du choix de tonalité (modulation) */
+function modSync() {
+  $$('#modal .modroot button').forEach(x => x.classList.toggle('on', x.dataset.r === S.modR));
+  $$('#modal .modq button').forEach(x => x.classList.toggle('on', (x.dataset.v === '1') === !!S.modMi));
+}
 const A = {
   tab: b => {
     const v = b.dataset.v;
@@ -1344,6 +1349,23 @@ const A = {
   },
   modpick: b => {
     $('#modv').value = b.dataset.k;
+    const m = b.dataset.k.match(/^([A-G][#b]?)(m?)$/);
+    if (m) {
+      const i = IDX[m[1]];
+      S.modR = i == null ? null : ROOTS[i];
+      S.modMi = !!m[2];
+      modSync();
+    }
+  },
+  modroot: b => {
+    S.modR = b.dataset.r;
+    $('#modv').value = S.modR + (S.modMi ? 'm' : '');
+    modSync();
+  },
+  modq: b => {
+    S.modMi = b.dataset.v === '1';
+    if (S.modR) $('#modv').value = S.modR + (S.modMi ? 'm' : '');
+    modSync();
   },
   moddel: b => {
     const p = E.draft.parts[+b.dataset.pi];
