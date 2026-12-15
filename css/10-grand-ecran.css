@@ -1,0 +1,127 @@
+/* ---------- grand écran : tablette (700 à 1100 px) et ordinateur (plus de 1100 px) ----------
+   La mise en page suit html[data-lay] (phone | tablet | pc), posé par le réglage Affichage. */
+.sbt {
+  display: none;
+}
+html[data-lay='tablet'] {
+  --sbw: 88px;
+  --mw: 860px;
+}
+html[data-lay='pc'] {
+  --sbw: 216px;
+  --mw: 1000px;
+}
+html:not([data-lay='phone']) body {
+  padding-left: var(--sbw);
+}
+html:not([data-lay='phone']) main {
+  max-width: var(--mw);
+}
+html:not([data-lay='phone']) :is(#dock, #tools, #evid) {
+  left: var(--sbw);
+  max-width: var(--mw);
+}
+
+/* barre latérale : les onglets du bas passent sur le côté */
+html:not([data-lay='phone']) nav.tabs {
+  top: 0;
+  right: auto;
+  width: var(--sbw);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 8px;
+  border-top: 0;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+html:not([data-lay='phone']) nav.tabs button {
+  flex: none;
+  min-height: 64px;
+  border-radius: 12px;
+}
+html:not([data-lay='phone']) nav.tabs button.on {
+  background: var(--s1);
+}
+html[data-lay='pc'] .sbt {
+  display: block;
+  font: 400 22px/1.15 var(--serif);
+  margin: 4px 10px 18px;
+}
+html[data-lay='pc'] nav.tabs button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+/* fenêtres centrées (le choix d'accord, fenêtre légère, reste en bas) */
+html:not([data-lay='phone']) #modal:not(.light) {
+  align-items: center;
+}
+html:not([data-lay='phone']) #modal:not(.light) .card {
+  max-height: 80vh;
+}
+
+/* menus contextuels : carte posée près du pointeur ou du bouton ⋯ */
+#modal.ctx {
+  display: block;
+  background: transparent;
+  padding: 0;
+}
+html:not([data-lay='phone']) #modal.ctx .card {
+  position: fixed;
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  padding: 12px;
+  box-shadow: 0 10px 40px rgb(0 0 0/0.28);
+}
+#modal.ctx .mi {
+  min-height: 42px;
+}
+
+/* survol (souris ou pavé tactile seulement) */
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(.acc):hover,
+  .big:not(.acc):not(.dan):hover {
+    background: color-mix(in srgb, var(--s2), var(--ink) 6%);
+  }
+  .btn.acc:hover,
+  .big.acc:hover {
+    filter: brightness(1.06);
+  }
+  .ib:hover {
+    background: var(--s1);
+    color: var(--ink);
+  }
+  .ib.on:hover {
+    color: var(--ch);
+  }
+  .tile:hover {
+    background: var(--s2);
+  }
+  .res .o:hover,
+  .hl .o:hover,
+  .mi:hover,
+  .srow.nav:hover {
+    background: var(--s1);
+  }
+  nav.tabs button:hover {
+    color: var(--ink);
+  }
+  html:not([data-lay='phone']) nav.tabs button:not(.on):hover {
+    background: color-mix(in srgb, var(--s1) 60%, transparent);
+  }
+  .segm button:not(.on):hover,
+  .chips button:not(.on):hover {
+    color: var(--ink);
+  }
+}
+
+/* messages centrés sur la zone de contenu, pas sur toute la fenêtre */
+html:not([data-lay='phone']) #toast {
+  left: calc(50% + var(--sbw) / 2);
+}

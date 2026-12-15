@@ -619,7 +619,10 @@ const A = {
     rSong();
   },
   taptempo: () => tapTempo(),
-  smenu: () => songMenu(),
+  smenu: b => {
+    const r = b && b.getBoundingClientRect && wide() ? b.getBoundingClientRect() : null;
+    songMenu(r ? { x: r.right - 340, y: r.bottom + 4, top: r.top } : null);
+  },
   annot: () => {
     closeModal();
     S.annot = !S.annot;
@@ -654,7 +657,7 @@ const A = {
   addto: () => addtoModal(),
   mtoggle: b => {
     const l = S.lists.get(b.dataset.id),
-      s = cur();
+      s = S.songs.get(S.addId) || cur();
     if (!l || !s) return;
     l.songIds = l.songIds.includes(s.id) ? l.songIds.filter(x => x !== s.id) : [...l.songIds, s.id];
     saveList(l);
@@ -667,7 +670,7 @@ const A = {
       return;
     }
     const l = newList(n);
-    l.songIds = [S.cur];
+    l.songIds = [S.songs.has(S.addId) ? S.addId : S.cur];
     saveList(l);
     $('#mnl').value = '';
     toast('Ajoutée à « ' + n + ' »');
@@ -1904,21 +1907,31 @@ const A = {
       } catch (e) {}
     }
     if (k === 'timbre') demoTimbre();
+    if (k === 'disp') {
+      try {
+        localStorage.setItem('sb.disp', JSON.stringify(v));
+      } catch (e) {}
+      applyLayout();
+    }
     rMore();
   }
 };
-(function () {
+/* hauteur de la barre d'onglets du bas (2 px en barre latérale : les panneaux du bas collent au bord) */
+function navH() {
   const n = document.getElementById('nav');
   if (!n) return;
-  const f = () =>
-    document.documentElement.style.setProperty('--navh', n.getBoundingClientRect().height + 'px');
-  f();
-  try {
-    new ResizeObserver(f).observe(n);
-  } catch (e) {
-    addEventListener('resize', f);
-  }
-})();
+  const side = (document.documentElement.dataset.lay || 'phone') !== 'phone';
+  document.documentElement.style.setProperty(
+    '--navh',
+    side ? '2px' : n.getBoundingClientRect().height + 'px'
+  );
+}
+navH();
+try {
+  new ResizeObserver(navH).observe(document.getElementById('nav'));
+} catch (e) {
+  addEventListener('resize', navH);
+}
 function demoTimbre() {
   try {
     MET.ac = MET.ac || new (window.AudioContext || window.webkitAudioContext)();

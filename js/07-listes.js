@@ -80,9 +80,10 @@ function addSongsModal() {
   draw();
   S.mdraw = draw;
 }
-function addtoModal() {
-  const s = S.songs.get(S.cur);
+function addtoModal(id = S.cur) {
+  const s = S.songs.get(id);
   if (!s) return;
+  S.addId = s.id;
   modal(`<h2>Ajouter à une liste</h2>${S.lists.size > 6 ? '<input type="search" id="mq" placeholder="Chercher une liste" autocomplete="off" style="margin-bottom:6px">' : ''}<div id="mres"></div>
   <div class="row" style="margin-top:14px"><input type="text" id="mnl" placeholder="Nouvelle liste" style="flex:1;min-width:150px"><button class="btn acc" data-a="mnew">Créer et ajouter</button></div><button class="big w" style="margin-top:12px" data-a="mclose">Terminé</button>`);
   const draw = () => {

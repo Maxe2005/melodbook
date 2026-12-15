@@ -1,6 +1,6 @@
 # Fiche projet — Mon songbook
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.39** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.40** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -30,7 +30,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/09-composants.css`, dans l'ordre de la cascade.
+- **CSS :** `css/01-base.css` à `css/10-grand-ecran.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -50,6 +50,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/15-actions.js` | Objet `A` : une action par bouton `data-a` |
   | `js/16-evenements.js` | Écouteurs (clic, saisie, changement, clavier) |
   | `js/17-demarrage.js` | Démarrage de l'app |
+  | `js/18-grand-ecran.js` | Affichage téléphone / tablette / ordinateur, menus contextuels, raccourcis clavier |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -60,7 +61,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
-- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `favArt` et `recArt` (artistes favoris et récents).
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `favArt` et `recArt` (artistes favoris et récents).
 
 ## 4. Modèle de données
 
@@ -155,13 +156,14 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - pas de priorité entre tablette et PC ;
   - lecture sur 2 colonnes **facultative**, qui suit l'orientation, avec un réglage **Auto / 1 colonne / 2 colonnes** ;
   - **réglage d'affichage forcé** : Automatique / Téléphone / Tablette / Ordinateur, utilisable sur n'importe quel appareil.
-- **Phase 1 — Fondations :**
+- **Phase 1 — Fondations (faite en 3.40) :**
   - tailles d'écran : moins de 700 px, 700 à 1100 px, plus de 1100 px ;
   - réglage d'affichage forcé ;
   - barre latérale sur grand écran ;
   - fenêtres centrées et menus contextuels ;
   - survol et clic droit ;
-  - raccourcis `/`, `Échap`, `Ctrl+S`, `Ctrl+Z`.
+  - raccourcis `/`, `Échap`, `Ctrl+S`, `Ctrl+Z` (et `Ctrl+Y` ou `Ctrl+Maj+Z`).
+  - Détails : la mise en page suit `html[data-lay]`, posé dans `<head>` par `js/affichage-initial.js` (fichier séparé, compatible avec la CSP) puis par `applyLayout()`. Le clic droit ne réagit qu'à la souris ou au pavé tactile, jamais à l'appui long au doigt. La fenêtre de choix d'accord reste en bas (phase 3).
 - **Phase 2 — Lecture :**
   - deux volets (liste et chanson) ;
   - colonnes ;

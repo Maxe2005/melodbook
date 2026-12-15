@@ -235,6 +235,14 @@ async function rMore() {
          `<button data-a="pref" data-k="theme" data-v="${k}" class="${P.theme === k ? 'on' : ''}">${l}</button>`
      )
      .join('')}</div>
+   <label class="f">Affichage</label><div class="segm">${DISP.map(
+     ([k, l]) =>
+       `<button data-a="pref" data-k="disp" data-v="${k}" class="${(P.disp || 'auto') === k ? 'on' : ''}">${l}</button>`
+   ).join('')}</div><p class="sm" style="margin-top:-4px">${
+     (P.disp || 'auto') === 'auto'
+       ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
+       : `Affichage ${DISPFR[P.disp]} imposé, quelle que soit la taille de l’écran.`
+   }</p>
    <label class="f">Vidéo YouTube</label><div class="segm">${[
      ['embed', 'Lecteur intégré'],
      ['app', 'App YouTube']
