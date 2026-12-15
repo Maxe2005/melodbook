@@ -1,0 +1,190 @@
+# Fiche projet — Mon songbook
+
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.38** (16 décembre 2026).
+
+## 1. Contexte
+
+- **Utilisateur :** pianiste francophone, sur Samsung Galaxy A56 (Android, Chrome). Les échanges se font **en français**.
+- **But :** une application personnelle de grilles d'accords qui remplace les fonctions manquantes de la version gratuite d'Ultimate Guitar (UG) : transposition, favoris, listes, annotations, meilleure recherche.
+- **Principes non négociables :**
+  - l'utilisateur possède le code, sans dépendre de Claude ni d'un service tiers ;
+  - toutes les données restent sur l'appareil ;
+  - l'app fonctionne hors ligne ;
+  - elle est utilisable par des amis, chacun ayant ses propres données ;
+  - pas de récupération automatique (« scraping ») des pages UG, par respect de leurs conditions d'utilisation : on colle le texte à la main.
+
+## 2. Dépôt et publication
+
+- **Dépôt :** `Maxe2005/songbook` sur GitHub.
+- **Adresse de l'app :** https://maxe2005.github.io/songbook/ (GitHub Pages, branche `main`).
+- **Commits :** auteur `Maxe2005 <Maxe2005@users.noreply.github.com>`. Envoi avec `git -c push.negotiate=true push`.
+- **Publier une version :**
+  1. augmenter `APPV` dans `js/00-noyau.js` ;
+  2. augmenter `VERSION` dans `sw.js` (même numéro) ;
+  3. faire le commit puis l'envoi.
+
+  L'utilisateur récupère la mise à jour avec **Plus › Recharger l'app**, ou en ouvrant l'app deux fois.
+- **Ajouter un fichier :** le déclarer dans `index.html` et dans la liste `FILES` de `sw.js`, sinon il manquera hors ligne.
+- **Attention :** `sw.js` a déjà été vidé par erreur deux fois par un script qui écrivait le fichier en même temps qu'il le lisait. Toujours le lire d'abord, puis l'écrire.
+
+## 3. Architecture
+
+- **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
+- **CSS :** `css/01-base.css` à `css/09-composants.css`, dans l'ordre de la cascade.
+- **JS :** un fichier par domaine.
+
+  | Fichier | Contenu |
+  |---|---|
+  | `js/00-noyau.js` | Version, icônes, stockage IndexedDB, état `S` |
+  | `js/01-accords.js` | Reconnaissance des accords (`CH`), transposition |
+  | `js/02-modele-import-texte.js` | Modèle de chanson, lecture des formats UG et ChordPro, grilles, `normalizeSong` (sécurité) |
+  | `js/03-rendu.js` | Affichage des lignes, signes de reprise, groupes de lignes |
+  | `js/04-navigation.js` | Navigation entre les vues (`show`, `render`) |
+  | `js/05` à `js/08` | Recherche et artistes, ajout et import, listes, page chanson |
+  | `js/09-menus.js` | Briques des menus (`mhead`, `tile`, `srow`, `snav`, `repChips`), menu ⋯ |
+  | `js/10-editeur.js` | Éditeur (Accords, Paroles, Texte), sélecteur d'accords, modulations, groupes |
+  | `js/11-analyse.js` | Analyse harmonique |
+  | `js/12-partitions.js` | Portées : format ABC, affichage abcjs, lecture audio |
+  | `js/13-plus-creer.js` | Page Plus et réglages, création d'une chanson de zéro |
+  | `js/14-sauvegardes.js` | Page Sauvegardes (comparateur) |
+  | `js/15-actions.js` | Objet `A` : une action par bouton `data-a` |
+  | `js/16-evenements.js` | Écouteurs (clic, saisie, changement, clavier) |
+  | `js/17-demarrage.js` | Démarrage de l'app |
+
+- **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
+- **Stockage :**
+  - base IndexedDB `songbook`, avec quatre magasins : `songs`, `lists`, `versions` (index `song`) et `meta` (contient `prefs`) ;
+  - en secours, l'app garde les données en mémoire ;
+  - le thème est recopié dans `localStorage` `sb.theme`, les parties repliées dans `sb.fold`.
+- **Service worker :**
+  - réseau d'abord pour la page ;
+  - cache d'abord pour les autres fichiers de l'app ;
+  - abcjs, chargé depuis jsDelivr ou cdnjs, est gardé dans le cache `songbook-lib`.
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `favArt` et `recArt` (artistes favoris et récents).
+
+## 4. Modèle de données
+
+- **Chanson :** `{id, title, artist, capo(0), bpm, sig, key, yt, src, srcType('ug'|'orig'|'ext'), srcNote, notes, fav, shift, fl, fl0, parts[], created, updated, opened}`.
+- **Partie :** `{id, name, type(intro|couplet|pre|refrain|pont|solo|outro|autre), t(minutage en s), lines[], mod?(tonalité), rep?(×N), kind?:'staff', staff?}`.
+- **Ligne :** `{id, k:'l'|'cmt'|'bars', text, ch:[{p,c}], note, rep?, blk?, brep?, cells?:[{c,b}]}`.
+  - `blk` et `brep` sont portés par la 1re ligne d'un groupe répété : `blk` est le nombre de lignes du groupe, `brep` le nombre de fois.
+- **Format texte (ChordPro adapté) :**
+  - métadonnées `{title:} {artist:} {tempo:} {time:} {key:} {youtube:} {source:} {origin:} {source_note:} {modulation: X}` ;
+  - partie : `## Nom xN @m:ss` ;
+  - accords dans les paroles : `[Am]paroles` ;
+  - commentaire : `> commentaire` ; note de ligne : `%% note` ;
+  - grille : `| Am | F . G . | % | x2` ;
+  - groupe répété : `{start_of_repeat: N}` … `{end_of_repeat}` ;
+  - portée : `{start_of_abc}` … `{end_of_abc}`.
+- **Format UG** (accords au-dessus des paroles) : lu par `fromPlain`.
+  - Les en-têtes `[Nom] (précisions)` sont lus par `secHead` : ×N, changement de tonalité (« Key Change to B »), remarque.
+  - À l'import (et seulement à l'import), une ligne d'accords seuls devient une grille (`chordOnlyToBars`).
+
+## 5. Fonctionnalités (vue d'ensemble)
+
+- **Recherche :**
+  - les résultats qui commencent par le texte tapé passent en premier ;
+  - tri (modifiée, ouverte, titre, artiste) aligné avec le nombre de chansons ;
+  - filtres Toutes, Favoris, À compléter (grille, vidéo, tonalité, source), en barres qui défilent ;
+  - mode Artistes, avec favoris et récemment consultés ;
+  - boutons App UG (jaune, intent Android) et UG web.
+- **Ajout :**
+  - coller un texte UG ou ChordPro, ou un lien UG ;
+  - import groupé des favoris UG ;
+  - création d'une chanson de zéro ;
+  - partage vers l'app depuis Android (`share_target`).
+- **Lecture :**
+  - transposition, avec ♯ ou ♭ choisi automatiquement selon la tonalité obtenue ; le bouton force l'autre écriture ;
+  - parties repliables et barre des parties en bas de l'écran (aussi dans l'éditeur) ;
+  - signes de reprise ‖: :‖ ×N et bandeau « Reprendre » qui compte les passages ;
+  - métronome, défilement automatique ;
+  - vidéo YouTube minutée par partie ;
+  - mode apprentissage (accords au piano) ;
+  - export PDF, onglets de chansons ouvertes, historique, listes avec navigation.
+- **Éditeur :**
+  - trois modes (Accords, Paroles, Texte), annuler et rétablir ;
+  - menus en tuiles et lignes de réglage ;
+  - grilles, groupes répétés, ×N libre jusqu'à 99 ;
+  - modulations : clavier de notes, majeur ou mineur, transposition possible ;
+  - portées : clavier, texte ABC, écoute, liaisons, triolets ;
+  - minutage avec la vidéo ;
+  - historique des versions.
+- **Analyse** (menu ⋯ › Analyser) :
+  - tonalité calculée parmi les 24, sans les parties modulées ;
+  - comparaison côte à côte quand la tonalité indiquée diffère de celle détectée ;
+  - degrés et progressions connues, alignés en colonnes ;
+  - étude des parties modulées (relation, préparation, cohérence) ;
+  - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, découpage, répétitions d'affilée.
+- **Sauvegardes :**
+  - export d'un fichier horodaté ;
+  - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories, « Récupérer ce qui manque » ou « Tout restaurer » ;
+  - stockage persistant demandé au navigateur.
+- **Réglages :** thème, timbre des sons (Piano doux, Piano électrique, Feutré), métronome, bandeau Reprendre, bouton Recharger l'app.
+- **Comportements voulus :**
+  - tirer la page vers le bas ne la recharge pas ;
+  - fermer l'analyse ou le mode apprentissage referme aussi les outils.
+
+## 6. Règles de conception déjà validées
+
+- **Pas de mention de capo ni de tablature** : l'utilisateur est pianiste. Les tablatures sont supprimées à l'import.
+- **Pas de transposition automatique à l'import.** Quand on change la tonalité, une fenêtre propose de transposer.
+- **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour.
+- **Barres de filtres :** style segmenté (classe `.chips`), défilement horizontal, pas d'écrasement.
+- **Défilement de l'éditeur :** la position est gardée entre Accords et Paroles, mais pas vers le mode Texte. En mode Texte, la page ne doit jamais sauter pendant la frappe (voir `autosize`).
+- **Glyphes musicaux :** les dessiner en SVG ; Android ne les affiche pas toujours.
+- **Actions risquées :** confirmation obligatoire, et boutons séparés des zones de détail.
+
+## 7. Sécurité (audit de décembre 2026)
+
+- **Corrigé en 3.27 :** une injection de code passait par un fichier partagé (tempo, mesure, transposition non vérifiés).
+  - `normalizeSong` ne garde que les champs connus, avec leur type et leurs bornes, des identifiants `[\w-]` et des liens `https` uniquement.
+  - **Règle :** tout fichier importé est hostile ; tout texte affiché passe par `esc()`.
+- **Restent à décider ou à faire :**
+  - **Origine partagée :** `maxe2005.github.io` est commune à tous les projets Pages de ce compte. Il faut un domaine ou un compte dédié, ou ne rien publier d'autre.
+  - **abcjs :** l'héberger dans le dépôt avec une empreinte (SRI) et retirer le repli `abcjs@6` non figé. L'utilisateur doit fournir le fichier, car l'environnement de Claude n'a pas accès au CDN.
+  - **Ajouter une CSP** par balise meta.
+  - **Protéger le compte GitHub** (double authentification, passkey) : il contrôle toutes les mises à jour.
+
+## 8. Feuille de route : version PC et tablette
+
+- **Fait :** le code est découpé en fichiers (3.37).
+- **Décisions prises :**
+  - le fichier de sauvegarde reste ;
+  - pas de priorité entre tablette et PC ;
+  - lecture sur 2 colonnes **facultative**, qui suit l'orientation, avec un réglage **Auto / 1 colonne / 2 colonnes** ;
+  - **réglage d'affichage forcé** : Automatique / Téléphone / Tablette / Ordinateur, utilisable sur n'importe quel appareil.
+- **Phase 1 — Fondations :**
+  - tailles d'écran : moins de 700 px, 700 à 1100 px, plus de 1100 px ;
+  - réglage d'affichage forcé ;
+  - barre latérale sur grand écran ;
+  - fenêtres centrées et menus contextuels ;
+  - survol et clic droit ;
+  - raccourcis `/`, `Échap`, `Ctrl+S`, `Ctrl+Z`.
+- **Phase 2 — Lecture :**
+  - deux volets (liste et chanson) ;
+  - colonnes ;
+  - plan des parties sur le côté, outils et vidéo fixes ;
+  - mode scène avec pédale tourne-pages Bluetooth.
+- **Phase 3 — Éditeur PC :**
+  - texte et aperçu côte à côte ;
+  - fenêtre de choix d'accord près du curseur, saisie au clavier ;
+  - glisser-déposer.
+- **Phase 4 — Fichiers et synchronisation :**
+  - sur PC, accès à un dossier de sauvegardes (API d'accès aux fichiers) ;
+  - synchronisation en ligne **en attente de décision** :
+    - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
+    - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.
+  - Dans les deux cas, la fusion se ferait avec la logique du comparateur.
+
+## 9. Idées en attente et limites connues
+
+- **Rappel de sauvegarde** (« dernière sauvegarde il y a 30 jours ») : proposé, pas encore demandé.
+- **Lignes UG coupées en deux** (« oublier tout / autour de nous ») : pas recollées automatiquement.
+- **Grilles :** une dernière mesure incomplète en mode Texte est arrondie à une mesure entière.
+- **Non testés sur un vrai appareil depuis l'environnement de Claude** (pas de réseau) : l'affichage abcjs réel, le lecteur YouTube réel, le bouton « Ouvrir les téléchargements ».
+
+## 10. Méthode de travail avec Claude
+
+- **Le dépôt est la source de vérité :** l'ajouter à la conversation (« add repo `Maxe2005/songbook` »), le cloner, travailler dessus.
+- **Tester avant de publier :** Playwright avec Chrome (`/usr/bin/google-chrome`), un serveur `python3 -m http.server`, un écran de téléphone de 390 × 844, et des imitations de `window.ABCJS` et `window.YT`. Vérifier aussi `node --check` sur chaque fichier JS modifié.
+- **À chaque livraison :** augmenter la version, faire le commit, l'envoyer, puis résumer en français ce qui change pour l'utilisateur.
