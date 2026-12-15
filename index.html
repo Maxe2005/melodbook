@@ -389,6 +389,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 .bkc.keep{border-left-color:var(--ok,#2f9a72)}.bkc.old{border-left-color:#e0822b}.bkc.ok{border-left-color:var(--ch)}.bkc.bad{border-left-color:#d24a4a}
 .bkn{font-size:14px;overflow-wrap:anywhere}.bkst{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.bkst .z{opacity:.45}.bkst b{color:var(--ch)}
 .bkv{margin:8px 0 2px;font-size:14px;font-weight:600}.bkc.old .bkv{color:#c96a12}.bkc.keep .bkv{color:var(--ok,#2f9a72)}
+.afav{color:var(--mute)}.afav.on{color:var(--ch)}
 .lgrp{position:relative;border-right:2px solid var(--ch);border-radius:0 8px 8px 0;padding-right:40px;margin:4px 0}
 .lgrp>.lgr{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin:0}
 .segm .repin{width:64px;flex:0 0 64px;min-height:0;padding:4px 6px;text-align:center;border-radius:10px}
@@ -468,7 +469,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.31';
+const APPV='3.32';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -504,7 +505,7 @@ async function addVersion(prev){if(!prev)return;await DB.put('versions',{vid:'v'
 
 /* ---------- état ---------- */
 const S={songs:new Map(),lists:new Map(),view:'search',smode:'songs',artist:null,prev:[],cur:null,tabs:[],curList:null,listCtx:null,q:'',lq:'',filter:'all',limit:200,tools:false,annot:false,ed:null,scroll:false,hist:[],
-  prefs:{theme:'auto',video:'embed',click:true,font:17,speed:3,sort:'recent',rpBan:true,rpNext:true},mfn:null,vid:null,persisted:null};
+  prefs:{theme:'auto',video:'embed',click:true,font:17,speed:3,sort:'recent',rpBan:true,rpNext:true,favArt:[],recArt:[]},mfn:null,vid:null,persisted:null};
 const IX=new Map();
 const qRank=(q,...fs)=>{let r=3;for(const f of fs){if(!f)continue;if(f.startsWith(q))return 0;if((' '+f.replace(/[^a-z0-9]+/g,' ')).includes(' '+q))r=Math.min(r,1);else if(f.includes(q))r=Math.min(r,2)}return r};
 function ix(s){let x=IX.get(s.id);if(!x){x={nt:norm(s.title),na:norm(s.artist),t:norm((s.title||'')+' '+(s.artist||'')),l:norm(s.parts.map(p=>p.name+' '+p.lines.map(l=>l.text+' '+(l.note||'')).join(' ')).join(' ')+' '+(s.notes||''))};IX.set(s.id,x)}return x}
@@ -817,11 +818,13 @@ function rSearch(){const raw=S.q.trim(),q=norm(raw),{app}=ugLinks(raw);
    const ts=$('#todosub');ts.hidden=S.filter!=='todo'||S.smode==='artists';if(!ts.hidden)ts.innerHTML=[['all','Tout',any],['grid','Grille',cnt.grid],['video','Vidéo',cnt.video],['key','Tonalité',cnt.key],['src','Source',cnt.src]].map(([k,l,n])=>`<button data-a="todosub" data-k="${k}" class="${S.todoSub===k?'on':''}">${l} (${n})</button>`).join('')}
   if(S.smode==='artists'&&all.length){const idx=[...artistIndex().values()].filter(e=>!q||norm(e.name).includes(q)).sort((a,b)=>(q?qRank(q,norm(a.name))-qRank(q,norm(b.name)):0)||a.name.localeCompare(b.name,'fr',{sensitivity:'base'}));
     const none=all.filter(s=>!(s.artist||'').trim()).length;
-    $('#recent').innerHTML='';$('#more').innerHTML='';$('#count').textContent=plural(idx.length,'artiste')+(q?(idx.length>1?' trouvés':' trouvé'):'');
-    $('#res').innerHTML=idx.map(e=>`<li><button class="o" data-a="artopen" data-k="${esc(e.k)}"><span class="t1">${esc(e.name)}</span><span class="a1">${plural(e.count,'chanson')}${Object.keys(e.names).length>1?' · '+Object.keys(e.names).length+' orthographes':''}</span></button><span style="color:var(--mute);padding-right:10px">${ic('right')}</span></li>`).join('')+(none&&!q?`<li><button class="o" data-a="artopen" data-k=""><span class="t1" style="color:var(--mute)">Sans artiste</span><span class="a1">${plural(none,'chanson')}</span></button></li>`:'')||'<li class="empty" style="display:block;border:0"><p>Aucun artiste ne correspond.</p></li>';return}
+    const AI=artistIndex(),favA=(S.prefs.favArt||[]).filter(k=>AI.has(k)),recA=(S.prefs.recArt||[]).filter(k=>AI.has(k)).slice(0,6),chip=k=>{const e=AI.get(k);return`<button data-a="artopen" data-k="${esc(k)}"><span>${esc(e.name)}</span><small>${plural(e.count,'chanson')}</small></button>`};
+    $('#recent').innerHTML=q?'':(favA.length?`<p class="sm" style="margin-top:4px">${ic('star',1)} Artistes favoris</p><div class="recent">${favA.map(chip).join('')}</div>`:'')+(recA.length?`<p class="sm" style="margin-top:8px">Récemment consultés</p><div class="recent">${recA.map(chip).join('')}</div>`:'');
+    $('#more').innerHTML='';$('#count').textContent=plural(idx.length,'artiste')+(q?(idx.length>1?' trouvés':' trouvé'):'');
+    $('#res').innerHTML=idx.map(e=>{const fv=(S.prefs.favArt||[]).includes(e.k);return`<li><button class="o" data-a="artopen" data-k="${esc(e.k)}"><span class="t1">${esc(e.name)}</span><span class="a1">${plural(e.count,'chanson')}${Object.keys(e.names).length>1?' · '+Object.keys(e.names).length+' orthographes':''}</span></button><button class="ib afav${fv?' on':''}" data-a="artfav" data-k="${esc(e.k)}" aria-label="${fv?'Retirer des':'Ajouter aux'} artistes favoris" aria-pressed="${fv}">${ic('star',fv?1:0)}</button></li>`}).join('')+(none&&!q?`<li><button class="o" data-a="artopen" data-k=""><span class="t1" style="color:var(--mute)">Sans artiste</span><span class="a1">${plural(none,'chanson')}</span></button></li>`:'')||'<li class="empty" style="display:block;border:0"><p>Aucun artiste ne correspond.</p></li>';return}
   const aidx=S.artist!==null?artistIndex():null;
   const rec=S.hist.map(h=>S.songs.get(h.id)).filter(Boolean).slice(0,10);
-  $('#recent').innerHTML=S.artist!==null?`<div class="afilter"><span>Artiste : <b>${esc(S.artist===''?'sans artiste':(aidx.get(S.artist)||{name:'?'}).name)}</b></span><button class="ib" data-a="artclear" aria-label="Voir toutes les chansons">${ic('x')}</button></div>`:!q&&rec.length?`<p class="sm" style="margin-top:4px">Récemment ouvertes</p><div class="recent">${rec.map(s=>`<button data-a="open" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.artist||'—')}</small></button>`).join('')}</div>`:'';
+  $('#recent').innerHTML=S.artist!==null?`<div class="afilter"><span>Artiste : <b>${esc(S.artist===''?'sans artiste':(aidx.get(S.artist)||{name:'?'}).name)}</b></span>${S.artist?`<button class="ib afav${(S.prefs.favArt||[]).includes(S.artist)?' on':''}" data-a="artfav" data-k="${esc(S.artist)}" aria-label="Artiste favori">${ic('star',(S.prefs.favArt||[]).includes(S.artist)?1:0)}</button>`:''}<button class="ib" data-a="artclear" aria-label="Voir toutes les chansons">${ic('x')}</button></div>`:!q&&rec.length?`<p class="sm" style="margin-top:4px">Récemment ouvertes</p><div class="recent">${rec.map(s=>`<button data-a="open" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.artist||'—')}</small></button>`).join('')}</div>`:'';
   if(!all.length){$('#count').textContent='';$('#more').innerHTML='';$('#res').innerHTML=`<li class="empty" style="display:block;border:0"><p class="b1">Ton songbook est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="goimp">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div></li>`;return}
   let rows=[];for(const s of all){if(S.filter==='fav'&&!s.fav)continue;if(S.filter==='todo'){const m=missing(s);if(S.todoSub==='all'?!(m.grid||m.video||m.key||m.src):!m[S.todoSub||'grid'])continue}if(S.artist!==null&&akey(s.artist||'')!==S.artist)continue;if(!q){rows.push({s,hit:''});continue}const x=ix(s);const rk=qRank(q,x.nt,x.na);if(rk<3||x.t.includes(q))rows.push({s,hit:'t',rk:Math.min(rk,2)});else if(x.l.includes(q))rows.push({s,hit:'p',rk:3})}
   const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'fr',{sensitivity:'base'});const so=S.prefs.sort;
@@ -1849,7 +1852,8 @@ const A={
   todosub:b=>{S.todoSub=b.dataset.k;S.limit=200;rSearch()},
   filt:b=>{S.filter=b.dataset.f;S.limit=200;rSearch()},
   smode:b=>{S.smode=b.dataset.m;S.q='';$('#q').value='';S.limit=200;rSearch()},
-  artopen:b=>{S.artist=b.dataset.k;S.smode='songs';S.q='';$('#q').value='';S.limit=200;rSearch();window.scrollTo(0,0)},
+  artfav:b=>{const k=b.dataset.k;if(!k)return;const L=(S.prefs.favArt||[]).slice(),i=L.indexOf(k);if(i>=0)L.splice(i,1);else L.push(k);S.prefs.favArt=L;savePrefs();toast(i>=0?'Retiré des artistes favoris':'Ajouté aux artistes favoris');rSearch()},
+  artopen:b=>{if(b.dataset.k){const R=(S.prefs.recArt||[]).filter(x=>x!==b.dataset.k);R.unshift(b.dataset.k);S.prefs.recArt=R.slice(0,10);savePrefs()}S.artist=b.dataset.k;S.smode='songs';S.q='';$('#q').value='';S.limit=200;rSearch();window.scrollTo(0,0)},
   artclear:()=>{S.artist=null;rSearch()},
   artgo:b=>{S.artist=b.dataset.k;S.smode='songs';S.q='';$('#q').value='';S.filter='all';show('search')},
   artpick:b=>{const w=b.closest('.artf'),inp=$('input',w);inp.value=b.dataset.v;inp.dispatchEvent(new Event('input',{bubbles:true}));$('.arts',w).innerHTML='';updArt(inp,false)},
