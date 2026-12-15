@@ -416,7 +416,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.18';
+const APPV='3.19';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -703,7 +703,7 @@ function show(v,fromPop){if(S.view==='edit'&&v!=='edit'&&E&&E.dirty&&!E.leaving)
   if(v!=='edit')closeTimer(true);
   if(staffPlayStop&&v!==S.view)staffPlayStop();
   if(S.view!==v&&!fromPop)history.pushState({v},'');
-  S.view=v;$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
+  S.view=v;if(v!=='song'&&v!=='edit'){$('#dock').hidden=true;document.body.classList.remove('dk')}$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);
   const tv={list:'lists',import:'search',edit:'song',history:'more',create:'search'}[v]||v;$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tv));
   render();
   if(v==='song'){const t=S.tabs.find(x=>x.id===S.cur);window.scrollTo(0,t&&t.y||0)}else window.scrollTo(0,0)}
@@ -842,9 +842,9 @@ function partShort(s,pi){const p=s.parts[pi],ab={intro:'In',couplet:'C',pre:'PR'
   if(same.length<2||(p.type==='refrain'&&new Set(same.map(x=>x.name)).size===1))return ab;return ab+(same.indexOf(p)+1)}
 function listCtxOk(){const c=S.listCtx;if(!c)return null;const l=S.lists.get(c.id);if(!l||(l.songIds||[])[c.idx]!==S.cur)return null;return{c,l}}
 function rMap(s){rDock(s)}
-function rDock(s){const d=$('#dock');s=s||cur();const map=s&&s.parts.length>1,lc=listCtxOk(),on=S.view==='song'&&s&&(map||lc)&&!S.tools;d.hidden=!on;document.body.classList.toggle('dk',!!on);if(!on){d.innerHTML='';return}
+function rDock(s){const d=$('#dock'),ed=S.view==='edit'&&!!E;s=ed?E.draft:(s||cur());const map=s&&s.parts.length>1,lc=!ed&&listCtxOk(),on=ed?map&&E.mode!=='text':S.view==='song'&&s&&(map||lc)&&!S.tools;d.hidden=!on;document.body.classList.toggle('dk',!!on);if(!on){d.innerHTML='';return}
   const anyOpen=s.parts.some(p=>!FOLD.has(p.id));
-  d.innerHTML=`${lc&&S.lbar?`<div class="dlist">${listNav()}</div>`:''}<div class="drow">${map?`<button class="fall" data-a="foldall" aria-label="${anyOpen?'Tout replier':'Tout déplier'}" title="${anyOpen?'Tout replier':'Tout déplier'}">${ic(anyOpen?'up':'down')}</button><div class="map">${s.parts.map((p,pi)=>`<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}" data-full="${esc(p.name)}" data-short="${esc(partShort(s,pi))}" aria-label="${esc(p.name)}">${p.mod&&pi>0?'↗':''}${esc(partShort(s,pi))}${p.rep>1?'<small>×'+p.rep+'</small>':''}</button>`).join('')}</div>`:'<span style="flex:1"></span>'}${lc?`<button class="lstb ${S.lbar?'on':''}" data-a="ltog" aria-label="${S.lbar?'Masquer':'Afficher'} la navigation de la liste">${ic('list')}${ic(S.lbar?'down':'up')}</button>`:''}</div>`;
+  d.innerHTML=`${lc&&S.lbar?`<div class="dlist">${listNav()}</div>`:''}<div class="drow">${map?`${ed?'':`<button class="fall" data-a="foldall" aria-label="${anyOpen?'Tout replier':'Tout déplier'}" title="${anyOpen?'Tout replier':'Tout déplier'}">${ic(anyOpen?'up':'down')}</button>`}<div class="map">${s.parts.map((p,pi)=>`<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}" data-full="${esc(p.name)}" data-short="${esc(partShort(s,pi))}" aria-label="${esc(p.name)}">${p.mod&&pi>0?'↗':''}${esc(partShort(s,pi))}${p.rep>1?'<small>×'+p.rep+'</small>':''}</button>`).join('')}</div>`:'<span style="flex:1"></span>'}${lc?`<button class="lstb ${S.lbar?'on':''}" data-a="ltog" aria-label="${S.lbar?'Masquer':'Afficher'} la navigation de la liste">${ic('list')}${ic(S.lbar?'down':'up')}</button>`:''}</div>`;
   updateMapActive()}
 function setStkH(){document.documentElement.style.setProperty('--stkh',($('#stk').offsetHeight+8)+'px')}
 function listNav(){const c=S.listCtx;if(!c)return'';const l=S.lists.get(c.id);if(!l)return'';const ids=l.songIds||[];if(ids[c.idx]!==S.cur)return'';
@@ -893,7 +893,7 @@ function songMenu(){const s=cur();modal(`<h2>${esc(s.title)}</h2>
   <button class="mi" data-a="dupsong">${ic('copy')}Dupliquer</button>
   <button class="mi dan" data-a="delsong">${ic('trash')}Supprimer la chanson</button>
   <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`)}
-let mapRaf=0;function updateMapActive(){cancelAnimationFrame(mapRaf);mapRaf=requestAnimationFrame(()=>{if(S.view!=='song')return;const secs=$$('#songc .part');if(!secs.length)return;const lim=$('#stk').offsetHeight+30;let a=0;secs.forEach((e,i)=>{if(e.getBoundingClientRect().top<lim)a=i});
+let mapRaf=0;function updateMapActive(){cancelAnimationFrame(mapRaf);mapRaf=requestAnimationFrame(()=>{const ed=S.view==='edit';if(S.view!=='song'&&!ed)return;const secs=ed?$$('#ebody .ep'):$$('#songc .part');if(!secs.length)return;const lim=(ed?($('.ehead')||{offsetHeight:0}).offsetHeight:$('#stk').offsetHeight)+30;let a=0;secs.forEach((e,i)=>{if(e.getBoundingClientRect().top<lim)a=i});
   const bs=$$('#dock [data-a=goto]');bs.forEach((b,i)=>{const on=i===a;b.classList.toggle('on',on);const lab=on?b.dataset.full:b.dataset.short;const keep=b.querySelector('small');const mod=b.textContent.startsWith('↗')?'↗':'';if(b.dataset.lab!==lab){b.dataset.lab=lab;b.textContent=mod+(on&&lab.length>16?lab.slice(0,15)+'…':lab);if(keep)b.appendChild(keep)}});const b=bs[a];if(b&&b.dataset.act!=='1'){bs.forEach(x=>delete x.dataset.act);b.dataset.act='1';const m=b.parentElement;m.scrollTo({left:b.offsetLeft-m.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})}})}
 window.addEventListener('scroll',updateMapActive,{passive:true});
 
@@ -997,7 +997,7 @@ function rEditBody0(){const d=E.draft;
   $('#ehint').textContent={chords:'Touche une lettre ou un « · » (espace) pour placer un accord pile sur la bonne syllabe. Touche un accord pour le changer, le déplacer ou le retirer.',lyrics:'Modifie les paroles : les accords suivent le texte. Entrée crée une ligne, retour arrière en début de ligne fusionne avec la précédente.',text:'Édite tout en texte : [Am] avant la syllabe, « ## Refrain @1:23 » pour une partie avec son minutage, « > » pour un commentaire, « %% » pour une note.'}[E.mode];
   let b='';if(E.fromCreate&&E.mode==='chords')b+=`<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;if(E.mode!=='text'&&!E.vt)b+=`<button class="btn w" style="margin:4px 0 8px" data-a="vtopen">${ic('clock')}Minuter les parties avec la vidéo</button>`;if(E.moving)b+=`<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
   if(d.shift)b+=`<div class="banner"><span>La chanson est affichée transposée (${d.shift>0?'+':''}${d.shift}). Ici tu vois la tonalité d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
-  $('#ebanner').innerHTML=b;
+  $('#ebanner').innerHTML=b;setTimeout(()=>rDock(),0);
   if(E.mode==='text'){$('#ebody').innerHTML=`<textarea id="etx" spellcheck="false" autocapitalize="off" wrap="off">${esc(E.text)}</textarea><details class="help"><summary class="sm" style="min-height:40px;display:flex;align-items:center">Aide sur le format texte</summary><pre>{title: Titre}  {artist: Artiste}
 {tempo: 92}  {time: 4/4}  {youtube: https://youtu.be/…}
 
@@ -1486,7 +1486,7 @@ const A={
     if(S.view==='edit'){const fa=$('.erow2 [data-a=foldall]');if(fa){const any=E.draft.parts.some(p=>!FOLD.has(p.id));fa.innerHTML=ic(any?'up':'down');fa.setAttribute('aria-label',any?'Tout replier':'Tout déplier')}}},
   foldall:()=>{const parts=S.view==='edit'?E.draft.parts:(cur()||{parts:[]}).parts;const any=parts.some(p=>!FOLD.has(p.id));parts.forEach(p=>any?FOLD.add(p.id):FOLD.delete(p.id));saveFold();
     if(S.view==='edit'){rEdit0();window.scrollTo(0,0)}else{rSong();window.scrollTo(0,0)}toast(any?'Toutes les parties repliées':'Toutes les parties dépliées')},
-  goto:b=>{const s=cur(),p=s&&s.parts[+b.dataset.pi];if(!p)return;if(FOLD.has(p.id)){FOLD.delete(p.id);saveFold();rSong()}const el=document.getElementById('p-'+p.id);if(el){const y=el.getBoundingClientRect().top+window.scrollY-$('#stk').offsetHeight-6;window.scrollTo({top:y,behavior:'smooth'})}},
+  goto:b=>{if(S.view==='edit'&&E){const pi=+b.dataset.pi,p=E.draft.parts[pi];if(!p)return;if(FOLD.has(p.id)){FOLD.delete(p.id);saveFold();rEditBody0()}const el=$(`#ebody .ep[data-pi="${pi}"]`);if(el){const y=el.getBoundingClientRect().top+window.scrollY-($('.ehead')||{offsetHeight:0}).offsetHeight-6;window.scrollTo({top:y,behavior:'smooth'})}return}const s=cur(),p=s&&s.parts[+b.dataset.pi];if(!p)return;if(FOLD.has(p.id)){FOLD.delete(p.id);saveFold();rSong()}const el=document.getElementById('p-'+p.id);if(el){const y=el.getBoundingClientRect().top+window.scrollY-$('#stk').offsetHeight-6;window.scrollTo({top:y,behavior:'smooth'})}},
   play:b=>playAt(b.dataset.t),
   vclose:()=>closeVideo(),
   tclose:()=>{S.tools=false;rSong();rTools()},
