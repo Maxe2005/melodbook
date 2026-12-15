@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://www.youtube.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-visual">
 <title>Mon songbook</title>
 <meta name="description" content="Songbook personnel hors ligne : grilles d'accords, transposition, parties, listes, vidéo YouTube minutée, export PDF.">
@@ -9,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>try{const t=JSON.parse(localStorage.getItem('sb.theme')||'"auto"');if(t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="js/theme-initial.js"></script>
 <link rel="stylesheet" href="css/01-base.css">
 <link rel="stylesheet" href="css/02-recherche.css">
 <link rel="stylesheet" href="css/03-import.css">

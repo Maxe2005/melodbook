@@ -77,7 +77,7 @@ Dans l'éditeur : bouton **Partition** (ou ⋯ d'une partie → « Insérer une 
 Une ou deux portées (sol, ou sol + fa). Saisie au clavier de piano : choisis une durée, touche une note.
 Accord (notes simultanées), liaison, triolet, chiffrage au-dessus, silence, note pointée.
 Les portées sont enregistrées en notation ABC (bouton « Texte ABC » pour la voir ou coller une partition ABC),
-affichées avec la bibliothèque libre abcjs (chargée au premier usage puis gardée hors ligne),
+affichées avec la bibliothèque libre abcjs (incluse dans l'app, dossier `lib/`, chargée au premier usage),
 et écoutées au tempo de la chanson.
 
 Dans le mode Texte de l'éditeur, une partition s'écrit entre `{start_of_abc}` et `{end_of_abc}`.
