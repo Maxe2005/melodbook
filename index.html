@@ -469,7 +469,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.32';
+const APPV='3.33';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -532,7 +532,19 @@ const pcol=p=>(PT[p.type]||PT.autre)[1];
 const newLine=(text='',ch=[],k='l')=>({id:'l'+gid(),k,text,ch,note:''});
 const newPart=(name,type='autre')=>({id:'p'+gid(),name,type,t:null,lines:[]});
 function guessType(n){n=norm(n);if(/pre.?(chorus|refrain)/.test(n))return'pre';if(/intro/.test(n))return'intro';if(/verse|couplet/.test(n))return'couplet';if(/chorus|refrain/.test(n))return'refrain';if(/bridge|pont/.test(n))return'pont';if(/solo|instru|interlude|riff|break/.test(n))return'solo';if(/outro|fin\b|end|coda/.test(n))return'outro';return'autre'}
-function frName(n){return String(n).trim().replace(/^pre-?chorus/i,'Pré-refrain').replace(/^verse/i,'Couplet').replace(/^chorus/i,'Refrain').replace(/^bridge/i,'Pont').replace(/^instrumental/i,'Instrumental').replace(/^ending/i,'Fin').slice(0,40)}
+/* En-tête de partie « [Nom] (précisions) » : nom, type, répétition, changement de tonalité, remarque */
+function secHead(tr){const m=String(tr).trim().match(/^\[([^\]\[]{1,40})\]\s*(.*)$/);if(!m)return null;const nm=m[1].trim();if(CH.test(nm)||!/[a-zà-ÿ]{2}/i.test(nm))return null;
+  let rest=m[2].trim();if(rest&&(/\[/.test(rest)||rest.length>120))return null;
+  if(rest&&!/^\(.*\)$/.test(rest)&&!/^[-–:]/.test(rest)&&!/^(?:x|×)\s*\d|^\d{1,2}\s*(?:x|×|fois)|repeat|r[ée]p[eé]t/i.test(rest))return null;
+  rest=rest.replace(/^[-–:]\s*/,'').replace(/^\((.*)\)$/,'$1').trim();let rp=0,mod='';
+  rest=rest.replace(/\b(?:repeat|r[ée]p[eé]ter?)?\s*(?:x|×)\s*(\d{1,2})\b|\b(\d{1,2})\s*(?:x|×|fois|times)(?![a-z])/gi,(s,a,b)=>{rp=+(a||b);return''});
+  rest=rest.replace(/\b(?:key\s*change\s*(?:to)?|modulat\w*\s*(?:en|to|vers|in)?|change(?:ment)?\s*de\s*tonalit[ée]\s*(?:en|vers|:)?|new\s*key\s*:?|nouvelle\s*tonalit[ée]\s*:?)\s*([A-G][#b♯♭]?m?)(?![\w#])/i,(s,k)=>{mod=k.replace('♯','#').replace('♭','b');return''});
+  rest=rest.replace(/[;,]\s*[;,]/g,';').replace(/^[\s;,.\-–()]+|[\s;,.\-–()]+$/g,'').trim();
+  const base=nm.replace(/[-_]+/g,' ').replace(/\s+/g,' ');return{name:frName(base),type:guessType(base),rep:rp,mod,note:rest.slice(0,120)}}
+function headPart(h){const p=newPart(h.name,h.type);if(h.rep>1)p.rep=Math.min(99,h.rep);if(h.mod)p.mod=h.mod;if(h.note)p.lines.push(newLine(h.note,[],'cmt'));return p}
+/* À l'import : une ligne qui ne contient que des accords devient une grille (un accord par mesure) */
+function chordOnlyToBars(parts){for(const p of parts){if(p.kind==='staff')continue;for(const l of p.lines){if(l.k!=='l'||!l.ch.length||l.text.trim())continue;const n=l.ch.filter(c=>CH.test(c.c)).length;if(n>=2||(n===1&&['intro','solo','outro'].includes(p.type)))lineToBarsLine(l,4)}}return parts}
+function frName(n){return String(n).trim().replace(/^(end|final|last)\s*(chorus|refrain)/i,'Refrain final').replace(/^post\s*chorus/i,'Post-refrain').replace(/^interlude/i,'Interlude').replace(/^outro/i,'Outro').replace(/^intro/i,'Intro').replace(/^pre-?chorus/i,'Pré-refrain').replace(/^verse/i,'Couplet').replace(/^chorus/i,'Refrain').replace(/^bridge/i,'Pont').replace(/^instrumental/i,'Instrumental').replace(/^ending/i,'Fin').slice(0,40)}
 const fmtT=t=>t==null?'':Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const parseT=v=>{v=String(v||'').trim();if(!v)return null;let m=v.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];m=v.match(/^(\d+)$/);if(m)return +m[1];m=v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);if(m&&(m[1]||m[2]||m[3]))return(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);return NaN};
 function ytId(u){u=String(u||'').trim();if(!u)return'';let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/);if(m)return m[1];if(/^[\w-]{11}$/.test(u))return u;return''}
@@ -556,12 +568,12 @@ function fromPlain(raw){
   for(let i=0;i<L.length;i++){const l=L[i],tr=l.trim();let m;
     if((m=tr.match(/^capo\s*[:\-]?\s*(?:fret\s*|case\s*)?(\d{1,2})/i))){meta.capo=Math.min(12,+m[1]);continue}
     if((m=tr.match(/^(?:tempo|bpm)\s*[:=]?\s*(\d{2,3})/i))){meta.bpm=+m[1];continue}
-    if((m=tr.match(/^\[([^\]]+)\]$/))&&!CH.test(m[1])){cur=newPart(frName(m[1]),guessType(m[1]));parts.push(cur);continue}
+    {const h=secHead(tr);if(h){cur=headPart(h);parts.push(cur);continue}}
     if(!tr){if(cur&&cur.lines.length&&(cur.lines[cur.lines.length-1].text.trim()||cur.lines[cur.lines.length-1].ch.length))cur.lines.push(newLine(''));continue}
     if(isGrid(l)){const r=parseBars(l,4);const nl=newLine('',[],'bars');nl.cells=r.cells;if(r.rep>1)nl.rep=r.rep;ens().lines.push(nl);continue}
     if(isTab(l))continue;
     if(isChordLine(l)){const ch=chordsAt(l),nx=L[i+1];
-      if(nx!==undefined&&nx.trim()&&!isChordLine(nx)&&!isGrid(nx)&&!isTab(nx)&&!/^\s*\[[^\]]+\]\s*$/.test(nx)){let text=nx.replace(/\s+$/,'');const mx=Math.max(...ch.map(c=>c.p));if(text.length<mx+1)text=text.padEnd(mx+1,' ');ens().lines.push(newLine(text,ch));i++;continue}
+      if(nx!==undefined&&nx.trim()&&!isChordLine(nx)&&!isGrid(nx)&&!isTab(nx)&&!secHead(nx)){let text=nx.replace(/\s+$/,'');const mx=Math.max(...ch.map(c=>c.p));if(text.length<mx+1)text=text.padEnd(mx+1,' ');ens().lines.push(newLine(text,ch));i++;continue}
       const text=' '.repeat(l.replace(/\s+$/,'').length);ens().lines.push(newLine(text,ch));continue}
     {let t=l.replace(/\s+$/,''),rp=0;const rm=t.match(/^(.*\S)\s+\(?[x×]\s?(\d{1,2})\)?$/);if(rm){t=rm[1];rp=+rm[2]}const nl=newLine(t);if(rp>1)nl.rep=rp;ens().lines.push(nl)}}
   if(parts[0]&&parts[0].name==='Début'&&parts.length>1&&parts[0].lines.every(x=>!x.ch.length&&x.k==='l'))parts[0].type='autre';
@@ -588,7 +600,7 @@ function fromChordPro(raw){
     if((m=tr.match(/^##\s*(.+?)(?:\s+@\s*([\dhms:]+))?$/))){let nm=m[1],rp=0;const rm=nm.match(/^(.*\S)\s+[x×]\s?(\d{1,2})$/);if(rm){nm=rm[1];rp=+rm[2]}cur=newPart(nm.slice(0,40),guessType(nm));if(rp>1)cur.rep=rp;if(pmod){cur.mod=pmod;pmod=''}const t=parseT(m[2]);if(m[2]&&!isNaN(t))cur.t=t;parts.push(cur);continue}
     if((m=tr.match(/^%%\s?(.*)$/))){if(last)last.note=(last.note?last.note+'\n':'')+m[1];continue}
     if(/^>\s?/.test(tr)){ens().lines.push(last=newLine(tr.replace(/^>\s?/,''),[],'cmt'));continue}
-    if((m=tr.match(/^\[([^\]]+)\]$/))&&!CH.test(m[1])){cur=newPart(frName(m[1]),guessType(m[1]));parts.push(cur);continue}
+    {const h=secHead(tr);if(h){cur=headPart(h);if(pmod&&!cur.mod){cur.mod=pmod;pmod=''}parts.push(cur);continue}}
     if(!tr){if(cur&&cur.lines.length)ens().lines.push(last=newLine(''));continue}
     if(!/\[/.test(l)&&!isGrid(l)&&isTab(l))continue;
     if(!/\[/.test(l)&&!isBarsText(l)&&isChordLine(l)){ens().lines.push(last=newLine(' '.repeat(l.length),chordsAt(l)));continue}
@@ -649,7 +661,7 @@ const isEmptySong=s=>s.parts.every(p=>p.kind==='staff'?staffEmpty(p):p.lines.eve
 const ugLinksIn=t=>[...new Set([...String(t||'').matchAll(/https?:\/\/(?:tabs\.|www\.|m\.)?ultimate-guitar\.com\/[^\s"'<>,;]+/gi)].map(m=>m[0].replace(/[).]+$/,'')))].filter(ugFromUrl);
 const tabKey=u=>{const m=String(u||'').match(/-(\d+)\/?(?:[?#].*)?$/);return m?'id'+m[1]:String(u||'').toLowerCase().replace(/[?#].*$/,'').replace(/\/$/,'')};
 function nextTodo(ex){return[...S.songs.values()].filter(s=>s.id!==ex&&isEmptySong(s)).sort((a,b)=>String(a.artist).localeCompare(String(b.artist),'fr')||String(a.title).localeCompare(String(b.title),'fr'))[0]}
-function parseAny(raw){const r=looksChordPro(raw)?fromChordPro(raw):fromPlain(raw);
+function parseAny(raw){const r=looksChordPro(raw)?fromChordPro(raw):fromPlain(raw);chordOnlyToBars(r.parts);
   const link=r.meta.src||(String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i)||[''])[0];const ug=ugFromUrl(link);
   if(ug){r.ug=ug;if(!r.meta.src&&/^https:/.test(ug.url))r.meta.src=ug.url;if(!r.meta.title)r.meta.title=ug.title;if(!r.meta.artist)r.meta.artist=ug.artist}
   r.empty=r.parts.every(p=>p.lines.every(l=>!l.text.trim()&&!l.ch.length));return r}
