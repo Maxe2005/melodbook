@@ -385,6 +385,10 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
 .rpend .rsg{width:9px;height:20px;color:var(--ch);fill:var(--ch)}.rpend b{color:var(--ch);font-size:15px;white-space:nowrap}.rpend span{flex:1;min-width:0}
 .rpend.last{border-style:solid;opacity:.8}
 .rpflash{animation:rpf 1.6s ease-out}@keyframes rpf{0%,30%{background:color-mix(in srgb,var(--ch) 30%,transparent)}100%{}}
+.bkc{border:1px solid var(--line);border-left:4px solid var(--mute);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.bkc.keep{border-left-color:var(--ok,#2f9a72)}.bkc.old{border-left-color:#e0822b}.bkc.ok{border-left-color:var(--ch)}.bkc.bad{border-left-color:#d24a4a}
+.bkn{font-size:14px;overflow-wrap:anywhere}.bkst{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.bkst .z{opacity:.45}.bkst b{color:var(--ch)}
+.bkv{margin:8px 0 2px;font-size:14px;font-weight:600}.bkc.old .bkv{color:#c96a12}.bkc.keep .bkv{color:var(--ok,#2f9a72)}
 .lgrp{position:relative;border-right:2px solid var(--ch);border-radius:0 8px 8px 0;padding-right:40px;margin:4px 0}
 .lgrp>.lgr{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin:0}
 .segm .repin{width:64px;flex:0 0 64px;min-height:0;padding:4px 6px;text-align:center;border-radius:10px}
@@ -464,7 +468,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.30';
+const APPV='3.31';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -926,7 +930,7 @@ async function fillSong(txt){const s=cur();if(!s)return;if(!String(txt).trim()){
   s.parts=r.parts;s.capo=r.meta.capo||0;if(!s.bpm&&r.meta.bpm)s.bpm=r.meta.bpm;if(!s.yt&&r.meta.yt)s.yt=r.meta.yt;s.fl0=s.fl=detectFlats(s);s.shift=0;bakeCapo(s);
   await saveSong(s);S.justFilled=s.id;rSong();window.scrollTo(0,0);toast('Grille ajoutée')}
 function rSong(){{const sc=$('#songc');if(sc)sc.style.paddingBottom=''}const el=$('#songc'),s=cur();rTabsBar();rMet();
-  if(!s){$('#map').innerHTML='';el.innerHTML=`<div class="empty" style="padding-top:60px"><p class="b1">Aucune chanson ouverte</p><p>Choisis une chanson dans Recherche ou dans une de tes listes.</p><button class="btn acc" data-a="tab" data-v="search" style="margin-top:12px">${ic('search')}Rechercher</button></div>`;setStkH();return}
+  if(!s){{const d=$('#dock');if(d)d.hidden=true;document.body.classList.remove('dk')}el.innerHTML=`<div class="empty" style="padding-top:60px"><p class="b1">Aucune chanson ouverte</p><p>Choisis une chanson dans Recherche ou dans une de tes listes.</p><button class="btn acc" data-a="tab" data-v="search" style="margin-top:12px">${ic('search')}Rechercher</button></div>`;setStkH();return}
   const k=s.shift||0,key=songKey(s),yt=ytId(s.yt);
   let h=`<header class="sh"><h1>${esc(s.title||'Sans titre')}</h1>${s.artist?`<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>`:''}<div class="meta">`;
   if(key)h+=`<span class="pill">Tonalité ${esc(key)}${k?` (${k>0?'+':''}${k})`:''}${String(s.key||'').trim()?'':' <span class="sm">(détectée)</span>'}</span>`;
@@ -1742,6 +1746,7 @@ async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&
   <div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone et ont leur propre songbook. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
   <div class="card2"><h2>Sauvegarde</h2><p class="sm">${plural(n,'chanson')} et ${plural(S.lists.size,'liste')} sur ce téléphone${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer</button></div>
+   <button class="btn w" style="margin-top:8px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button>
    <p class="sm" style="margin-top:10px">${S.persisted?'Stockage protégé : le navigateur ne videra pas tes données.':'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted?'':`<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>
   <div class="card2"><h2>Réglages</h2>
    <label class="f">Thème</label><div class="segm">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-a="pref" data-k="theme" data-v="${k}" class="${P.theme===k?'on':''}">${l}</button>`).join('')}</div>
@@ -1752,14 +1757,57 @@ async function rMore(){const n=S.songs.size;let est='';try{if(navigator.storage&
    <label class="f">Son du métronome</label><div class="segm">${[['1','Activé'],['0','Coupé']].map(([k,l])=>`<button data-a="pref" data-k="click" data-v="${k}" class="${(P.click?'1':'0')===k?'on':''}">${l}</button>`).join('')}</div>
    <label class="f">Son des partitions et accords</label><div class="segm">${[['doux','Piano doux'],['epiano','Piano électrique'],['feutre','Feutré']].map(([k,l])=>`<button data-a="pref" data-k="timbre" data-v="${k}" class="${(P.timbre||'doux')===k?'on':''}">${l}</button>`).join('')}</div></div>
   <p class="sm" style="text-align:center;margin:20px 0">Mon songbook ${APPV} · hors ligne · tes données restent sur ce téléphone</p>`}
+/* ================= Examen des sauvegardes =================
+   Android ne laisse pas une page web parcourir ni supprimer les fichiers de Téléchargements :
+   l'utilisateur sélectionne lui-même les fichiers (sélection multiple), l'app les compare à son contenu. */
+const bkStamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}h${z(d.getMinutes())}`};
+const bkCanon=s=>JSON.stringify({t:s.title,a:s.artist,k:s.key,b:s.bpm,g:s.sig,y:s.yt,r:s.src,n:s.notes,f:!!s.fav,p:s.parts.map(p=>({n:p.name,y:p.type,m:p.mod||'',r:p.rep||0,t:p.t,st:p.staff||null,l:p.lines.map(l=>({k:l.k,x:l.text,c:(l.ch||[]).map(c=>c.p+c.c),b:(l.cells||[]).map(c=>c.c+c.b),o:l.note||'',r:l.rep||0,g:l.blk||0,h:l.brep||0}))}))});
+const bkKey=s=>norm(s.title||'')+'|'+norm(s.artist||'');
+function bkHash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return(h>>>0).toString(36)}
+function bkParse(name,size,txt){let d;try{d=JSON.parse(txt)}catch(e){return{name,size,err:'Fichier illisible'}}if(!d||typeof d!=='object'||!(d.songs||d.lists))return{name,size,err:'Ce n’est pas une sauvegarde Songbook'};
+  const raw=Array.isArray(d.songs)?d.songs:Object.values(d.songs||{}),lists=(Array.isArray(d.lists)?d.lists:Object.values(d.lists||{})).filter(l=>l&&typeof l.id==='string');
+  const songs=raw.map(normalizeSong).filter(Boolean);let at=Date.parse(d.at||'');if(!at){const m=name.match(/(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})h(\d{2}))?/);if(m)at=new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)).getTime()}
+  const canon=songs.map(s=>[s.id,bkCanon(s)]).sort((a,b)=>a[0]<b[0]?-1:1),hash=bkHash(JSON.stringify(canon)+JSON.stringify(lists.map(l=>[l.id,l.name,l.songIds])));
+  return{name,size,at:at||0,songs,lists,hash}}
+function bkDiff(b){const app=[...S.songs.values()],byId=new Map(app.map(s=>[s.id,s])),byKey=new Map(app.map(s=>[bkKey(s),s])),seen=new Set();
+  const missing=[],newerBk=[],newerApp=[],same=[];
+  for(const s of b.songs){const a=byId.get(s.id)||byKey.get(bkKey(s));if(!a){missing.push(s);continue}seen.add(a.id);
+    if(bkCanon(a)===bkCanon(s)){same.push(s);continue}((s.updated||0)>(a.updated||0)?newerBk:newerApp).push({s,a})}
+  const added=app.filter(a=>!seen.has(a.id));
+  const lm=new Map([...S.lists.values()].map(l=>[l.id,l]));let lMiss=0,lDiff=0;for(const l of b.lists){const a=lm.get(l.id);if(!a)lMiss++;else if(JSON.stringify(a.songIds)!==JSON.stringify(l.songIds||[])||a.name!==l.name)lDiff++}
+  return{missing,newerBk,newerApp,same,added,lMiss,lDiff,lAdded:[...S.lists.values()].filter(l=>!b.lists.some(x=>x.id===l.id)).length}}
+const fmtSize=n=>n>1e6?(n/1e6).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(n/1e3))+' Ko';
+const fmtDate=t=>t?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'date inconnue';
+async function bkExamine(files){const out=[];for(const f of files){if(f.size>2e7){out.push({name:f.name,size:f.size,err:'Fichier trop gros'});continue}out.push(bkParse(f.name,f.size,await f.text()))}
+  out.sort((a,b)=>(b.at||0)-(a.at||0));const firstOf=new Map();out.forEach(b=>{if(b.err)return;b.diff=bkDiff(b);if(firstOf.has(b.hash))b.dupOf=firstOf.get(b.hash);else firstOf.set(b.hash,b.name)});S.bk=out;bkModal()}
+function bkVerdict(b){if(b.err)return['bad',b.err];const d=b.diff;if(b.dupOf)return['old','Même contenu que « '+b.dupOf+' » : peut être supprimée'];
+  const gain=d.missing.length+d.newerBk.length;if(!gain&&!d.lMiss)return d.added.length||d.newerApp.length||d.lAdded?['old','Rien à récupérer, l’app est plus complète : peut être supprimée']:['ok','Identique au contenu de l’app'];
+  return['keep',`Contient ${[d.missing.length?plural(d.missing.length,'chanson')+' absente'+(d.missing.length>1?'s':'')+' de l’app':'',d.newerBk.length?plural(d.newerBk.length,'version')+' plus récente'+(d.newerBk.length>1?'s':''):'',d.lMiss?plural(d.lMiss,'liste')+' absente'+(d.lMiss>1?'s':''):''].filter(Boolean).join(', ')} : à garder`]}
+function bkModal(){const L=S.bk||[];const li=(arr,f)=>arr.length?`<ul class="anl">${arr.slice(0,12).map(x=>`<li>${esc(f(x))}</li>`).join('')}${arr.length>12?`<li>… et ${arr.length-12} autres</li>`:''}</ul>`:'';
+  const nm=s=>s.title+(s.artist?' – '+s.artist:'');
+  modal(`${mhead('Sauvegardes examinées',plural(L.length,'fichier')+' · comparées aux '+plural(S.songs.size,'chanson')+' de l’app')}
+  ${L.map((b,i)=>{const[v,vt]=bkVerdict(b),d=b.diff;return`<div class="bkc ${v}"><div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><b class="bkn">${esc(b.name)}</b><span class="sm" style="white-space:nowrap">${fmtSize(b.size)}</span></div>
+    ${b.err?`<p class="bkv">${esc(b.err)}</p>`:`<p class="sm" style="margin:2px 0 8px">${esc(fmtDate(b.at))} · ${plural(b.songs.length,'chanson')} · ${plural(b.lists.length,'liste')}</p>
+    <div class="bkst">${[[d.missing.length,'absentes de l’app','+'],[d.newerBk.length,'plus récentes dans la sauvegarde','↑'],[d.newerApp.length,'modifiées depuis dans l’app','✎'],[d.added.length,'ajoutées depuis dans l’app','−'],[d.same.length,'identiques','=']].map(([n,l,s])=>`<span class="${n?'':'z'}"><b>${s} ${n}</b> ${l}</span>`).join('')}</div>
+    <p class="bkv">${esc(vt)}</p>
+    ${d.missing.length+d.newerBk.length+d.newerApp.length+d.added.length+d.lMiss+d.lDiff+d.lAdded?`<details><summary class="sm">Détails</summary>${d.missing.length?'<p class="sm">Absentes de l’app :</p>'+li(d.missing,nm):''}${d.newerBk.length?'<p class="sm">Plus récentes dans la sauvegarde :</p>'+li(d.newerBk,x=>nm(x.s)):''}${d.newerApp.length?'<p class="sm">Modifiées depuis dans l’app :</p>'+li(d.newerApp,x=>nm(x.a)):''}${d.added.length?'<p class="sm">Ajoutées depuis dans l’app :</p>'+li(d.added,nm):''}${d.lMiss||d.lDiff||d.lAdded?`<p class="sm">Listes : ${d.lMiss} absente(s) de l’app, ${d.lDiff} différente(s), ${d.lAdded} ajoutée(s) depuis.</p>`:''}</details>`:''}
+    ${b.dupOf?'':`<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${d.missing.length+d.newerBk.length+d.lMiss?`<button class="btn acc" data-a="bkget" data-i="${i}">Récupérer ce qui manque</button>`:''}<button class="btn" data-a="bkall" data-i="${i}">Tout restaurer…</button></div>`}`}</div>`}).join('')}
+  <p class="sm" style="margin-top:12px">Pour libérer de la place, supprime les fichiers marqués « peut être supprimée » depuis l’app Fichiers, dossier Téléchargements : une page web n’a pas le droit de supprimer des fichiers du téléphone.</p>
+  <a class="btn w" style="margin-top:6px" href="intent:#Intent;action=android.intent.action.VIEW_DOWNLOADS;end">${ic('download')}Ouvrir les téléchargements</a>`)}
+async function bkGet(b){const d=b.diff;let n=0;
+  for(const s of d.missing){if(S.songs.has(s.id))s.id='s'+gid();S.songs.set(s.id,s);IX.delete(s.id);await DB.put('songs',strip(clone(s)));n++}
+  for(const{s,a}of d.newerBk){await addVersion(clone(a));const ns={...s,id:a.id,opened:a.opened};S.songs.set(a.id,ns);IX.delete(a.id);await DB.put('songs',strip(clone(ns)));n++}
+  let nl=0;for(const l0 of b.lists){if(S.lists.has(l0.id)||!/^[\w-]{1,60}$/.test(l0.id))continue;const l={id:l0.id,name:String(l0.name||'Liste').slice(0,60),songIds:(Array.isArray(l0.songIds)?l0.songIds:[]).filter(x=>typeof x==='string'&&S.songs.has(x)),created:+l0.created>0?+l0.created:Date.now(),updated:Date.now()};S.lists.set(l.id,l);await DB.put('lists',l);nl++}
+  toast(`${plural(n,'chanson')} récupérée${n>1?'s':''}${nl?' · '+plural(nl,'liste'):''}`);S.bk.forEach(x=>{if(!x.err)x.diff=bkDiff(x)});bkModal()}
 function backupJSON(){return JSON.stringify({app:'songbook',v:2,at:new Date().toISOString(),songs:[...S.songs.values()].map(s=>strip(s)),lists:[...S.lists.values()]})}
 async function restoreBackup(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('Ce fichier n’est pas une sauvegarde lisible');return}
   const songs=Array.isArray(d.songs)?d.songs:Object.values(d.songs||{}),lists=Array.isArray(d.lists)?d.lists:Object.values(d.lists||{});
-  ask(`Importer ${plural(songs.length,'chanson')} et ${plural(lists.length,'liste')} ? Les chansons déjà présentes (même identifiant) seront remplacées.`,'Importer',async()=>{let n=0;
+  ask(`Importer ${plural(songs.length,'chanson')} et ${plural(lists.length,'liste')} ? Les chansons déjà présentes (même identifiant) seront remplacées.`,'Importer',()=>restoreBackupNow(d),false)}
+async function restoreBackupNow(d,stay){const songs=Array.isArray(d.songs)?d.songs:Object.values(d.songs||{}),lists=Array.isArray(d.lists)?d.lists:Object.values(d.lists||{});let n=0;
     const byTab=new Map();for(const x of S.songs.values())if(x.src)byTab.set(tabKey(x.src),x.id);const remap={};let skip=0;
     for(const s0 of songs){const s=normalizeSong(s0);if(!s)continue;if(s.src){const o=byTab.get(tabKey(s.src));if(o&&o!==s.id){remap[s.id]=o;skip++;continue}}S.songs.set(s.id,s);IX.delete(s.id);await DB.put('songs',strip(clone(s)));n++}
     for(const l0 of lists){if(!l0||typeof l0.id!=='string'||!/^[\w-]{1,60}$/.test(l0.id))continue;const l={id:l0.id,name:String(l0.name||'Liste').slice(0,60),songIds:Array.isArray(l0.songIds)?l0.songIds.filter(x=>typeof x==='string').map(x=>remap[x]||x):[],created:+l0.created>0?+l0.created:Date.now(),updated:Date.now()};S.lists.set(l.id,l);await DB.put('lists',l)}
-    toast(plural(n,'chanson')+' importée'+(n>1?'s':'')+(skip?' · '+skip+' déjà présente'+(skip>1?'s':''):''));show('search')},false)}
+    toast(plural(n,'chanson')+' importée'+(n>1?'s':'')+(skip?' · '+skip+' déjà présente'+(skip>1?'s':''):''));if(!stay)show('search')}
 
 /* ---------- actions ---------- */
 const A={
@@ -1989,9 +2037,12 @@ const A={
   gohist:()=>{const h=$('#hq');if(h)h.value='';show('history')},
   shareapp:async()=>{const url=location.href.replace(/[?#].*$/,'');try{await navigator.share({title:'Mon songbook',text:'Mon app de grilles d’accords, à installer sur ton téléphone :',url})}catch(e){if(!(e&&e.name==='AbortError'))A.copyapp()}},
   copybm:async()=>{try{await navigator.clipboard.writeText(BOOKMARKLET);toast('Code copié')}catch(e){const r=document.createRange();r.selectNodeContents($('#bmk'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast('Sélectionné : copie-le')}},
+  bexam:()=>{let f=$('#bfin');if(!f){f=document.createElement('input');f.type='file';f.id='bfin';f.accept='.json,application/json';f.multiple=true;f.hidden=true;document.body.appendChild(f);f.addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bkExamine(fs)})}f.click()},
+  bkget:b=>{const x=S.bk&&S.bk[+b.dataset.i];if(x&&x.diff)bkGet(x)},
+  bkall:b=>{const x=S.bk&&S.bk[+b.dataset.i];if(!x||x.err)return;const d=x.diff;ask(`Restaurer toute la sauvegarde du ${fmtDate(x.at)} ? Les chansons qu’elle contient remplacent celles de l’app ${d.newerApp.length?`(chansons modifiées depuis : ${d.newerApp.length} ; leur version actuelle reste dans leur historique des versions)`:''}. Les chansons ajoutées depuis sont conservées.`,'Restaurer',async()=>{for(const{a}of d.newerApp)await addVersion(clone(a));await restoreBackupNow({songs:x.songs,lists:x.lists},true);S.bk.forEach(y=>{if(!y.err)y.diff=bkDiff(y)});bkModal()},true)},
   copyapp:async()=>{try{await navigator.clipboard.writeText(location.href.replace(/[?#].*$/,''));toast('Lien copié')}catch(e){toast('Copie impossible : sélectionne le lien')}},
-  bexport:()=>{const d=new Date().toISOString().slice(0,10);downloadFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'application/json');toast('Sauvegarde exportée dans tes téléchargements')},
-  bshare:async()=>{const d=new Date().toISOString().slice(0,10);if(!(await shareFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'Sauvegarde songbook')))A.bexport()},
+  bexport:()=>{const d=bkStamp();downloadFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'application/json');toast('Sauvegarde exportée dans tes téléchargements')},
+  bshare:async()=>{const d=bkStamp();if(!(await shareFile(`songbook-sauvegarde-${d}.json`,backupJSON(),'Sauvegarde songbook')))A.bexport()},
   reload:()=>{try{sessionStorage.setItem('sb.resume','more')}catch(e){}location.reload()},
   persist:async()=>{try{const ok=await navigator.storage.persist();toast(ok?'Données protégées':'Le navigateur a refusé : installe l’app sur l’écran d’accueil puis réessaie')}catch(e){toast('Non disponible ici')}rMore()},
   pref:b=>{const k=b.dataset.k,v=b.dataset.v;S.prefs[k]=['click','rpBan','rpNext'].includes(k)?v==='1':v;if(k==='rpBan'&&S.cur&&cur())rSong();savePrefs();if(k==='theme'){if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;try{localStorage.setItem('sb.theme',JSON.stringify(v))}catch(e){}}if(k==='timbre')demoTimbre();rMore()}
