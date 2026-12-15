@@ -101,5 +101,7 @@ Menu ⋯ d'une chanson › « Analyser le morceau » (ou bouton « Analyse » en
   - écriture mixte ♯/♭ d'une même note ;
   - modulation probable d'une partie (repère ajouté, avec retour à la tonalité si besoin) ;
   - découpage d'une longue partie (paroles qui reviennent = refrain, grille qui recommence = nouveau couplet).
-- **Accords et degrés** : chaque accord avec son degré (I, vi, V7, ♭VII…) et sa couleur (diatonique, emprunt, hors tonalité).
-- **Progressions par partie** en chiffres romains, avec les enchaînements connus (pop I–V–vi–IV, II-V-I, cadence andalouse…).
+- **Tonalité principale** calculée sans les parties modulées.
+- **Accords et degrés** : chaque accord avec son degré (I, vi, V7, ♭VII…) et sa couleur (diatonique, emprunt, hors tonalité). Si la tonalité détectée diffère de celle indiquée, les deux degrés sont côte à côte.
+- **Parties modulées** : tonalité de la partie, relation avec la tonalité principale, préparation (dominante, accord pivot ou directe), cohérence, retour ou non, et leurs accords avec degrés.
+- **Progressions par partie** en chiffres romains (alignés en colonnes quand deux tonalités sont comparées), avec les enchaînements connus (pop I–V–vi–IV, II-V-I, cadence andalouse…).
