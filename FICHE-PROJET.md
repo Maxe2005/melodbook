@@ -1,6 +1,6 @@
 # Fiche projet — Mon songbook
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.39** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.40** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -154,14 +154,14 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - pas de priorité entre tablette et PC ;
   - lecture sur 2 colonnes **facultative**, qui suit l'orientation, avec un réglage **Auto / 1 colonne / 2 colonnes** ;
   - **réglage d'affichage forcé** : Automatique / Téléphone / Tablette / Ordinateur, utilisable sur n'importe quel appareil.
-- **Phase 1 — Fondations (faite en 3.39) :**
+- **Phase 1 — Fondations (faite en 3.40) :**
   - tailles d'écran : moins de 700 px, 700 à 1100 px, plus de 1100 px ;
   - réglage d'affichage forcé ;
   - barre latérale sur grand écran ;
   - fenêtres centrées et menus contextuels ;
   - survol et clic droit ;
   - raccourcis `/`, `Échap`, `Ctrl+S`, `Ctrl+Z` (et `Ctrl+Y` ou `Ctrl+Maj+Z`).
-  - Détails : la mise en page suit `html[data-lay]`, posé dans `<head>` puis par `applyLayout()`. Le clic droit ne réagit qu'à la souris ou au pavé tactile, jamais à l'appui long au doigt. La fenêtre de choix d'accord reste en bas (phase 3).
+  - Détails : la mise en page suit `html[data-lay]`, posé dans `<head>` par `js/affichage-initial.js` (fichier séparé, compatible avec la CSP) puis par `applyLayout()`. Le clic droit ne réagit qu'à la souris ou au pavé tactile, jamais à l'appui long au doigt. La fenêtre de choix d'accord reste en bas (phase 3).
 - **Phase 2 — Lecture :**
   - deux volets (liste et chanson) ;
   - colonnes ;

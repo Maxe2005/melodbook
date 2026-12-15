@@ -1,6 +1,6 @@
 // Mon songbook — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'songbook-3.39';
+const VERSION = 'songbook-3.40';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './css/01-base.css',
   './css/02-recherche.css',
@@ -30,7 +30,8 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/15-actions.js',
   './js/16-evenements.js',
   './js/17-demarrage.js',
-  './js/18-grand-ecran.js'];
+  './js/18-grand-ecran.js',
+  './js/affichage-initial.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));
