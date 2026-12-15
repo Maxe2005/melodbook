@@ -416,7 +416,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.17';
+const APPV='3.18';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -458,7 +458,7 @@ const qRank=(q,...fs)=>{let r=3;for(const f of fs){if(!f)continue;if(f.startsWit
 function ix(s){let x=IX.get(s.id);if(!x){x={nt:norm(s.title),na:norm(s.artist),t:norm((s.title||'')+' '+(s.artist||'')),l:norm(s.parts.map(p=>p.name+' '+p.lines.map(l=>l.text+' '+(l.note||'')).join(' ')).join(' ')+' '+(s.notes||''))};IX.set(s.id,x)}return x}
 
 /* ---------- accords ---------- */
-const CH=/^\(?[A-G][#b♯♭]?(?:maj|min|m|dim|aug|sus|add|M|\+|°|ø)?\d*(?:(?:sus|add|maj|M|no|b|#|\+|-)\d+)*(?:\/[A-G][#b♯♭]?)?\)?\*?$/;
+const CH=/^\(?[A-G][#b♯♭]?(?:maj|min|m|dim|aug|sus|add|M|\+|°|ø)?\d*(?:(?:sus|add|maj|M|no|b|#|\+|-)\d+)*(?:\((?:[#b♯♭+\-]?\d+|sus\d?|add\d+|maj\d*)(?:[,\/ ]?(?:[#b♯♭+\-]?\d+))*\))?(?:\/[A-G][#b♯♭]?)?\)?\*?$/;
 const OKT=/^(?:x\d+|\d+x|\|+|:?\|\|?:?|-+|n\.?c\.?|%|\(|\)|\.+|\/)$/i;
 const isChordLine=l=>{const tk=l.trim().split(/\s+/).filter(Boolean);if(!tk.length)return false;let c=0;for(const t of tk){if(CH.test(t))c++;else if(!OKT.test(t))return false}return c>0};
 const isTab=l=>/^\s*[A-Ga-g][#b]?\s*\|.*[-0-9]/.test(l)||/^\s*\|?[-0-9hpbr\/\\~x|]{8,}\s*$/.test(l)&&/-{3}/.test(l);
@@ -505,9 +505,10 @@ function fromPlain(raw){
     if((m=tr.match(/^(?:tempo|bpm)\s*[:=]?\s*(\d{2,3})/i))){meta.bpm=+m[1];continue}
     if((m=tr.match(/^\[([^\]]+)\]$/))&&!CH.test(m[1])){cur=newPart(frName(m[1]),guessType(m[1]));parts.push(cur);continue}
     if(!tr){if(cur&&cur.lines.length&&(cur.lines[cur.lines.length-1].text.trim()||cur.lines[cur.lines.length-1].ch.length))cur.lines.push(newLine(''));continue}
+    if(isGrid(l)){const r=parseBars(l,4);const nl=newLine('',[],'bars');nl.cells=r.cells;if(r.rep>1)nl.rep=r.rep;ens().lines.push(nl);continue}
     if(isTab(l))continue;
     if(isChordLine(l)){const ch=chordsAt(l),nx=L[i+1];
-      if(nx!==undefined&&nx.trim()&&!isChordLine(nx)&&!isTab(nx)&&!/^\s*\[[^\]]+\]\s*$/.test(nx)){let text=nx.replace(/\s+$/,'');const mx=Math.max(...ch.map(c=>c.p));if(text.length<mx+1)text=text.padEnd(mx+1,' ');ens().lines.push(newLine(text,ch));i++;continue}
+      if(nx!==undefined&&nx.trim()&&!isChordLine(nx)&&!isGrid(nx)&&!isTab(nx)&&!/^\s*\[[^\]]+\]\s*$/.test(nx)){let text=nx.replace(/\s+$/,'');const mx=Math.max(...ch.map(c=>c.p));if(text.length<mx+1)text=text.padEnd(mx+1,' ');ens().lines.push(newLine(text,ch));i++;continue}
       const text=' '.repeat(l.replace(/\s+$/,'').length);ens().lines.push(newLine(text,ch));continue}
     {let t=l.replace(/\s+$/,''),rp=0;const rm=t.match(/^(.*\S)\s+\(?[x×]\s?(\d{1,2})\)?$/);if(rm){t=rm[1];rp=+rm[2]}const nl=newLine(t);if(rp>1)nl.rep=rp;ens().lines.push(nl)}}
   if(parts[0]&&parts[0].name==='Début'&&parts.length>1&&parts[0].lines.every(x=>!x.ch.length&&x.k==='l'))parts[0].type='autre';
@@ -534,7 +535,7 @@ function fromChordPro(raw){
     if(/^>\s?/.test(tr)){ens().lines.push(last=newLine(tr.replace(/^>\s?/,''),[],'cmt'));continue}
     if((m=tr.match(/^\[([^\]]+)\]$/))&&!CH.test(m[1])){cur=newPart(frName(m[1]),guessType(m[1]));parts.push(cur);continue}
     if(!tr){if(cur&&cur.lines.length)ens().lines.push(last=newLine(''));continue}
-    if(!/\[/.test(l)&&isTab(l))continue;
+    if(!/\[/.test(l)&&!isGrid(l)&&isTab(l))continue;
     if(!/\[/.test(l)&&!isBarsText(l)&&isChordLine(l)){ens().lines.push(last=newLine(' '.repeat(l.length),chordsAt(l)));continue}
     if(isBarsText(l)){const r=parseBars(l,meta.sig||4);const nl=newLine('',[],'bars');nl.cells=r.cells;if(r.rep>1)nl.rep=r.rep;ens().lines.push(last=nl);continue}
     let L2=l,rp=0;{const rm=L2.match(/^(.*\S)\s+[x×]\s?(\d{1,2})$/);if(rm&&!/^\s*[\[(]?[x×]/.test(L2)){L2=rm[1];rp=+rm[2]}}
@@ -633,13 +634,29 @@ function barsLayout(cells,sig){const bar=sig||4,out=[];let cur=[],acc=0;
 function barsToText(cells,sig,rp){sig=sig||4;const bs=barsLayout(cells,sig).map(bar=>{if(bar.length===1&&bar[0].cont)return'%';const full=bar.reduce((a,x)=>a+x.b,0),eq=!bar.some(x=>x.cont)&&bar.every(x=>Math.abs(x.b-bar[0].b)<1e-6)&&Math.abs(full-sig)<1e-6;
     if(eq)return bar.map(x=>x.c).join(' ');if(bar.every(x=>Number.isInteger(x.b)))return bar.map(x=>[x.cont?'.':x.c,...Array(x.b-1).fill('.')].join(' ')).join(' ');return bar.map(x=>x.cont?'.':x.c).join(' ')});
   return'| '+bs.join(' | ')+' |'+(rp>1?' x'+rp:'')}
-function parseBars(l,sig){sig=sig||4;let rp=0;l=l.replace(/\s*[x×]\s*(\d{1,2})\s*$/,(m,n)=>{rp=+n;return''});const cells=[];
+/* Grilles « jazz » : |F#   |F#   |A#m  |A#m  |  — tolère ||: :||, ‖, mesures vides (= répétition), N.C., x2 */
+const gridTok=t=>CH.test(t)||/^(%|\.+|\/+|-|n\.?c\.?)$/i.test(t);
+function gridRep(s){let rp=0;s=s.replace(/\s*\(?\s*[x×]\s*(\d{1,2})\s*\)?\s*$/i,(m,n)=>{rp=+n;return''}).replace(/^\s*\(?\s*(\d{1,2})\s*[x×]\s*\)?\s*(?=\|)/i,(m,n)=>{rp=+n;return''});return{s,rp}}
+function isGrid(l){const g=gridRep(String(l||'').replace(/‖/g,'||'));const s=g.s.trim();if(!/\|/.test(s))return false;let c=0;
+  for(const t of s.split(/[|\s]+/)){const u=t.replace(/^:+|:+$/g,'');if(!u)continue;if(!gridTok(u))return false;if(/^[(]?[A-G]/.test(u))c++}return c>0}
+function normGrid(l){const g=gridRep(String(l||'').replace(/‖/g,'||'));let s=g.s.trim().replace(/:?\|\|:?|\|:|:\|/g,'|');if(s[0]!=='|')s='|'+s;if(s[s.length-1]!=='|')s+='|';
+  const seg=s.split('|').slice(1,-1).map(x=>x.replace(/:/g,'').trim());const out=[];for(const x of seg){if(x)out.push(x);else if(out.length)out.push('%')}
+  return'| '+out.join(' | ')+' |'+(g.rp>1?' x'+g.rp:'')}
+/* Texte brut d'une ligne (accords replacés à leur position si la ligne n'a pas de paroles) */
+function lineRaw(ln){const tx=ln.text||'';if(!(ln.ch||[]).length||tx.trim())return tx;const n=Math.max(...ln.ch.map(c=>c.p+c.c.length));const a=Array(n).fill(' ');for(const c of ln.ch)for(let i=0;i<c.c.length;i++)a[c.p+i]=c.c[i];return a.join('')}
+/* Passe une ligne en grille sans rien perdre : grille reconnue, sinon un accord par mesure ; les paroles éventuelles vont dans la note de la ligne */
+function lineToBarsLine(ln,sig){sig=sig||4;const raw=lineRaw(ln);let cells,rp=0,keep='';
+  if(isGrid(raw)){const r=parseBars(raw,sig);cells=r.cells;rp=r.rep}
+  else{cells=(ln.ch||[]).filter(c=>c.c.trim()&&!OKT.test(c.c)).sort((a,b)=>a.p-b.p).map(c=>({c:c.c,b:sig}));const m=raw.match(/^(.*\S)\s+\(?[x×]\s?(\d{1,2})\)?\s*$/);if((ln.text||'').trim())keep=ln.text.trim();
+    if(!keep&&(ln.ch||[]).some(c=>/^[x×]\d{1,2}$|^\d{1,2}[x×]$/i.test(c.c))){const k=ln.ch.find(c=>/^[x×]\d{1,2}$|^\d{1,2}[x×]$/i.test(c.c));rp=+k.c.replace(/\D/g,'')}}
+  ln.k='bars';ln.cells=cells;ln.text='';ln.ch=[];if(rp>1)ln.rep=rp;if(keep)ln.note=(ln.note?ln.note+'\n':'')+keep;return ln}
+function parseBars(l,sig){sig=sig||4;if(isGrid(l))l=normGrid(l);let rp=0;l=l.replace(/\s*[x×]\s*(\d{1,2})\s*$/,(m,n)=>{rp=+n;return''});const cells=[];
   let prev=null;
   for(const bar of l.split('|').map(x=>x.replace(/:/g,'').trim()).filter(Boolean)){const tk=bar.split(/\s+/).filter(Boolean);
     if(tk.length===1&&/^(%|\/)$/.test(tk[0])){if(prev&&prev.length>1){const cp=prev.map(c=>({...c}));cells.push(...cp);prev=cp}else if(cells.length)cells[cells.length-1].b+=sig;continue}const u=sig/tk.length,mine=[];
     for(const t of tk){if(/^(\.|\/|-)$/.test(t)){if(cells.length)cells[cells.length-1].b+=u;continue}const c={c:t.slice(0,16),b:u};cells.push(c);mine.push(c)}prev=mine.length?mine:null}
   cells.forEach(c=>c.b=Math.round(c.b*100)/100);return{cells,rep:rp}}
-const isBarsText=l=>/^\s*\|/.test(l)&&/\|\s*([x×]\s*\d{1,2})?\s*$/.test(l)&&/[A-G]/.test(l)&&l.replace(/[x×]\s*\d{1,2}\s*$/,'').split(/[|\s]+/).filter(Boolean).every(t=>CH.test(t.replace(/:/g,''))||/^(%|\.|\/|-|:+|N\.?C\.?)$/i.test(t));
+const isBarsText=l=>isGrid(l)||/^\s*\|/.test(l)&&/\|\s*([x×]\s*\d{1,2})?\s*$/.test(l)&&/[A-G]/.test(l)&&l.replace(/[x×]\s*\d{1,2}\s*$/,'').split(/[|\s]+/).filter(Boolean).every(t=>CH.test(t.replace(/:/g,''))||/^(%|\.|\/|-|:+|N\.?C\.?)$/i.test(t));
 const repHTML=n=>n>1?`<span class="rep">×${n}</span>`:'';
 const durLbl=(b,sig)=>{sig=sig||4;if(Math.abs(b/sig-Math.round(b/sig))<1e-6&&b>=sig){const n=Math.round(b/sig);return n+(n>1?' mesures':' mesure')}return(Math.round(b*100)/100)+(b>1?' temps':' temps')};
 function barsHTML(ln,s,tr){const bs=barsLayout(ln.cells,s.sig);if(!bs.length)return'<span class="sm">Grille vide</span>';
@@ -649,7 +666,7 @@ function barsHTML(ln,s,tr){const bs=barsLayout(ln.cells,s.sig);if(!bs.length)ret
     return`<span class="bx">${bar.map(x=>{const dots=uneven&&Number.isInteger(x.b)&&x.b>1?`<span class="ct">${' ·'.repeat(x.b-1)}</span>`:'';return`<span class="sg" style="flex:${x.b}">${x.cont?`<span class="ct">${'·'.repeat(Math.max(1,Math.round(x.b)))}</span>`:CH.test(x.c)?`<b data-c="${esc(showChord(x.c,s,tr))}">${esc(showChord(x.c,s,tr))}</b>`:`<b class="x">${esc(x.c)}</b>`}${x.cont?'':dots}</span>`}).join('')}</span>`}).join('')}</div>${repHTML(ln.rep)}</div>`}
 const lineEmpty=l=>!l.text.trim()&&!l.ch.length&&!(l.cells&&l.cells.length);
 function trimPart(p){while(p.lines.length&&p.lines[0].k==='l'&&lineEmpty(p.lines[0]))p.lines.shift();while(p.lines.length&&p.lines[p.lines.length-1].k==='l'&&lineEmpty(p.lines[p.lines.length-1]))p.lines.pop()}
-function partToBars(p,sig){let n=0;p.lines=p.lines.filter(l=>!(l.k==='l'&&lineEmpty(l))).map(l=>{if(l.k!=='l'||!l.ch.length)return l;n++;const nl={...l,k:'bars',cells:[...l.ch].filter(c=>c.c.trim()).sort((a,b)=>a.p-b.p).map(c=>({c:c.c,b:sig})),text:'',ch:[]};return nl});return n}
+function partToBars(p,sig){let n=0;p.lines=p.lines.filter(l=>!(l.k==='l'&&lineEmpty(l))).map(l=>{if(l.k!=='l'||!(l.ch.length||isGrid(l.text)))return l;n++;return lineToBarsLine({...l},sig)});return n}
 const trCells=(l,d,fl)=>{if(l.cells)l.cells=l.cells.map(c=>CH.test(c.c)?{...c,c:trChord(c.c,d,fl)}:c)};
 const FOLD=new Set((()=>{try{return JSON.parse(localStorage.getItem('sb.fold')||'[]')}catch(e){return[]}})());
 const saveFold=()=>{try{localStorage.setItem('sb.fold',JSON.stringify([...FOLD].slice(-3000)))}catch(e){}};
@@ -1536,7 +1553,7 @@ const A={
   pdel:()=>{const pi=S.pm;closeModal();mut(()=>{E.draft.parts.splice(pi,1);if(!E.draft.parts.length){const p=newPart('Couplet 1','couplet');p.lines.push(newLine(''));E.draft.parts.push(p)}});toast('Partie supprimée (annulable)')},
   lmenu:b=>lmenu(+b.dataset.pi,+b.dataset.li),
   lkind:b=>{const {pi,li}=S.lm,ln=lineOf(pi,li),to=b.dataset.k,sig=E.draft.sig||4;if(ln.k===to)return;mut(()=>{const from=ln.k;
-    if(to==='bars'){ln.cells=ln.ch.filter(c=>c.c.trim()).sort((a,b)=>a.p-b.p).map(c=>({c:c.c,b:sig}));ln.text='';ln.ch=[]}
+    if(to==='bars'){lineToBarsLine(ln,sig)}
     else if(from==='bars'){const cells=ln.cells||[];if(to==='l'){let t='';ln.ch=cells.map(c=>{const p=t.length;t+=' '.repeat(c.c.length+2);return{p,c:c.c}});ln.text=t.replace(/\s+$/,'')||' '}else{ln.text=barsToText(cells,sig,0);ln.ch=[]}delete ln.cells}
     else if(to!=='l')ln.ch=[];ln.k=to},false);closeModal();rEditBody()},
   lrep:b=>{const {pi,li}=S.lm,ln=lineOf(pi,li),n=+b.dataset.n;mut(()=>{if(n>1)ln.rep=n;else delete ln.rep},false);rLine(pi,li);$$('#lrepseg button').forEach(x=>x.classList.toggle('on',x===b))},
