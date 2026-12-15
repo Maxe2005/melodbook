@@ -1,6 +1,6 @@
 # Fiche projet — Mon songbook
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.38** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.39** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -59,7 +59,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Service worker :**
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
-  - abcjs, chargé depuis jsDelivr ou cdnjs, est gardé dans le cache `songbook-lib`.
+  - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
 - **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `favArt` et `recArt` (artistes favoris et récents).
 
 ## 4. Modèle de données
@@ -139,10 +139,12 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Corrigé en 3.27 :** une injection de code passait par un fichier partagé (tempo, mesure, transposition non vérifiés).
   - `normalizeSong` ne garde que les champs connus, avec leur type et leurs bornes, des identifiants `[\w-]` et des liens `https` uniquement.
   - **Règle :** tout fichier importé est hostile ; tout texte affiché passe par `esc()`.
+- **Fait en 3.39 :**
+  - **abcjs** 6.4.4 est hébergé dans `lib/` (pris sur npm, empreinte du paquet vérifiée), chargé avec une empreinte SRI (`ABCJS_SRI` dans `js/12-partitions.js`). Plus aucun CDN ni repli `abcjs@6` non figé.
+  - **CSP** par balise meta dans `index.html` : scripts seulement depuis l'app et `www.youtube.com` (API du lecteur), cadres seulement YouTube, pas de `object`, `base` ni formulaire. Aucun script en ligne : le thème initial est dans `js/theme-initial.js`.
+  - **Règle :** ne plus écrire de script en ligne ni d'attribut `onclick=` ; tout nouveau domaine externe doit être ajouté à la CSP.
 - **Restent à décider ou à faire :**
   - **Origine partagée :** `maxe2005.github.io` est commune à tous les projets Pages de ce compte. Il faut un domaine ou un compte dédié, ou ne rien publier d'autre.
-  - **abcjs :** l'héberger dans le dépôt avec une empreinte (SRI) et retirer le repli `abcjs@6` non figé. L'utilisateur doit fournir le fichier, car l'environnement de Claude n'a pas accès au CDN.
-  - **Ajouter une CSP** par balise meta.
   - **Protéger le compte GitHub** (double authentification, passkey) : il contrôle toutes les mises à jour.
 
 ## 8. Feuille de route : version PC et tablette

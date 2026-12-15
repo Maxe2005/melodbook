@@ -614,34 +614,28 @@ function playKey(m) {
   } catch (e) {}
 }
 
-/* abcjs (bibliothèque libre de rendu musical), chargée au premier usage puis gardée hors ligne */
+/* abcjs 6.4.4 (bibliothèque libre de rendu musical), hébergée dans le dépôt (lib/) et chargée au premier usage.
+   L'empreinte SRI bloque le chargement si le fichier a été modifié. Pour mettre abcjs à jour :
+   remplacer lib/abcjs-basic-min.js puis recalculer l'empreinte :
+   echo "sha384-$(openssl dgst -sha384 -binary lib/abcjs-basic-min.js | base64 -w0)" */
+const ABCJS_SRC = 'lib/abcjs-basic-min.js';
+const ABCJS_SRI = 'sha384-sk+P5M5THZ2+cNNE7wQUEAwkU+812jPeru2bG637mOeCRxiCbs2hD05PdpeqFhjh';
 let abcjsP = null;
 function loadAbcjs() {
   if (window.ABCJS) return Promise.resolve(window.ABCJS);
   if (abcjsP) return abcjsP;
-  const urls = [
-    'https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js',
-    'https://cdn.jsdelivr.net/npm/abcjs@6/dist/abcjs-basic-min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.4.4/abcjs-basic-min.js'
-  ];
   abcjsP = new Promise((res, rej) => {
-    let k = 0;
-    const next = () => {
-      if (k >= urls.length) {
-        abcjsP = null;
-        rej(new Error('abcjs'));
-        return;
-      }
-      const sc = document.createElement('script');
-      sc.src = urls[k++];
-      sc.onload = () => (window.ABCJS ? res(window.ABCJS) : next());
-      sc.onerror = () => {
-        sc.remove();
-        next();
-      };
-      document.head.appendChild(sc);
+    const fail = () => {
+      sc.remove();
+      abcjsP = null;
+      rej(new Error('abcjs'));
     };
-    next();
+    const sc = document.createElement('script');
+    sc.src = ABCJS_SRC;
+    sc.integrity = ABCJS_SRI;
+    sc.onload = () => (window.ABCJS ? res(window.ABCJS) : fail());
+    sc.onerror = fail;
+    document.head.appendChild(sc);
   });
   return abcjsP;
 }
