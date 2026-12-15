@@ -425,7 +425,7 @@ nav.tabs button.on{color:var(--ink);font-weight:500}nav.tabs button.on .i{color:
    Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV='3.21';
+const APPV='3.22';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -691,7 +691,7 @@ function bodyHTML(s,opt={}){const yt=ytId(s.yt);
 /* ---------- utilitaires d'interface ---------- */
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
 function modal(h,light){const m=$('#modal');m.className=light?'light':'';m.innerHTML=`<div class="card" role="dialog" aria-modal="${light?'false':'true'}">${h}</div>`;m.hidden=false}
-function closeModal(){const m=$('#modal');m.hidden=true;m.innerHTML='';m.className='';S.mfn=null;if(E)E.pk=null;$$('.ec.tg').forEach(e=>e.classList.remove('tg'))}
+function closeModal(){const m=$('#modal');if(S.anBack&&!m.hidden&&m.querySelector('.pno')&&cur()){S.anBack=false;anModal();return}S.anBack=false;m.hidden=true;m.innerHTML='';m.className='';S.mfn=null;if(E)E.pk=null;$$('.ec.tg').forEach(e=>e.classList.remove('tg'))}
 function ask(msg,ok,fn,danger=true){S.mfn=fn;modal(`<p class="mq">${esc(msg)}</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big ${danger?'dan':'acc'}" data-a="mok">${esc(ok)}</button></div>`)}
 const ago=t=>{const d=(Date.now()-t)/1000;if(d<60)return"à l'instant";if(d<3600)return'il y a '+Math.floor(d/60)+' min';if(d<86400)return'il y a '+Math.floor(d/3600)+' h';if(d<86400*7)return'il y a '+plural(Math.floor(d/86400),'jour');return new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})};
 const dateLong=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -1315,7 +1315,7 @@ function learnModal(c){const info=chordInfo(c);if(!info){toast('Accord non recon
   <div class="cn">${info.bassName?`<span class="bs"><b>${esc(info.bassName)}</b>${esc(FRN[info.bassName]||'')}<br><small>Basse</small></span>`:''}${info.notes.map(x=>`<span class="${x.iv===0?'r':''}"><b>${esc(x.n)}</b>${esc(FRN[x.n]||'')}<br><small>${esc(IVN[x.iv]||'')}</small></span>`).join('')}</div>
   <div class="g2"><button class="big acc" data-a="cplay">${ic('play',1)}Écouter</button><button class="big" data-a="carp">${ic('music')}Arpège</button></div>
   ${others.length>1?`<p class="sm" style="margin:12px 0 6px">Autres accords de la chanson</p><div class="pkc">${others.map(o=>`<button data-a="lchip" data-c="${esc(o)}" ${o===c?'style="background:var(--ch);color:var(--bg)"':''}>${esc(o)}</button>`).join('')}</div>`:''}
-  <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`)}
+  <button class="big w" style="margin-top:12px" data-a="mclose">${S.anBack?'Retour à l’analyse':'Fermer'}</button>`)}
 function playChord(arp){const info=chordInfo(S.lchord);if(!info)return;try{MET.ac=MET.ac||new (window.AudioContext||window.webkitAudioContext)();const a=MET.ac;a.resume();
   const ps=[...(info.bpos!==null?[info.bpos]:[]),...info.pos].sort((x,y)=>x-y);
   ps.forEach((p,i)=>{const t=a.currentTime+(arp?i*.22:i*.015),f=440*Math.pow(2,(48+p-69)/12);softNote(a,f,t,arp?1.1:1.8,.85)})}catch(e){toast('Son indisponible')}}
@@ -1782,7 +1782,7 @@ const A={
   ankey:async b=>{const s=cur();await addVersion(clone(s));s.key=b.dataset.k;await saveSong(s);rSong();rTools();toast('Tonalité de base : '+b.dataset.k);anModal()},
   anfix:b=>anApply(+b.dataset.i),
   anskip:b=>{const x=S.an&&S.an.issues[+b.dataset.i];if(x)(S.anSkip=S.anSkip||new Set()).add(x.title+'|'+x.txt);anModal()},
-  anchord:b=>{const s=cur();closeModal();learnModal(showChord(b.dataset.c,s))},
+  anchord:b=>{const s=cur();S.anBack=true;learnModal(showChord(b.dataset.c,s))},
   learn:()=>{closeModal();S.learn=!S.learn;S.annot=false;S.ed=null;if(S.learn){S.tools=false;stopScroll()}rSong();rTools()},
   learnall:()=>{const s=cur();const l=s?[...new Set(allChords(s).map(x=>showChord(x,s)))]:[];if(!l.length){toast('Aucun accord dans cette chanson');return}learnModal(l[0])},
   lchip:b=>learnModal(b.dataset.c),
