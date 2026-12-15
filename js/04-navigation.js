@@ -1,0 +1,74 @@
+/* ---------- navigation ---------- */
+const TABS = [
+  ['search', 'Recherche', 'search'],
+  ['lists', 'Listes', 'list'],
+  ['song', 'Chanson', 'music'],
+  ['more', 'Plus', 'more']
+];
+$('#nav').innerHTML = TABS.map(
+  ([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`
+).join('');
+function show(v, fromPop) {
+  if (S.view === 'edit' && v !== 'edit' && E && E.dirty && !E.leaving) {
+    ask('Quitter l’éditeur sans enregistrer tes modifications ?', 'Quitter', () => {
+      E.leaving = true;
+      show(v, fromPop);
+    });
+    if (fromPop) history.pushState({ v: 'edit' }, '');
+    return;
+  }
+  if (S.view === 'song') rememberScroll();
+  if (v !== 'song') {
+    stopScroll();
+    S.tools = false;
+    S.annot = false;
+    S.learn = false;
+    document.body.classList.remove('learn');
+  }
+  if (v !== 'edit') closeTimer(true);
+  if (staffPlayStop && v !== S.view) staffPlayStop();
+  if (S.view !== v && !fromPop) history.pushState({ v }, '');
+  S.view = v;
+  if (v !== 'song' && v !== 'edit') {
+    $('#dock').hidden = true;
+    document.body.classList.remove('dk');
+  }
+  $$('.view').forEach(e => (e.hidden = e.id !== 'v-' + v));
+  const tv =
+    { list: 'lists', import: 'search', edit: 'song', history: 'more', bk: 'more', create: 'search' }[v] || v;
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tv));
+  render();
+  if (v === 'song') {
+    const t = S.tabs.find(x => x.id === S.cur);
+    window.scrollTo(0, (t && t.y) || 0);
+  } else window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', e => {
+  if (!$('#modal').hidden) {
+    closeModal();
+    history.pushState({ v: S.view }, '');
+    return;
+  }
+  if (S.tools) {
+    S.tools = false;
+    rTools();
+    history.pushState({ v: S.view }, '');
+    return;
+  }
+  show((e.state && e.state.v) || 'search', true);
+});
+function render() {
+  const v = S.view;
+  document.body.classList.toggle('an', v === 'song' && S.annot);
+  if (v === 'search') rSearch();
+  else if (v === 'lists') rLists();
+  else if (v === 'list') rList();
+  else if (v === 'song') rSong();
+  else if (v === 'edit') rEdit();
+  else if (v === 'more') rMore();
+  else if (v === 'history') rHistory();
+  else if (v === 'bk') rBk();
+  else if (v === 'create') rCreate();
+  else if (v === 'import') rImportStatic();
+  rTools();
+}

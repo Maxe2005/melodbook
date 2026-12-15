@@ -1,0 +1,249 @@
+/* =========================================================
+   Mon songbook — application hors ligne, données sur l'appareil (IndexedDB).
+   Le code t'appartient : modifie-le librement.
+   ========================================================= */
+const APPV = '3.37';
+const $ = (s, r = document) => r.querySelector(s),
+  $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
+const norm = s =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+const gid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = o => JSON.parse(JSON.stringify(o));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+
+/* ---------- icônes ---------- */
+const ICONS = {
+  sci: 'M6 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM8.5 7.5L20 19M8.5 16.5L20 5',
+  erase: 'M4 20h16M7 16l9-10 4 4-9 10H7z',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  merge: 'M6 4v5a5 5 0 0 0 5 5h7M15 11l3 3-3 3M6 20v-3',
+  search: 'M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-6-6',
+  list: 'M4 6h16M4 12h16M4 18h10',
+  music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z',
+  dots: 'M5 12h.01M12 12h.01M19 12h.01',
+  star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z',
+  pin: 'M9 3h6l-1 6 3 3H7l3-3zM12 12v9',
+  play: 'M7 4l13 8-13 8z',
+  pause: 'M7 4v16M17 4v16',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  share:
+    'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
+  back: 'M15 6l-6 6 6 6',
+  right: 'M9 6l6 6-6 6',
+  up: 'M6 15l6-6 6 6',
+  down: 'M6 9l6 6 6-6',
+  x: 'M6 6l12 12M18 6L6 18',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  check: 'M5 12l5 5L20 7',
+  undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
+  clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7v5l3 3',
+  video: 'M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z',
+  file: 'M14 3H6v18h12V7zM14 3v4h4',
+  ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  clip: 'M9 4h6v3H9zM9 5H6v16h12V5h-3',
+  refresh: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6',
+  download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
+  upload: 'M12 20V8M7 13l5-5 5 5M5 4h14',
+  copy: 'M8 8h12v12H8zM16 8V4H4v12h4',
+  metro: 'M8 21l3-17h2l3 17zM12 15l5-8M6 21h12',
+  note: 'M5 4h14v12l-4 4H5zM15 20v-4h4',
+  addl: 'M4 6h12M4 12h12M4 18h7M18 15v6M15 18h6',
+  more: 'M4 6h16M4 12h16M4 18h16',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  modu: 'M6 18L18 6M9 6h9v9',
+  move: 'M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4'
+};
+const ic = (n, f) =>
+  `<svg class="i${f ? ' f' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
+
+/* ---------- stockage (IndexedDB) ---------- */
+const DB = {
+  db: null,
+  mem: null,
+  open() {
+    return new Promise(res => {
+      let r;
+      try {
+        r = indexedDB.open('songbook', 1);
+      } catch (e) {
+        this.mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
+        return res(false);
+      }
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore('songs', { keyPath: 'id' });
+        d.createObjectStore('lists', { keyPath: 'id' });
+        d.createObjectStore('versions', { keyPath: 'vid' }).createIndex('song', 'songId');
+        d.createObjectStore('meta');
+      };
+      r.onsuccess = () => {
+        this.db = r.result;
+        res(true);
+      };
+      r.onerror = () => {
+        this.mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
+        res(false);
+      };
+    });
+  },
+  tx(st, mode, fn) {
+    if (this.mem) {
+      const m = this.mem[st];
+      return Promise.resolve(fn(null, m));
+    }
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(st, mode),
+        s = t.objectStore(st);
+      let out;
+      const r = fn(s);
+      if (r && typeof r === 'object' && 'onsuccess' in r)
+        r.onsuccess = () => {
+          out = r.result;
+        };
+      t.oncomplete = () => res(out);
+      t.onerror = t.onabort = () => rej(t.error);
+    });
+  },
+  all(st) {
+    return this.mem ? Promise.resolve([...this.mem[st].values()]) : this.tx(st, 'readonly', s => s.getAll());
+  },
+  put(st, v, k) {
+    if (this.mem) {
+      this.mem[st].set(k ?? (v.id || v.vid), v);
+      return Promise.resolve();
+    }
+    return this.tx(st, 'readwrite', s => (k === undefined ? s.put(v) : s.put(v, k)));
+  },
+  del(st, k) {
+    if (this.mem) {
+      this.mem[st].delete(k);
+      return Promise.resolve();
+    }
+    return this.tx(st, 'readwrite', s => s.delete(k));
+  },
+  get(st, k) {
+    if (this.mem) return Promise.resolve(this.mem[st].get(k));
+    return this.tx(st, 'readonly', s => s.get(k));
+  },
+  versionsOf(id) {
+    if (this.mem) return Promise.resolve([...this.mem.versions.values()].filter(v => v.songId === id));
+    return this.tx('versions', 'readonly', s => s.index('song').getAll(id));
+  }
+};
+const strip = s => {
+  const o = { ...s };
+  for (const k of Object.keys(o)) if (k[0] === '_') delete o[k];
+  return o;
+};
+async function saveSong(s) {
+  s.updated = Date.now();
+  S.songs.set(s.id, s);
+  IX.delete(s.id);
+  try {
+    await DB.put('songs', strip(clone(s)));
+  } catch (e) {
+    console.error(e);
+    toast('Enregistrement impossible : ' + ((e && e.name) || 'erreur'));
+  }
+}
+async function saveList(l) {
+  l.updated = Date.now();
+  S.lists.set(l.id, l);
+  try {
+    await DB.put('lists', clone(l));
+  } catch (e) {
+    toast('Enregistrement impossible');
+  }
+}
+async function delSong(id) {
+  S.songs.delete(id);
+  IX.delete(id);
+  await DB.del('songs', id);
+  const vs = await DB.versionsOf(id);
+  for (const v of vs) await DB.del('versions', v.vid);
+}
+const saveMeta = (k, v) => DB.put('meta', clone(v), k).catch(() => {});
+async function addVersion(prev) {
+  if (!prev) return;
+  await DB.put('versions', { vid: 'v' + gid(), songId: prev.id, at: Date.now(), snap: strip(clone(prev)) });
+  const vs = (await DB.versionsOf(prev.id)).sort((a, b) => b.at - a.at);
+  for (const v of vs.slice(30)) await DB.del('versions', v.vid);
+}
+
+/* ---------- état ---------- */
+const S = {
+  songs: new Map(),
+  lists: new Map(),
+  view: 'search',
+  smode: 'songs',
+  artist: null,
+  prev: [],
+  cur: null,
+  tabs: [],
+  curList: null,
+  listCtx: null,
+  q: '',
+  lq: '',
+  filter: 'all',
+  limit: 200,
+  tools: false,
+  annot: false,
+  ed: null,
+  scroll: false,
+  hist: [],
+  prefs: {
+    theme: 'auto',
+    video: 'embed',
+    click: true,
+    font: 17,
+    speed: 3,
+    sort: 'recent',
+    rpBan: true,
+    rpNext: true,
+    favArt: [],
+    recArt: []
+  },
+  mfn: null,
+  vid: null,
+  persisted: null
+};
+const IX = new Map();
+const qRank = (q, ...fs) => {
+  let r = 3;
+  for (const f of fs) {
+    if (!f) continue;
+    if (f.startsWith(q)) return 0;
+    if ((' ' + f.replace(/[^a-z0-9]+/g, ' ')).includes(' ' + q)) r = Math.min(r, 1);
+    else if (f.includes(q)) r = Math.min(r, 2);
+  }
+  return r;
+};
+function ix(s) {
+  let x = IX.get(s.id);
+  if (!x) {
+    x = {
+      nt: norm(s.title),
+      na: norm(s.artist),
+      t: norm((s.title || '') + ' ' + (s.artist || '')),
+      l: norm(
+        s.parts.map(p => p.name + ' ' + p.lines.map(l => l.text + ' ' + (l.note || '')).join(' ')).join(' ') +
+          ' ' +
+          (s.notes || '')
+      )
+    };
+    IX.set(s.id, x);
+  }
+  return x;
+}

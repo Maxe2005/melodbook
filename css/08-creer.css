@@ -1,0 +1,48 @@
+.steps3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 16px;
+}
+.steps3 button {
+  border: 0;
+  background: var(--s1);
+  border-radius: 12px;
+  min-height: 48px;
+  font-size: 13px;
+  color: var(--mute);
+  padding: 4px 6px;
+  line-height: 1.2;
+}
+.steps3 button b {
+  display: block;
+  font-size: 16px;
+}
+.steps3 button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.steps3 button.done {
+  color: var(--ink);
+}
+.cbl {
+  font-size: 14px;
+  color: var(--mute);
+  white-space: pre-wrap;
+  margin: 2px 0 0;
+  max-height: 5.6em;
+  overflow: hidden;
+}
+.cfoot {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+#ctext {
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 38vh;
+}

@@ -1,7 +1,34 @@
 // Mon songbook — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'songbook-3.36';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const VERSION = 'songbook-3.37';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
+  './css/01-base.css',
+  './css/02-recherche.css',
+  './css/03-import.css',
+  './css/04-listes.css',
+  './css/05-chanson.css',
+  './css/06-editeur.css',
+  './css/07-plus.css',
+  './css/08-creer.css',
+  './css/09-composants.css',
+  './js/00-noyau.js',
+  './js/01-accords.js',
+  './js/02-modele-import-texte.js',
+  './js/03-rendu.js',
+  './js/04-navigation.js',
+  './js/05-recherche-artistes.js',
+  './js/06-ajout-import.js',
+  './js/07-listes.js',
+  './js/08-chanson.js',
+  './js/09-menus.js',
+  './js/10-editeur.js',
+  './js/11-analyse.js',
+  './js/12-partitions.js',
+  './js/13-plus-creer.js',
+  './js/14-sauvegardes.js',
+  './js/15-actions.js',
+  './js/16-evenements.js',
+  './js/17-demarrage.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));

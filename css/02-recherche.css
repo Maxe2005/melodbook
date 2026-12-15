@@ -1,0 +1,153 @@
+.srch {
+  position: relative;
+}
+.srch .i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mute);
+}
+.srch input {
+  padding-left: 44px;
+  min-height: 50px;
+}
+.res {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.res li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+}
+.res .o {
+  flex: 1;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.t1 {
+  display: block;
+  font-weight: 500;
+}
+.a1 {
+  display: block;
+  font-size: 14px;
+  color: var(--mute);
+}
+.bdgs {
+  display: flex;
+  gap: 4px;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+}
+.res .o .txt {
+  flex: 1;
+  min-width: 0;
+}
+.bdg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 0 7px;
+  line-height: 1;
+  min-width: 24px;
+  height: 22px;
+}
+.bdg .i {
+  width: 12px;
+  height: 12px;
+}
+.bdg.v {
+  background: color-mix(in srgb, #e03b3b 15%, transparent);
+  color: light-dark(#a32020, #ff9a9a);
+}
+.bdg.k {
+  background: color-mix(in srgb, #7c6cf0 18%, transparent);
+  color: light-dark(#4b3db8, #b9b0ff);
+}
+.bdg.s {
+  background: color-mix(in srgb, #2f9a72 18%, transparent);
+  color: light-dark(#1d6b4e, #7fd6b0);
+}
+#todosub {
+  margin: 10px 0 0;
+}
+#todosub button {
+  min-height: 34px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.tag {
+  font-size: 12px;
+  color: var(--noteink);
+  background: var(--note);
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  font-weight: 400;
+}
+.recent {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 8px;
+  margin: 4px 0 6px;
+  scrollbar-width: none;
+}
+.recent button {
+  flex: none;
+  max-width: 200px;
+  border: 1px solid var(--line);
+  background: var(--s1);
+  border-radius: 12px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 14px;
+}
+.recent button span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent button small {
+  color: var(--mute);
+  font-size: 12px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ugrow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.ugrow.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ugrow .btn {
+  padding: 0 8px;
+  font-size: 14px;
+  gap: 6px;
+}
+.ugq {
+  font-size: 13px;
+  color: var(--mute);
+  margin: -4px 0 8px;
+}

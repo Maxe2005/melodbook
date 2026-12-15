@@ -1,0 +1,1324 @@
+/* ---------- modèle ---------- */
+const PT = {
+  intro: ['Intro', '#7c6cf0'],
+  couplet: ['Couplet', '#2f9a72'],
+  pre: ['Pré-refrain', '#2b86c4'],
+  refrain: ['Refrain', '#e0822b'],
+  pont: ['Pont', '#c8487e'],
+  solo: ['Solo', '#a8841c'],
+  outro: ['Outro', '#7a7f8a'],
+  autre: ['Partie', '#7a7f8a']
+};
+const pcol = p => (PT[p.type] || PT.autre)[1];
+const newLine = (text = '', ch = [], k = 'l') => ({ id: 'l' + gid(), k, text, ch, note: '' });
+const newPart = (name, type = 'autre') => ({ id: 'p' + gid(), name, type, t: null, lines: [] });
+function guessType(n) {
+  n = norm(n);
+  if (/pre.?(chorus|refrain)/.test(n)) return 'pre';
+  if (/intro/.test(n)) return 'intro';
+  if (/verse|couplet/.test(n)) return 'couplet';
+  if (/chorus|refrain/.test(n)) return 'refrain';
+  if (/bridge|pont/.test(n)) return 'pont';
+  if (/solo|instru|interlude|riff|break/.test(n)) return 'solo';
+  if (/outro|fin\b|end|coda/.test(n)) return 'outro';
+  return 'autre';
+}
+/* En-tête de partie « [Nom] (précisions) » : nom, type, répétition, changement de tonalité, remarque */
+function secHead(tr) {
+  const m = String(tr)
+    .trim()
+    .match(/^\[([^\]\[]{1,40})\]\s*(.*)$/);
+  if (!m) return null;
+  const nm = m[1].trim();
+  if (CH.test(nm) || !/[a-zà-ÿ]{2}/i.test(nm)) return null;
+  let rest = m[2].trim();
+  if (rest && (/\[/.test(rest) || rest.length > 120)) return null;
+  if (
+    rest &&
+    !/^\(.*\)$/.test(rest) &&
+    !/^[-–:]/.test(rest) &&
+    !/^(?:x|×)\s*\d|^\d{1,2}\s*(?:x|×|fois)|repeat|r[ée]p[eé]t/i.test(rest)
+  )
+    return null;
+  rest = rest
+    .replace(/^[-–:]\s*/, '')
+    .replace(/^\((.*)\)$/, '$1')
+    .trim();
+  let rp = 0,
+    mod = '';
+  rest = rest.replace(
+    /\b(?:repeat|r[ée]p[eé]ter?)?\s*(?:x|×)\s*(\d{1,2})\b|\b(\d{1,2})\s*(?:x|×|fois|times)(?![a-z])/gi,
+    (s, a, b) => {
+      rp = +(a || b);
+      return '';
+    }
+  );
+  rest = rest.replace(
+    /\b(?:key\s*change\s*(?:to)?|modulat\w*\s*(?:en|to|vers|in)?|change(?:ment)?\s*de\s*tonalit[ée]\s*(?:en|vers|:)?|new\s*key\s*:?|nouvelle\s*tonalit[ée]\s*:?)\s*([A-G][#b♯♭]?m?)(?![\w#])/i,
+    (s, k) => {
+      mod = k.replace('♯', '#').replace('♭', 'b');
+      return '';
+    }
+  );
+  rest = rest
+    .replace(/[;,]\s*[;,]/g, ';')
+    .replace(/^[\s;,.\-–()]+|[\s;,.\-–()]+$/g, '')
+    .trim();
+  const base = nm.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
+  return { name: frName(base), type: guessType(base), rep: rp, mod, note: rest.slice(0, 120) };
+}
+function headPart(h) {
+  const p = newPart(h.name, h.type);
+  if (h.rep > 1) p.rep = Math.min(99, h.rep);
+  if (h.mod) p.mod = h.mod;
+  if (h.note) p.lines.push(newLine(h.note, [], 'cmt'));
+  return p;
+}
+/* À l'import : une ligne qui ne contient que des accords devient une grille (un accord par mesure) */
+function chordOnlyToBars(parts) {
+  for (const p of parts) {
+    if (p.kind === 'staff') continue;
+    for (const l of p.lines) {
+      if (l.k !== 'l' || !l.ch.length || l.text.trim()) continue;
+      const n = l.ch.filter(c => CH.test(c.c)).length;
+      if (n >= 2 || (n === 1 && ['intro', 'solo', 'outro'].includes(p.type))) lineToBarsLine(l, 4);
+    }
+  }
+  return parts;
+}
+function frName(n) {
+  return String(n)
+    .trim()
+    .replace(/^(end|final|last)\s*(chorus|refrain)/i, 'Refrain final')
+    .replace(/^post\s*chorus/i, 'Post-refrain')
+    .replace(/^interlude/i, 'Interlude')
+    .replace(/^outro/i, 'Outro')
+    .replace(/^intro/i, 'Intro')
+    .replace(/^pre-?chorus/i, 'Pré-refrain')
+    .replace(/^verse/i, 'Couplet')
+    .replace(/^chorus/i, 'Refrain')
+    .replace(/^bridge/i, 'Pont')
+    .replace(/^instrumental/i, 'Instrumental')
+    .replace(/^ending/i, 'Fin')
+    .slice(0, 40);
+}
+const fmtT = t => (t == null ? '' : Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'));
+const parseT = v => {
+  v = String(v || '').trim();
+  if (!v) return null;
+  let m = v.match(/^(\d+):(\d{1,2})$/);
+  if (m) return +m[1] * 60 + +m[2];
+  m = v.match(/^(\d+)$/);
+  if (m) return +m[1];
+  m = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+  if (m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+  return NaN;
+};
+function ytId(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  let m = u.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|music\.youtube\.com\/watch\?(?:.*&)?v=)([\w-]{11})/
+  );
+  if (m) return m[1];
+  if (/^[\w-]{11}$/.test(u)) return u;
+  return '';
+}
+function ytStart(u) {
+  const m = String(u || '').match(/[?&]t=(\d+)/);
+  return m ? +m[1] : 0;
+}
+function emptySong() {
+  const now = Date.now();
+  return {
+    id: 's' + gid(),
+    title: '',
+    artist: '',
+    capo: 0,
+    bpm: 0,
+    sig: 4,
+    key: '',
+    yt: '',
+    src: '',
+    notes: '',
+    fav: false,
+    shift: 0,
+    fl: false,
+    fl0: false,
+    parts: [],
+    created: now,
+    updated: now,
+    opened: 0
+  };
+}
+function tidy(s) {
+  s = String(s || '')
+    .trim()
+    .replace(/\s+(chords|tabs?|accords)$/i, '');
+  if (s && !/[a-z]/.test(s) && /[A-Z]/.test(s))
+    s = s.toLowerCase().replace(/(^|[\s'(-])\S/g, m => m.toUpperCase());
+  return s.slice(0, 120);
+}
+function chordsAt(l) {
+  const out = [],
+    re = /\S+/g;
+  let m;
+  while ((m = re.exec(l))) out.push({ p: m.index, c: m[0] });
+  return out;
+}
+function finishParts(parts) {
+  for (const p of parts) {
+    while (p.lines.length && lineEmpty(p.lines[0]) && p.lines[0].k === 'l') p.lines.shift();
+    while (p.lines.length) {
+      const l = p.lines[p.lines.length - 1];
+      if (lineEmpty(l) && l.k === 'l') p.lines.pop();
+      else break;
+    }
+  }
+  const out = parts.filter(p => p.lines.length || p.t != null || p.kind === 'staff');
+  if (!out.length) {
+    const p = newPart('Chanson', 'autre');
+    p.lines.push(newLine(''));
+    out.push(p);
+  }
+  return out;
+}
+
+/* Import « texte brut » : accords au-dessus des paroles (format UG) */
+function fromPlain(raw) {
+  let t = String(raw || '')
+    .replace(/\r/g, '')
+    .replace(/\[\/?(ch|tab)\]/gi, '')
+    .replace(/\t/g, '    ');
+  const meta = { title: '', artist: '', capo: 0, src: '', bpm: 0 };
+  let L = t.split('\n').filter(l => {
+    const m = l.trim().match(/^https?:\/\/\S+$/);
+    if (m) {
+      if (!meta.src && /^https:/.test(m[0])) meta.src = m[0];
+      return false;
+    }
+    return true;
+  });
+  while (L.length && !L[0].trim()) L.shift();
+  if (L.length) {
+    const f = L[0].trim();
+    let m;
+    if (
+      (m = f.match(
+        /^(.+?)\s+(?:chords|tabs?|bass tabs?|ukulele chords|ukulele|accords|tablature|official)\s+(?:by|par|de)\s+(.+)$/i
+      ))
+    ) {
+      meta.title = m[1];
+      meta.artist = m[2];
+      L.shift();
+    } else if (!isChordLine(f) && !/^\[.*\]$/.test(f) && (m = f.match(/^(.{1,80}?)\s+[-–—]\s+(.{1,80})$/))) {
+      meta.title = m[1];
+      meta.artist = m[2];
+      L.shift();
+    }
+  }
+  const parts = [];
+  let cur = null;
+  const ens = () => {
+    if (!cur) {
+      cur = newPart('Début', 'autre');
+      parts.push(cur);
+    }
+    return cur;
+  };
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i],
+      tr = l.trim();
+    let m;
+    if ((m = tr.match(/^capo\s*[:\-]?\s*(?:fret\s*|case\s*)?(\d{1,2})/i))) {
+      meta.capo = Math.min(12, +m[1]);
+      continue;
+    }
+    if ((m = tr.match(/^(?:tempo|bpm)\s*[:=]?\s*(\d{2,3})/i))) {
+      meta.bpm = +m[1];
+      continue;
+    }
+    {
+      const h = secHead(tr);
+      if (h) {
+        cur = headPart(h);
+        parts.push(cur);
+        continue;
+      }
+    }
+    if (!tr) {
+      if (
+        cur &&
+        cur.lines.length &&
+        (cur.lines[cur.lines.length - 1].text.trim() || cur.lines[cur.lines.length - 1].ch.length)
+      )
+        cur.lines.push(newLine(''));
+      continue;
+    }
+    if (isGrid(l)) {
+      const r = parseBars(l, 4);
+      const nl = newLine('', [], 'bars');
+      nl.cells = r.cells;
+      if (r.rep > 1) nl.rep = r.rep;
+      ens().lines.push(nl);
+      continue;
+    }
+    if (isTab(l)) continue;
+    if (isChordLine(l)) {
+      const ch = chordsAt(l),
+        nx = L[i + 1];
+      if (nx !== undefined && nx.trim() && !isChordLine(nx) && !isGrid(nx) && !isTab(nx) && !secHead(nx)) {
+        let text = nx.replace(/\s+$/, '');
+        const mx = Math.max(...ch.map(c => c.p));
+        if (text.length < mx + 1) text = text.padEnd(mx + 1, ' ');
+        ens().lines.push(newLine(text, ch));
+        i++;
+        continue;
+      }
+      const text = ' '.repeat(l.replace(/\s+$/, '').length);
+      ens().lines.push(newLine(text, ch));
+      continue;
+    }
+    {
+      let t = l.replace(/\s+$/, ''),
+        rp = 0;
+      const rm = t.match(/^(.*\S)\s+\(?[x×]\s?(\d{1,2})\)?$/);
+      if (rm) {
+        t = rm[1];
+        rp = +rm[2];
+      }
+      const nl = newLine(t);
+      if (rp > 1) nl.rep = rp;
+      ens().lines.push(nl);
+    }
+  }
+  if (
+    parts[0] &&
+    parts[0].name === 'Début' &&
+    parts.length > 1 &&
+    parts[0].lines.every(x => !x.ch.length && x.k === 'l')
+  )
+    parts[0].type = 'autre';
+  return { meta: { ...meta, title: tidy(meta.title), artist: tidy(meta.artist) }, parts: finishParts(parts) };
+}
+
+/* Format texte « ChordPro » : [Am]paroles, ## Partie @1:23, {title: …} */
+const looksChordPro = t =>
+  /^\s*\{(title|t|artist|a|subtitle|st|capo|tempo|youtube|soc|start_of_\w+|c|comment)\s*[:}]/im.test(t) ||
+  /^##\s+\S/m.test(t) ||
+  /\[[A-G][^\]\s]{0,9}\][^\s\[\]]/.test(t) ||
+  /[^\s\[\]]\[[A-G][^\]\s]{0,9}\]/.test(t);
+function fromChordPro(raw) {
+  const meta = { title: '', artist: '', capo: 0, src: '', bpm: 0, sig: 0, key: '', yt: '', notes: '' };
+  const parts = [];
+  let cur = null,
+    inTab = false,
+    last = null,
+    abc = null,
+    pmod = '',
+    grpS = null;
+  const ens = () => {
+    if (!cur) {
+      cur = newPart('Début', 'autre');
+      parts.push(cur);
+    }
+    return cur;
+  };
+  for (const l0 of String(raw || '')
+    .replace(/\r/g, '')
+    .replace(/\t/g, '    ')
+    .split('\n')) {
+    const l = l0.replace(/\s+$/, ''),
+      tr = l.trim();
+    let m;
+    if (abc !== null) {
+      if (/^\{\s*(eoa|end_of_abc)\s*\}$/i.test(tr)) {
+        const r = parseAbc(abc.join('\n'));
+        if (!cur || cur.kind === 'staff' || cur.lines.some(x => x.text.trim() || x.ch.length)) {
+          cur = newPart('Partition', 'intro');
+          parts.push(cur);
+        }
+        cur.kind = 'staff';
+        cur.lines = [];
+        cur.staff = sanStaff(r.staff);
+        abc = null;
+      } else abc.push(l0);
+      continue;
+    }
+    if (/^\{\s*(soa|start_of_abc)\b[^}]*\}$/i.test(tr)) {
+      abc = [];
+      continue;
+    }
+    if (inTab) {
+      if (/^\{\s*(eot|end_of_tab)\s*\}$/i.test(tr)) inTab = false;
+      continue;
+    }
+    if ((m = tr.match(/^\{\s*([\w_]+)\s*(?::\s*(.*?))?\s*\}$/))) {
+      const k = m[1].toLowerCase(),
+        v = (m[2] || '').trim();
+      if (k === 'title' || k === 't') meta.title = v;
+      else if (k === 'artist' || k === 'a' || k === 'subtitle' || k === 'st') meta.artist = meta.artist || v;
+      else if (k === 'capo') meta.capo = Math.min(12, parseInt(v) || 0);
+      else if (k === 'tempo') meta.bpm = parseInt(v) || 0;
+      else if (k === 'time') {
+        const n = parseInt(v);
+        if (n) meta.sig = n;
+      } else if (k === 'key') meta.key = v;
+      else if (k === 'youtube' || k === 'video') meta.yt = v;
+      else if (k === 'modulation') {
+        if (KEYRE.test(v)) pmod = v.slice(0, 8);
+      } else if (k === 'source') meta.src = /^https:\/\//.test(v) ? v : '';
+      else if (k === 'origin' && /orig/i.test(v)) meta.srcType = 'orig';
+      else if (k === 'source_note') meta.srcNote = v.slice(0, 120);
+      else if (k === 'note') meta.notes = v;
+      else if (k === 'c' || k === 'comment' || k === 'ci') {
+        ens().lines.push((last = newLine(v, [], 'cmt')));
+      } else if (k === 'sot' || k === 'start_of_tab') {
+        inTab = true;
+      } else if (k === 'start_of_repeat' || k === 'sor') {
+        const c0 = ens();
+        grpS = {
+          part: c0,
+          idx: c0.lines.length,
+          n: Math.min(99, parseInt(String(v).replace(/\D/g, '')) || 2)
+        };
+      } else if (k === 'end_of_repeat' || k === 'eor') {
+        if (grpS && grpS.part === cur) {
+          const L = cur.lines.length - grpS.idx;
+          if (L >= 1 && grpS.n > 1) {
+            const f = cur.lines[grpS.idx];
+            if (L === 1) f.rep = grpS.n;
+            else {
+              f.blk = L;
+              f.brep = grpS.n;
+            }
+          }
+        }
+        grpS = null;
+      } else if (/^(soc|start_of_chorus|sov|start_of_verse|sob|start_of_bridge|start_of_\w+)$/.test(k)) {
+        const ty = /c/.test(k[2]) || /chorus/.test(k) ? 'refrain' : /bridge|sob/.test(k) ? 'pont' : 'couplet';
+        cur = newPart(v || PT[ty][0], ty);
+        if (pmod) {
+          cur.mod = pmod;
+          pmod = '';
+        }
+        parts.push(cur);
+      }
+      continue;
+    }
+    if ((m = tr.match(/^##\s*(.+?)(?:\s+@\s*([\dhms:]+))?$/))) {
+      let nm = m[1],
+        rp = 0;
+      const rm = nm.match(/^(.*\S)\s+[x×]\s?(\d{1,2})$/);
+      if (rm) {
+        nm = rm[1];
+        rp = +rm[2];
+      }
+      cur = newPart(nm.slice(0, 40), guessType(nm));
+      if (rp > 1) cur.rep = rp;
+      if (pmod) {
+        cur.mod = pmod;
+        pmod = '';
+      }
+      const t = parseT(m[2]);
+      if (m[2] && !isNaN(t)) cur.t = t;
+      parts.push(cur);
+      continue;
+    }
+    if ((m = tr.match(/^%%\s?(.*)$/))) {
+      if (last) last.note = (last.note ? last.note + '\n' : '') + m[1];
+      continue;
+    }
+    if (/^>\s?/.test(tr)) {
+      ens().lines.push((last = newLine(tr.replace(/^>\s?/, ''), [], 'cmt')));
+      continue;
+    }
+    {
+      const h = secHead(tr);
+      if (h) {
+        cur = headPart(h);
+        if (pmod && !cur.mod) {
+          cur.mod = pmod;
+          pmod = '';
+        }
+        parts.push(cur);
+        continue;
+      }
+    }
+    if (!tr) {
+      if (cur && cur.lines.length) ens().lines.push((last = newLine('')));
+      continue;
+    }
+    if (!/\[/.test(l) && !isGrid(l) && isTab(l)) continue;
+    if (!/\[/.test(l) && !isBarsText(l) && isChordLine(l)) {
+      ens().lines.push((last = newLine(' '.repeat(l.length), chordsAt(l))));
+      continue;
+    }
+    if (isBarsText(l)) {
+      const r = parseBars(l, meta.sig || 4);
+      const nl = newLine('', [], 'bars');
+      nl.cells = r.cells;
+      if (r.rep > 1) nl.rep = r.rep;
+      ens().lines.push((last = nl));
+      continue;
+    }
+    let L2 = l,
+      rp = 0;
+    {
+      const rm = L2.match(/^(.*\S)\s+[x×]\s?(\d{1,2})$/);
+      if (rm && !/^\s*[\[(]?[x×]/.test(L2)) {
+        L2 = rm[1];
+        rp = +rm[2];
+      }
+    }
+    let text = '',
+      ch = [],
+      i = 0;
+    const re = /\[([^\]]*)\]/g;
+    let mm;
+    while ((mm = re.exec(L2))) {
+      text += L2.slice(i, mm.index);
+      if (mm[1].trim()) ch.push({ p: text.length, c: mm[1].trim() });
+      i = re.lastIndex;
+    }
+    text += L2.slice(i);
+    if (ch.length && !text.trim()) {
+      let t2 = '';
+      ch = ch.map(c => {
+        const p = t2.length;
+        t2 += ' '.repeat(c.c.length + 2);
+        return { p, c: c.c };
+      });
+      text = t2.replace(/\s+$/, '');
+    }
+    const mx = ch.length ? Math.max(...ch.map(c => c.p)) : -1;
+    if (text.length < mx + 1) text = text.padEnd(mx + 1, ' ');
+    ens().lines.push((last = newLine(text, ch)));
+    if (rp > 1) last.rep = rp;
+  }
+  return {
+    meta: { ...meta, title: meta.title.slice(0, 120), artist: meta.artist.slice(0, 120) },
+    parts: finishParts(parts)
+  };
+}
+function toChordPro(s, opt = {}) {
+  const tr = opt.tr,
+    o = [];
+  if (s.title) o.push(`{title: ${s.title}}`);
+  if (s.artist) o.push(`{artist: ${s.artist}}`);
+  if (s.capo) o.push(`{capo: ${s.capo}}`);
+  if (s.bpm) o.push(`{tempo: ${s.bpm}}`);
+  if (s.sig && s.sig !== 4) o.push(`{time: ${s.sig}/4}`);
+  if (s.key) o.push(`{key: ${s.key}}`);
+  if (s.yt) o.push(`{youtube: ${s.yt}}`);
+  if (s.src) o.push(`{source: ${s.src}}`);
+  if (s.srcType === 'orig') o.push('{origin: original}');
+  if (s.srcNote) o.push(`{source_note: ${s.srcNote}}`);
+  if (s.notes) o.push(`{note: ${s.notes.replace(/\n/g, ' ')}}`);
+  for (const p of s.parts) {
+    o.push('');
+    if (p.mod) o.push(`{modulation: ${p.mod}}`);
+    o.push(`## ${p.name}${p.rep > 1 ? ' x' + p.rep : ''}${p.t != null ? ' @' + fmtT(p.t) : ''}`);
+    if (p.kind === 'staff') {
+      o.push('{start_of_abc}');
+      o.push(...staffAbc(p.staff, stfOpts(s, s.parts.indexOf(p))).abc.split('\n'));
+      o.push('{end_of_abc}');
+      continue;
+    }
+    let tab = false;
+    let gEnd = -1;
+    p.lines.forEach((l, li) => {
+      if (li === gEnd) {
+        o.push('{end_of_repeat}');
+        gEnd = -1;
+      }
+      if (gEnd < 0 && l.blk > 1 && l.brep > 1) {
+        o.push(`{start_of_repeat: ${l.brep}}`);
+        gEnd = li + Math.min(l.blk, p.lines.length - li);
+      }
+      if (l.k === 'tab') {
+        if (!tab) {
+          o.push('{sot}');
+          tab = true;
+        }
+        o.push(l.text);
+        return;
+      }
+      if (tab) {
+        o.push('{eot}');
+        tab = false;
+      }
+      if (l.k === 'bars') o.push(barsToText(l.cells, s.sig, l.rep));
+      else if (l.k === 'cmt') o.push('> ' + l.text);
+      else {
+        let t = l.text;
+        const cs = [...l.ch].sort((a, b) => b.p - a.p);
+        const only = !t.trim();
+        for (const c of cs) {
+          const cc = tr ? showChord(c.c, s) : c.c;
+          if (t.length < c.p) t = t.padEnd(c.p, ' ');
+          t = t.slice(0, c.p) + '[' + cc + ']' + t.slice(c.p);
+        }
+        o.push(
+          (only ? t.replace(/\]\s+\[/g, '] [').trim() : t.replace(/\s+$/, '')) +
+            (l.rep > 1 ? ' x' + l.rep : '')
+        );
+      }
+      if (l.note) for (const n of l.note.split('\n')) o.push('%% ' + n);
+    });
+    if (gEnd >= 0) o.push('{end_of_repeat}');
+    if (tab) o.push('{eot}');
+  }
+  return o.join('\n').replace(/^\n+/, '') + '\n';
+}
+/* Lien Ultimate Guitar : titre, artiste et type déduits de l'adresse */
+const UG_ART = {
+  'a-ha': 'a-ha',
+  abba: 'ABBA',
+  'b-o-b': 'B.o.B',
+  lp: 'LP',
+  u2: 'U2',
+  inxs: 'INXS',
+  kiss: 'KISS',
+  omi: 'OMI',
+  syml: 'SYML',
+  aqua: 'Aqua',
+  'fun-': 'fun.',
+  zaz: 'ZAZ',
+  'ragnbone-man': "Rag'n'Bone Man",
+  'the-mamas-the-papas': 'The Mamas & The Papas',
+  'simon-garfunkel': 'Simon & Garfunkel',
+  'earth-wind-fire': 'Earth, Wind & Fire',
+  'plain-white-ts': "Plain White T's",
+  diams: "Diam's",
+  'bigflo-oli': 'Bigflo & Oli',
+  'panic-at-the-disco': 'Panic! At The Disco',
+  wham: 'Wham!',
+  'celine-dion': 'Céline Dion',
+  'therapie-taxi': 'Thérapie Taxi',
+  'bb-brunes': 'BB Brunes',
+  'ben-loncle-soul': "Ben l'Oncle Soul",
+  'charli-xcx': 'Charli XCX',
+  'lil-nas-x': 'Lil Nas X',
+  'celeste-uk': 'Celeste',
+  'videoclub-france': 'Videoclub',
+  'ac-dc': 'AC/DC',
+  'guns-n-roses': "Guns N' Roses",
+  oct: 'OCT',
+  'r-e-m-': 'R.E.M.',
+  'the-black-eyed-peas': 'The Black Eyed Peas',
+  'creedence-clearwater-revival': 'Creedence Clearwater Revival',
+  'ax-and-the-hatchetmen': 'Ax and the Hatchetmen',
+  'christine-and-the-queens': 'Christine and the Queens',
+  'cats-on-trees': 'Cats on Trees',
+  'system-of-a-down': 'System of a Down',
+  'usa-for-africa': 'USA for Africa',
+  'electric-light-orchestra': 'Electric Light Orchestra',
+  'the-jackson-5': 'The Jackson 5',
+  'les-cowboys-fringants': 'Les Cowboys Fringants',
+  'helene-segara': 'Hélène Ségara',
+  beyonce: 'Beyoncé',
+  'zoe-wees': 'Zoe Wees',
+  'michael-buble': 'Michael Bublé',
+  desireless: 'Desireless',
+  'noir-desir': 'Noir Désir',
+  'black-m': 'Black M',
+  'declan-mckenna': 'Declan McKenna',
+  onerepublic: 'OneRepublic',
+  'juice-wrld': 'Juice WRLD',
+  'lin-manuel-miranda': 'Lin-Manuel Miranda',
+  'jean-jacques-goldman': 'Jean-Jacques Goldman',
+  'fools-garden': "Fool's Garden",
+  'carlos-france': 'Carlos',
+  'the-weeknd': 'The Weeknd',
+  'mc-solaar': 'MC Solaar',
+  iam: 'IAM',
+  ntm: 'NTM',
+  'supreme-ntm': 'Suprême NTM',
+  'dj-snake': 'DJ Snake',
+  acdc: 'AC/DC',
+  'm-83': 'M83',
+  ofenbach: 'Ofenbach',
+  bts: 'BTS',
+  blackpink: 'BLACKPINK',
+  'twenty-one-pilots': 'twenty one pilots',
+  mgmt: 'MGMT',
+  sdm: 'SDM',
+  pnl: 'PNL'
+};
+const UG_TITLE = {
+  'well-meet-again': "We'll Meet Again",
+  'a-cruel-angels-thesis': "A Cruel Angel's Thesis",
+  'sirens-call': "Siren's Call",
+  'mambo-no-5': 'Mambo No. 5',
+  'ella-elle-la': "Ella, elle l'a",
+  'nuit-17-a-52': 'Nuit 17 à 52',
+  'les-lacs-du-connemara': 'Les lacs du Connemara',
+  'la-java-de-broadway': 'La java de Broadway',
+  'le-france': 'Le France',
+  'la-tribu-de-dana': 'La tribu de Dana',
+  'manhattan-kaboul': 'Manhattan-Kaboul',
+  'envole-moi': 'Envole-moi',
+  'dis-moi': 'Dis-moi',
+  'emmenez-moi': 'Emmenez-moi',
+  'french-national-anthem-la-marseillaise': 'La Marseillaise',
+  'chim-chim-cher-ee': 'Chim Chim Cher-ee',
+  'wake-me-up-before-you-go-go': 'Wake Me Up Before You Go-Go',
+  'montero-call-me-by-your-name': 'Montero (Call Me by Your Name)',
+  'waka-waka-this-time-for-africa': 'Waka Waka (This Time for Africa)',
+  'intro-end-of-the-world': 'Intro (End of the World)',
+  'la-chanson-de-la-mer-berceuse': 'La chanson de la mer (berceuse)',
+  'alicia-ep-version': 'Alicia (EP version)',
+  'le-loup-la-biche-et-le-chevalier-une-chanson-douce':
+    'Le loup, la biche et le chevalier (Une chanson douce)',
+  'beautiful-boy-darling-boy': 'Beautiful Boy (Darling Boy)',
+  'open-season-une-autre-saison': 'Open Season (Une autre saison)',
+  'remember-me-lullaby': 'Remember Me (Lullaby)',
+  'tous-les-cris-les-sos': 'Tous les cris les S.O.S',
+  'voulez-vous': 'Voulez-Vous',
+  'sunshine-lollipops-and-rainbows': 'Sunshine, Lollipops and Rainbows',
+  'shinzou-wo-sasageyo': 'Shinzou wo Sasageyo',
+  'carmen-habanera': 'Carmen (Habanera)',
+  'te-quiero': 'Te quiero',
+  'ti-cul': 'Ti-cul',
+  'thank-u-next': 'Thank U, Next',
+  laziza: "L'Aziza",
+  'un-poco-loco': 'Un poco loco',
+  'relax-take-it-easy': 'Relax, Take It Easy',
+  'let-it-snow-let-it-snow-let-it-snow': 'Let It Snow! Let It Snow! Let It Snow!',
+  'man-i-feel-like-a-woman': 'Man! I Feel Like a Woman!',
+  'baby-one-more-time': '...Baby One More Time',
+  'youre-my-heart-youre-my-soul': "You're My Heart, You're My Soul",
+  'take-me-home-country-roads': 'Take Me Home, Country Roads',
+  'les-mysterieuses-cites-dor': "Les Mystérieuses Cités d'or",
+  'quoi-de-neuf': 'Quoi de neuf ?',
+  'cheri-cheri-lady': 'Cheri Cheri Lady',
+  'its-over-isnt-it': "It's Over, Isn't It",
+  'hey-soul-sister': 'Hey, Soul Sister',
+  'le-coup-de-soleil': 'Le coup de soleil',
+  'un-deux-trois': 'Un, deux, trois',
+  'scrub-scrub': 'Scrub Scrub',
+  'petite-marie': 'Petite Marie',
+  'capitaine-flam': 'Capitaine Flam',
+  'papa-paname': 'Papa Paname',
+  'grand-saint-nicolas': 'Grand Saint Nicolas',
+  'monsieur-toulmonde': 'Monsieur Toulmonde'
+};
+const UG_MISC = {
+  'misc-cartoons': 'Dessins animés',
+  'misc-soundtrack': 'Bande originale',
+  'misc-musicals': 'Comédie musicale',
+  'misc-traditional': 'Traditionnel',
+  'misc-christmas': 'Chants de Noël',
+  'misc-computer-games': 'Jeux vidéo',
+  'misc-television': 'Télévision',
+  'misc-children': 'Enfants'
+};
+const UG_WORKS = {
+  'the-greatest-showman': 'The Greatest Showman',
+  'la-la-land': 'La La Land',
+  'the-hunger-games-mockingjay': 'The Hunger Games: Mockingjay',
+  'mary-poppins': 'Mary Poppins',
+  'les-choristes': 'Les Choristes',
+  wonka: 'Wonka',
+  'high-school-musical': 'High School Musical',
+  wicked: 'Wicked',
+  'a-star-is-born': 'A Star Is Born',
+  'frozen-2': 'Frozen 2',
+  frozen: 'Frozen',
+  'kpop-demon-hunters': 'KPop Demon Hunters',
+  'le-roi-lion': 'Le Roi Lion',
+  'the-lion-king': 'The Lion King',
+  aladdin: 'Aladdin',
+  tangled: 'Tangled',
+  tarzan: 'Tarzan',
+  'the-jungle-book': 'The Jungle Book',
+  'les-mysterieuses-cites-dor': "Les Mystérieuses Cités d'or",
+  'scooby-doo': 'Scooby-Doo',
+  coco: 'Coco',
+  mulan: 'Mulan',
+  'steven-universe': 'Steven Universe',
+  encanto: 'Encanto',
+  'the-princess-and-the-frog': 'The Princess and the Frog',
+  'le-chant-de-la-mer': 'Le Chant de la mer',
+  'la-reine-des-neiges': 'La Reine des neiges',
+  cinderella: 'Cinderella',
+  'the-little-mermaid': 'The Little Mermaid',
+  'neon-genesis-evangelion': 'Neon Genesis Evangelion',
+  'attack-on-titan': 'Attack on Titan',
+  'hunter-x-hunter': 'Hunter x Hunter',
+  'kikis-delivery-service': "Kiki's Delivery Service",
+  'arcane-league-of-legends': 'Arcane',
+  starmania: 'Starmania',
+  'notre-dame-de-paris': 'Notre-Dame de Paris',
+  'les-dix-commandements': 'Les Dix Commandements',
+  hamilton: 'Hamilton',
+  'super-mario-odyssey': 'Super Mario Odyssey',
+  'clair-obscur-expedition-33': 'Clair Obscur: Expedition 33',
+  moana: 'Moana',
+  vaiana: 'Vaiana',
+  'beauty-and-the-beast': 'Beauty and the Beast',
+  'la-belle-et-la-bete': 'La Belle et la Bête',
+  'les-miserables': 'Les Misérables',
+  'mamma-mia': 'Mamma Mia!',
+  'the-sound-of-music': 'The Sound of Music',
+  pocahontas: 'Pocahontas',
+  hercules: 'Hercules',
+  'toy-story': 'Toy Story'
+};
+const W_EN = {
+  dont: "don't",
+  cant: "can't",
+  wont: "won't",
+  isnt: "isn't",
+  aint: "ain't",
+  doesnt: "doesn't",
+  didnt: "didn't",
+  wasnt: "wasn't",
+  couldnt: "couldn't",
+  wouldnt: "wouldn't",
+  shouldnt: "shouldn't",
+  havent: "haven't",
+  youre: "you're",
+  im: "I'm",
+  ive: "I've",
+  ill: "I'll",
+  id: "I'd",
+  its: "it's",
+  theres: "there's",
+  wheres: "where's",
+  whats: "what's",
+  shes: "she's",
+  hes: "he's",
+  lets: "let's",
+  thats: "that's",
+  youll: "you'll",
+  youve: "you've",
+  theyre: "they're",
+  kikis: "Kiki's",
+  somethin: "somethin'",
+  singin: "singin'",
+  lovin: "lovin'",
+  dreamin: "dreamin'",
+  holdin: "holdin'",
+  nothin: "nothin'",
+  rockin: "rockin'",
+  mr: 'Mr.',
+  mrs: 'Mrs.',
+  tgif: '(TGIF)',
+  ep: 'EP',
+  sos: 'SOS',
+  ok: 'OK',
+  usa: 'USA',
+  tv: 'TV',
+  i: 'I'
+};
+const W_FR = {
+  cest: "c'est",
+  jai: "j'ai",
+  lamour: "l'amour",
+  laventurier: "l'aventurier",
+  lencre: "l'encre",
+  lenfer: "l'enfer",
+  lenvie: "l'envie",
+  lenfant: "l'enfant",
+  loiseau: "l'oiseau",
+  lhomme: "l'homme",
+  lete: "l'été",
+  lui: 'lui',
+  dun: "d'un",
+  dune: "d'une",
+  delle: "d'elle",
+  dailleurs: "d'ailleurs",
+  daujourdhui: "d'aujourd'hui",
+  daimer: "d'aimer",
+  damour: "d'amour",
+  dor: "d'or",
+  dhier: "d'hier",
+  mapprend: "m'apprend",
+  maimes: "m'aimes",
+  menvoler: "m'envoler",
+  men: "m'en",
+  taimais: "t'aimais",
+  taime: "t'aime",
+  taimerai: "t'aimerai",
+  taimer: "t'aimer",
+  nexistais: "n'existais",
+  nest: "n'est",
+  sil: "s'il",
+  quon: "qu'on",
+  quil: "qu'il",
+  quelle: "qu'elle",
+  joublie: "j'oublie",
+  jattendrai: "j'attendrai",
+  jaime: "j'aime",
+  jsuis: "j'suis",
+  lenvers: "l'envers",
+  lheure: "l'heure",
+  lile: "l'île",
+  reve: 'rêve',
+  reves: 'rêves',
+  derniere: 'dernière',
+  dernieres: 'dernières',
+  cites: 'cités',
+  mysterieuses: 'mystérieuses',
+  ete: 'été',
+  etre: 'être',
+  pretes: 'prêtes',
+  prete: 'prête',
+  fete: 'fête',
+  tete: 'tête',
+  premiere: 'première',
+  frere: 'frère',
+  mere: 'mère',
+  pere: 'père',
+  garcon: 'garçon',
+  francais: 'français',
+  ecole: 'école',
+  etoile: 'étoile',
+  etoiles: 'étoiles',
+  eternel: 'éternel',
+  deja: 'déjà',
+  verite: 'vérité',
+  meme: 'même',
+  foret: 'forêt',
+  noel: 'Noël',
+  ca: 'ça',
+  bete: 'bête',
+  evangeline: 'Évangéline',
+  apres: 'après',
+  tres: 'très',
+  celine: 'Céline',
+  helene: 'Hélène',
+  reine: 'reine',
+  poeme: 'poème',
+  mysteres: 'mystères',
+  lecon: 'leçon',
+  coeur: 'cœur',
+  soeur: 'sœur',
+  oeil: 'œil',
+  grace: 'grace'
+};
+const FR_MARK = new Set([
+  'en',
+  'ou',
+  'vie',
+  'fils',
+  'fille',
+  'homme',
+  'monde',
+  'amour',
+  'jour',
+  'nuit',
+  'soir',
+  'danse',
+  'chanson',
+  'mots',
+  'cris',
+  'petite',
+  'petit',
+  'beau',
+  'fou',
+  'feu',
+  'ira',
+  'secondes',
+  'vivre',
+  'survivre',
+  'idylle',
+  'plastique',
+  'censure',
+  'personnel',
+  'blanc',
+  'cambrioleur',
+  'danse',
+  'papa',
+  'mamie',
+  'particulier',
+  'saint',
+  'capitaine',
+  'parfait',
+  'bonheur',
+  'soldat',
+  'vent',
+  'pianiste',
+  'le',
+  'la',
+  'les',
+  'de',
+  'des',
+  'du',
+  'un',
+  'une',
+  'et',
+  'je',
+  'tu',
+  'il',
+  'elle',
+  'nous',
+  'vous',
+  'ne',
+  'pas',
+  'que',
+  'qui',
+  'sur',
+  'pour',
+  'dans',
+  'mon',
+  'ma',
+  'mes',
+  'ton',
+  'ta',
+  'tes',
+  'son',
+  'sa',
+  'ses',
+  'est',
+  'au',
+  'aux',
+  'ce',
+  'cette',
+  'moi',
+  'toi',
+  'si',
+  'quand',
+  'comme',
+  'sous',
+  'vers',
+  'avec',
+  'sans',
+  'encore',
+  'tout',
+  'tous',
+  'toutes',
+  'jamais',
+  'rien',
+  'plus'
+]);
+const EN_SMALL = new Set([
+  'a',
+  'an',
+  'the',
+  'and',
+  'or',
+  'but',
+  'nor',
+  'of',
+  'to',
+  'in',
+  'on',
+  'at',
+  'for',
+  'by',
+  'with',
+  'from',
+  'as',
+  'vs'
+]);
+const capW = w => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+function ugArtist(slug) {
+  if (UG_ART[slug]) return UG_ART[slug];
+  const dot = /-$/.test(slug);
+  const ws = slug.split(/[-_]+/).filter(Boolean);
+  const out = [];
+  ws.forEach((w, i) => {
+    if (i > 0 && i < ws.length - 1 && ['the', 'for', 'of', 'and', 'a', 'on', 'in', 'at', 'to'].includes(w)) {
+      out.push(w);
+      return;
+    }
+    if (w.length === 1 && /[a-z]/.test(w)) {
+      const L = w.toUpperCase() + '.';
+      if (
+        out.length &&
+        /^([A-Z]\.)+$/.test(out[out.length - 1]) &&
+        ws[i - 1].length === 1 &&
+        /[a-z]/.test(ws[i - 1])
+      )
+        out[out.length - 1] += L;
+      else out.push(L);
+    } else out.push(capW(w));
+  });
+  if (dot && !/\.$/.test(out[out.length - 1])) out[out.length - 1] += '.';
+  return out.join(' ');
+}
+function ugTitle(words) {
+  const fr = words.some(
+    w => FR_MARK.has(w) || (W_FR[w] && W_FR[w] !== w && !['men', 'ca', 'lui', 'grace'].includes(w))
+  );
+  let ws = words.slice();
+  if (fr) {
+    const o = [];
+    for (let i = 0; i < ws.length; i++) {
+      const w = ws[i];
+      if (/^(l|d|j|m|t|s|n|c|qu)$/.test(w) && ws[i + 1]) {
+        o.push(w + "'" + ws[++i]);
+        continue;
+      }
+      o.push(W_FR[w] || (w === 'sos' ? 'SOS' : w));
+    }
+    ws = o;
+    let t = ws.join(' ').replace(/\bma dit\b/, "m'a dit");
+    return capW(t);
+  }
+  ws = ws.map((w, i) => {
+    const f = W_EN[w];
+    if (f) return capW(f);
+    if (i > 0 && i < ws.length - 1 && EN_SMALL.has(w)) return w;
+    return capW(w);
+  });
+  return ws.join(' ');
+}
+function ugFromUrl(u) {
+  const m = String(u || '')
+    .trim()
+    .match(
+      /^https?:\/\/(?:tabs\.|www\.|m\.)?ultimate-guitar\.com\/(?:tab\/)?([a-z0-9_-]+)\/([a-z0-9_-]+)\/?(?:[?#].*)?$/i
+    );
+  if (!m) return null;
+  const aslug = m[1].toLowerCase();
+  let slug = m[2].toLowerCase().replace(/-\d+$/, ''),
+    kind = '';
+  const km = slug.match(
+    /-(ukulele-chords|bass-tabs?|guitar-pro|chords|tabs?|bass|ukulele|official|power|drums|video|pro)$/
+  );
+  if (km) {
+    kind = km[1];
+    slug = slug.slice(0, -km[0].length);
+  }
+  if (!slug) return null;
+  let artist, words;
+  if (UG_MISC[aslug]) {
+    const w = Object.keys(UG_WORKS)
+      .sort((a, b) => b.length - a.length)
+      .find(w => slug === w || slug.startsWith(w + '-'));
+    if (w && slug !== w) {
+      artist = UG_WORKS[w];
+      words = slug
+        .slice(w.length + 1)
+        .split('-')
+        .filter(Boolean);
+    } else if (w) {
+      artist = UG_MISC[aslug];
+      words = null;
+    } else {
+      artist = UG_MISC[aslug];
+      words = slug.split('-').filter(Boolean);
+    }
+    if (!words)
+      return {
+        title: UG_WORKS[w],
+        artist,
+        knownArtist: !!(typeof artistIndex === 'function' && artistIndex().get(akey(artist))),
+        kind,
+        url: String(u).trim()
+      };
+  } else {
+    artist = ugArtist(aslug);
+    words = slug.split(/[-_]+/).filter(Boolean);
+  }
+  if (!words.length) return null;
+  const title = UG_TITLE[words.join('-')] || ugTitle(words);
+  const known = typeof artistIndex === 'function' ? artistIndex().get(akey(artist)) : null;
+  return { title, artist: known ? known.name : artist, knownArtist: !!known, kind, url: String(u).trim() };
+}
+const srcTypeOf = s =>
+  s.srcType || (/ultimate-guitar\.com/i.test(s.src || '') ? 'ug' : s.src || s.srcNote ? 'ext' : '');
+const SRC_LBL = { ug: 'Ultimate Guitar', orig: 'Création originale', ext: 'Autre source' };
+const missing = s => ({
+  grid: isEmptySong(s),
+  video: !ytId(s.yt),
+  key: !String(s.key || '').trim(),
+  src: !srcTypeOf(s)
+});
+function badgesHTML(s) {
+  const b = [];
+  if (ytId(s.yt))
+    b.push(`<span class="bdg v" title="Vidéo YouTube" aria-label="Vidéo YouTube">${ic('play', 1)}</span>`);
+  if (String(s.key || '').trim())
+    b.push(
+      `<span class="bdg k" title="Tonalité de base" aria-label="Tonalité ${esc(s.key)}">${esc(s.key)}</span>`
+    );
+  const st = srcTypeOf(s);
+  if (st)
+    b.push(
+      st === 'ug'
+        ? `<span class="bdg s" title="Source : Ultimate Guitar">UG</span>`
+        : st === 'orig'
+          ? `<span class="bdg s" title="Création originale" aria-label="Création originale">${ic('edit')}</span>`
+          : `<span class="bdg s" title="Autre source" aria-label="Autre source">${ic('ext')}</span>`
+    );
+  return b.length ? `<span class="bdgs">${b.join('')}</span>` : '';
+}
+const isEmptySong = s => s.parts.every(p => (p.kind === 'staff' ? staffEmpty(p) : p.lines.every(lineEmpty)));
+const ugLinksIn = t =>
+  [
+    ...new Set(
+      [
+        ...String(t || '').matchAll(/https?:\/\/(?:tabs\.|www\.|m\.)?ultimate-guitar\.com\/[^\s"'<>,;]+/gi)
+      ].map(m => m[0].replace(/[).]+$/, ''))
+    )
+  ].filter(ugFromUrl);
+const tabKey = u => {
+  const m = String(u || '').match(/-(\d+)\/?(?:[?#].*)?$/);
+  return m
+    ? 'id' + m[1]
+    : String(u || '')
+        .toLowerCase()
+        .replace(/[?#].*$/, '')
+        .replace(/\/$/, '');
+};
+function nextTodo(ex) {
+  return [...S.songs.values()]
+    .filter(s => s.id !== ex && isEmptySong(s))
+    .sort(
+      (a, b) =>
+        String(a.artist).localeCompare(String(b.artist), 'fr') ||
+        String(a.title).localeCompare(String(b.title), 'fr')
+    )[0];
+}
+function parseAny(raw) {
+  const r = looksChordPro(raw) ? fromChordPro(raw) : fromPlain(raw);
+  chordOnlyToBars(r.parts);
+  const link = r.meta.src || (String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i) || [''])[0];
+  const ug = ugFromUrl(link);
+  if (ug) {
+    r.ug = ug;
+    if (!r.meta.src && /^https:/.test(ug.url)) r.meta.src = ug.url;
+    if (!r.meta.title) r.meta.title = ug.title;
+    if (!r.meta.artist) r.meta.artist = ug.artist;
+  }
+  r.empty = r.parts.every(p => p.lines.every(l => !l.text.trim() && !l.ch.length));
+  return r;
+}
+/* Pianiste : le capo (guitare) est ignoré */
+function bakeCapo(s) {
+  s.capo = 0;
+  return s;
+}
+function buildSong(r, over = {}) {
+  const s = emptySong();
+  Object.assign(
+    s,
+    {
+      title: r.meta.title || '',
+      artist: r.meta.artist || '',
+      capo: r.meta.capo || 0,
+      bpm: r.meta.bpm || 0,
+      sig: r.meta.sig || 4,
+      key: r.meta.key || '',
+      yt: r.meta.yt || '',
+      src: r.meta.src || '',
+      srcType: r.meta.srcType || '',
+      srcNote: r.meta.srcNote || '',
+      notes: r.meta.notes || '',
+      parts: r.parts
+    },
+    over
+  );
+  s.fl0 = s.fl = detectFlats(s);
+  bakeCapo(s);
+  return s;
+}
+function normalizeSong(s) {
+  // accepte les anciennes sauvegardes (format « body »)
+  if (!s || typeof s !== 'object') return null;
+  let out;
+  if (Array.isArray(s.parts)) out = { ...emptySong(), ...s };
+  else if (typeof s.body === 'string') {
+    const r = parseAny(s.body);
+    out = buildSong(r, {
+      title: String(s.title || r.meta.title || ''),
+      artist: String(s.artist || r.meta.artist || ''),
+      capo: +s.capo || r.meta.capo || 0,
+      fav: !!s.fav,
+      notes: String(s.notes || ''),
+      src: /^https:\/\//.test(s.src || '') ? s.src : '',
+      shift: +s.shift || 0
+    });
+    out.fl = !!s.fl;
+    out.fl0 = !!s.fl0;
+  } else return null;
+  /* Sécurité : tout fichier importé est considéré comme hostile. On ne garde que les champs connus, avec le bon type. */
+  {
+    const e = emptySong(),
+      I = (v, a, b, d) => {
+        v = Math.round(+v);
+        return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d;
+      },
+      T = (v, n) => (typeof v === 'string' ? v.slice(0, n) : ''),
+      D = v => {
+        v = +v;
+        return Number.isFinite(v) && v > 0 ? v : 0;
+      };
+    const clean = {
+      id: out.id,
+      title: out.title,
+      artist: out.artist,
+      parts: out.parts,
+      srcType: out.srcType,
+      srcNote: out.srcNote,
+      capo: I(out.capo, 0, 12, 0),
+      bpm: I(out.bpm, 0, 400, 0),
+      sig: I(out.sig, 1, 16, 4),
+      shift: I(out.shift, -11, 11, 0),
+      key: /^[A-G][#b♯♭]?\s*(m|min|mineur|maj|majeur)?$/i.test(T(out.key, 12).trim())
+        ? T(out.key, 12).trim()
+        : '',
+      yt: T(out.yt, 300),
+      src: /^https:\/\/[^\s"'<>]+$/i.test(T(out.src, 600)) ? T(out.src, 600) : '',
+      notes: T(out.notes, 5000),
+      fav: out.fav === true,
+      fl: out.fl === true,
+      fl0: out.fl0 === true,
+      created: D(out.created) || e.created,
+      updated: D(out.updated) || e.updated,
+      opened: D(out.opened)
+    };
+    out = clean;
+  }
+  out.srcType = ['ug', 'orig', 'ext'].includes(out.srcType)
+    ? out.srcType
+    : srcTypeOf({ ...out, srcType: '' });
+  out.srcNote = String(out.srcNote || '').slice(0, 120);
+  out.id = typeof s.id === 'string' && /^[\w-]{1,60}$/.test(s.id) ? s.id : 's' + gid();
+  out.title = String(out.title || 'Sans titre').slice(0, 120);
+  out.artist = String(out.artist || '').slice(0, 120);
+  out.parts = out.parts
+    .filter(p => p && Array.isArray(p.lines))
+    .map(p => ({
+      ...(p.kind === 'staff' ? { kind: 'staff', staff: sanStaff(p.staff) } : {}),
+      ...(typeof p.mod === 'string' && /^[A-G][#b♯♭]?m?$/.test(p.mod) ? { mod: p.mod } : {}),
+      ...(p.rep > 1 ? { rep: Math.min(99, p.rep | 0) } : {}),
+      id: /^[\w-]{1,40}$/.test(String(p.id)) ? String(p.id) : 'p' + gid(),
+      name: String(p.name || 'Partie').slice(0, 40),
+      type: PT[p.type] ? p.type : 'autre',
+      t: typeof p.t === 'number' && p.t >= 0 ? p.t : null,
+      lines: p.lines.filter(Boolean).map(l => ({
+        id: /^[\w-]{1,40}$/.test(String(l.id)) ? String(l.id) : 'l' + gid(),
+        k: ['l', 'tab', 'cmt', 'bars'].includes(l.k) ? l.k : 'l',
+        ...(l.k === 'bars'
+          ? {
+              cells: (Array.isArray(l.cells) ? l.cells : [])
+                .filter(c => c && typeof c.c === 'string')
+                .slice(0, 400)
+                .map(c => ({ c: c.c.slice(0, 16), b: Math.max(0.25, Math.min(64, +c.b || 4)) }))
+            }
+          : {}),
+        ...(l.rep > 1 ? { rep: Math.min(99, l.rep | 0) } : {}),
+        ...(l.blk > 1 && l.brep > 1 ? { blk: Math.min(60, l.blk | 0), brep: Math.min(99, l.brep | 0) } : {}),
+        text: String(l.text || ''),
+        ch: Array.isArray(l.ch)
+          ? l.ch
+              .filter(c => c && typeof c.c === 'string' && c.p >= 0)
+              .map(c => ({ p: Math.floor(c.p), c: c.c.slice(0, 16) }))
+          : [],
+        note: String(l.note || '')
+      }))
+    }));
+  out.parts.forEach(p => {
+    p.lines = p.lines.filter(l => l.k !== 'tab');
+  });
+  out.parts = out.parts.filter(p => p.lines.length || p.t != null || p.kind === 'staff');
+  if (!out.parts.length) out.parts = finishParts([]);
+  bakeCapo(out);
+  return out;
+}
