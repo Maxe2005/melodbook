@@ -87,7 +87,9 @@ function rDock(s) {
   s = ed ? E.draft : s || cur();
   const map = s && s.parts.length > 1,
     lc = !ed && listCtxOk(),
-    on = ed ? map && E.mode !== 'text' : S.view === 'song' && s && (map || lc) && !S.tools;
+    on = ed
+      ? map && E.mode !== 'text'
+      : S.view === 'song' && s && (map || lc) && !S.tools && !railMode() && !S.stage;
   d.hidden = !on;
   document.body.classList.toggle('dk', !!on);
   if (!on) {
@@ -186,7 +188,7 @@ function rSong() {
   }
   h +=
     '</div>' +
-    (S.annot || S.learn
+    (S.annot || S.learn || railMode() || S.stage
       ? ''
       : `<p class="tap">${S.tools ? 'Touche la grille pour masquer les outils' : 'Touche la grille pour les outils'}</p>`) +
     '</header>';
@@ -218,22 +220,33 @@ function rSong() {
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);
   rMap(s);
+  updCols();
   updateMapActive();
   renderStaffs(el, s, s.shift || 0);
 }
 function rTools() {
   const t = $('#tools'),
-    s = cur(),
-    on = !!(S.view === 'song' && S.tools && s && !S.annot && !S.learn);
+    s = cur();
+  if (railSync()) {
+    t.hidden = true;
+    t.innerHTML = '';
+    document.body.classList.remove('to');
+    rDock(s);
+    return;
+  }
+  const on = !!(S.view === 'song' && S.tools && s && !S.annot && !S.learn);
   t.hidden = !on;
   document.body.classList.toggle('to', on);
   rDock(s);
   if (!on) return;
+  t.innerHTML = `<button class="grab" data-a="tclose" aria-label="Masquer les outils"><span></span></button>${toolsHTML(s)}`;
+}
+/* outils de lecture : panneau du bas sur téléphone et tablette, colonne de droite fixe sur ordinateur */
+function toolsHTML(s) {
   const k = s.shift || 0,
     key = songKey(s) || '—',
     tab = S.tabs.find(x => x.id === s.id);
-  t.innerHTML = `<button class="grab" data-a="tclose" aria-label="Masquer les outils"><span></span></button>
-  <div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>
+  return `<div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>
   <div class="seg"><button data-a="sdown" aria-label="Défiler moins vite">${ic('minus')}</button><button class="mid" data-a="scroll">${S.scroll ? ic('pause') + 'Pause' : ic('play', 1) + 'Défiler'}<small>vitesse ${S.prefs.speed}</small></button><button data-a="sup" aria-label="Défiler plus vite">${ic('plus')}</button></div>
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') : ic('metro')}♩ ${s.bpm || '—'}<small>${s.sig || 4}/4 · métronome</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
   <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('addl')}Ajouter à…</button></div>

@@ -224,6 +224,7 @@ async function rMore() {
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer</button></div>
    <button class="btn w" style="margin-top:8px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button>
    <p class="sm" style="margin-top:10px">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>
+  ${bkdCardHTML()}
   <div class="card2"><h2>Réglages</h2>
    <label class="f">Thème</label><div class="segm">${[
      ['auto', 'Auto'],
@@ -243,6 +244,18 @@ async function rMore() {
        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
        : `Affichage ${DISPFR[P.disp]} imposé, quelle que soit la taille de l’écran.`
    }</p>
+   <label class="f">Lecture sur 2 colonnes</label><div class="segm">${[
+     ['auto', 'Auto'],
+     ['1', '1 colonne'],
+     ['2', '2 colonnes']
+   ]
+     .map(
+       ([k, l]) =>
+         `<button data-a="pref" data-k="cols" data-v="${k}" class="${(P.cols || 'auto') === k ? 'on' : ''}">${l}</button>`
+     )
+     .join(
+       ''
+     )}</div><p class="sm" style="margin-top:-4px">Auto : 2 colonnes sur tablette ou ordinateur tenus en paysage, quand la place le permet.</p>
    <label class="f">Vidéo YouTube</label><div class="segm">${[
      ['embed', 'Lecteur intégré'],
      ['app', 'App YouTube']

@@ -109,6 +109,7 @@ document.addEventListener('click', e => {
     }
     return;
   }
+  if (railMode() || S.stage) return;
   S.tools = !S.tools;
   rSong();
   rTools();

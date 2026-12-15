@@ -16,6 +16,7 @@ function songMenu(pt) {
   (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(s.title), esc(s.artist || ''))}
   <p class="msec">Travailler le morceau</p>${tiles([tile('learn', 'music', 'Apprendre'), tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('versions', 'clock', 'Versions')])}
   <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), tile('delsong', 'trash', 'Supprimer', '', 'dan')])}
+  <div style="margin-top:6px">${snav('stage', 'stage', 'Mode scène', 'plein écran, pédale')}</div>
   ${moved ? `<div style="margin-top:6px">${snav('reset', 'refresh', 'Revenir à la tonalité d’origine', esc(s.key || ''))}</div>` : ''}`);
 }
 let mapRaf = 0;
@@ -28,9 +29,19 @@ function updateMapActive() {
     if (!secs.length) return;
     const lim = (ed ? ($('.ehead') || { offsetHeight: 0 }).offsetHeight : $('#stk').offsetHeight) + 30;
     let a = 0;
-    secs.forEach((e, i) => {
-      if (e.getBoundingClientRect().top < lim) a = i;
-    });
+    const c2 = !ed && $('#songc .sb.c2');
+    if (c2) {
+      // deux colonnes en pages : la partie active est la première visible à gauche
+      const x = c2.getBoundingClientRect().left + 5;
+      a = Math.max(
+        0,
+        secs.findIndex(e => e.getBoundingClientRect().right > x)
+      );
+    } else
+      secs.forEach((e, i) => {
+        if (e.getBoundingClientRect().top < lim) a = i;
+      });
+    $$('#rail [data-a=goto]').forEach((b, i) => b.classList.toggle('on', i === a));
     const bs = $$('#dock [data-a=goto]');
     bs.forEach((b, i) => {
       const on = i === a;

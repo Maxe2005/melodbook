@@ -1,6 +1,6 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.41** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.42** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -31,7 +31,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/10-grand-ecran.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`.
+- **CSS :** `css/01-base.css` à `css/12-editeur-pc.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -52,6 +52,9 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/16-evenements.js` | Écouteurs (clic, saisie, changement, clavier) |
   | `js/17-demarrage.js` | Démarrage de l'app |
   | `js/18-grand-ecran.js` | Affichage téléphone / tablette / ordinateur, menus contextuels, raccourcis clavier |
+  | `js/19-lecture.js` | Lecture grand écran : volet liste (`#pane`), colonne de droite (`#rail`), 2 colonnes en pages, mode scène |
+  | `js/20-editeur-pc.js` | Éditeur grand écran : aperçu du mode Texte, choix d'accord près de la ligne, glisser-déposer |
+  | `js/21-dossier.js` | Dossier de sauvegardes (API d'accès aux fichiers, ordinateur) |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -165,18 +168,20 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - survol et clic droit ;
   - raccourcis `/`, `Échap`, `Ctrl+S`, `Ctrl+Z` (et `Ctrl+Y` ou `Ctrl+Maj+Z`).
   - Détails : la mise en page suit `html[data-lay]`, posé dans `<head>` par `js/affichage-initial.js` (fichier séparé, compatible avec la CSP) puis par `applyLayout()`. Le clic droit ne réagit qu'à la souris ou au pavé tactile, jamais à l'appui long au doigt. La fenêtre de choix d'accord reste en bas (phase 3).
-- **Phase 2 — Lecture :**
-  - deux volets (liste et chanson) ;
-  - colonnes ;
-  - plan des parties sur le côté, outils et vidéo fixes ;
-  - mode scène avec pédale tourne-pages Bluetooth.
-- **Phase 3 — Éditeur PC :**
-  - texte et aperçu côte à côte ;
-  - fenêtre de choix d'accord près du curseur, saisie au clavier ;
-  - glisser-déposer.
+- **Phase 2 — Lecture (faite en 3.42) :**
+  - deux volets sur ordinateur : liste en cours ou toutes les chansons à gauche (masquable, réglage `pane`), chanson au centre ;
+  - colonnes : réglage `cols` Auto / 1 / 2. En 2 colonnes, la chanson est **mise en pages** (hauteur de l'écran, colonnes suivantes à droite) : on tourne la page avec ‹ ›, les flèches gauche/droite, Page suivante/précédente, la molette ou un balayage ;
+  - colonne de droite fixe (`#rail`) : plan des parties, navigation de liste, outils toujours visibles ; la vidéo se cale en bas à droite. Sur ordinateur, toucher la grille n'ouvre plus les outils ;
+  - mode scène (menu ⋯ › Mode scène) : plein écran, pédale Bluetooth (Page suivante/précédente, flèches, Espace) ou toucher les bords ; en fin de chanson, passe à la suivante de la liste.
+  - Limite : le défilement automatique reste vertical, il n'a pas d'effet en 2 colonnes.
+- **Phase 3 — Éditeur PC (faite en 3.42) :**
+  - mode Texte : aperçu à droite (tablette et ordinateur), mis à jour pendant la frappe, calé sur la partie du curseur ;
+  - choix d'accord posé près de la syllabe, champ prêt à la frappe (Entrée place, Alt+←/→ décale d'une lettre) ;
+  - glisser-déposer à la souris des parties et des lignes, poignée = bouton ⋯ (les lignes d'un groupe répété ne se déplacent pas seules) ;
+  - déposer un fichier .txt, .cho ou une sauvegarde .json sur la fenêtre pour l'importer.
 - **Phase 4 — Fichiers et synchronisation :**
-  - sur PC, accès à un dossier de sauvegardes (API d'accès aux fichiers) ;
-  - synchronisation en ligne **en attente de décision** :
+  - **fait en 3.42 :** sur ordinateur (Chrome, Edge), dossier de sauvegardes choisi dans Plus (API d'accès aux fichiers) : Sauvegarder maintenant, Examiner le dossier (comparateur), sauvegarde automatique facultative (un fichier `melodbook-auto-AAAA-MM-JJ.json` par jour, écrit quand on quitte l'app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive pour ordinateur, OneDrive…) suffit pour retrouver les sauvegardes ailleurs. Le lien vers le dossier est gardé dans `meta` › `bkdir` ;
+  - synchronisation en ligne dans l'app : **décidé en décembre 2026 : dossier seulement pour l'instant**. Google Drive est à l'étude (récapitulatif demandé avant tout développement) :
     - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
     - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.
   - Dans les deux cas, la fusion se ferait avec la logique du comparateur.

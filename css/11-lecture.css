@@ -1,0 +1,262 @@
+/* ---------- lecture sur grand écran : deux volets, colonne de droite, colonnes, mode scène ---------- */
+html[data-lay='pc'] body.rl {
+  --sbw: 88px;
+  --pw: 260px;
+  --rw: 300px;
+}
+#pane,
+#rail {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+}
+
+/* la barre latérale se réduit aux icônes pour laisser la place à la chanson */
+body.rl .sbt {
+  display: none;
+}
+html[data-lay='pc'] body.rl nav.tabs button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 0;
+  font-size: 12px;
+}
+body.rl main {
+  max-width: none;
+  margin: 0 var(--rw) 0 0;
+}
+body.rl.pn main {
+  margin-left: var(--pw);
+}
+
+/* volet de gauche : liste en cours ou toutes les chansons */
+#pane {
+  left: var(--sbw);
+  width: var(--pw);
+  border-right: 1px solid var(--line);
+  padding: 12px 8px;
+}
+.phd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.phd .srch {
+  flex: 1;
+  margin: 0;
+}
+#ptl {
+  margin: 8px 6px 4px;
+}
+.pres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pres .o {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+}
+.pres .o > span:last-child {
+  min-width: 0;
+}
+.pres .o.on {
+  background: var(--s2);
+}
+.pres .t1,
+.pres .a1 {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pres .t1 {
+  font-size: 14px;
+}
+.pres .a1 {
+  font-size: 12px;
+}
+.pres .n {
+  flex: none;
+  width: 22px;
+  color: var(--mute);
+  font-size: 12px;
+  text-align: right;
+}
+
+/* colonne de droite : plan des parties, navigation de liste, outils toujours visibles */
+#rail {
+  right: 0;
+  width: var(--rw);
+  border-left: 1px solid var(--line);
+  background: var(--s1);
+  padding: 12px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+#rail .msec {
+  margin: 6px 0 0;
+}
+.rhd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rhd .ib {
+  width: 34px;
+  height: 34px;
+}
+.rplan {
+  display: grid;
+  gap: 2px;
+}
+.rplan button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-left: 3px solid var(--pc);
+  border-radius: 0 8px 8px 0;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+}
+.rplan button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rplan button small {
+  color: var(--mute);
+}
+.rplan button.on {
+  background: var(--bg);
+  font-weight: 600;
+}
+.rtools {
+  display: grid;
+  gap: 8px;
+}
+#rail .seg,
+#rail .seg.x4 {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  min-height: 48px;
+}
+#rail .seg.x4 {
+  grid-template-columns: 44px minmax(0, 1fr) 44px 48px;
+}
+#rail .seg > div,
+#rail .seg > button {
+  font-size: 14px;
+}
+#rail .g6 button {
+  min-height: 40px;
+  font-size: 15px;
+}
+#rail .big {
+  min-height: 46px;
+  font-size: 14px;
+}
+#rail .lnav .big {
+  font-size: 13px;
+}
+#rail .lnav .big span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rmore .btn {
+  flex: 1;
+}
+/* vidéo calée en bas de la colonne de droite, la colonne s'arrête au-dessus */
+body.rl #vid {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: var(--rw);
+  margin: 0;
+  border-radius: 0;
+  z-index: 5;
+}
+body.rl #vid iframe {
+  max-height: none;
+}
+body.rl:has(#vid:not([hidden])) #rail {
+  bottom: calc(var(--rw) * 9 / 16 + 34px);
+}
+
+/* deux colonnes de lecture */
+/* mise en pages : hauteur de l'écran, colonnes suivantes à droite, on tourne la page horizontalement */
+.sb.c2 {
+  column-count: 2;
+  column-gap: 40px;
+  column-rule: 1px solid var(--line);
+  column-fill: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.rpg {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.sb.c2 > .part,
+.sb.c2 > .modl {
+  break-inside: avoid;
+}
+
+/* mode scène : plein écran, rien que la chanson */
+body.stage nav.tabs,
+body.stage #stk,
+body.stage #dock,
+body.stage #tools,
+body.stage #pane,
+body.stage #rail,
+body.stage .sh .meta,
+body.stage .sh .ar {
+  display: none !important;
+}
+body.stage {
+  padding-left: 0;
+}
+body.stage main {
+  max-width: none;
+  margin: 0;
+  padding: 10px 28px 45vh;
+}
+body.stage .sh h1 {
+  font-size: 26px;
+}
+#stagebar {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  opacity: 0.45;
+}
+#stagebar:hover,
+#stagebar:focus-within {
+  opacity: 1;
+}

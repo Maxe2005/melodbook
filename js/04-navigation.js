@@ -25,6 +25,12 @@ function show(v, fromPop) {
     S.learn = false;
     document.body.classList.remove('learn');
   }
+  if (v !== 'song' && S.stage) {
+    S.stage = false;
+    document.body.classList.remove('stage');
+    $('#stagebar').hidden = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
   if (v !== 'edit') closeTimer(true);
   if (staffPlayStop && v !== S.view) staffPlayStop();
   if (S.view !== v && !fromPop) history.pushState({ v }, '');
