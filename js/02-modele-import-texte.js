@@ -1344,7 +1344,8 @@ function normalizeSong(s) {
       scope: SCOPES.includes(s.scope) ? s.scope : s.grp === 'melodimt' ? 'g' : 'p',
       ...(idOk(s.twin) ? { twin: s.twin } : idOk(s.from) ? { twin: s.from } : {}),
       ...(s.lock === true ? { lock: true } : {}),
-      // couche personnelle : ma voix et annotations perso (jamais partagées)
+      // couche personnelle : ma voix, capo de la vue Guitariste et annotations perso (jamais partagés)
+      ...(I(s.gcapo, 0, 11, 0) ? { gcapo: I(s.gcapo, 0, 11, 0) } : {}),
       ...(T(s.voice, 40).trim() ? { voice: T(s.voice, 40).trim() } : {}),
       ...(sanAnn(s.ann).length ? { ann: sanAnn(s.ann) } : {}),
       ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices))

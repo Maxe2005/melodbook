@@ -13,7 +13,7 @@ function unitsHTML(ln, s, tr) {
     const pieces = g.t ? g.t.split(/(?<=\s)(?=\S)/) : [''];
     pieces.forEach((pc, j) => {
       const c = j === 0 ? g.c : null;
-      h += `<span class="u">${c !== null && c !== undefined ? `${CH.test(c) ? `<b data-c="${esc(showChord(c, s, tr))}">` : '<b class="x">'}${esc(showChord(c, s, tr))}</b>` : ''}<span>${pc ? esc(pc) : '&#8203;'}</span></span>`;
+      h += `<span class="u">${c !== null && c !== undefined ? `${CH.test(c) ? `<b data-c="${esc(showChord(c, s, tr))}">` : '<b class="x">'}${chordLabel(c, s, tr)}</b>` : ''}<span>${pc ? esc(pc) : '&#8203;'}</span></span>`;
     });
   }
   return h;
@@ -301,7 +301,7 @@ function barsHTML(ln, s, tr, en) {
             uneven && Number.isInteger(x.b) && x.b > 1
               ? `<span class="ct">${' ·'.repeat(x.b - 1)}</span>`
               : '';
-          return `<span class="sg" style="flex:${x.b}">${x.cont ? `<span class="ct">${'·'.repeat(Math.max(1, Math.round(x.b)))}</span>` : CH.test(x.c) ? `<b data-c="${esc(showChord(x.c, s, tr))}">${esc(showChord(x.c, s, tr))}</b>` : `<b class="x">${esc(x.c)}</b>`}${x.cont ? '' : dots}</span>`;
+          return `<span class="sg" style="flex:${x.b}">${x.cont ? `<span class="ct">${'·'.repeat(Math.max(1, Math.round(x.b)))}</span>` : CH.test(x.c) ? `<b data-c="${esc(showChord(x.c, s, tr))}">${chordLabel(x.c, s, tr)}</b>` : `<b class="x">${esc(x.c)}</b>`}${x.cont ? '' : dots}</span>`;
         })
         .join('')}</span>`;
     })
@@ -408,7 +408,7 @@ function modal(h, light) {
 }
 function closeModal() {
   const m = $('#modal');
-  if (S.anBack && !m.hidden && m.querySelector('.pno') && cur()) {
+  if (S.anBack && !m.hidden && m.querySelector('.pno,.gtm') && cur()) {
     S.anBack = false;
     anModal();
     const card = m.querySelector('.card'),

@@ -178,6 +178,7 @@ function rSong() {
   if (key && !isSinger())
     h += `<span class="pill">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</span>`;
 
+  if (gtCapo(s)) h += `<span class="pill">Capo ${gtCapo(s)}</span>`;
   if (s.bpm) h += `<button class="pill" data-a="met">${ic('metro')}${s.bpm} BPM · ${s.sig || 4}/4</button>`;
   if (yt)
     h += `<button class="pill acc" data-a="play" data-t="${ytStart(s.yt)}">${ic('video')}Vidéo</button>`;
@@ -214,8 +215,9 @@ function rSong() {
     return;
   }
   if (s.notes) h += `<div class="note">${esc(s.notes)}</div>`;
+  h += gtBannerHTML(s);
   if (S.learn)
-    h += `<div class="hint"><span>Mode apprentissage : touche un accord pour voir ses notes au piano.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn" data-a="anopen">Analyse</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
+    h += `<div class="hint"><span>Mode apprentissage : touche un accord pour voir ${isGuitar() ? 'son diagramme à la guitare' : 'ses notes au piano'}.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn" data-a="anopen">Analyse</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
   if (S.annot)
     h +=
       S.annPick && S.annPick.id === s.id
@@ -224,7 +226,7 @@ function rSong() {
   // en horizontal, on garde la ligne en cours quand la chanson est redessinée (transposition, taille…)
   const fx = flowEl(),
     fk = fx && fx.dataset.id === s.id ? anchorKey(flowAnchor()) : null;
-  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${bodyHTML(s, { edit: true, sing: isSinger() })}</div></div>${annDetHTML(s)}`;
+  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${withChordFx(s, () => bodyHTML(s, { edit: true, sing: isSinger() }))}</div></div>${annDetHTML(s)}`;
   el.innerHTML = h;
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);

@@ -15,3 +15,141 @@ html[data-view='chant'] #songc .vxl .u > b {
 .g6.g5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+/* ---------- vue Guitariste (K2) : bandeau de diagrammes, capo, fenêtre d'un accord ---------- */
+.gtb {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gtbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gtbar .seg.gtcap {
+  grid-template-columns: 44px minmax(64px, auto) 44px;
+  min-height: 44px;
+}
+.gtbar .seg.gtcap > div {
+  font-size: 15px;
+  padding: 0 6px;
+}
+.gtbar .seg [aria-disabled='true'] {
+  opacity: 0.35;
+}
+.gtbar .segm.gtsw {
+  margin: 0;
+}
+.gtbar .segm.gtsw button {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.gtbar .gtopt button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gtbar .gtopt svg {
+  width: 16px;
+  height: 16px;
+}
+.gtinfo {
+  margin: 0;
+}
+.gtadv {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font-size: 13px;
+  color: var(--mute);
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.gtadv:hover {
+  color: var(--ink);
+}
+.gtds {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  scrollbar-width: thin;
+}
+.gtdi {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 6px 4px 4px;
+}
+.gtdi:hover {
+  background: var(--s1);
+}
+.gtdi small,
+.gtps small {
+  font-size: 11px;
+  color: var(--mute);
+}
+.gtno {
+  width: 76px;
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.gtno b {
+  color: var(--ch);
+}
+.gtd {
+  display: block;
+  color: var(--ink);
+}
+/* nom d'origine en petit à côté d'un accord simplifié (Cadd9 → C) */
+.gto {
+  font-size: 0.62em;
+  font-weight: 400;
+  color: var(--mute);
+  margin-left: 2px;
+}
+.gtm h2 small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.gtbig {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0;
+}
+.gtlv {
+  text-align: center;
+}
+.gtps {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.gtps button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  padding: 4px;
+}
+.gtps button.on {
+  border-color: var(--ch);
+  box-shadow: 0 0 0 1px var(--ch);
+}

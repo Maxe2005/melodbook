@@ -45,8 +45,23 @@ const trN = (n, k, fl) => {
 };
 const trChord = (c, k, fl) => c.replace(/[A-G][#b♯♭]?/g, m => trN(m, k, fl));
 const respell = s => (s.shift || 0) !== 0 || !!s.fl !== !!s.fl0;
-const showChord = (c, s, tr = true) =>
+/* Transformation d'affichage posée le temps de dessiner une chanson (vue Guitariste, js/27-vues.js :
+   formes au capo, simplification). Reçoit l'accord transposé, renvoie {c : nom affiché, o : nom d'origine
+   montré en petit, ou rien}. Nulle partout ailleurs (éditeur, analyse, export). */
+let CHORD_FX = null;
+const showChord0 = (c, s, tr = true) =>
   CH.test(c) && tr && respell(s) ? trChord(c, s.shift || 0, !!s.fl) : c;
+const showChord = (c, s, tr = true) => {
+  const x = showChord0(c, s, tr);
+  return CHORD_FX && tr && CH.test(c) ? CHORD_FX(x).c : x;
+};
+/* nom d'accord en HTML, avec le nom d'origine en petit quand la vue Guitariste l'a simplifié */
+const chordLabel = (c, s, tr = true) => {
+  const x = showChord0(c, s, tr);
+  if (!(CHORD_FX && tr && CH.test(c))) return esc(x);
+  const r = CHORD_FX(x);
+  return esc(r.c) + (r.o ? `<small class="gto">${esc(r.o)}</small>` : '');
+};
 function allChords(s) {
   const out = [];
   for (const p of s.parts) {
