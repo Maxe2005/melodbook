@@ -41,7 +41,7 @@ function rRail() {
     ? `<div class="rplan">${s.parts
         .map(
           (p, pi) =>
-            `<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}"><span>${p.mod && pi > 0 ? '↗ ' : ''}${esc(p.name)}</span>${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`
+            `<button data-a="goto" data-pi="${pi}"${S.view !== 'edit' && isSinger() && stfHid(p) ? ' hidden' : ''} style="--pc:${pcol(p)}"><span>${p.mod && pi > 0 ? '↗ ' : ''}${esc(p.name)}</span>${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`
         )
         .join('')}</div>`
     : '<div class="rplan"></div>';

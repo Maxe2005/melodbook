@@ -81,16 +81,18 @@ function lineHTML(ln, s, opt, pi, li, mk) {
   if (ln.k === 'bars')
     h = `<div class="ln${rp || st ? ' rpl rpb' : ''}"${at}>${st}${barsHTML(ln, s, opt.tr !== false, en)}</div>`;
   else if (ln.k === 'tab') h = `<pre class="tab ln"${at}>${esc(ln.text)}</pre>`;
-  else if (opt.sing && ln.k === 'l' && ln.ch.length && ln.text.trim() && !vxNeeded(ln))
+  else if (opt.sing && ln.k === 'l' && ln.ch.length && ln.text.trim() && !vxNeeded(ln, s))
     /* vue Chanteur : les paroles sans leurs accords (une ligne d'accords seuls reste, comme une grille) */
     h = `<div class="ly ln${rp ? ' rpl' : ''}"${at}>${st}${esc(ln.text)}${en}</div>`;
-  else if (vxNeeded(ln))
+  else if (vxNeeded(ln, s))
     h = `<div class="cl vxl${vxOnly(ln) ? ' vxo' : ''} ln${rp ? ' rpl' : ''}"${at}>${vxUnitsHTML(ln, s, opt.tr !== false, st, en)}</div>`;
   else if (ln.k === 'cmt')
     h = `<div class="cmt ln"${at}>${st}<span class="cmk">&lt;</span> ${esc(ln.text)} <span class="cmk">&gt;</span></div>`;
   else if (!ln.text.trim() && !ln.ch.length) h = `<div class="gap ln"${at}></div>`;
   else if (!ln.ch.length) h = `<div class="ly ln${rp ? ' rpl' : ''}"${at}>${st}${esc(ln.text)}${en}</div>`;
   else h = `<div class="cl ln${rp ? ' rpl' : ''}"${at}>${st}${unitsHTML(ln, s, opt.tr !== false)}${en}</div>`;
+  // vue Chanteur : ma voix en couleur et en gras, les autres plus petites et grisées (R2)
+  if (opt.sing && ln.k === 'l') h = vxLineMark(h, s, pi, ln);
   // annotations : partagée (ln.note, dans la chanson) puis perso (couche personnelle, js/25-groupe.js)
   if (opt.edit && S.annot && S.ed && S.ed.pi === pi && S.ed.li === li) h += ledHTML(s, ln);
   else if (opt.notes !== false) {
@@ -386,7 +388,7 @@ function bodyHTML(s, opt = {}) {
     .map(
       (p, pi) =>
         (opt.sing ? '' : modHTML(s, pi, opt.tr !== false)) +
-        `<section class="part${!opt.print && FOLD.has(p.id) ? ' folded' : ''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print ? `${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span>` : `<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id) ? 'right' : 'down')}${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span></button>`}${vxPartChip(s, p)}${repHTML(p.rep)}${!opt.print && p.kind === 'staff' && !staffEmpty(p) ? `<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>` : ''}${!opt.print && p.t != null && yt ? `<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play', 1)}${fmtT(p.t)}</button>` : ''}</h3>${!opt.print && FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? `<div class="stfv" data-pi="${pi}"></div>` : grpLines(p.lines, (ln, li, mk) => lineHTML(ln, s, opt, pi, li, mk), { pi, print: opt.print })}${p.rep > 1 && !(!opt.print && FOLD.has(p.id)) ? rpEndHTML('p' + pi, p.rep, 'au début de ' + p.name, lineWords(p.lines.find(l => !lineEmpty(l))), 'p-' + p.id, opt.print) : ''}</section>`
+        `<section class="part${!opt.print && FOLD.has(p.id) ? ' folded' : ''}${opt.sing && stfHid(p) ? ' sghid' : ''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print ? `${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span>` : `<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id) ? 'right' : 'down')}${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span></button>`}${vxPartChip(s, p)}${repHTML(p.rep)}${opt.sing && !opt.print ? n0Btn(s, pi) : ''}${!opt.print && p.kind === 'staff' && !staffEmpty(p) ? `<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>` : ''}${!opt.print && p.t != null && yt ? `<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play', 1)}${fmtT(p.t)}</button>` : ''}</h3>${!opt.print && FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? `<div class="stfv" data-pi="${pi}"></div>` : grpLines(p.lines, (ln, li, mk) => lineHTML(ln, s, opt, pi, li, mk), { pi, print: opt.print })}${p.rep > 1 && !(!opt.print && FOLD.has(p.id)) ? rpEndHTML('p' + pi, p.rep, 'au début de ' + p.name, lineWords(p.lines.find(l => !lineEmpty(l))), 'p-' + p.id, opt.print) : ''}</section>`
     )
     .join('');
 }

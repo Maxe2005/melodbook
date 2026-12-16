@@ -223,7 +223,16 @@ const vxSanTag = t =>
         .slice(0, 30)
     : '';
 function vxSanPart(p, voices) {
-  return voices.length && vxOkRef(voices, p.voice) ? { voice: p.voice } : {};
+  const o = voices.length && vxOkRef(voices, p.voice) ? { voice: p.voice } : {};
+  // R2 : note de départ d'une partie de paroles ; drapeau « Mélodie chantée » et voix liées d'une partition
+  if (p.kind === 'staff') {
+    if (typeof p.sung === 'boolean') o.sung = p.sung;
+    const sv = {};
+    for (const k of ['rh', 'lh'])
+      if (p.sv && typeof p.sv[k] === 'string' && voices.some(v => v.id === p.sv[k])) sv[k] = p.sv[k];
+    if (sv.rh || sv.lh) o.sv = sv;
+  } else if (Number.isInteger(p.n0) && p.n0 >= 21 && p.n0 <= 108) o.n0 = p.n0;
+  return o;
 }
 function vxSanLine(l, voices) {
   if (l.k && l.k !== 'l') return {};
@@ -289,14 +298,24 @@ const vxInd = t => (t ? `<span class="vind">${esc(t)}</span>` : '');
 function vxPartChip(s, p) {
   return vxShown() && p.voice ? vxChip(s, p.voice, ' vpart') : '';
 }
-/* La ligne a-t-elle besoin du rendu multi-voix ? */
-function vxNeeded(ln) {
-  return vxShown() && ln.k === 'l' && !!((ln.vx && ln.vx.length) || ln.voice || ln.tag);
+/* La ligne a-t-elle besoin du rendu multi-voix ? (s : en vue Chanteur, les lignes de ma voix restent même
+   quand les voix secondaires sont masquées) */
+function vxNeeded(ln, s) {
+  if (ln.k !== 'l') return false;
+  if (vxShown() && !!((ln.vx && ln.vx.length) || ln.voice || ln.tag)) return true;
+  return !!s && !!ln.vx && ln.vx.some(e => vxRole(s, e.v) === 'me');
+}
+/* une ligne de voix secondaire est-elle affichée ? Ma voix toujours (vue Chanteur) ; les autres selon les
+   réglages « Voix secondaires » et « Seulement ma voix » */
+function vxRowOn(s, e) {
+  const r = vxRole(s, e.v);
+  if (r === 'me') return true;
+  return vxShown() && !(r === 'ot' && vxOnlyMine());
 }
 /* Ligne de paroles avec accords au-dessus et lignes de voix en dessous, alignées par position */
 function vxUnitsHTML(ln, s, tr, st, en) {
   const t = ln.text,
-    rows = (ln.vx || []).filter(e => vxVoice(s, e.v) && e.segs.length),
+    rows = (ln.vx || []).filter(e => vxVoice(s, e.v) && e.segs.length && vxRowOn(s, e)),
     nr = rows.length;
   const empty = () => '<i class="vr">&#8203;</i>'.repeat(nr);
   const chordB = c =>
@@ -324,7 +343,8 @@ function vxUnitsHTML(ln, s, tr, st, en) {
       const v = vxVoice(s, e.v),
         lead = firstOf.get(ri) === a ? `<em class="vn">${esc(v.name)}</em>${vxInd(e.tag)}` : '';
       /* le texte d'une voix ne pousse pas les paroles : il déborde sur la suite de sa rangée, sauf en fin de ligne */
-      return `<i class="vr on${a < lastA ? ' fl' : ''}"${v.color ? ` style="--vc:${esc(v.color)}"` : ''}><span class="vt">${lead}${esc(g.map(x => x.t).join(' '))}</span>&#8203;</i>`;
+      const ro = vxRole(s, e.v);
+      return `<i class="vr on${a < lastA ? ' fl' : ''}${ro ? ' ' + ro : ''}"${v.color ? ` style="--vc:${esc(v.color)}"` : ''}><span class="vt">${lead}${esc(g.map(x => x.t).join(' '))}</span>&#8203;</i>`;
     });
     if (vr.some(Boolean)) {
       h += `<span class="u">${c !== null ? chordB(c) : ''}<span>${chunk ? esc(chunk) : '&#8203;'}</span>${vr.map(x => x || '<i class="vr">&#8203;</i>').join('')}</span>`;

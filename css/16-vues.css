@@ -7,9 +7,95 @@ html[data-view='chant'] #songc .sb .u > span {
 html[data-view='chant'] #songc .sb .ln {
   margin-bottom: 0.3em;
 }
-/* lignes de voix superposées : seuls leurs accords sont masqués (ma voix et le surlignage : tâche R2) */
+/* lignes de voix superposées : seuls leurs accords sont masqués */
 html[data-view='chant'] #songc .vxl .u > b {
   display: none;
+}
+
+/* ---------- ma voix (R2) : en couleur et en gras, les autres voix plus petites et grisées ---------- */
+#songc .sb .vme,
+#print .vme {
+  color: var(--vc);
+  font-weight: 700;
+}
+#songc .sb .vot,
+#print .vot {
+  color: var(--mute);
+  font-size: 0.86em;
+}
+/* ma voix plus grande sans changer la hauteur de sa rangée (les paroles restent alignées) */
+.vxl .u > .vr.me {
+  font-weight: 700;
+  color: var(--vc, var(--ink));
+}
+.vxl .u > .vr.me > .vt {
+  font-size: 1.2em;
+  line-height: 1;
+}
+.vxl .u > .vr.ot {
+  opacity: 0.7;
+}
+.vxl .u > .vr.ot .vn {
+  color: var(--mute);
+}
+.pill.myv {
+  display: inline-flex;
+  align-items: center;
+}
+/* note de départ, dans l'en-tête de chaque partie */
+.tcb.n0b b {
+  font-weight: 700;
+  margin-left: 0.3em;
+}
+/* partitions : non chantées masquées ; portée de ma voix en couleur, les autres grisées */
+.part.sghid {
+  display: none;
+}
+.stfv[data-v0='me'] .abcjs-v0.abcjs-note path,
+.stfv[data-v0='me'] .abcjs-v0.abcjs-lyric {
+  fill: var(--v0c, #000);
+}
+.stfv[data-v1='me'] .abcjs-v1.abcjs-note path,
+.stfv[data-v1='me'] .abcjs-v1.abcjs-lyric {
+  fill: var(--v1c, #000);
+}
+.stfv[data-v0='me'] .abcjs-v0.abcjs-lyric,
+.stfv[data-v1='me'] .abcjs-v1.abcjs-lyric {
+  font-weight: 700;
+}
+.stfv[data-v0='ot'] .abcjs-v0.abcjs-note path,
+.stfv[data-v0='ot'] .abcjs-v0.abcjs-lyric,
+.stfv[data-v1='ot'] .abcjs-v1.abcjs-note path,
+.stfv[data-v1='ot'] .abcjs-v1.abcjs-lyric {
+  fill: #9a9a9a;
+}
+
+/* éditeur : note de départ et partitions chantées */
+.n0ed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.n0ed b {
+  min-width: 4.5em;
+  text-align: center;
+  font-size: 24px;
+}
+.stfsg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.stfsg .tcb {
+  font-size: 13px;
+  min-height: 34px;
+}
+.stfsg .tcb.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--onacc);
 }
 /* outils sans le bouton ♯/♭ : 5 boutons par rangée */
 .g6.g5 {
@@ -152,4 +238,7 @@ html[data-view='chant'] #songc .vxl .u > b {
 .gtps button.on {
   border-color: var(--ch);
   box-shadow: 0 0 0 1px var(--ch);
+/* plan : les partitions non chantées n'y figurent pas en vue Chanteur */
+button[data-a='goto'][hidden] {
+  display: none;
 }
