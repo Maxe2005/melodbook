@@ -1,25 +1,23 @@
-/* ---------- lecture sur grand écran : deux volets, colonne de droite, colonnes, mode scène ---------- */
-html[data-lay='pc'] body.rl {
-  --sbw: 88px;
-  --pw: 260px;
-  --rw: 300px;
+/* ---------- lecture sur grand écran : volet Plan et outils, colonnes, mode scène ---------- */
+:is(body.rl, body.rlh) {
+  --rw: 260px;
 }
-#pane,
+html[data-lay='pc'] :is(body.rl, body.rlh) {
+  --sbw: 88px;
+}
 #rail {
   position: fixed;
   top: 0;
   bottom: 0;
   z-index: 4;
-  overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
 }
 
 /* la barre latérale se réduit aux icônes pour laisser la place à la chanson */
-body.rl .sbt {
+:is(body.rl, body.rlh) .sbt {
   display: none;
 }
-html[data-lay='pc'] body.rl nav.tabs button {
+html[data-lay='pc'] :is(body.rl, body.rlh) nav.tabs button {
   flex-direction: column;
   justify-content: center;
   gap: 2px;
@@ -27,103 +25,106 @@ html[data-lay='pc'] body.rl nav.tabs button {
   padding: 0;
   font-size: 12px;
 }
-body.rl main {
+:is(body.rl, body.rlh) main {
   max-width: none;
+}
+body.rl main {
   margin: 0 var(--rw) 0 0;
 }
-body.rl.pn main {
-  margin-left: var(--pw);
+body.rl.rleft main {
+  margin: 0 0 0 var(--rw);
 }
 
-/* volet de gauche : liste en cours ou toutes les chansons */
-#pane {
-  left: var(--sbw);
-  width: var(--pw);
-  border-right: 1px solid var(--line);
-  padding: 12px 8px;
-}
-.phd {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.phd .srch {
-  flex: 1;
-  margin: 0;
-}
-#ptl {
-  margin: 8px 6px 4px;
-}
-.pres {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.pres .o {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 46px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  text-align: left;
-  color: var(--ink);
-}
-.pres .o > span:last-child {
-  min-width: 0;
-}
-.pres .o.on {
-  background: var(--s2);
-}
-.pres .t1,
-.pres .a1 {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pres .t1 {
-  font-size: 14px;
-}
-.pres .a1 {
-  font-size: 12px;
-}
-.pres .n {
-  flex: none;
-  width: 22px;
-  color: var(--mute);
-  font-size: 12px;
-  text-align: right;
-}
-
-/* colonne de droite : plan des parties, navigation de liste, outils toujours visibles */
+/* volet Plan et outils : en haut le plan (défile seul), en bas la liste en cours et les outils, ancrés */
 #rail {
   right: 0;
   width: var(--rw);
   border-left: 1px solid var(--line);
   background: var(--s1);
-  padding: 12px;
-  display: grid;
-  align-content: start;
-  gap: 8px;
+  padding: 8px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+body.rleft #rail {
+  right: auto;
+  left: var(--sbw);
+  border-left: 0;
+  border-right: 1px solid var(--line);
 }
 #rail .msec {
   margin: 6px 0 0;
 }
-.rhd {
+.rbot {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.rbot > .msec:first-child,
+.rbot > .rlist + .msec {
+  margin-top: 0;
+}
+.rbot .lnav {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+/* petit bouton au bord de l'écran pour rouvrir le volet masqué */
+#railo {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 4;
+  width: 26px;
+  height: 72px;
+  margin-top: -36px;
+  padding: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: var(--s1);
+  color: var(--ink);
+}
+body.rleft #railo {
+  right: auto;
+  left: var(--sbw);
+  border-right: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+#railo[hidden] {
+  display: none;
+}
+.rhd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.rhd .msec {
+  flex: 1;
+  margin: 0;
 }
 .rhd .ib {
   width: 34px;
   height: 34px;
 }
 .rplan {
+  flex: 1 1 0;
+  min-height: 72px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
+  align-content: start;
   gap: 2px;
 }
 .rplan button {
@@ -189,7 +190,7 @@ body.rl.pn main {
 .rmore .btn {
   flex: 1;
 }
-/* vidéo calée en bas de la colonne de droite, la colonne s'arrête au-dessus */
+/* vidéo calée en bas du volet, le volet s'arrête au-dessus */
 body.rl #vid {
   position: fixed;
   right: 0;
@@ -198,6 +199,10 @@ body.rl #vid {
   margin: 0;
   border-radius: 0;
   z-index: 5;
+}
+body.rl.rleft #vid {
+  right: auto;
+  left: var(--sbw);
 }
 body.rl #vid iframe {
   max-height: none;
@@ -232,8 +237,8 @@ body.stage nav.tabs,
 body.stage #stk,
 body.stage #dock,
 body.stage #tools,
-body.stage #pane,
 body.stage #rail,
+body.stage #railo,
 body.stage .sh .meta,
 body.stage .sh .ar {
   display: none !important;

@@ -245,6 +245,29 @@ async function rMore() {
        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
        : `Affichage ${DISPFR[P.disp]} imposé, quelle que soit la taille de l’écran.`
    }</p>
+   <label class="f">Volet Plan et outils</label><div class="segm">${[
+     ['right', 'À droite'],
+     ['left', 'À gauche']
+   ]
+     .map(
+       ([k, l]) =>
+         `<button data-a="pref" data-k="sidePane" data-v="${k}" class="${(P.sidePane || 'right') === k ? 'on' : ''}">${l}</button>`
+     )
+     .join(
+       ''
+     )}</div><p class="sm" style="margin-top:-4px">Sur ordinateur, et sur tablette quand le volet est choisi. Touche \\ pour le masquer ou le rouvrir.</p>
+   <label class="f">Outils sur tablette</label><div class="segm">${[
+     ['auto', 'Auto'],
+     ['pane', 'Volet'],
+     ['bottom', 'Barre en bas']
+   ]
+     .map(
+       ([k, l]) =>
+         `<button data-a="pref" data-k="tabletTools" data-v="${k}" class="${(P.tabletTools || 'auto') === k ? 'on' : ''}">${l}</button>`
+     )
+     .join(
+       ''
+     )}</div><p class="sm" style="margin-top:-4px">Auto : volet en paysage, barre du plan en bas en portrait. Barre en bas : touche la chanson pour ouvrir les outils.</p>
    <label class="f">Lecture sur 2 colonnes</label><div class="segm">${[
      ['auto', 'Auto'],
      ['1', '1 colonne'],
