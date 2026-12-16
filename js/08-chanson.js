@@ -137,6 +137,8 @@ async function fillSong(txt) {
     return;
   }
   s.parts = r.parts;
+  if (r.meta.voices && r.meta.voices.length) s.voices = r.meta.voices;
+  else delete s.voices;
   s.capo = r.meta.capo || 0;
   if (!s.bpm && r.meta.bpm) s.bpm = r.meta.bpm;
   if (!s.yt && r.meta.yt) s.yt = r.meta.yt;

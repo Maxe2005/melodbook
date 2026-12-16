@@ -151,7 +151,10 @@ function mergeSongs(o, a, b, choices = {}) {
     }
     const r = fromChordPro(toChordPro({ ...song, parts: [] }) + '\n' + out.join('\n'));
     song.parts = r.parts.length ? r.parts : clone(a.parts);
+    vxMerge(song, a, b, r);
   }
+  /* voix : celles des deux côtés sont gardées (les identifiants relus en premier) */
+  vxMerge(song, a, b, { meta: { voices: song.voices || [] } });
   return { song, conflicts };
 }
 /* listes : nom champ par champ (la plus récente gagne en cas de conflit), chansons fusionnées sans conflit */

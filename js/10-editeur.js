@@ -425,6 +425,7 @@ function onLyricInput(ta) {
     const parts = v.split('\n');
     const first = parts.shift();
     ln.ch = ln.k === 'l' ? remap(ln.text, first, ln.ch) : [];
+    vxRemap(ln, ln.text, first);
     ln.text = first;
     E.draft.parts[pi].lines.splice(li + 1, 0, ...parts.map(t => newLine(t.replace(/\s+$/, ''), [], ln.k)));
     rEditBody();
@@ -433,6 +434,7 @@ function onLyricInput(ta) {
   }
   if (ln.k === 'l') {
     ln.ch = remap(ln.text, v, ln.ch);
+    vxRemap(ln, ln.text, v);
     ln.text = v;
     const pre = ta.previousElementSibling;
     if (pre) pre.textContent = chordRow(ln);
@@ -815,6 +817,8 @@ function applyText() {
   if (r.meta.src) d.src = r.meta.src;
   if (r.meta.srcType) d.srcType = r.meta.srcType;
   if (r.meta.srcNote) d.srcNote = r.meta.srcNote;
+  if (r.meta.voices.length) d.voices = r.meta.voices;
+  else delete d.voices;
   return true;
 }
 function setMode(m) {

@@ -190,7 +190,8 @@ function fromPlain(raw) {
     .replace(/\r/g, '')
     .replace(/\[\/?(ch|tab)\]/gi, '')
     .replace(/\t/g, '    ');
-  const meta = { title: '', artist: '', capo: 0, src: '', bpm: 0 };
+  const meta = { title: '', artist: '', capo: 0, src: '', bpm: 0 },
+    vctx = vxCtx();
   let L = t.split('\n').filter(l => {
     const m = l.trim().match(/^https?:\/\/\S+$/);
     if (m) {
@@ -255,6 +256,15 @@ function fromPlain(raw) {
         cur.lines.push(newLine(''));
       continue;
     }
+    {
+      const vr = /^\s*&/.test(l) ? vxParseLine(l) : null;
+      if (vr) {
+        let ln = cur && cur.lines.length ? cur.lines[cur.lines.length - 1] : null;
+        if (!ln || ln.k !== 'l') ens().lines.push((ln = newLine('')));
+        vxAttach(ln, vr, vctx, c => c);
+        continue;
+      }
+    }
     if (isGrid(l)) {
       const r = parseBars(l, 4);
       const nl = newLine('', [], 'bars');
@@ -299,7 +309,10 @@ function fromPlain(raw) {
     parts[0].lines.every(x => !x.ch.length && x.k === 'l')
   )
     parts[0].type = 'autre';
-  return { meta: { ...meta, title: tidy(meta.title), artist: tidy(meta.artist) }, parts: finishParts(parts) };
+  return {
+    meta: { ...meta, title: tidy(meta.title), artist: tidy(meta.artist), voices: vctx.voices },
+    parts: finishParts(parts)
+  };
 }
 
 /* Format texte « ChordPro » : [Am]paroles, ## Partie @1:23, {title: …} */
@@ -316,7 +329,9 @@ function fromChordPro(raw) {
     last = null,
     abc = null,
     pmod = '',
-    grpS = null;
+    grpS = null,
+    vmain = null;
+  const vctx = vxCtx();
   const ens = () => {
     if (!cur) {
       cur = newPart('Début', 'autre');
@@ -371,6 +386,7 @@ function fromChordPro(raw) {
       else if (k === 'origin' && /orig/i.test(v)) meta.srcType = 'orig';
       else if (k === 'source_note') meta.srcNote = v.slice(0, 120);
       else if (k === 'note') meta.notes = v;
+      else if (k === 'voices') vctx.declare(v);
       else if (k === 'c' || k === 'comment' || k === 'ci') {
         ens().lines.push((last = newLine(v, [], 'cmt')));
       } else if (k === 'sot' || k === 'start_of_tab') {
@@ -406,6 +422,18 @@ function fromChordPro(raw) {
       }
       continue;
     }
+    {
+      const vr = /^\s*&/.test(l) ? vxParseLine(l) : null;
+      if (vr) {
+        if (!vmain || !cur || vmain.part !== cur) {
+          const nl = newLine('');
+          ens().lines.push((last = nl));
+          vmain = { ln: nl, raw: '', part: cur };
+        }
+        vxAttach(vmain.ln, vr, vctx, vxColMap(vmain.raw));
+        continue;
+      }
+    }
     if ((m = tr.match(/^##\s*(.+?)(?:\s+@\s*([\dhms:]+))?$/))) {
       let nm = m[1],
         rp = 0;
@@ -414,7 +442,10 @@ function fromChordPro(raw) {
         nm = rm[1];
         rp = +rm[2];
       }
+      const pv = vxPartName(nm, vctx);
+      nm = pv.name;
       cur = newPart(nm.slice(0, 40), guessType(nm));
+      if (pv.voice) cur.voice = pv.voice;
       if (rp > 1) cur.rep = rp;
       if (pmod) {
         cur.mod = pmod;
@@ -430,6 +461,7 @@ function fromChordPro(raw) {
       continue;
     }
     if (/^>\s?/.test(tr)) {
+      vmain = null;
       ens().lines.push((last = newLine(tr.replace(/^>\s?/, ''), [], 'cmt')));
       continue;
     }
@@ -446,12 +478,16 @@ function fromChordPro(raw) {
       }
     }
     if (!tr) {
-      if (cur && cur.lines.length) ens().lines.push((last = newLine('')));
+      if (cur && cur.lines.length) {
+        ens().lines.push((last = newLine('')));
+        vmain = { ln: last, raw: '', part: cur };
+      }
       continue;
     }
     if (!/\[/.test(l) && !isGrid(l) && isTab(l)) continue;
     if (!/\[/.test(l) && !isBarsText(l) && isChordLine(l)) {
       ens().lines.push((last = newLine(' '.repeat(l.length), chordsAt(l))));
+      vmain = { ln: last, raw: l, part: cur };
       continue;
     }
     if (isBarsText(l)) {
@@ -460,6 +496,7 @@ function fromChordPro(raw) {
       nl.cells = r.cells;
       if (r.rep > 1) nl.rep = r.rep;
       ens().lines.push((last = nl));
+      vmain = null;
       continue;
     }
     let L2 = l,
@@ -471,6 +508,8 @@ function fromChordPro(raw) {
         rp = +rm[2];
       }
     }
+    const vs = {};
+    L2 = vxLineSuffix(L2, vs, vctx);
     let text = '',
       ch = [],
       i = 0;
@@ -494,10 +533,17 @@ function fromChordPro(raw) {
     const mx = ch.length ? Math.max(...ch.map(c => c.p)) : -1;
     if (text.length < mx + 1) text = text.padEnd(mx + 1, ' ');
     ens().lines.push((last = newLine(text, ch)));
+    Object.assign(last, vs);
+    vmain = { ln: last, raw: L2.includes('[') && !text.trim() ? null : L2, part: cur };
     if (rp > 1) last.rep = rp;
   }
   return {
-    meta: { ...meta, title: meta.title.slice(0, 120), artist: meta.artist.slice(0, 120) },
+    meta: {
+      ...meta,
+      title: meta.title.slice(0, 120),
+      artist: meta.artist.slice(0, 120),
+      voices: vctx.voices
+    },
     parts: finishParts(parts)
   };
 }
@@ -515,10 +561,13 @@ function toChordPro(s, opt = {}) {
   if (s.srcType === 'orig') o.push('{origin: original}');
   if (s.srcNote) o.push(`{source_note: ${s.srcNote}}`);
   if (s.notes) o.push(`{note: ${s.notes.replace(/\n/g, ' ')}}`);
+  if (vxDeclText(s)) o.push(vxDeclText(s));
   for (const p of s.parts) {
     o.push('');
     if (p.mod) o.push(`{modulation: ${p.mod}}`);
-    o.push(`## ${p.name}${p.rep > 1 ? ' x' + p.rep : ''}${p.t != null ? ' @' + fmtT(p.t) : ''}`);
+    o.push(
+      `## ${p.name}${vxRefSuffix(s, p.voice)}${p.rep > 1 ? ' x' + p.rep : ''}${p.t != null ? ' @' + fmtT(p.t) : ''}`
+    );
     if (p.kind === 'staff') {
       o.push('{start_of_abc}');
       o.push(...staffAbc(p.staff, stfOpts(s, s.parts.indexOf(p))).abc.split('\n'));
@@ -553,16 +602,18 @@ function toChordPro(s, opt = {}) {
       else {
         let t = l.text;
         const cs = [...l.ch].sort((a, b) => b.p - a.p);
-        const only = !t.trim();
+        const only = !t.trim(),
+          lbl = c => (tr ? showChord(c.c, s) : c.c);
         for (const c of cs) {
-          const cc = tr ? showChord(c.c, s) : c.c;
+          const cc = lbl(c);
           if (t.length < c.p) t = t.padEnd(c.p, ' ');
           t = t.slice(0, c.p) + '[' + cc + ']' + t.slice(c.p);
         }
+        const main = only ? t.replace(/\]\s+\[/g, '] [').trim() : t.replace(/\s+$/, '');
         o.push(
-          (only ? t.replace(/\]\s+\[/g, '] [').trim() : t.replace(/\s+$/, '')) +
-            (l.rep > 1 ? ' x' + l.rep : '')
+          main + (main ? vxRefSuffix(s, l.voice) + vxTagSuffix(l.tag) : '') + (l.rep > 1 ? ' x' + l.rep : '')
         );
+        if (l.vx) o.push(...vxLinesText(s, l, only ? p => p : vxColOf(l.ch, lbl)));
       }
       if (l.note) for (const n of l.note.split('\n')) o.push('%% ' + n);
     });
@@ -1214,6 +1265,7 @@ function buildSong(r, over = {}) {
     },
     over
   );
+  if (r.meta.voices && r.meta.voices.length) s.voices = r.meta.voices;
   s.fl0 = s.fl = detectFlats(s);
   bakeCapo(s);
   return s;
@@ -1273,6 +1325,7 @@ function normalizeSong(s) {
       updated: D(out.updated) || e.updated,
       opened: D(out.opened),
       ...(s.grp === 'melodimt' ? { grp: 'melodimt' } : {}),
+      ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices)),
       ...(typeof s.from === 'string' && /^[\w-]{1,60}$/.test(s.from) ? { from: s.from } : {})
     };
     out = clean;
@@ -1284,9 +1337,11 @@ function normalizeSong(s) {
   out.id = typeof s.id === 'string' && /^[\w-]{1,60}$/.test(s.id) ? s.id : 's' + gid();
   out.title = String(out.title || 'Sans titre').slice(0, 120);
   out.artist = String(out.artist || '').slice(0, 120);
+  const VX = out.voices || [];
   out.parts = out.parts
     .filter(p => p && Array.isArray(p.lines))
     .map(p => ({
+      ...vxSanPart(p, VX),
       ...(p.kind === 'staff' ? { kind: 'staff', staff: sanStaff(p.staff) } : {}),
       ...(typeof p.mod === 'string' && /^[A-G][#b♯♭]?m?$/.test(p.mod) ? { mod: p.mod } : {}),
       ...(p.rep > 1 ? { rep: Math.min(99, p.rep | 0) } : {}),
@@ -1313,7 +1368,8 @@ function normalizeSong(s) {
               .filter(c => c && typeof c.c === 'string' && c.p >= 0)
               .map(c => ({ p: Math.floor(c.p), c: c.c.slice(0, 16) }))
           : [],
-        note: String(l.note || '')
+        note: String(l.note || ''),
+        ...vxSanLine(l, VX)
       }))
     }));
   out.parts.forEach(p => {

@@ -1954,7 +1954,7 @@ const A = {
     const k = b.dataset.k,
       v = b.dataset.v;
     S.prefs[k] = ['click', 'rpBan', 'rpNext'].includes(k) ? v === '1' : v;
-    if (k === 'rpBan' && S.cur && cur()) rSong();
+    if ((k === 'rpBan' || k === 'vx') && S.cur && cur()) rSong();
     savePrefs();
     if (k === 'theme') {
       if (v === 'auto') delete document.documentElement.dataset.theme;

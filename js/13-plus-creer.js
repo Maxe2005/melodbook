@@ -381,6 +381,17 @@ async function rMoreSec() {
          )}`
        : ''
    }
+   <label class="f">Voix secondaires (multi-voix)</label><div class="segm">${[
+     ['1', 'Affichées'],
+     ['0', 'Masquées']
+   ]
+     .map(
+       ([k, l]) =>
+         `<button data-a="pref" data-k="vx" data-v="${k}" class="${(P.vx !== '0' ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
+     )
+     .join(
+       ''
+     )}</div><p class="sm" style="margin-top:-4px">Harmonies, échos et chœurs écrits sous les paroles, en petit et grisé, avec le nom de la voix.</p>
    <label class="f">Vidéo YouTube</label>${prefSegm(
      'video',
      [
