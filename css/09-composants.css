@@ -155,6 +155,8 @@ nav.tabs button.on .i {
 }
 .mhd h2 {
   margin: 0;
+  /* assez de hauteur pour les jambages (g, p, j) malgré overflow: hidden */
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -207,6 +209,13 @@ nav.tabs button.on .i {
 }
 .tile:active {
   transform: scale(0.97);
+}
+/* lignes sous les tuiles d'un menu : pas de trait sous la dernière */
+.mrows {
+  margin-top: 6px;
+}
+.mrows .srow:last-child {
+  border-bottom: 0;
 }
 .sgrp {
   margin-top: 12px;

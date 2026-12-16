@@ -138,7 +138,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 - **Pas de mention de capo ni de tablature** : l'utilisateur est pianiste. Les tablatures sont supprimées à l'import.
 - **Pas de transposition automatique à l'import.** Quand on change la tonalité, une fenêtre propose de transposer.
-- **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour.
+- **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour. Les tuiles d'une même section restent dans une seule grille `tiles()` (même espace entre rangées qu'entre colonnes) ; les lignes sous les tuiles vont dans `.mrows` (pas de trait sous la dernière) ; le titre de l'en-tête a une hauteur de ligne suffisante pour ne pas couper g, p, j.
 - **Barres de filtres :** style segmenté (classe `.chips`), défilement horizontal, pas d'écrasement.
 - **Défilement de l'éditeur :** la position est gardée entre Accords et Paroles, mais pas vers le mode Texte. En mode Texte, la page ne doit jamais sauter pendant la frappe (voir `autosize`).
 - **Nom de l'appareil :** jamais « ce téléphone » en dur. Utiliser `DEVICE` (`js/00-noyau.js`) : « ce téléphone », « cette tablette » ou « cet ordinateur » selon l'appareil réel (pas selon l'affichage forcé).
