@@ -23,8 +23,14 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 ## Fonctionnement
 
 - Plus › Synchronisation › « Se connecter avec Google » (fenêtre Google). La session reste ouverte.
-- Données : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, chaque document valant
-  `{ j: JSON, u: date de modification, d: supprimée ?, p: date de la version remplacée }`.
+- Deux bibliothèques :
+  - **Mes chansons** : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, visibles par soi seul ;
+  - **Mélod’IMT** : `groups/melodimt/songs/{id}` et `groups/melodimt/lists/{id}`, partagées par les membres.
+- Chaque document vaut `{ j: JSON, u: date de modification, d: supprimée ?, p: date de la version remplacée,
+  by: adresse de l'auteur (groupe) }`. Le JSON n'a pas la date (elle est dans `u`) et ses clés sont triées.
+- Localement, une chanson ou une liste du groupe porte `grp: 'melodimt'`. Son favori, sa transposition
+  (`shift`, `fl`) et sa date d'ouverture restent personnels : ils ne sont jamais envoyés au groupe, et
+  les changer n'écrit rien en ligne.
 - Pour chaque élément, l'app garde la dernière version connue identique en ligne (meta `cloud`) :
   - seul l'appareil a changé : envoi ;
   - seul l'en-ligne a changé : l'app reprend la version en ligne (l'ancienne va dans l'historique des versions) ;
@@ -35,9 +41,22 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - Le SDK (`lib/firebase-*-compat.js`, 13.5.1, empreintes SRI dans `js/22-synchro.js`) n'est chargé que si
   la synchro est configurée et utilisée.
 
+## Groupe Mélod’IMT
+
+- Le document `groups/melodimt` vaut `{ name, admins: [uid], members: [adresses Gmail en minuscules] }`.
+- Plus › Synchronisation › Groupe : « Créer le groupe » (une seule fois ; le créateur devient le seul admin),
+  puis l'admin ajoute ou retire les membres par leur adresse Gmail. Un membre se connecte avec ce compte.
+- Les règles vérifient l'adresse du compte connecté (`email_verified`) : seuls les membres et admins lisent
+  et écrivent les chansons du groupe ; seul un admin change la liste des membres ; personne ne change
+  la liste des admins depuis l'app (à faire dans la console Firebase si besoin).
+- Partager une chanson : menu ⋯ › « Vers Mélod’IMT » (copie avec un nouvel identifiant). L'inverse :
+  « Vers mes chansons », pour une version personnelle. Une liste : options de la liste › « Copier dans
+  Mélod’IMT » (copie aussi ses chansons personnelles), ou « Pour Mélod’IMT » à la création.
+- Recherche : filtre Toutes / Perso / Mélod’IMT dès qu'il y a des chansons du groupe ; étiquette jaune.
+- Un membre retiré garde sur son appareil les chansons déjà reçues, sans synchronisation.
+
 ## Limites actuelles
 
 - Se connecter avec un autre compte sur le même appareil envoie les chansons de l'appareil dans ce compte.
 - L'historique des versions reste sur chaque appareil.
-- Prochaines étapes : bibliothèque de groupe Mélod’IMT (membres par adresse Gmail), puis fusion ligne par
-  ligne et écran de résolution des conflits.
+- Prochaine étape : historique partagé, fusion ligne par ligne comme git et écran de résolution des conflits.

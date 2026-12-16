@@ -28,7 +28,7 @@ const A = {
   },
   lopts: () => {
     modal(
-      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button><button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Copier dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltog: () => {
@@ -750,28 +750,34 @@ const A = {
   },
   delsong: () => {
     const s = cur();
-    ask(`Supprimer « ${s.title} » ? Cette action est définitive.`, 'Supprimer', async () => {
-      const id = s.id;
-      await delSong(id);
-      for (const l of S.lists.values())
-        if (l.songIds.includes(id)) {
-          l.songIds = l.songIds.filter(x => x !== id);
-          saveList(l);
-        }
-      S.hist = S.hist.filter(h => h.id !== id);
-      saveMeta('history', S.hist);
-      closeTab(id);
-      toast('Chanson supprimée');
-      show(S.cur ? 'song' : 'search');
-    });
+    ask(
+      isGrp(s)
+        ? `Supprimer « ${s.title} » de ${GROUP.name} ? Elle disparaîtra pour tous les membres du groupe.`
+        : `Supprimer « ${s.title} » ? Cette action est définitive.`,
+      'Supprimer',
+      async () => {
+        const id = s.id;
+        await delSong(id);
+        for (const l of S.lists.values())
+          if (l.songIds.includes(id)) {
+            l.songIds = l.songIds.filter(x => x !== id);
+            saveList(l);
+          }
+        S.hist = S.hist.filter(h => h.id !== id);
+        saveMeta('history', S.hist);
+        closeTab(id);
+        toast('Chanson supprimée');
+        show(S.cur ? 'song' : 'search');
+      }
+    );
   },
-  newlist: () => {
+  newlist: b => {
     const n = $('#nl').value.trim();
     if (!n) {
       $('#nl').focus();
       return;
     }
-    const l = newList(n);
+    const l = newList(n, b && b.dataset.g === '1' && inGroup());
     saveList(l);
     $('#nl').value = '';
     S.curList = l.id;

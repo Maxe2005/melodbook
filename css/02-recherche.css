@@ -151,3 +151,14 @@
   color: var(--mute);
   margin: -4px 0 8px;
 }
+/* chanson ou liste du groupe Mélod’IMT */
+.tag.grp {
+  color: #1b1530;
+  background: var(--acc);
+  font-weight: 600;
+  white-space: nowrap;
+}
+h1 .tag.grp {
+  font-size: 13px;
+  vertical-align: middle;
+}
