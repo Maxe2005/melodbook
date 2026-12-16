@@ -162,3 +162,17 @@ h1 .tag.grp {
   font-size: 13px;
   vertical-align: middle;
 }
+/* chanson du groupe verrouillée par un admin (4.0) */
+.tag.lk {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  color: var(--mute);
+  background: transparent;
+  border: 0;
+  vertical-align: middle;
+}
+.tag.lk .i {
+  width: 14px;
+  height: 14px;
+}

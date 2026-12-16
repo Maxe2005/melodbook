@@ -158,6 +158,7 @@ function rSong() {
   }
   const el = $('#songc'),
     s = cur();
+  applyView(); // la vue peut avoir changé sur un autre appareil (réglages du compte)
   rTabsBar();
   rMet();
   if (!s) {

@@ -101,7 +101,7 @@ function rSearch() {
   if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ' + DEVICE;
   {
     // bibliothèques : toutes, mes chansons, celles du groupe (seulement s'il y a des chansons du groupe)
-    const ng = all.filter(isGrp).length,
+    const ng = all.filter(s => scopeOf(s) !== 'p').length,
       sl = $('#slib');
     if (!ng) S.lib = 'all';
     sl.hidden = !ng;
@@ -215,7 +215,7 @@ function rSearch() {
   }
   let rows = [];
   for (const s of all) {
-    if (S.lib === 'me' ? isGrp(s) : S.lib === 'g' ? !isGrp(s) : false) continue;
+    if (S.lib === 'me' ? scopeOf(s) === 'g' : S.lib === 'g' ? scopeOf(s) === 'p' : false) continue;
     if (S.filter === 'fav' && !s.fav) continue;
     if (S.filter === 'todo') {
       const m = missing(s);

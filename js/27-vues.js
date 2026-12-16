@@ -1,6 +1,6 @@
 /* ---------- vues : Pianiste, Guitariste, Chanteur (specs 4.0, section 7) ---------- */
-/* Réglage S.prefs.view, valable dans toute l'app. Les specs le rattachent au compte
-   (users/{uid}/prefs/compte, tâche G1) ; en attendant, il reste sur l'appareil avec les autres réglages.
+/* Réglage S.prefs.view, valable dans toute l'app. C'est un réglage du compte (ACCT, js/22-synchro.js) :
+   connecté, il suit l'utilisateur sur ses appareils (users/{uid}/prefs/compte) ; sinon il reste ici.
    - Pianiste (défaut) : l'affichage habituel.
    - Guitariste : comme Pianiste pour l'instant ; diagrammes, capo et niveau arrivent avec la tâche K2.
    - Chanteur : accords masqués sur les paroles (les grilles restent : elles signalent les passages
