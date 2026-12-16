@@ -1826,6 +1826,17 @@ const A = {
       render();
     });
   },
+  msec: b => {
+    S.moreSec = b.dataset.k;
+    show('mset');
+  },
+  pstep: b => {
+    const k = b.dataset.k,
+      [lo, hi] = PSTEP[k];
+    S.prefs[k] = Math.max(lo, Math.min(hi, S.prefs[k] + +b.dataset.d));
+    savePrefs();
+    rMore();
+  },
   gohist: () => {
     const h = $('#hq');
     if (h) h.value = '';
@@ -1922,7 +1933,7 @@ const A = {
   },
   reload: () => {
     try {
-      sessionStorage.setItem('sb.resume', 'more');
+      sessionStorage.setItem('sb.resume', S.view === 'mset' ? 'more:' + S.moreSec : 'more');
     } catch (e) {}
     location.reload();
   },

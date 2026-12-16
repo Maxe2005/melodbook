@@ -49,7 +49,11 @@
       sessionStorage.removeItem('sb.resume');
     } catch (e) {}
     if (rv === 'more') show('more');
-    else render();
+    else if (rv && rv.startsWith('more:')) {
+      show('more');
+      S.moreSec = rv.slice(5);
+      show('mset');
+    } else render();
   }
   if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href))
     navigator.serviceWorker.register('sw.js').catch(() => {});
