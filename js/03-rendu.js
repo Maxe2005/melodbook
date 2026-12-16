@@ -81,6 +81,9 @@ function lineHTML(ln, s, opt, pi, li, mk) {
   if (ln.k === 'bars')
     h = `<div class="ln${rp || st ? ' rpl rpb' : ''}"${at}>${st}${barsHTML(ln, s, opt.tr !== false, en)}</div>`;
   else if (ln.k === 'tab') h = `<pre class="tab ln"${at}>${esc(ln.text)}</pre>`;
+  else if (opt.sing && ln.k === 'l' && ln.ch.length && ln.text.trim() && !vxNeeded(ln))
+    /* vue Chanteur : les paroles sans leurs accords (une ligne d'accords seuls reste, comme une grille) */
+    h = `<div class="ly ln${rp ? ' rpl' : ''}"${at}>${st}${esc(ln.text)}${en}</div>`;
   else if (vxNeeded(ln))
     h = `<div class="cl vxl${vxOnly(ln) ? ' vxo' : ''} ln${rp ? ' rpl' : ''}"${at}>${vxUnitsHTML(ln, s, opt.tr !== false, st, en)}</div>`;
   else if (ln.k === 'cmt')
@@ -379,7 +382,7 @@ function bodyHTML(s, opt = {}) {
   return s.parts
     .map(
       (p, pi) =>
-        modHTML(s, pi, opt.tr !== false) +
+        (opt.sing ? '' : modHTML(s, pi, opt.tr !== false)) +
         `<section class="part${!opt.print && FOLD.has(p.id) ? ' folded' : ''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print ? `${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span>` : `<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id) ? 'right' : 'down')}${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span></button>`}${vxPartChip(s, p)}${repHTML(p.rep)}${!opt.print && p.kind === 'staff' && !staffEmpty(p) ? `<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>` : ''}${!opt.print && p.t != null && yt ? `<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play', 1)}${fmtT(p.t)}</button>` : ''}</h3>${!opt.print && FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? `<div class="stfv" data-pi="${pi}"></div>` : grpLines(p.lines, (ln, li, mk) => lineHTML(ln, s, opt, pi, li, mk), { pi, print: opt.print })}${p.rep > 1 && !(!opt.print && FOLD.has(p.id)) ? rpEndHTML('p' + pi, p.rep, 'au début de ' + p.name, lineWords(p.lines.find(l => !lineEmpty(l))), 'p-' + p.id, opt.print) : ''}</section>`
     )
     .join('');

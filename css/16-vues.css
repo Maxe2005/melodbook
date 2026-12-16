@@ -1,0 +1,17 @@
+/* ---------- vues (specs 4.0, section 7) : html[data-view] = piano, guitare ou chant ---------- */
+/* vue Chanteur : les paroles respirent (la taille du texte est augmentée dans songFont) */
+html[data-view='chant'] #songc .sb .ly,
+html[data-view='chant'] #songc .sb .u > span {
+  line-height: 1.6;
+}
+html[data-view='chant'] #songc .sb .ln {
+  margin-bottom: 0.3em;
+}
+/* lignes de voix superposées : seuls leurs accords sont masqués (ma voix et le surlignage : tâche R2) */
+html[data-view='chant'] #songc .vxl .u > b {
+  display: none;
+}
+/* outils sans le bouton ♯/♭ : 5 boutons par rangée */
+.g6.g5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
