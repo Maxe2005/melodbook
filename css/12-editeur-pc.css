@@ -84,3 +84,90 @@ body.fdrop::after {
   background: var(--s1);
   box-shadow: 0 2px 8px rgb(0 0 0/0.2);
 }
+
+/* volet Plan et outils dans l'éditeur (le volet lui-même : css/11-lecture.css) */
+.ehead.erl {
+  padding-bottom: 6px;
+}
+#rail .erail .segm {
+  margin: 0;
+}
+#rail .erail .btn {
+  justify-content: center;
+}
+#rail .erail > .btn {
+  width: 100%;
+}
+#rail .erail .msec {
+  margin: 4px 0 0;
+}
+#rail .erail .sm {
+  margin: 0;
+}
+
+/* vertical : le corps prend la largeur de sa ligne la plus large, calé à gauche, au milieu ou à droite ;
+   les infos, l'aide et les bandeaux s'alignent dessus */
+#ebody.efv {
+  width: fit-content;
+  min-width: min(100%, 560px);
+  max-width: 100%;
+}
+#v-edit[data-al='c'] #ebody.efv,
+#v-edit.efv[data-al='c'] :is(#ehint, #emeta, #ebanner) {
+  margin-left: auto;
+  margin-right: auto;
+}
+#v-edit[data-al='r'] #ebody.efv,
+#v-edit.efv[data-al='r'] :is(#ehint, #emeta, #ebanner) {
+  margin-left: auto;
+}
+#v-edit.efv :is(#ehint, #emeta, #ebanner) {
+  max-width: var(--ebw, none);
+  box-sizing: border-box;
+}
+#v-edit.efv #ehint {
+  padding-left: 0;
+  padding-right: 0;
+}
+/* mesure de la ligne la plus large (horizontal) */
+#ebody.emeas {
+  min-width: 0;
+}
+
+/* horizontal : colonnes de la hauteur de l'écran, côte à côte, dans le cadre qui défile vers la droite */
+body.efh main {
+  max-width: none;
+}
+#ebx.fh {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+#ebx.fh > #ebody {
+  column-count: 1;
+  column-gap: 40px;
+  column-rule: 1px solid var(--line);
+  column-fill: auto;
+}
+#ebx.fh .ep {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+#ebx.fh > #ebody > :first-child {
+  margin-top: 0;
+}
+/* jamais de coupure dans une ligne (accords et paroles), une grille, une portée ou un en-tête de partie */
+#ebx.fh :is(.el, .eph, .eprep, .emod, .ep.folded, .stfr, .g2) {
+  break-inside: avoid;
+}
+#ebx.fh :is(.eph, .eprep, .emod) {
+  break-after: avoid;
+}
+#ebx.fh .el {
+  max-width: 100%;
+}
+#ebx.fh .lw {
+  min-width: 0;
+  overflow-x: auto;
+}

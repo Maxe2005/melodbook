@@ -29,7 +29,7 @@ function updateMapActive() {
     if (!secs.length) return;
     const lim = (ed ? ($('.ehead') || { offsetHeight: 0 }).offsetHeight : $('#stk').offsetHeight) + 30;
     let a = 0;
-    const c2 = !ed && $('#songc .sbx.fh');
+    const c2 = ed ? $('#ebx.fh') : $('#songc .sbx.fh');
     if (c2) {
       // affichage horizontal : la partie active est la première visible à gauche
       const x = c2.getBoundingClientRect().left + 5;
