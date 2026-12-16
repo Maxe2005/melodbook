@@ -15,7 +15,7 @@ function songMenu(pt) {
     moved = (s.shift || 0) !== 0 || !!s.fl !== !!s.fl0;
   (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(s.title), esc(s.artist || ''))}
   <p class="msec">Travailler le morceau</p>${tiles([tile('learn', 'music', 'Apprendre'), tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('versions', 'clock', 'Versions')])}
-  <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), tile('delsong', 'trash', 'Supprimer', '', 'dan'), ...(isGrp(s) ? [tile('tome', 'copy', 'Vers mes chansons')] : inGroup() ? [tile('togrp', 'share', 'Vers ' + esc(GROUP.name)), s.from && isGrp(S.songs.get(s.from)) ? tile('propose', 'merge', 'Proposer au groupe') : ''] : [])])}
+  <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), tile('delsong', 'trash', 'Supprimer', '', 'dan'), ...grpMenuTiles(s)])}
   <div class="mrows">${snav('stage', 'stage', 'Mode scène', 'plein écran, pédale')}${moved ? snav('reset', 'refresh', 'Revenir à la tonalité d’origine', esc(s.key || '')) : ''}</div>`);
 }
 let mapRaf = 0;

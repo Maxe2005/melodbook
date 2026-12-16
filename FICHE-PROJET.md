@@ -1,6 +1,6 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.46** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.0** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -58,6 +58,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
   | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion, groupe Mélod’IMT et membres (voir `FIREBASE.md`) |
   | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
+  | `js/25-groupe.js` | Groupe et perso (4.0) : opérations du modèle (`scope`, `twin`), migration depuis la 3.46, annonces de l'avance automatique, verrou des admins, outil « Lier au groupe » |
   | `js/24-diff.js` | Comparateur comme git : moteur (`songDiff`, lignes puis mots, champs), fenêtre `diffModal` (une chanson) et `diffBatch` (liste maître-détail), historique des versions, sauvegardes |
   | `js/29-guitare.js` | Guitare, moteur seul (specs 4.0, K1) : positions d'accords (dictionnaire de positions ouvertes + recherche des barrés en forme de Mi et de La et des autres positions), note de difficulté, diagrammes SVG, capo conseillé, simplification |
   | `js/28-video.js` | Vidéo flottante sur tablette et ordinateur (`#vid` en lecture, `#evid` pour le minutage) : déplacement, taille 16:9, aimant, pastille, place retenue (`vidPos`) |
@@ -72,14 +73,19 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
+- **Réglages du compte (4.0) :** `view` et `voice` (constante `ACCT` de `js/22-synchro.js`) suivent l'utilisateur sur ses appareils (`users/{uid}/prefs/compte`). On les change avec `setAcctPref(k, v)` (ou en modifiant `S.prefs` puis `saveMeta('prefs', …)`) ; sans connexion ils restent sur l'appareil.
 - **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `vx` (voix secondaires : `'0'` = masquées), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut). `vidPos` : place de la vidéo flottante par affichage (`vidPos.pc`, `vidPos.tablet` : `{x, y, w, sx, sy}`, `sx`/`sy` = bord aimanté `l`/`r`, `t`/`b`).
 
 ## 4. Modèle de données
 
 - **Chanson :** `{id, title, artist, capo(0), bpm, sig, key, yt, src, srcType('ug'|'orig'|'ext'), srcNote, notes, fav, shift, fl, fl0, parts[], created, updated, opened}`
-  - `from` : sur une copie perso d'une chanson du groupe, l'identifiant de l'originale (pour « Proposer au groupe »).
+  - **Groupe et perso (4.0, specs section 5) :** `scope: 'c' | 'p' | 'g'` (commune, perso seulement, groupe seulement) remplace `grp` sur les chansons. Une chanson commune n'existe qu'une fois, avec l'identifiant de la chanson du groupe.
+  - **Deux versions :** une chanson `scope: 'p'` et une `scope: 'g'`, liées par `twin` (l'identifiant de l'autre). `twin` remplace `from` (3.46, lu comme `twin` par `normalizeSong`). Côté groupe, `twin` est recalculé en mémoire (`grpRelink`) et n'est jamais envoyé.
+  - **Couche personnelle** (constante `PERSO`) : `fav`, `shift`, `fl`, `opened`, `voice` (ma voix) et `ann` (annotations perso `[{lid, part, txt, note}]`). Jamais envoyée au groupe, elle ne crée jamais de deuxième version.
+  - `lock: true` : chanson du groupe verrouillée par un admin (seuls les admins la modifient).
+  - Une **liste** garde `grp: 'melodimt'` si elle est au groupe ; une liste perso ne contient que des chansons perso ou communes (une chanson « groupe seulement » ajoutée devient commune).
+  - Opérations (`js/25-groupe.js`) : `grpShare` (perso → commune), `grpAddMine` (groupe → commune), `grpForget` (commune → groupe, « pour moi seulement »), `grpSplit` (commune → deux versions), `grpKeepGroup`, `grpKeepPerso` (deux versions → commune), `grpLink` (lien manuel), `grpMoveList` (liste envoyée au groupe, déplacée), `grpTwinOf`, `grpLocked`, `scopeOf`.
   - `voices` : `[{id, name, color}]`, les voix de la chanson par rôle (Lead, Alto, Chœurs…), absent quand il n'y en a pas. L'identifiant est tiré du nom (« Soprano 1 » → `soprano-1`) pour qu'une relecture du texte retrouve les mêmes. `*` veut dire « Tous ».
-  - `grp: 'melodimt'` sur une chanson (ou une liste) du groupe. Pour elles, `fav`, `shift`, `fl` et `opened` sont personnels et jamais envoyés.
 - **Partie :** `{id, name, type(intro|couplet|pre|refrain|pont|solo|outro|autre), t(minutage en s), lines[], mod?(tonalité), rep?(×N), kind?:'staff', staff?, voice?}`.
 - **Ligne :** `{id, k:'l'|'cmt'|'bars', text, ch:[{p,c}], note, rep?, blk?, brep?, cells?:[{c,b}]}`.
   - `blk` et `brep` sont portés par la 1re ligne d'un groupe répété : `blk` est le nombre de lignes du groupe, `brep` le nombre de fois.
@@ -211,6 +217,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Phase 4 — Fichiers et synchronisation :**
   - **fait en 3.42 :** sur ordinateur (Chrome, Edge), dossier de sauvegardes choisi dans Plus (API d'accès aux fichiers) : Sauvegarder maintenant, Examiner le dossier (comparateur), sauvegarde automatique facultative (un fichier `melodbook-auto-AAAA-MM-JJ.json` par jour, écrit quand on quitte l'app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive pour ordinateur, OneDrive…) suffit pour retrouver les sauvegardes ailleurs. Le lien vers le dossier est gardé dans `meta` › `bkdir` ;
   - **synchronisation en ligne : Firebase choisi le 16 décembre 2026**, en 3 PR : (1) connexion Google et synchro de « Mes chansons » et des listes, **faite en 3.43** (voir `FIREBASE.md`) ; (2) bibliothèque de groupe Mélod’IMT et membres par adresse Gmail, **faite en 3.45** ; (3) historique partagé, fusion ligne par ligne comme git et écran de conflits, **faite en 3.46** (`js/23-fusion.js`) ;
+  - **groupe et perso (specs 4.0, tâche G1) :** modèle `scope`/`twin`, couche perso en ligne (renvois), réglages du compte, migration depuis la 3.46, avance automatique annoncée, verrou des admins (`js/25-groupe.js`). Les écrans (envoi en lot, étiquettes, filtres, bascule Perso | Groupe, Différences groupe/perso) viennent avec G2 et G3 ;
   - ancienne décision (avant Firebase) : dossier seulement. Google Drive est à l'étude (récapitulatif demandé avant tout développement) :
     - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
     - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.
