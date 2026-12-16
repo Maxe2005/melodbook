@@ -31,7 +31,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/12-editeur-pc.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran.
+- **CSS :** `css/01-base.css` à `css/12-editeur-pc.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `14-voix.css` le multi-voix.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -58,6 +58,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
   | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion, groupe Mélod’IMT et membres (voir `FIREBASE.md`) |
   | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
+  | `js/26-voix.js` | Multi-voix : voix de la chanson, attributions, lignes de voix superposées (lecture et écriture du format texte, sécurité, rendu) |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -68,16 +69,18 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
-- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `favArt` et `recArt` (artistes favoris et récents).
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `vx` (voix secondaires : `'0'` = masquées), `favArt` et `recArt` (artistes favoris et récents).
 
 ## 4. Modèle de données
 
 - **Chanson :** `{id, title, artist, capo(0), bpm, sig, key, yt, src, srcType('ug'|'orig'|'ext'), srcNote, notes, fav, shift, fl, fl0, parts[], created, updated, opened}`
   - `from` : sur une copie perso d'une chanson du groupe, l'identifiant de l'originale (pour « Proposer au groupe »).
+  - `voices` : `[{id, name, color}]`, les voix de la chanson par rôle (Lead, Alto, Chœurs…), absent quand il n'y en a pas. L'identifiant est tiré du nom (« Soprano 1 » → `soprano-1`) pour qu'une relecture du texte retrouve les mêmes. `*` veut dire « Tous ».
   - `grp: 'melodimt'` sur une chanson (ou une liste) du groupe. Pour elles, `fav`, `shift`, `fl` et `opened` sont personnels et jamais envoyés.
-- **Partie :** `{id, name, type(intro|couplet|pre|refrain|pont|solo|outro|autre), t(minutage en s), lines[], mod?(tonalité), rep?(×N), kind?:'staff', staff?}`.
+- **Partie :** `{id, name, type(intro|couplet|pre|refrain|pont|solo|outro|autre), t(minutage en s), lines[], mod?(tonalité), rep?(×N), kind?:'staff', staff?, voice?}`.
 - **Ligne :** `{id, k:'l'|'cmt'|'bars', text, ch:[{p,c}], note, rep?, blk?, brep?, cells?:[{c,b}]}`.
   - `blk` et `brep` sont portés par la 1re ligne d'un groupe répété : `blk` est le nombre de lignes du groupe, `brep` le nombre de fois.
+  - Multi-voix (lignes `k:'l'` seulement) : `voice?` (voix qui chante la ligne), `tag?` (indication : « solo », « tutti »…), `vx?: [{v, tag?, segs: [{p, t}]}]` (lignes secondaires : chaque morceau de texte `t` est placé à la position `p` des paroles, comme les accords ; il suit le texte quand on modifie les paroles).
 - **Format texte (ChordPro adapté) :**
   - métadonnées `{title:} {artist:} {tempo:} {time:} {key:} {youtube:} {source:} {origin:} {source_note:} {modulation: X}` ;
   - partie : `## Nom xN @m:ss` ;
@@ -85,7 +88,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - commentaire : `> commentaire` ; note de ligne : `%% note` ;
   - grille : `| Am | F . G . | % | x2` ;
   - groupe répété : `{start_of_repeat: N}` … `{end_of_repeat}` ;
-  - portée : `{start_of_abc}` … `{end_of_abc}`.
+  - portée : `{start_of_abc}` … `{end_of_abc}` ;
+  - voix : `{voices: Lead #c8487e, Alto, Soprano 1}` ; partie attribuée `## Refrain &Tous x2` ; ligne attribuée et indication en fin de ligne `[G]paroles &Alto <solo>` ; ligne secondaire sous la ligne principale, alignée par des espaces sur la ligne telle qu'elle est écrite (crochets d'accords compris) : `&Alto     ouh     ouh`, ou `&Alto: texte` quand le texte commence sous le nom (colonnes comptées après « : »), avec indication `&Basse <bouche fermée>   mmm`. Les espaces d'un nom s'écrivent `_` après `&`. Une ligne `&…` sans ligne principale avant elle devient une ligne faite seulement de voix. Aussi lu dans le format UG (sans les crochets).
 - **Format UG** (accords au-dessus des paroles) : lu par `fromPlain`.
   - Les en-têtes `[Nom] (précisions)` sont lus par `secHead` : ×N, changement de tonalité (« Key Change to B »), remarque.
   - À l'import (et seulement à l'import), une ligne d'accords seuls devient une grille (`chordOnlyToBars`).
@@ -119,6 +123,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - portées : clavier, texte ABC, écoute, liaisons, triolets ;
   - minutage avec la vidéo ;
   - historique des versions.
+- **Multi-voix (V1, specs 4.0 § 7.4) :** voix de la chanson, attribution d'une partie ou d'une ligne (étiquette colorée), lignes de voix sous les paroles en petit et grisé avec le nom de la voix en couleur, indications en étiquettes ; réglage Plus › Voix secondaires (Affichées / Masquées). Saisie pour l'instant en mode Texte ; l'éditeur dédié est la tâche V2, ma voix et la vue Chanteur la tâche R2. Le texte d'une voix ne pousse pas les paroles : il déborde sur la suite de sa rangée (sauf en fin de ligne).
 - **Analyse** (menu ⋯ › Analyser) :
   - tonalité calculée parmi les 24, sans les parties modulées ;
   - comparaison côte à côte quand la tonalité indiquée diffère de celle détectée ;
