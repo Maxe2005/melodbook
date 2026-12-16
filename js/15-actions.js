@@ -1799,6 +1799,12 @@ const A = {
   },
   learnall: () => {
     const s = cur();
+    if (s && isGuitar()) {
+      const g = gtChordList(s);
+      if (g.length) gtModal(g[0].shape);
+      else toast('Aucun accord dans cette chanson');
+      return;
+    }
     const l = s ? [...new Set(allChords(s).map(x => showChord(x, s)))] : [];
     if (!l.length) {
       toast('Aucun accord dans cette chanson');
@@ -1977,7 +1983,8 @@ const A = {
     const k = b.dataset.k,
       v = b.dataset.v;
     S.prefs[k] = ['click', 'rpBan', 'rpNext'].includes(k) ? v === '1' : v;
-    if ((k === 'rpBan' || k === 'vx') && S.cur && cur()) rSong();
+    if (k === 'gtLvl') S.gtFold = null;
+    if ((k === 'rpBan' || k === 'vx' || k === 'gtLvl') && S.cur && cur()) rSong();
     savePrefs();
     if (k === 'theme') {
       if (v === 'auto') delete document.documentElement.dataset.theme;

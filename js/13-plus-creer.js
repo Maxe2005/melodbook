@@ -326,7 +326,18 @@ async function rMoreSec() {
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
   } else if (k === 'affich') {
     const d = P.disp || 'auto';
-    h = `<div class="card2"><label class="f">Vue</label>${prefSegm('view', VIEWS, viewOf())}<p class="sm" style="margin-top:-4px">${viewHint(viewOf())}</p>
+    h = `<div class="card2"><label class="f">Vue</label>${prefSegm('view', VIEWS, viewOf())}<p class="sm" style="margin-top:-4px">${viewHint(viewOf())}</p>${
+      isGuitar()
+        ? `<label class="f">Niveau à la guitare</label>${prefSegm(
+            'gtLvl',
+            [
+              ['deb', 'Débutant'],
+              ['conf', 'Confirmé']
+            ],
+            gtLvl()
+          )}<p class="sm" style="margin-top:-4px">${gtLvl() === 'deb' ? 'Débutant : diagrammes toujours visibles, capo conseillé, accords enrichis simplifiables (Cadd9 → C).' : 'Confirmé : diagrammes repliés, pas de conseil de capo.'}</p>`
+        : ''
+    }
    <label class="f">Thème</label>${prefSegm('theme', THEMES, P.theme)}
    <label class="f">Type d’affichage</label>${prefSegm('disp', DISP, d)}<p class="sm" style="margin-top:-4px">${
      d === 'auto'

@@ -300,7 +300,7 @@ function vxUnitsHTML(ln, s, tr, st, en) {
     nr = rows.length;
   const empty = () => '<i class="vr">&#8203;</i>'.repeat(nr);
   const chordB = c =>
-    `${CH.test(c) ? `<b data-c="${esc(showChord(c, s, tr))}">` : '<b class="x">'}${esc(showChord(c, s, tr))}</b>`;
+    `${CH.test(c) ? `<b data-c="${esc(showChord(c, s, tr))}">` : '<b class="x">'}${chordLabel(c, s, tr)}</b>`;
   const cs = [...ln.ch].sort((a, b) => a.p - b.p);
   const firstOf = new Map();
   rows.forEach((e, ri) => firstOf.set(ri, Math.min(...e.segs.map(g => g.p))));

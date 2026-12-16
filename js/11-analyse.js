@@ -1301,6 +1301,7 @@ async function anApply(i) {
   anModal();
 }
 function learnModal(c) {
+  if (isGuitar()) return gtModal(gtPlayed(c, cur())); // vue Guitariste : diagramme (js/27-vues.js)
   const info = chordInfo(c);
   if (!info) {
     toast('Accord non reconnu : ' + c);
