@@ -10,7 +10,8 @@ const tabletPane = () => {
   return t === 'pane' || (t === 'auto' && innerWidth > innerHeight);
 };
 const sideLay = () => layout() === 'pc' || (layout() === 'tablet' && tabletPane());
-const railMode = () => sideLay() && S.view === 'song' && !!cur() && !S.stage;
+const railMode = () =>
+  sideLay() && ((S.view === 'song' && !!cur() && !S.stage) || (S.view === 'edit' && !!E)); // éditeur : js/20
 const railOpen = () => S.prefs.sideOpen !== false;
 let railWas = null; // dernier état du volet, pour repérer une tablette qui tourne
 function railSync() {
@@ -31,6 +32,7 @@ function railSync() {
   return on;
 }
 function rRail() {
+  if (S.view === 'edit') return rEdRail();
   const s = cur(),
     lc = listCtxOk(),
     left = S.prefs.sidePane === 'left',

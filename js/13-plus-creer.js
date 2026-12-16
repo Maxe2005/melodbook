@@ -352,7 +352,7 @@ async function rMoreSec() {
        ['left', 'À gauche']
      ],
      P.sidePane || 'right'
-   )}<p class="sm" style="margin-top:-4px">Sur ordinateur, et sur tablette quand le volet est choisi. Touche \\ pour le masquer ou le rouvrir.</p>
+   )}<p class="sm" style="margin-top:-4px">Sur ordinateur, et sur tablette quand le volet est choisi, en lecture comme dans l’éditeur. Touche \\ pour le masquer ou le rouvrir.</p>
    <label class="f">Outils sur tablette</label>${prefSegm(
      'tabletTools',
      [
@@ -372,7 +372,7 @@ async function rMoreSec() {
              ['h', 'Horizontal']
            ],
            P.flow === 'h' ? 'h' : 'v'
-         )}<p class="sm" style="margin-top:-4px">Horizontal : la chanson en colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. Touche C pour basculer. Sur téléphone, toujours vertical.</p>
+         )}<p class="sm" style="margin-top:-4px">Horizontal : la chanson en colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. Touche C pour basculer. S’applique aussi à l’éditeur (Accords et Paroles). Sur téléphone, toujours vertical.</p>
    <label class="f">Position en vertical</label>${prefSegm(
      'align',
      [

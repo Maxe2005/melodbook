@@ -89,7 +89,7 @@ function rDock(s) {
   const map = s && s.parts.length > 1,
     lc = !ed && listCtxOk(),
     on = ed
-      ? map && E.mode !== 'text'
+      ? map && E.mode !== 'text' && !railMode()
       : S.view === 'song' && s && (map || lc) && !S.tools && !railMode() && !S.stage;
   d.hidden = !on;
   document.body.classList.toggle('dk', !!on);

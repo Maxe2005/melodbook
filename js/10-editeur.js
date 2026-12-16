@@ -60,16 +60,14 @@ function mut(fn, rerender = true) {
   if (rerender) rEditBody();
 }
 function updUndo() {
-  const u = $('[data-a=eundo]'),
-    r = $('[data-a=eredo]');
-  if (u) u.setAttribute('aria-disabled', E.undo.length ? 'false' : 'true');
-  if (r) r.setAttribute('aria-disabled', E.redo.length ? 'false' : 'true');
+  $$('[data-a=eundo]').forEach(u => u.setAttribute('aria-disabled', E.undo.length ? 'false' : 'true'));
+  $$('[data-a=eredo]').forEach(r => r.setAttribute('aria-disabled', E.redo.length ? 'false' : 'true'));
 }
 const lineOf = (pi, li) => E.draft.parts[pi] && E.draft.parts[pi].lines[li];
 /* garder la zone de travail à l'écran quand l'éditeur se redessine */
 function edAnchor() {
   const top = edH();
-  if (E && E.mode === 'text') return null;
+  if ((E && E.mode === 'text') || $('#ebx.fh')) return null;
   if (false) {
     const ta = $('#etx');
     if (!ta) return null;
@@ -124,7 +122,11 @@ function edRestore(a) {
 }
 function keepScroll(fn) {
   if (S.view !== 'edit' || !$('#ebody')) return fn();
-  const a = edAnchor(),
+  const fx = $('#ebx.fh'),
+    sl = fx ? fx.scrollLeft : null,
+    ta0 = $('#etx'),
+    tt = ta0 ? ta0.getBoundingClientRect().top : null,
+    a = fx ? null : edAnchor(),
     m = $('main');
   m.style.minHeight = document.documentElement.scrollHeight + 'px';
   try {
@@ -139,6 +141,14 @@ function keepScroll(fn) {
     }
     m.style.minHeight = '';
     edRestore(a);
+    const nx = $('#ebx.fh');
+    if (sl !== null && nx && Math.abs(nx.scrollLeft - sl) > 1) nx.scrollLeft = sl;
+    // mode Texte : la zone de texte reste au même endroit de l'écran (volet ouvert ou masqué…)
+    const ta = tt !== null && $('#etx');
+    if (ta) {
+      const d = ta.getBoundingClientRect().top - tt;
+      if (Math.abs(d) > 1) window.scrollTo(0, window.scrollY + d);
+    }
   }
 }
 function rEdit() {
@@ -147,28 +157,31 @@ function rEdit() {
 function rEditBody() {
   return keepScroll(rEditBody0);
 }
+/* Accords / Paroles / Texte, et Tout replier : dans l'en-tête, ou dans le volet sur grand écran */
+const edModesHTML = () =>
+  `<div class="segm">${[
+    ['chords', 'Accords'],
+    ['lyrics', 'Paroles'],
+    ['text', 'Texte']
+  ]
+    .map(([m, l]) => `<button data-a="emode" data-m="${m}" class="${E.mode === m ? 'on' : ''}">${l}</button>`)
+    .join('')}</div>`;
+function edFoldHTML() {
+  if (E.mode === 'text') return '';
+  const any = E.draft.parts.some(p => !FOLD.has(p.id));
+  return `<button class="ib" data-a="foldall" aria-label="${any ? 'Tout replier' : 'Tout déplier'}" title="${any ? 'Tout replier' : 'Tout déplier'}">${ic(any ? 'up' : 'down')}</button>`;
+}
 function rEdit0() {
   if (!E) {
     S.view = 'song';
     return rSong();
   }
   const d = E.draft;
+  // grand écran avec le volet ouvert : Annuler, Rétablir et les modes passent dans le volet
+  const rl = edRailOn();
   $('#v-edit').innerHTML =
-    `<div class="ehead"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><span class="et" id="ett">${esc(d.title || 'Nouvelle chanson')}</span><button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button><button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
-  <div class="erow2"><div class="segm">${[
-    ['chords', 'Accords'],
-    ['lyrics', 'Paroles'],
-    ['text', 'Texte']
-  ]
-    .map(([m, l]) => `<button data-a="emode" data-m="${m}" class="${E.mode === m ? 'on' : ''}">${l}</button>`)
-    .join('')}</div>${
-    E.mode !== 'text'
-      ? (() => {
-          const any = d.parts.some(p => !FOLD.has(p.id));
-          return `<button class="ib" data-a="foldall" aria-label="${any ? 'Tout replier' : 'Tout déplier'}" title="${any ? 'Tout replier' : 'Tout déplier'}">${ic(any ? 'up' : 'down')}</button>`;
-        })()
-      : ''
-  }</div>${grpEdScopeHTML()}</div>
+    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><span class="et" id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
+  ${rl ? '' : `<div class="erow2">${edModesHTML()}${edFoldHTML()}</div>`}${grpEdScopeHTML()}</div>
   <p class="sm" id="ehint"></p>
   <details class="emeta" ${E.metaOpen ? 'open' : ''} id="emeta"><summary>Infos de la chanson</summary><div class="grid">
    <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>
@@ -196,7 +209,7 @@ function rEdit0() {
    ${vxEdMetaHTML(d)}
    <div class="s2"><label class="f" for="fn">Note générale</label><textarea id="fn" data-f="notes" rows="2">${esc(d.notes)}</textarea></div>
   </div></details>
-  <div id="ebanner"></div><div id="ebody"></div>`;
+  <div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
   $('#emeta').addEventListener('toggle', e => (E.metaOpen = e.target.open));
   updArt($('#fa'), false);
   if (d.yt) updYtHint($('#fy'), $('#fyh'));
@@ -215,7 +228,7 @@ function rEditBody0() {
   let b = '';
   if (E.fromCreate && E.mode === 'chords')
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
-  if (E.mode !== 'text' && !E.vt)
+  if (E.mode !== 'text' && !E.vt && !edRailOn())
     b += `<button class="btn w" style="margin:4px 0 8px" data-a="vtopen">${ic('clock')}Minuter les parties avec la vidéo</button>`;
   if (E.moving)
     b += `<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
@@ -224,7 +237,7 @@ function rEditBody0() {
   if (d.shift)
     b += `<div class="banner"><span>La chanson est affichée transposée (${d.shift > 0 ? '+' : ''}${d.shift}). Ici tu vois la tonalité d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
   $('#ebanner').innerHTML = b;
-  setTimeout(() => rDock(), 0);
+  setTimeout(() => (rDock(), edRailRefresh()), 0);
   if (E.mode === 'text') {
     $('#ebody').innerHTML =
       `<textarea id="etx" spellcheck="false" autocapitalize="off" wrap="off">${esc(E.text)}</textarea><details class="help"><summary class="sm" style="min-height:40px;display:flex;align-items:center">Aide sur le format texte</summary><pre>{title: Titre}  {artist: Artiste}
@@ -242,6 +255,7 @@ function rEditBody0() {
         ta.style.height = ta.scrollHeight + 'px';
       }
     }
+    edFlow();
     return;
   }
   $('#ebody').innerHTML =
@@ -251,6 +265,7 @@ function rEditBody0() {
   d.parts.forEach((p, pi) => {
     if (p.kind === 'staff') renderStaffEdit(pi);
   });
+  edFlow();
 }
 function partEditHTML(p, pi) {
   return `<div class="ep${FOLD.has(p.id) ? ' folded' : ''}" data-pi="${pi}" style="--pc:${pcol(p)}">${p.rep > 1 ? `<div class="eprep">Partie jouée ${repHTML(p.rep)}</div>` : ''}<div class="eph"><button class="ib efold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}" aria-label="${FOLD.has(p.id) ? 'Déplier' : 'Replier'} la partie">${ic(FOLD.has(p.id) ? 'right' : 'down')}</button><select data-pf="type" data-pi="${pi}" aria-label="Type de partie">${Object.entries(
@@ -857,10 +872,14 @@ function setMode(m) {
   E.mode = m;
   E.pk = null;
   E.moving = null;
-  const mn = $('main');
+  const mn = $('main'),
+    fx = $('#ebx.fh'),
+    sl = fx ? fx.scrollLeft : 0;
   mn.style.minHeight = document.documentElement.scrollHeight + 'px';
   rEdit0();
   mn.style.minHeight = '';
+  const nx = $('#ebx.fh');
+  if (nx && sl) nx.scrollLeft = sl;
   if (a) {
     if (a.text && m !== 'text') {
       a.li = null;
