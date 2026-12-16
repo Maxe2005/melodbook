@@ -202,25 +202,31 @@ function voiceAbc(evs, sig, f, base) {
   if (acc > 0) out += ' |]';
   return { abc: out, map };
 }
+/* o.noCh : sans les symboles d'accords (vue Chanteur) ; o.only : 'rh' ou 'lh', une seule voix (« Seulement ma
+   voix »). Les paroles st.w[v] (« w: » en ABC) suivent la ligne de leur voix : abcjs les place sous les notes. */
 function staffAbc(st, o) {
   const sig = o.sig || 4,
-    { f, abc: K } = keyFifths(o.key);
+    { f, abc: K } = keyFifths(o.key),
+    W = st.w || {};
   let h = `X:1\nM:${sig}/4\nL:1/16\n`;
   if (o.bpm) h += `Q:1/4=${o.bpm}\n`;
   const maps = { rh: [], lh: [] };
-  if (!st.two) {
-    h += `K:${K} clef=treble\n`;
-    const v = voiceAbc(st.rh, sig, f, h.length);
-    maps.rh = v.map;
-    return { abc: h + (v.abc || `z${sig * 4} |]`), maps };
+  const evs = v => (o.noCh ? st[v].map(e => (e.c ? { ...e, c: '' } : e)) : st[v]);
+  const wl = v => (W[v] ? `\nw: ${W[v]}` : '');
+  if (!st.two || o.only) {
+    const v0 = o.only || 'rh';
+    h += `K:${K} clef=${v0 === 'lh' ? 'bass' : 'treble'}\n`;
+    const v = voiceAbc(evs(v0), sig, f, h.length);
+    maps[v0] = v.map;
+    return { abc: h + (v.abc || `z${sig * 4} |]`) + wl(v0), maps };
   }
   h += `%%staves {RH LH}\nK:${K}\nV:RH clef=treble\n`;
-  const r = voiceAbc(st.rh, sig, f, h.length);
-  h += (r.abc || `z${sig * 4} |]`) + `\nV:LH clef=bass\n`;
-  const l = voiceAbc(st.lh, sig, f, h.length);
+  const r = voiceAbc(evs('rh'), sig, f, h.length);
+  h += (r.abc || `z${sig * 4} |]`) + wl('rh') + `\nV:LH clef=bass\n`;
+  const l = voiceAbc(evs('lh'), sig, f, h.length);
   maps.rh = r.map;
   maps.lh = l.map;
-  return { abc: h + (l.abc || `z${sig * 4} |]`), maps };
+  return { abc: h + (l.abc || `z${sig * 4} |]`) + wl('lh'), maps };
 }
 
 /* lecture d'un texte ABC (sous-ensemble courant) → portée */
@@ -235,7 +241,8 @@ function parseAbc(txt) {
     order = [],
     cur = null,
     clefs = {};
-  const body = [];
+  const body = [],
+    lyr = {};
   for (const raw of lines) {
     const ln = raw.replace(/%.*$/, '').trim();
     if (!ln) continue;
@@ -264,6 +271,11 @@ function parseAbc(txt) {
         order.push(cur);
       }
       if (/clef=bass/.test(m[2])) clefs[cur] = 'bass';
+      continue;
+    }
+    if ((m = ln.match(/^w:\s*(.*)$/))) {
+      const k = cur || '_';
+      lyr[k] = ((lyr[k] || '') + ' ' + m[1]).trim();
       continue;
     }
     if (/^[A-Za-z]:/.test(ln) || /^%%/.test(ln)) continue;
@@ -417,12 +429,12 @@ function parseAbc(txt) {
     }
     return evs;
   };
-  const vs = order.map(v => ({ v, evs: parseVoice(voices[v]), bass: clefs[v] === 'bass' }));
+  const vs = order.map(v => ({ v, evs: parseVoice(voices[v]), bass: clefs[v] === 'bass', w: lyr[v] || '' }));
   let st;
-  if (vs.length >= 2) st = { two: true, rh: vs[0].evs, lh: vs[1].evs };
-  else if (vs[0] && vs[0].bass) st = { two: true, rh: [], lh: vs[0].evs };
-  else st = { two: false, rh: vs[0] ? vs[0].evs : [], lh: [] };
-  return { staff: st, sig, key };
+  if (vs.length >= 2) st = { two: true, rh: vs[0].evs, lh: vs[1].evs, w: { rh: vs[0].w, lh: vs[1].w } };
+  else if (vs[0] && vs[0].bass) st = { two: true, rh: [], lh: vs[0].evs, w: { lh: vs[0].w } };
+  else st = { two: false, rh: vs[0] ? vs[0].evs : [], lh: [], w: { rh: vs[0] ? vs[0].w : '' } };
+  return { staff: sanStaffW(st), sig, key };
 }
 
 function transposeStaff(st, d, fl) {
@@ -446,11 +458,28 @@ function sanStaff(st) {
     c: String((e && e.c) || '').slice(0, 16)
   });
   st = st || {};
-  return {
+  return sanStaffW({
     two: !!st.two,
     rh: Array.isArray(st.rh) ? st.rh.slice(0, 2000).map(ev) : [],
-    lh: Array.isArray(st.lh) ? st.lh.slice(0, 2000).map(ev) : []
-  };
+    lh: Array.isArray(st.lh) ? st.lh.slice(0, 2000).map(ev) : [],
+    w: st.w
+  });
+}
+/* paroles sous les notes : st.w = {rh?, lh?}, une ligne de texte par voix (absent quand il n'y en a pas) */
+const stfW = t =>
+  typeof t === 'string'
+    ? t
+        .replace(/[\r\n%]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 2000)
+    : '';
+function sanStaffW(st) {
+  const w = {};
+  for (const v of ['rh', 'lh']) if (stfW(st.w && st.w[v])) w[v] = stfW(st.w[v]);
+  if (Object.keys(w).length) st.w = w;
+  else delete st.w;
+  return st;
 }
 const staffEmpty = p => !p.staff || (!p.staff.rh.length && !p.staff.lh.length);
 
@@ -605,12 +634,12 @@ function softNote(a, f, t, dur, vel) {
     }
   };
 }
-function playKey(m) {
+function playKey(m, dur = 0.4) {
   try {
     MET.ac = MET.ac || new (window.AudioContext || window.webkitAudioContext)();
     const a = MET.ac;
     a.resume();
-    softNote(a, 440 * Math.pow(2, (m - 69) / 12), a.currentTime + 0.01, 0.4, 1);
+    softNote(a, 440 * Math.pow(2, (m - 69) / 12), a.currentTime + 0.01, dur, 1);
   } catch (e) {}
 }
 
@@ -720,7 +749,7 @@ function stfState(pi) {
 const stfDur = () => (S.stf.dot ? S.stf.dur * 1.5 : S.stf.dur);
 function staffCardHTML(p, pi) {
   const act = S.stf && S.stf.pi === pi;
-  return `<div class="stfw" data-pi="${pi}"><div class="stfr" id="stfr-${pi}"><p class="sm" style="color:#555">Chargement de la portée…</p></div>${act ? stfControlsHTML(p, pi) : `<div class="row" style="margin-top:8px"><button class="btn acc" data-a="stfedit" data-pi="${pi}">${ic('edit')}Écrire la partition</button><button class="btn" data-a="stfplay" data-pi="${pi}">${ic('play', 1)}Écouter</button><button class="btn" data-a="stfabc" data-pi="${pi}">Texte ABC</button></div>`}</div>`;
+  return `<div class="stfw" data-pi="${pi}"><div class="stfr" id="stfr-${pi}"><p class="sm" style="color:#555">Chargement de la portée…</p></div>${act ? stfControlsHTML(p, pi) : `<div class="row" style="margin-top:8px"><button class="btn acc" data-a="stfedit" data-pi="${pi}">${ic('edit')}Écrire la partition</button><button class="btn" data-a="stfplay" data-pi="${pi}">${ic('play', 1)}Écouter</button><button class="btn" data-a="stfabc" data-pi="${pi}">Texte ABC</button></div>`}${stfSingHTML(p, pi)}</div>`;
 }
 function stfControlsHTML(p, pi) {
   const st = p.staff,
@@ -793,7 +822,8 @@ function stfControlsHTML(p, pi) {
   <div class="stools nav"><button data-a="stfl" aria-label="Curseur à gauche">${ic('back')}</button><button data-a="stfr" aria-label="Curseur à droite">${ic('right')}</button><button data-a="stfdel" aria-label="Effacer la note avant le curseur">⌫</button><button data-a="stfplay" data-pi="${pi}">${ic('play', 1)}</button></div>
   <div class="kbd"><button data-a="stfoct" data-d="-1" aria-label="Octave plus grave">‹</button><svg viewBox="0 0 ${15 * wk} ${H}" role="img" aria-label="Clavier de saisie">${w}${b}</svg><button data-a="stfoct" data-d="1" aria-label="Octave plus aiguë">›</button></div>
   <p class="sm" style="margin:6px 0">${F.chord ? 'Mode accord : chaque touche s’ajoute à la même note. Retouche « Accord » pour finir.' : 'Choisis une durée puis touche une note. ◀ ▶ déplacent le curseur jaune.'}</p>
-  <div class="row"><button class="btn" data-a="stfabc" data-pi="${pi}">Texte ABC</button><button class="btn acc" data-a="stfdone" style="margin-left:auto">${ic('check')}Terminé</button></div>`;
+  <label class="f" for="stfw-${pi}">Paroles sous les notes${st.two ? ' (' + STF_VN[v].toLowerCase() + ')' : ''}</label><input type="text" id="stfw-${pi}" class="stfwin" data-pi="${pi}" data-v="${v}" value="${esc((st.w && st.w[v]) || '')}" placeholder="Une syllabe par note : je t’ai cher-ché par-tout" autocomplete="off" spellcheck="false">
+  <div class="row" style="margin-top:8px"><button class="btn" data-a="stfabc" data-pi="${pi}">Texte ABC</button><button class="btn acc" data-a="stfdone" style="margin-left:auto">${ic('check')}Terminé</button></div>`;
 }
 function rStaffCard(pi) {
   const p = E.draft.parts[pi],
@@ -876,20 +906,112 @@ function stfSymModal() {
 /* opt.fit : portée calée sur la largeur de sa place (lecture sur tablette et ordinateur, specs 4.0, 1.3),
    avec un retour à la ligne quand les mesures n'y tiennent plus */
 function renderStaffs(root, s, tr, fit) {
+  const sing = isSinger();
   return Promise.all(
     [...root.querySelectorAll('.stfv')].map(el => {
       const p = s.parts[+el.dataset.pi];
       if (!p || p.kind !== 'staff') return null;
+      if (sing && stfHid(p)) return null;
       if (staffEmpty(p)) {
         el.innerHTML = '<p class="sm" style="color:#555">Partition vide.</p>';
         return null;
       }
       const sw = fit ? Math.max(200, el.clientWidth - 14) : 0;
       el.dataset.sw = sw;
-      return renderAbcInto(el, staffAbc(p.staff, stfOpts(s, +el.dataset.pi)).abc, { tr, sw });
+      const o = stfOpts(s, +el.dataset.pi);
+      if (sing) Object.assign(o, stfSingOpts(el, s, p));
+      return renderAbcInto(el, staffAbc(p.staff, o).abc, { tr, sw });
     })
   );
 }
+
+/* ---------- partitions chantées et note de départ (R2, specs 4.0, 7.3 et 7.4) ----------
+   - p.sung (partition) : drapeau « Mélodie chantée ». Absent : vrai si la partition a des paroles (w:).
+     En vue Chanteur, seules les partitions chantées s'affichent, sans les symboles d'accords.
+   - p.sv = {rh?, lh?} : voix de la chanson liée à chaque portée (V: en ABC), pour le surlignage de ma voix,
+     « Seulement ma voix » et la note de départ.
+   - p.n0 (partie de paroles) : note de départ, en MIDI. Une partition chantée la tire de sa première note.
+   Format texte : {start_of_abc: chantée RH=Alto LH=Basse} et {start_note: Mi3} sous le titre de la partie. */
+const stfSung = p =>
+  typeof p.sung === 'boolean' ? p.sung : !!(p.staff && p.staff.w && (p.staff.w.rh || p.staff.w.lh));
+const stfHid = p => p.kind === 'staff' && !stfSung(p);
+const stfVs = p => (p.staff && p.staff.two ? ['rh', 'lh'] : ['rh']);
+const STF_VN = { rh: 'Main droite', lh: 'Main gauche' };
+/* portée liée à ma voix ('rh', 'lh' ou '') */
+function stfMineV(s, p) {
+  const me = myVoice(s);
+  return (me && p.sv && stfVs(p).find(k => p.sv[k] === me)) || '';
+}
+/* options de rendu en vue Chanteur ; marque chaque portée de el (data-v0, data-v1 : me ou ot) */
+function stfSingOpts(el, s, p) {
+  const mine = stfMineV(s, p),
+    only = mine && vxOnlyMine() ? mine : '',
+    vs = only ? [only] : stfVs(p),
+    me = myVoice(s);
+  vs.forEach((k, i) => {
+    const id = p.sv && p.sv[k],
+      v = id && vxVoice(s, id),
+      r = me && id ? (id === me ? 'me' : 'ot') : '';
+    if (r) el.dataset['v' + i] = r;
+    else delete el.dataset['v' + i];
+    if (v && v.color) el.style.setProperty('--v' + i + 'c', v.color);
+  });
+  if (vs.length < 2) delete el.dataset.v1;
+  return { noCh: true, only };
+}
+/* première note chantée d'une partie, transposition comprise (null si inconnue) */
+function startNote(s, pi) {
+  const p = s.parts[pi];
+  if (!p) return null;
+  let m = null;
+  if (p.kind === 'staff') {
+    if (staffEmpty(p) || !stfSung(p)) return null;
+    const vs = stfVs(p),
+      v = stfMineV(s, p) || vs.find(k => p.staff[k].some(e => e.p.length));
+    const e = v && p.staff[v].find(x => x.p.length);
+    if (e) m = v === 'lh' ? Math.min(...e.p) : Math.max(...e.p);
+  } else if (p.n0) m = p.n0;
+  return m == null ? null : clamp(m + (s.shift || 0), 21, 108);
+}
+function n0Btn(s, pi) {
+  const m = startNote(s, pi);
+  if (m == null) return '';
+  return `<button class="tcb n0b" data-a="n0play" data-pi="${pi}" aria-label="Jouer la note de départ : ${esc(frNote(m, !!s.fl))}">${ic('music')}Note de départ <b>${esc(frNote(m, !!s.fl))}</b></button>`;
+}
+/* « Mi3 », « Fa♯2 », « Si♭3 » (Do3 = do central) ⇄ MIDI */
+const noteOut = m => frNote(m, false);
+function noteIn(t) {
+  const m = String(t || '')
+    .trim()
+    .match(/^(do|ré|re|mi|fa|sol|la|si)\s*([#♯b♭]?)\s*(-?\d)$/i);
+  if (!m) return 0;
+  const pc = { do: 0, ré: 2, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 }[m[1].toLowerCase()],
+    a = /[#♯]/.test(m[2]) ? 1 : /[b♭]/.test(m[2]) ? -1 : 0,
+    n = 12 * (+m[3] + 2) + pc + a;
+  return n >= 21 && n <= 108 ? n : 0;
+}
+/* drapeau et voix liées d'une partition, au format texte */
+function stfFlagsOut(s, p) {
+  const o = [];
+  if (typeof p.sung === 'boolean') o.push(p.sung ? 'chantée' : 'instrument');
+  for (const k of ['rh', 'lh']) {
+    const n = p.sv && p.sv[k] ? vxRefName(s, p.sv[k]) : '';
+    if (n) o.push(`${k.toUpperCase()}=${n}`);
+  }
+  return o.length ? ': ' + o.join(' ') : '';
+}
+function stfFlagsIn(p, t, ctx) {
+  t = String(t || '');
+  if (/(^|\s)chant/i.test(t)) p.sung = true;
+  else if (/(^|\s)instrument/i.test(t)) p.sung = false;
+  const re = /\b(RH|LH)=&?([^\s:&<>]{1,30})/gi;
+  let m;
+  while ((m = re.exec(t))) {
+    const id = ctx.ref(m[2]);
+    if (id && id !== VX_ALL) (p.sv = p.sv || {})[m[1].toLowerCase()] = id;
+  }
+}
+
 
 /* minutage des parties avec le lecteur YouTube */
 let YTP = null,

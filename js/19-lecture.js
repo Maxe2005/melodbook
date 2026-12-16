@@ -43,7 +43,7 @@ function rRail() {
     ? `<div class="rplan">${s.parts
         .map(
           (p, pi) =>
-            `<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}"><span>${p.mod && pi > 0 ? '↗ ' : ''}${esc(p.name)}</span>${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`
+            `<button data-a="goto" data-pi="${pi}"${S.view !== 'edit' && isSinger() && stfHid(p) ? ' hidden' : ''} style="--pc:${pcol(p)}"><span>${p.mod && pi > 0 ? '↗ ' : ''}${esc(p.name)}</span>${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`
         )
         .join('')}</div>`
     : '<div class="rplan"></div>';
@@ -295,9 +295,221 @@ addEventListener('resize', () => {
 });
 flowDim = innerWidth + 'x' + innerHeight;
 
-/* mode scène : plein écran, sans menus ; pédale Bluetooth ou clavier pour tourner les pages */
+/* ---------- mode scène (specs 4.0, section 2) ----------
+   Plein écran, sans menus ; il suit l'affichage vertical ou horizontal. La pédale (ou flèches, Espace,
+   Page suivante/précédente, toucher les bords) avance selon le réglage stageNav :
+   - 'line' (défaut) : focus ligne par ligne (paroles, grille ou portée ; commentaires sautés), dans
+     l'ordre joué : parties et groupes ×N rejoués avec un compteur « 2/3 », comme le bandeau Reprendre ;
+   - 'page' : une colonne en horizontal, stageStep (1/4, 1/2, 3/4) de l'écran en vertical.
+   En fin de chanson, pas de passage automatique : boutons « ‹ Précédente » et « Suivante › » de la
+   liste (ou « Fin ») ; la pédale met le focus sur Suivante, l'appui suivant l'active. */
+const stageLine = () => S.prefs.stageNav !== 'page';
+const STG = { sid: null, i: -1, end: false, seq: [], fromView: false };
+/* chansons voisines dans la liste en cours (-1 si aucune) */
+function listNb() {
+  const lc = listCtxOk();
+  if (!lc) return null;
+  const ids = lc.l.songIds || [];
+  let p = -1,
+    n = -1;
+  for (let i = lc.c.idx - 1; i >= 0; i--)
+    if (S.songs.has(ids[i])) {
+      p = i;
+      break;
+    }
+  for (let i = lc.c.idx + 1; i < ids.length; i++)
+    if (S.songs.has(ids[i])) {
+      n = i;
+      break;
+    }
+  return { p, n, ids };
+}
+/* boutons de fin de chanson, sous la dernière ligne (dans .sb : en horizontal, dans la dernière colonne) */
+function stageEndHTML() {
+  if (!S.stage) return '';
+  const nb = listNb(),
+    tt = i => esc(S.songs.get(nb.ids[i]).title);
+  if (!nb || (nb.p < 0 && nb.n < 0)) return '<div class="stend"><p class="stfin">Fin</p></div>';
+  return `<div class="stend">${nb.p >= 0 ? `<button class="stprev" data-a="lgo" data-i="${nb.p}"><b>‹ Précédente</b><span>${tt(nb.p)}</span></button>` : '<span></span>'}${nb.n >= 0 ? `<button class="stnext" data-a="lgo" data-i="${nb.n}"><b>Suivante ›</b><span>${tt(nb.n)}</span></button>` : '<p class="stfin">Fin</p>'}</div>`;
+}
+/* ordre joué des lignes : [{el, reps:[{k, pass, n}]}] ; k = clé du bandeau Reprendre (S.rp) */
+function stageSeq() {
+  const s = cur(),
+    sb = $('#songc .sb'),
+    out = [];
+  if (!s || !sb) return out;
+  const vis = el => el && el.offsetParent !== null;
+  s.parts.forEach((p, pi) => {
+    const sec = sb.querySelector(`.part[data-pi="${pi}"]`);
+    if (!sec) return;
+    const pr = p.rep > 1 ? p.rep : 1;
+    // partie repliée ou portée : une seule « ligne »
+    const one = sec.querySelector(':scope > .fprev') || (p.kind === 'staff' && sec.querySelector('.stfv'));
+    for (let pass = 0; pass < pr; pass++) {
+      const pk = pr > 1 ? [{ k: 'p' + pi, pass, n: pr }] : [];
+      if (one) {
+        if (vis(one) && !(p.kind === 'staff' && staffEmpty(p) && !one.matches('.fprev')))
+          out.push({ el: one, reps: pk });
+        continue;
+      }
+      const ls = p.lines;
+      let i = 0;
+      const put = (li, reps) => {
+        const el = sec.querySelector(`.ln[data-pi="${pi}"][data-li="${li}"]`);
+        if (vis(el) && !el.matches('.cmt, .gap')) out.push({ el, reps });
+      };
+      while (i < ls.length) {
+        const l = ls[i];
+        if (l.blk > 1 && l.brep > 1) {
+          const n = Math.min(l.blk, ls.length - i);
+          for (let g = 0; g < l.brep; g++)
+            for (let j = i; j < i + n; j++) put(j, [...pk, { k: 'g' + pi + '-' + i, pass: g, n: l.brep }]);
+          i += n;
+        } else put(i++, pk);
+      }
+    }
+  });
+  return out;
+}
+/* bandeau Reprendre : même texte que l'appui sur le bandeau (js/15-actions.js, rpgo) */
+function rpBanSet(k, done) {
+  S.rp = S.rp || {};
+  S.rp[k] = done;
+  const b = $(`#songc button.rpend[data-k="${k}"]`);
+  if (!b) return;
+  const n = +b.dataset.n,
+    last = done > 0 && done >= n - 1;
+  b.classList.toggle('last', last);
+  b.querySelector('b').textContent = done ? `${done + 1}/${n}` : '×' + n;
+  b.querySelector('span').textContent = last
+    ? S.prefs.rpNext !== false
+      ? 'Dernier passage : touche pour passer à la suite ↓'
+      : 'Dernier passage : on continue ↓'
+    : b.dataset.lb || '';
+}
+/* le focus de scène suit la chanson redessinée (transposition, taille, liste…) */
+function stageSync() {
+  $$('#songc .stf').forEach(e => {
+    e.classList.remove('stf');
+    delete e.dataset.stc;
+  });
+  if (!S.stage || !cur()) return;
+  if (STG.sid !== S.cur) {
+    // en entrant en scène, on part de la ligne lue à l'écran ; une nouvelle chanson part du début
+    STG.i = STG.fromView ? -1 : 0;
+    STG.sid = S.cur;
+    STG.end = false;
+    STG.fromView = false;
+  }
+  STG.seq = stageLine() ? stageSeq() : [];
+  if (STG.end) stageEndFocus(false);
+  else if (stageLine() && STG.seq.length) {
+    if (STG.i < 0) {
+      // départ : la première ligne lue à l'écran
+      const a = flowAnchor(),
+        k = a && STG.seq.findIndex(x => x.el === a || x.el.contains(a) || a.contains(x.el));
+      STG.i = k > 0 ? k : 0;
+    }
+    stageFocus(Math.min(STG.i, STG.seq.length - 1), false);
+  }
+}
+function stageFocus(i, smooth = true) {
+  const st = STG.seq[i];
+  if (!st) return;
+  STG.i = i;
+  STG.end = false;
+  $$('#songc .stf, #songc .stend .on').forEach(e => {
+    e.classList.remove('stf', 'on');
+    delete e.dataset.stc;
+  });
+  const el = st.el;
+  el.classList.add('stf');
+  const c = st.reps.map(r => `${r.pass + 1}/${r.n}`).join(' · ');
+  if (c) el.dataset.stc = c;
+  // compteurs du bandeau Reprendre : passage en cours, 0 pour les reprises hors du focus
+  const ks = new Set();
+  STG.seq.forEach(x => x.reps.forEach(r => ks.add(r.k)));
+  ks.forEach(k => {
+    const r = st.reps.find(x => x.k === k);
+    rpBanSet(k, r ? r.pass : 0);
+  });
+  stageShow(el, smooth);
+}
+/* vertical : la ligne en focus vers le tiers haut ; horizontal : la colonne glisse si elle en sort */
+function stageShow(el, smooth = true) {
+  const bx = flowEl(),
+    r = el.getBoundingClientRect();
+  if (bx) {
+    const b = bx.getBoundingClientRect();
+    if (r.left < b.left - 2 || r.right > b.right + 2) flowGoto(el, smooth);
+    return;
+  }
+  const y = Math.max(0, r.top + scrollY - innerHeight * 0.3);
+  window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'instant' });
+}
+function stageEndFocus(smooth = true) {
+  const e = $('#songc .stend');
+  if (!e) return;
+  STG.end = true;
+  $$('#songc .stf').forEach(x => {
+    x.classList.remove('stf');
+    delete x.dataset.stc;
+  });
+  const b = e.querySelector('.stnext') || e.querySelector('.stfin');
+  if (b) b.classList.add('on');
+  stageShow(e, smooth);
+}
+/* un appui de pédale : renvoie rien ; dir = 1 (suivant) ou -1 (précédent) */
+function stageGo(dir) {
+  if (STG.sid !== S.cur) stageSync();
+  if (STG.end) {
+    if (dir > 0) {
+      const n = $('#songc .stend .stnext');
+      if (n) {
+        toast(S.songs.get(listNb().ids[+n.dataset.i]).title);
+        A.lgo(n);
+      } else toast('Fin de la chanson');
+      return;
+    }
+    STG.end = false;
+    $$('#songc .stend .on').forEach(x => x.classList.remove('on'));
+    if (stageLine() && STG.seq.length) return stageFocus(STG.seq.length - 1);
+    if (!flowEl()) window.scrollBy({ top: -innerHeight * stagePart(), behavior: 'smooth' });
+    return;
+  }
+  if (stageLine()) {
+    if (!STG.seq.length || !STG.seq[0].el.isConnected) STG.seq = stageSeq();
+    if (!STG.seq.length) return pageTurn(dir);
+    const i = STG.i + dir;
+    if (i >= STG.seq.length) return stageEndFocus();
+    if (i < 0) return;
+    return stageFocus(i);
+  }
+  pageTurn(dir);
+}
+const stagePart = () => +(['0.25', '0.75'].includes(S.prefs.stageStep) ? S.prefs.stageStep : 0.5);
+/* mode page : horizontal = une colonne ; vertical = la part d'écran réglée */
+function pageTurn(dir) {
+  const c2 = flowTurn(dir, 1);
+  if (c2) return;
+  const atEnd = c2 === false ? dir > 0 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  if (dir > 0 && atEnd) {
+    if (S.stage) stageEndFocus();
+    else toast('Fin de la chanson');
+    return;
+  }
+  if (dir < 0 && (c2 === false || scrollY <= 0)) return;
+  let h = innerHeight * (S.stage ? stagePart() : 0.85);
+  // la fin de la chanson (boutons) arrive : on s'arrête dessus plutôt que de la dépasser
+  const e = S.stage && dir > 0 && $('#songc .stend');
+  if (e && e.getBoundingClientRect().bottom < innerHeight + h && e.getBoundingClientRect().top < innerHeight)
+    return stageEndFocus();
+  window.scrollBy({ top: dir * h, behavior: 'smooth' });
+}
 function stageOn(on) {
   S.stage = on;
+  STG.sid = null;
+  STG.fromView = on;
   document.body.classList.toggle('stage', on);
   if (on) {
     S.tools = false;
@@ -309,30 +521,12 @@ function stageOn(on) {
   $('#stagebar').hidden = !on;
   rSong();
   rTools();
-  if (on) toast('Mode scène : pédale, flèches ou toucher les bords pour tourner les pages');
-}
-function pageTurn(dir) {
-  const sb = flowEl(),
-    c2 = flowTurn(dir, sb ? Math.max(1, Math.floor((sb.clientWidth + FGAP) / flowStep(sb))) : 1);
-  if (c2) return;
-  const h = innerHeight * 0.85,
-    atEnd = c2 === false ? dir > 0 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-  if (dir > 0 && atEnd) {
-    const lc = listCtxOk();
-    const ids = lc ? lc.l.songIds : [];
-    if (lc) {
-      for (let i = lc.c.idx + 1; i < ids.length; i++)
-        if (S.songs.has(ids[i])) {
-          A.lgo({ dataset: { i } });
-          toast(S.songs.get(ids[i]).title);
-          return;
-        }
-    }
-    toast('Fin de la chanson');
-    return;
-  }
-  if (dir < 0 && (c2 === false || scrollY <= 0)) return;
-  window.scrollBy({ top: dir * h, behavior: 'smooth' });
+  if (on)
+    toast(
+      stageLine()
+        ? 'Mode scène : pédale, flèches ou toucher les bords pour passer d’une ligne à l’autre'
+        : 'Mode scène : pédale, flèches ou toucher les bords pour tourner les pages'
+    );
 }
 Object.assign(A, {
   sidetog: () => {
@@ -351,8 +545,8 @@ Object.assign(A, {
     stageOn(true);
   },
   stageoff: () => stageOn(false),
-  pgprev: () => pageTurn(-1),
-  pgnext: () => pageTurn(1)
+  pgprev: () => stageGo(-1),
+  pgnext: () => stageGo(1)
 });
 /* \ masque ou rouvre le volet Plan et outils (AltGr+8 sur un clavier AZERTY : Ctrl et Alt acceptés) */
 document.addEventListener('keydown', e => {
@@ -398,18 +592,20 @@ document.addEventListener(
     if (!n && !p) return;
     e.preventDefault();
     e.stopPropagation();
-    pageTurn(n ? 1 : -1);
+    stageGo(n ? 1 : -1);
   },
   true
 );
-/* en scène, toucher le tiers gauche recule, le reste avance (les accords ne s'ouvrent pas) */
+/* en scène, toucher le tiers gauche recule, le reste avance (les accords ne s'ouvrent pas ; les boutons
+   de fin de chanson restent actifs) */
 document.addEventListener(
   'click',
   e => {
-    if (!S.stage || S.view !== 'song' || e.target.closest('#stagebar,#modal,a,iframe,#vid')) return;
+    if (!S.stage || S.view !== 'song' || e.target.closest('#stagebar,#modal,a,iframe,#vid,.stend button'))
+      return;
     e.preventDefault();
     e.stopPropagation();
-    pageTurn(e.clientX < innerWidth / 3 ? -1 : 1);
+    stageGo(e.clientX < innerWidth / 3 ? -1 : 1);
   },
   true
 );

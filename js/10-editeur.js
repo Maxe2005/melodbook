@@ -820,6 +820,7 @@ function pmenu(pi) {
   <div class="sgrp">
   ${srow('Répéter', repChips('prepseg', 'prep', p.rep, 'p'))}
   ${!staff ? snav('vxppage', 'music', 'Voix de la partie', vxEdPartVal(p)) : ''}
+  ${!staff ? snav('n0page', 'music', 'Note de départ', n0Val(p), `data-pi="${pi}"`) : ''}
   ${pi > 0 ? snav('modedit', 'modu', 'Modulation', p.mod ? esc(p.mod) : 'Aucune', `data-pi="${pi}"`) : ''}
   ${ps.length > 1 && !staff ? snav('pcopy', 'copy', 'Copier les accords d’une partie', '') : ''}
   ${yt && p.t != null ? snav('ptest', 'play', 'Tester le minutage', fmtT(p.t)) : ''}

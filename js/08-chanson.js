@@ -98,7 +98,7 @@ function rDock(s) {
     return;
   }
   const anyOpen = s.parts.some(p => !FOLD.has(p.id));
-  d.innerHTML = `${lc && S.lbar ? `<div class="dlist">${listNav()}</div>` : ''}<div class="drow">${map ? `${ed ? '' : `<button class="fall" data-a="foldall" aria-label="${anyOpen ? 'Tout replier' : 'Tout déplier'}" title="${anyOpen ? 'Tout replier' : 'Tout déplier'}">${ic(anyOpen ? 'up' : 'down')}</button>`}<div class="map">${s.parts.map((p, pi) => `<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}" data-full="${esc(p.name)}" data-short="${esc(partShort(s, pi))}" aria-label="${esc(p.name)}">${p.mod && pi > 0 ? '↗' : ''}${esc(partShort(s, pi))}${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`).join('')}</div>` : '<span style="flex:1"></span>'}${lc ? `<button class="lstb ${S.lbar ? 'on' : ''}" data-a="ltog" aria-label="${S.lbar ? 'Masquer' : 'Afficher'} la navigation de la liste">${ic('list')}${ic(S.lbar ? 'down' : 'up')}</button>` : ''}</div>`;
+  d.innerHTML = `${lc && S.lbar ? `<div class="dlist">${listNav()}</div>` : ''}<div class="drow">${map ? `${ed ? '' : `<button class="fall" data-a="foldall" aria-label="${anyOpen ? 'Tout replier' : 'Tout déplier'}" title="${anyOpen ? 'Tout replier' : 'Tout déplier'}">${ic(anyOpen ? 'up' : 'down')}</button>`}<div class="map">${s.parts.map((p, pi) => `<button data-a="goto" data-pi="${pi}"${!ed && isSinger() && stfHid(p) ? ' hidden' : ''} style="--pc:${pcol(p)}" data-full="${esc(p.name)}" data-short="${esc(partShort(s, pi))}" aria-label="${esc(p.name)}">${p.mod && pi > 0 ? '↗' : ''}${esc(partShort(s, pi))}${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`).join('')}</div>` : '<span style="flex:1"></span>'}${lc ? `<button class="lstb ${S.lbar ? 'on' : ''}" data-a="ltog" aria-label="${S.lbar ? 'Masquer' : 'Afficher'} la navigation de la liste">${ic('list')}${ic(S.lbar ? 'down' : 'up')}</button>` : ''}</div>`;
   updateMapActive();
 }
 function setStkH() {
@@ -180,6 +180,7 @@ function rSong() {
     h += `<span class="pill">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</span>`;
 
   if (gtCapo(s)) h += `<span class="pill">Capo ${gtCapo(s)}</span>`;
+  if (isSinger() && (s.voices || []).length) h += myVoicePill(s);
   if (s.bpm) h += `<button class="pill" data-a="met">${ic('metro')}${s.bpm} BPM · ${s.sig || 4}/4</button>`;
   if (yt)
     h += `<button class="pill acc" data-a="play" data-t="${ytStart(s.yt)}">${ic('video')}Vidéo</button>`;
@@ -227,7 +228,7 @@ function rSong() {
   // en horizontal, on garde la ligne en cours quand la chanson est redessinée (transposition, taille…)
   const fx = flowEl(),
     fk = fx && fx.dataset.id === s.id ? anchorKey(flowAnchor()) : null;
-  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${withChordFx(s, () => bodyHTML(s, { edit: true, sing: isSinger() }))}</div></div>${annDetHTML(s)}`;
+  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${withChordFx(s, () => bodyHTML(s, { edit: true, sing: isSinger() }))}${stageEndHTML()}</div></div>${annDetHTML(s)}`;
   el.innerHTML = h;
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);
@@ -235,6 +236,7 @@ function rSong() {
   updFlow();
   updateMapActive();
   S.stfP = renderStaffs(el, s, s.shift || 0, flowBig());
+  stageSync();
   if (fk) {
     flowShow(fk);
     S.stfP.then(() => flowShow(fk));

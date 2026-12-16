@@ -1984,7 +1984,7 @@ const A = {
       v = b.dataset.v;
     S.prefs[k] = ['click', 'rpBan', 'rpNext'].includes(k) ? v === '1' : v;
     if (k === 'gtLvl') S.gtFold = null;
-    if ((k === 'rpBan' || k === 'vx' || k === 'gtLvl') && S.cur && cur()) rSong();
+    if (['rpBan', 'vx', 'gtLvl', 'vxOnly', 'voice'].includes(k) && S.cur && cur()) rSong();
     savePrefs();
     if (k === 'theme') {
       if (v === 'auto') delete document.documentElement.dataset.theme;
