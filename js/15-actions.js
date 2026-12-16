@@ -1066,6 +1066,11 @@ const A = {
         }
         delete ln.cells;
       } else if (to !== 'l') ln.ch = [];
+      if (to !== 'l') {
+        delete ln.vx;
+        delete ln.voice;
+        delete ln.tag;
+      }
       ln.k = to;
     }, false);
     closeModal();

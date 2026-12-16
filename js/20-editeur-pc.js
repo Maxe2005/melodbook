@@ -70,9 +70,12 @@ addEventListener('resize', () => {
 /* choix d'accord : sur grand écran, la fenêtre s'ouvre près de la ligne, le champ prend le clavier */
 function pickerPlace() {
   if (!wide() || !E || !E.pk) return;
+  cardNear($('#ebody .ec.tg') || $(`#ebody .el[data-pi="${E.pk.pi}"][data-li="${E.pk.li}"]`));
+}
+/* pose la fenêtre de saisie (accord, mots d'une voix) juste sous ou au-dessus de l'élément visé */
+function cardNear(tg) {
   const m = $('#modal'),
-    c = $('#modal .card.pkcard'),
-    tg = $('#ebody .ec.tg') || $(`#ebody .el[data-pi="${E.pk.pi}"][data-li="${E.pk.li}"]`);
+    c = $('#modal .card.pkcard');
   if (!c || !tg) return;
   m.classList.add('pkat');
   const h = c.offsetHeight,
@@ -229,3 +232,48 @@ document.addEventListener('drop', e => {
   const f = e.dataTransfer.files[0];
   if (f) handleFile(f);
 });
+
+/* multi-voix : glisser les mots d'une ligne de voix (souris ou stylet) pour les décaler lettre par lettre */
+let VXD = null,
+  vxDragT = 0;
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' || e.button !== 0 || S.view !== 'edit' || !E || E.mode !== 'lyrics') return;
+  const s = e.target.closest('#ebody .evs');
+  if (!s) return;
+  const row = s.closest('.evx');
+  VXD = {
+    s,
+    x0: e.clientX,
+    chw: s.getBoundingClientRect().width / Math.max(1, s.textContent.length),
+    pi: +row.dataset.pi,
+    li: +row.dataset.li,
+    ri: +row.dataset.ri,
+    si: +s.dataset.si,
+    p0: +s.dataset.p,
+    d: 0
+  };
+  try {
+    s.setPointerCapture(e.pointerId);
+  } catch (x) {}
+  e.preventDefault();
+});
+document.addEventListener('pointermove', e => {
+  if (!VXD) return;
+  const d = Math.max(-VXD.p0, Math.round((e.clientX - VXD.x0) / VXD.chw));
+  if (d === VXD.d) return;
+  VXD.d = d;
+  VXD.s.classList.add('drag');
+  VXD.s.style.transform = `translateX(${d * VXD.chw}px)`;
+});
+function vxDragEnd(ok) {
+  const g = VXD;
+  VXD = null;
+  if (!g) return;
+  g.s.classList.remove('drag');
+  g.s.style.transform = '';
+  if (!g.d) return;
+  vxDragT = Date.now();
+  if (ok) vxSegMove(g.pi, g.li, g.ri, g.si, g.pi, g.li, g.ri, g.p0 + g.d);
+}
+document.addEventListener('pointerup', () => vxDragEnd(true));
+document.addEventListener('pointercancel', () => vxDragEnd(false));

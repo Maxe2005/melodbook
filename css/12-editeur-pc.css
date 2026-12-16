@@ -70,3 +70,17 @@ body.fdrop::after {
   color: var(--ink);
   pointer-events: none;
 }
+
+/* multi-voix : mots glissés à la souris */
+@media (any-pointer: fine) {
+  #ebody .evs {
+    cursor: grab;
+  }
+}
+#ebody .evs.drag {
+  cursor: grabbing;
+  position: relative;
+  z-index: 2;
+  background: var(--s1);
+  box-shadow: 0 2px 8px rgb(0 0 0/0.2);
+}
