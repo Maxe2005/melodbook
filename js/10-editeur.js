@@ -193,6 +193,7 @@ function rEdit0() {
      .join('')}</select>
     <input type="url" id="fsrcu" data-f="src" value="${esc(d.src || '')}" placeholder="Lien (facultatif)" inputmode="url" style="margin-top:6px" ${['ug', 'ext'].includes(srcTypeOf(d)) ? '' : 'hidden'}>
     <input type="text" id="fsrcn" data-f="srcNote" value="${esc(d.srcNote || '')}" placeholder="Mention : livre, site, professeur…" style="margin-top:6px" ${srcTypeOf(d) === 'ext' ? '' : 'hidden'}></div>
+   ${vxEdMetaHTML(d)}
    <div class="s2"><label class="f" for="fn">Note générale</label><textarea id="fn" data-f="notes" rows="2">${esc(d.notes)}</textarea></div>
   </div></details>
   <div id="ebanner"></div><div id="ebody"></div>`;
@@ -208,7 +209,7 @@ function rEditBody0() {
     chords:
       'Touche une lettre ou un « · » (espace) pour placer un accord pile sur la bonne syllabe. Touche un accord pour le changer, le déplacer ou le retirer.',
     lyrics:
-      'Modifie les paroles : les accords suivent le texte. Entrée crée une ligne, retour arrière en début de ligne fusionne avec la précédente.',
+      'Modifie les paroles : les accords et les voix suivent le texte. Entrée crée une ligne, retour arrière en début de ligne fusionne avec la précédente. Pour une harmonie ou un chœur : ⋯ de la ligne → « Ligne de voix », puis touche sous les paroles pour placer les mots.',
     text: 'Édite tout en texte : [Am] avant la syllabe, « ## Refrain @1:23 » pour une partie avec son minutage, « > » pour un commentaire, « %% » pour une note.'
   }[E.mode];
   let b = '';
@@ -218,6 +219,8 @@ function rEditBody0() {
     b += `<button class="btn w" style="margin:4px 0 8px" data-a="vtopen">${ic('clock')}Minuter les parties avec la vidéo</button>`;
   if (E.moving)
     b += `<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
+  if (E.vmove)
+    b += `<div class="banner"><span>Touche le nouvel emplacement des mots, sous les paroles.</span><button class="btn" data-a="vxmvcancel">Annuler</button></div>`;
   if (d.shift)
     b += `<div class="banner"><span>La chanson est affichée transposée (${d.shift > 0 ? '+' : ''}${d.shift}). Ici tu vois la tonalité d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
   $('#ebanner').innerHTML = b;
@@ -256,7 +259,7 @@ function partEditHTML(p, pi) {
     .map(([k, [n]]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${n}</option>`)
     .join(
       ''
-    )}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Minutage vidéo (min:s)"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>
+    )}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Minutage vidéo (min:s)"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>${vxEdPartChip(p, pi)}
   ${E.vt ? `<div class="takerow"><button class="btn acc takeb" data-a="vtake" data-pi="${pi}">${ic('clock')}Prendre <span>${fmtT(Math.floor(curT()))}</span></button>${p.t != null ? `<button class="btn" data-a="vseek" data-pi="${pi}">${ic('play', 1)}Écouter depuis ${fmtT(p.t)}</button>` : ''}</div>` : ''}
   ${FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? staffCardHTML(p, pi) : `<div class="epl">${grpLines(p.lines, (ln, li) => (E.mode === 'chords' ? lineChordEdit(ln, pi, li) : lineLyricEdit(ln, pi, li)))}</div><div class="row" style="gap:4px"><button class="addl" data-a="addline" data-pi="${pi}">${ic('plus')}Ligne</button><button class="addl" data-a="addbars" data-pi="${pi}">${ic('plus')}Grille de mesures</button></div>`}</div>`;
 }
@@ -321,6 +324,7 @@ const lmBtn = (pi, li) => {
   const l = E && lineOf(pi, li);
   return (
     (l && l.rep > 1 && l.k !== 'bars' ? repHTML(l.rep) : '') +
+    vxEdLineChip(l, pi, li) +
     `<button class="ib lm" data-a="lmenu" data-pi="${pi}" data-li="${li}" aria-label="Options de la ligne">${ic('dots')}</button>`
   );
 };
@@ -374,7 +378,7 @@ function lineLyricEdit(ln, pi, li) {
   if (ln.k !== 'l')
     return `<div class="el" ${at}><span class="lk">${ln.k === 'tab' ? 'Tab' : 'Comm.'}</span><div class="lw"><textarea class="lt ${ln.k}" rows="1" ${ln.k === 'tab' ? 'wrap="off"' : ''} ${at} spellcheck="false" autocapitalize="off" aria-label="Ligne ${li + 1}">${esc(ln.text)}</textarea></div>${lmBtn(pi, li)}</div>`;
   const w = Math.max(ln.text.length, chordRow(ln).length) + 3;
-  return `<div class="el" ${at}><div class="lw"><pre class="lc" aria-hidden="true">${esc(chordRow(ln))}</pre><textarea class="lt" rows="1" wrap="off" ${at} spellcheck="true" style="width:${w}ch" aria-label="Paroles ligne ${li + 1}">${esc(ln.text)}</textarea></div>${lmBtn(pi, li)}</div>`;
+  return `<div class="el" ${at}><div class="lw"><pre class="lc" aria-hidden="true">${esc(chordRow(ln))}</pre><textarea class="lt" rows="1" wrap="off" ${at} spellcheck="true" style="width:${w}ch" aria-label="Paroles ligne ${li + 1}">${esc(ln.text)}</textarea>${vxEdRows(ln, pi, li)}</div>${lmBtn(pi, li)}</div>`;
 }
 /* Ajuste la hauteur sans faire sauter la page : on bloque la hauteur du document pendant la mesure */
 function autosize(ta) {
@@ -393,7 +397,9 @@ function rLine(pi, li) {
   if (!el || !ln) return;
   const tmp = document.createElement('div');
   tmp.innerHTML = E.mode === 'chords' ? lineChordEdit(ln, pi, li) : lineLyricEdit(ln, pi, li);
-  el.replaceWith(tmp.firstElementChild);
+  const nel = tmp.firstElementChild;
+  el.replaceWith(nel);
+  if (E.mode === 'lyrics') $$('.lt', nel).forEach(autosize);
 }
 function remap(old, neu, ch) {
   let a = 0;
@@ -439,6 +445,7 @@ function onLyricInput(ta) {
     const pre = ta.previousElementSibling;
     if (pre) pre.textContent = chordRow(ln);
     ta.style.width = Math.max(v.length, chordRow(ln).length) + 3 + 'ch';
+    if (ln.vx) vxEdRowsRefresh(ta, ln, pi, li);
   } else ln.text = v;
   autosize(ta);
 }
@@ -471,6 +478,7 @@ function onLyricKey(e) {
       ln.k
     );
     ln.ch = ln.ch.filter(x => x.p < c);
+    if (ln.k === 'l') vxSplit(ln, nl, c, ce);
     ln.text = before;
     E.draft.parts[pi].lines.splice(li + 1, 0, nl);
     rEditBody();
@@ -484,6 +492,7 @@ function onLyricKey(e) {
     snap();
     const off = pv.text.length;
     pv.ch = pv.ch.concat(ln.ch.map(x => ({ ...x, p: x.p + off })));
+    if (ln.k === 'l') vxJoin(pv, ln, off);
     pv.text += ln.text;
     if (ln.note) pv.note = (pv.note ? pv.note + '\n' : '') + ln.note;
     E.draft.parts[pi].lines.splice(li, 1);
@@ -644,7 +653,8 @@ function lmenu(pi, li) {
     tile('lmv', 'up', 'Monter', 'data-w="-1"'),
     tile('lmv', 'down', 'Descendre', 'data-w="1"'),
     li > 0 ? tile('lsplit', 'sci', 'Nouvelle partie ici') : '',
-    ln.ch.length ? tile('lclr', 'erase', 'Effacer les accords') : ''
+    ln.ch.length ? tile('lclr', 'erase', 'Effacer les accords') : '',
+    ln.k === 'l' ? tile('vxadd', 'plus', 'Ligne de voix') : ''
   ])}
   <div class="sgrp">
   ${srow(
@@ -658,6 +668,7 @@ function lmenu(pi, li) {
       .join('')}</div>`
   )}
   ${srow('Répéter', repChips('lrepseg', 'lrep', ln.rep, 'l'))}
+  ${ln.k === 'l' ? snav('vxlpage', 'music', 'Voix et indication', vxEdLineVal(ln)) : ''}
   ${lines.length - li >= 2 || gf ? snav('lgrpopen', 'layers', 'Groupe de lignes', gval, `data-g="${g >= 0 ? g : li}"`) : ''}
   <div class="srow note"><span class="sl">Note</span><textarea id="lnote" rows="${Math.min(4, Math.max(1, (ln.note || '').split('\n').length))}" placeholder="Ajouter une note sur cette ligne…">${esc(ln.note || '')}</textarea></div>
   </div>`);
@@ -793,6 +804,7 @@ function pmenu(pi) {
   ])}
   <div class="sgrp">
   ${srow('Répéter', repChips('prepseg', 'prep', p.rep, 'p'))}
+  ${!staff ? snav('vxppage', 'music', 'Voix de la partie', vxEdPartVal(p)) : ''}
   ${pi > 0 ? snav('modedit', 'modu', 'Modulation', p.mod ? esc(p.mod) : 'Aucune', `data-pi="${pi}"`) : ''}
   ${ps.length > 1 && !staff ? snav('pcopy', 'copy', 'Copier les accords d’une partie', '') : ''}
   ${yt && p.t != null ? snav('ptest', 'play', 'Tester le minutage', fmtT(p.t)) : ''}
@@ -862,6 +874,7 @@ async function saveEditor() {
   d.title = (d.title || '').trim() || 'Sans titre';
   d.artist = (d.artist || '').trim();
   d.parts = d.parts.length ? d.parts : finishParts([]);
+  vxEdClean(d);
   if (!E.isNew) {
     const prev = S.songs.get(d.id);
     if (prev) await addVersion(prev);

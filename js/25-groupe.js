@@ -1206,3 +1206,276 @@ document.addEventListener('change', e => {
   const w = t.closest('.gedsc');
   if (w) w.outerHTML = grpEdScopeHTML();
 });
+
+/* ---------- annotations perso et partagées (N1) ----------
+   Deux sortes d'annotations sous une ligne :
+     - partagées : line.note, dans le contenu de la chanson (tout le groupe les voit) ;
+     - perso : s.ann = [{ lid, part, txt, note }] dans la couche personnelle, visibles par moi seul. Elles ne
+       séparent jamais la chanson en deux versions.
+   Ancrage : le mode Texte de l'éditeur recrée les lignes, donc on ne s'appuie pas seulement sur l'identifiant.
+   Si lid a disparu, l'annotation se raccroche à la ligne au texte le plus proche dans la partie du même nom ;
+   sinon elle va dans « Annotations détachées », en bas de la chanson. À chaque enregistrement de la chanson,
+   les annotations raccrochées retiennent leur nouvelle ligne.
+   Sans groupe, le mode Annoter ne propose pas le choix : la note va dans la chanson, comme avant. */
+/* texte d'une ligne qui sert à la reconnaître (les accords pour une grille de mesures) */
+const annRaw = ln =>
+  String((ln.k === 'bars' ? (ln.cells || []).map(c => c.c).join(' ') : ln.text) || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+const annKey = ln => norm(annRaw(ln));
+/* ressemblance de deux textes (0 à 1) : coefficient de Dice sur les paires de lettres */
+function annSim(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const bg = t => {
+    const m = new Map();
+    for (let i = 0; i < t.length - 1; i++) {
+      const k = t.slice(i, i + 2);
+      m.set(k, (m.get(k) || 0) + 1);
+    }
+    return m;
+  };
+  const A = bg(a),
+    B = bg(b);
+  let n = 0;
+  for (const [k, c] of A) n += Math.min(c, B.get(k) || 0);
+  const tot = Math.max(1, a.length - 1) + Math.max(1, b.length - 1);
+  return (2 * n) / tot;
+}
+const ANN_MIN = 0.5;
+/* où va chaque annotation perso : { at: Map(identifiant de ligne → [indices]), det: [indices],
+   moved: Map(indice → { ln, p }) pour celles raccrochées par le texte } */
+const ANN_C = new WeakMap();
+function annResolve(s, fresh) {
+  const a = (s && s.ann) || [];
+  const c = ANN_C.get(s);
+  if (!fresh && c && c.a === a && c.n === a.length && c.parts === s.parts && c.u === s.updated) return c.r;
+  const byId = new Map();
+  for (const p of s.parts || []) for (const ln of p.lines || []) if (ln.id) byId.set(ln.id, { p, ln });
+  const r = { at: new Map(), det: [], moved: new Map() };
+  const put = (id, i) => (r.at.get(id) || r.at.set(id, []).get(id)).push(i);
+  a.forEach((x, i) => {
+    const hit = x.lid && byId.get(x.lid);
+    if (hit) return put(x.lid, i);
+    const want = norm(x.txt).replace(/\s+/g, ' ').trim(),
+      pn = norm(x.part).trim();
+    let best = null,
+      bs = ANN_MIN;
+    if (want)
+      for (const p of s.parts || []) {
+        if (norm(p.name).trim() !== pn) continue;
+        for (const ln of p.lines || []) {
+          if (!ln.id) continue;
+          const sc = annSim(want, annKey(ln));
+          if (sc > bs || (sc === 1 && bs < 1)) {
+            bs = sc;
+            best = { p, ln };
+          }
+        }
+      }
+    if (best) {
+      put(best.ln.id, i);
+      r.moved.set(i, best);
+    } else r.det.push(i);
+  });
+  ANN_C.set(s, { a, n: a.length, parts: s.parts, u: s.updated, r });
+  return r;
+}
+/* les annotations perso d'une ligne (textes) */
+function annNotes(s, ln) {
+  if (!s || !s.ann || !s.ann.length || !ln || !ln.id) return [];
+  return (annResolve(s).at.get(ln.id) || []).map(i => s.ann[i].note);
+}
+/* les annotations raccrochées par le texte retiennent leur nouvelle ligne ; les autres mettent à jour
+   leur texte et leur partie (pour suivre les petites retouches) */
+function annRebase(s) {
+  if (!s || !Array.isArray(s.ann) || !s.ann.length) return;
+  const byId = new Map();
+  for (const p of s.parts || []) for (const ln of p.lines || []) if (ln.id) byId.set(ln.id, { p, ln });
+  const r = annResolve(s, true);
+  s.ann = s.ann.map((x, i) => {
+    const m = r.moved.get(i) || (x.lid && byId.get(x.lid));
+    return m
+      ? { ...x, lid: m.ln.id, part: String(m.p.name || '').slice(0, 40), txt: annRaw(m.ln).slice(0, 300) }
+      : x;
+  });
+}
+{
+  const ss0 = saveSong;
+  saveSong = s => {
+    if (s && Array.isArray(s.ann) && s.ann.length) annRebase(s);
+    return ss0(s);
+  };
+}
+/* remplace les annotations perso d'une ligne par une seule (ou les retire si note est vide) */
+function annSet(s, pi, li, note) {
+  const p = s.parts[pi],
+    ln = p && p.lines[li];
+  if (!ln) return;
+  if (!ln.id) ln.id = 'l' + gid();
+  const mine = new Set(annResolve(s, true).at.get(ln.id) || []);
+  const out = (s.ann || []).filter((x, i) => !mine.has(i));
+  if (note.trim())
+    out.push({
+      lid: ln.id,
+      part: String(p.name || '').slice(0, 40),
+      txt: annRaw(ln).slice(0, 300),
+      note: note.slice(0, 1000)
+    });
+  if (out.length) s.ann = out;
+  else delete s.ann;
+}
+/* le choix « Pour moi » / « Pour le groupe » n'apparaît qu'avec un groupe (ou si j'ai déjà des notes perso) */
+const annChoice = s => inGroup() || !!(s && s.ann && s.ann.length);
+const annGrpLabel = s => (inGroup() && scopeOf(s) !== 'p' ? 'Pour le groupe' : 'Pour la chanson');
+/* éditeur d'annotation sous la ligne touchée (mode Annoter) */
+function ledHTML(s, ln) {
+  const ch = annChoice(s),
+    k = ch ? S.ed.k || 'me' : 'g',
+    lk = grpLocked(s),
+    now = k === 'me' ? annNotes(s, ln).join('\n') : ln.note || '',
+    v = S.ed.dr && S.ed.dr[k] != null ? S.ed.dr[k] : now,
+    ph =
+      k === 'me'
+        ? 'Ta note perso, visible par toi seul'
+        : ch && inGroup() && scopeOf(s) !== 'p'
+          ? 'Note visible par tout le groupe'
+          : 'Ta note pour cette ligne';
+  return `<div class="led${k === 'me' ? ' me' : ''}">${
+    ch
+      ? `<div class="segm ledk" role="group" aria-label="Pour qui"><button data-a="ledk" data-k="me" class="${k === 'me' ? 'on' : ''}" aria-pressed="${k === 'me'}">${ic('me')}Pour moi</button><button data-a="ledk" data-k="g" class="${k === 'g' ? 'on' : ''}" aria-pressed="${k === 'g'}"${lk ? ' disabled title="Chanson verrouillée par un admin"' : ''}>${lk ? ic('lock') : ''}${annGrpLabel(s)}</button></div>`
+      : ''
+  }<textarea id="led" rows="2" placeholder="${ph}">${esc(v)}</textarea><div class="row" style="margin-top:6px"><button class="btn acc" data-a="ledsave">Enregistrer</button>${now ? '<button class="btn dan" data-a="leddel">Supprimer</button>' : ''}<button class="btn" data-a="ledx">Annuler</button></div></div>`;
+}
+/* annotation perso affichée sous la ligne */
+const annLineHTML = notes =>
+  notes.length
+    ? `<div class="lnn me"><span class="anme" title="Visible par toi seul">${ic('me')}moi</span>${esc(notes.join('\n'))}</div>`
+    : '';
+/* « Annotations détachées » en bas de la chanson */
+function annDetHTML(s) {
+  if (!s || !s.ann || !s.ann.length) return '';
+  const det = annResolve(s).det;
+  if (!det.length) return '';
+  const pick = S.annPick && S.annPick.id === s.id ? S.annPick.i : -1;
+  return `<section class="annd"><h3>${ic('me')}Annotations détachées</h3><p class="sm">Leur ligne a été modifiée ou supprimée. « Raccrocher », puis touche la bonne ligne.</p>${det
+    .map(i => {
+      const x = s.ann[i];
+      return `<div class="annx${i === pick ? ' on' : ''}"><div class="lnn me">${esc(x.note)}</div>${x.txt || x.part ? `<p class="sm">Était sous ${x.txt ? '« ' + esc(x.txt.length > 60 ? x.txt.slice(0, 60) + '…' : x.txt) + ' »' : 'une ligne'}${x.part ? ' (' + esc(x.part) + ')' : ''}</p>` : ''}<div class="row"><button class="btn" data-a="annpick" data-i="${i}">${ic('link')}Raccrocher</button><button class="btn dan" data-a="anndel" data-i="${i}">${ic('trash')}Supprimer</button></div></div>`;
+    })
+    .join('')}</section>`;
+}
+/* touche d'une ligne en mode Annoter : raccroche l'annotation détachée choisie, ou ouvre l'éditeur */
+function annTap(pi, li) {
+  const s = cur();
+  if (!s) return;
+  if (S.annPick && S.annPick.id === s.id && s.ann && s.ann[S.annPick.i]) {
+    const p = s.parts[pi],
+      ln = p && p.lines[li];
+    if (!ln) return;
+    if (!ln.id) ln.id = 'l' + gid();
+    const x = s.ann[S.annPick.i];
+    s.ann = s.ann.map((y, i) =>
+      i === S.annPick.i
+        ? { ...x, lid: ln.id, part: String(p.name || '').slice(0, 40), txt: annRaw(ln).slice(0, 300) }
+        : y
+    );
+    S.annPick = null;
+    saveSong(s);
+    toast('Annotation raccrochée');
+    rSong();
+    return;
+  }
+  S.ed = { pi, li, k: annChoice(s) ? 'me' : 'g' };
+  rSong();
+  const t = $('#led');
+  if (t) t.focus();
+}
+{
+  const annot1 = A.annot,
+    ledsave0 = A.ledsave,
+    leddel0 = A.leddel;
+  Object.assign(A, {
+    annot: (...a) => {
+      S.annPick = null;
+      // chanson verrouillée : les annotations perso restent possibles (elles ne touchent pas au contenu)
+      if (!S.annot && grpLocked(cur()) && inGroup()) {
+        closeModal();
+        S.annot = true;
+        S.ed = null;
+        S.tools = false;
+        stopScroll();
+        rSong();
+        rTools();
+        return;
+      }
+      return annot1(...a);
+    },
+    ledk: b => {
+      if (!S.ed || b.disabled) return;
+      const t = $('#led');
+      S.ed.dr = { ...(S.ed.dr || {}), [S.ed.k || 'me']: t ? t.value : '' };
+      S.ed.k = b.dataset.k === 'g' ? 'g' : 'me';
+      rSong();
+      const n = $('#led');
+      if (n) {
+        n.focus();
+        n.setSelectionRange(n.value.length, n.value.length);
+      }
+    },
+    ledsave: (...a) => {
+      const s = cur();
+      if (!s || !S.ed) return;
+      if (S.ed.k !== 'me') {
+        if (grpLocked(s)) return toast('Chanson verrouillée par un admin du groupe');
+        return ledsave0(...a);
+      }
+      annSet(s, S.ed.pi, S.ed.li, $('#led').value.trim());
+      S.ed = null;
+      saveSong(s);
+      rSong();
+    },
+    leddel: (...a) => {
+      const s = cur();
+      if (!s || !S.ed) return;
+      if (S.ed.k !== 'me') {
+        if (grpLocked(s)) return toast('Chanson verrouillée par un admin du groupe');
+        return leddel0(...a);
+      }
+      annSet(s, S.ed.pi, S.ed.li, '');
+      S.ed = null;
+      saveSong(s);
+      rSong();
+    },
+    annpick: b => {
+      const s = cur();
+      if (!s) return;
+      S.annPick = { id: s.id, i: +b.dataset.i };
+      if (!S.annot) {
+        S.annot = true;
+        S.ed = null;
+        S.tools = false;
+        stopScroll();
+        rTools();
+      }
+      rSong();
+      const h = $('#v-song .hint');
+      if (h) h.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    },
+    anndel: b => {
+      const s = cur(),
+        i = +b.dataset.i;
+      if (!s || !s.ann || !s.ann[i]) return;
+      s.ann = s.ann.filter((x, j) => j !== i);
+      if (!s.ann.length) delete s.ann;
+      S.annPick = null;
+      saveSong(s);
+      toast('Annotation supprimée');
+      rSong();
+    }
+  });
+}
+A.annpickx = () => {
+  S.annPick = null;
+  rSong();
+};
