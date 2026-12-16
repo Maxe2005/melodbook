@@ -241,7 +241,7 @@ function rTools() {
   if (!on) return;
   t.innerHTML = `<button class="grab" data-a="tclose" aria-label="Masquer les outils"><span></span></button>${toolsHTML(s)}`;
 }
-/* outils de lecture : panneau du bas sur téléphone et tablette, colonne de droite fixe sur ordinateur */
+/* outils de lecture : panneau du bas sur téléphone (et tablette en barre en bas), volet Plan et outils sinon */
 function toolsHTML(s) {
   const k = s.shift || 0,
     key = songKey(s) || '—',

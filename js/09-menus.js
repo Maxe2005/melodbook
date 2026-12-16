@@ -41,6 +41,7 @@ function updateMapActive() {
         if (e.getBoundingClientRect().top < lim) a = i;
       });
     $$('#rail [data-a=goto]').forEach((b, i) => b.classList.toggle('on', i === a));
+    railPlanFollow();
     const bs = $$('#dock [data-a=goto]');
     bs.forEach((b, i) => {
       const on = i === a;

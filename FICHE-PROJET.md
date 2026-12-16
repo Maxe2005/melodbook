@@ -52,7 +52,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/16-evenements.js` | Écouteurs (clic, saisie, changement, clavier) |
   | `js/17-demarrage.js` | Démarrage de l'app |
   | `js/18-grand-ecran.js` | Affichage téléphone / tablette / ordinateur, menus contextuels, raccourcis clavier |
-  | `js/19-lecture.js` | Lecture grand écran : volet liste (`#pane`), colonne de droite (`#rail`), 2 colonnes en pages, mode scène |
+  | `js/19-lecture.js` | Lecture grand écran : volet Plan et outils (`#rail`, bouton de réouverture `#railo`), 2 colonnes en pages, mode scène |
   | `js/20-editeur-pc.js` | Éditeur grand écran : aperçu du mode Texte, choix d'accord près de la ligne, glisser-déposer |
   | `js/21-dossier.js` | Dossier de sauvegardes (API d'accès aux fichiers, ordinateur) |
   | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
@@ -68,7 +68,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
-- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `favArt` et `recArt` (artistes favoris et récents).
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `favArt` et `recArt` (artistes favoris et récents).
 
 ## 4. Modèle de données
 
@@ -181,7 +181,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - raccourcis `/`, `Échap`, `Ctrl+S`, `Ctrl+Z` (et `Ctrl+Y` ou `Ctrl+Maj+Z`).
   - Détails : la mise en page suit `html[data-lay]`, posé dans `<head>` par `js/affichage-initial.js` (fichier séparé, compatible avec la CSP) puis par `applyLayout()`. Le clic droit ne réagit qu'à la souris ou au pavé tactile, jamais à l'appui long au doigt. La fenêtre de choix d'accord reste en bas (phase 3).
 - **Phase 2 — Lecture (faite en 3.42) :**
-  - deux volets sur ordinateur : liste en cours ou toutes les chansons à gauche (masquable, réglage `pane`), chanson au centre ;
+  - ~~volet de gauche (liste en cours ou toutes les chansons, réglage `pane`)~~ : supprimé par la tâche L1 des specs 4.0 ;
   - colonnes : réglage `cols` Auto / 1 / 2. En 2 colonnes, la chanson est **mise en pages** (hauteur de l'écran, colonnes suivantes à droite) : on tourne la page avec ‹ ›, les flèches gauche/droite, Page suivante/précédente, la molette ou un balayage ;
   - colonne de droite fixe (`#rail`) : plan des parties, navigation de liste, outils toujours visibles ; la vidéo se cale en bas à droite. Sur ordinateur, toucher la grille n'ouvre plus les outils ;
   - mode scène (menu ⋯ › Mode scène) : plein écran, pédale Bluetooth (Page suivante/précédente, flèches, Espace) ou toucher les bords ; en fin de chanson, passe à la suivante de la liste.
@@ -198,6 +198,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
     - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
     - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.
   - Dans les deux cas, la fusion se ferait avec la logique du comparateur.
+- **Specs 4.0 (`SPECS-4.0.md`, tâches en parallèle) :**
+  - **L1, volet Plan et outils :** sur ordinateur, la page chanson a un seul volet latéral (`#rail`, 260 px), à droite par défaut ou à gauche (réglage `sidePane`, bouton ⇄ dans le volet). En haut le plan des parties, qui défile seul et suit la partie visible ; en bas, ancrés, la navigation de la liste en cours, les outils, 1/2 col. et Scène. Masquable par le bouton › du volet ou la touche `\` (AltGr+8 en AZERTY) ; masqué, un petit bouton au bord de l'écran (`#railo`) le rouvre (réglage `sideOpen`). Tablette : réglage `tabletTools` (Plus › Réglages) : `auto` (défaut, volet en paysage, barre du plan en bas en portrait, recalculé quand la tablette tourne), `pane` (toujours le volet), `bottom` (barre du plan en bas, outils en touchant la chanson). Téléphone inchangé. L'ancien volet de gauche (`#pane`, `rPane`, réglage `pane`) est supprimé.
 
 ## 9. Idées en attente et limites connues
 

@@ -233,7 +233,9 @@ const S = {
     rpNext: true,
     disp: 'auto',
     cols: 'auto',
-    pane: true,
+    sidePane: 'right',
+    sideOpen: true,
+    tabletTools: 'auto',
     favArt: [],
     recArt: []
   },
