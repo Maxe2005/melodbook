@@ -326,7 +326,8 @@ async function rMoreSec() {
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
   } else if (k === 'affich') {
     const d = P.disp || 'auto';
-    h = `<div class="card2"><label class="f">Vue</label>${prefSegm('view', VIEWS, viewOf())}<p class="sm" style="margin-top:-4px">${viewHint(viewOf())}</p>${
+    h = `<div class="card2"><label class="f">Vue</label>${prefSegm('view', VIEWS, viewOf())}<p class="sm" style="margin-top:-4px">${viewHint(viewOf())}</p>
+   ${myVoicePrefsHTML()}${
       isGuitar()
         ? `<label class="f">Niveau à la guitare</label>${prefSegm(
             'gtLvl',

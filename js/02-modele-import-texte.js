@@ -328,6 +328,7 @@ function fromChordPro(raw) {
     inTab = false,
     last = null,
     abc = null,
+    abcOpt = '',
     pmod = '',
     grpS = null,
     vmain = null;
@@ -356,12 +357,14 @@ function fromChordPro(raw) {
         cur.kind = 'staff';
         cur.lines = [];
         cur.staff = sanStaff(r.staff);
+        stfFlagsIn(cur, abcOpt, vctx);
         abc = null;
       } else abc.push(l0);
       continue;
     }
-    if (/^\{\s*(soa|start_of_abc)\b[^}]*\}$/i.test(tr)) {
+    if ((m = tr.match(/^\{\s*(?:soa|start_of_abc)\b\s*:?\s*([^}]*)\}$/i))) {
       abc = [];
+      abcOpt = m[1];
       continue;
     }
     if (inTab) {
@@ -387,6 +390,10 @@ function fromChordPro(raw) {
       else if (k === 'source_note') meta.srcNote = v.slice(0, 120);
       else if (k === 'note') meta.notes = v;
       else if (k === 'voices') vctx.declare(v);
+      else if (k === 'start_note') {
+        const n = noteIn(v);
+        if (n) ens().n0 = n;
+      }
       else if (k === 'c' || k === 'comment' || k === 'ci') {
         ens().lines.push((last = newLine(v, [], 'cmt')));
       } else if (k === 'sot' || k === 'start_of_tab') {
@@ -568,8 +575,9 @@ function toChordPro(s, opt = {}) {
     o.push(
       `## ${p.name}${vxRefSuffix(s, p.voice)}${p.rep > 1 ? ' x' + p.rep : ''}${p.t != null ? ' @' + fmtT(p.t) : ''}`
     );
+    if (p.n0 && p.kind !== 'staff') o.push(`{start_note: ${noteOut(p.n0)}}`);
     if (p.kind === 'staff') {
-      o.push('{start_of_abc}');
+      o.push(`{start_of_abc${stfFlagsOut(s, p)}}`);
       o.push(...staffAbc(p.staff, stfOpts(s, s.parts.indexOf(p))).abc.split('\n'));
       o.push('{end_of_abc}');
       continue;

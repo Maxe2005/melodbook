@@ -7,7 +7,8 @@
      (Débutant, Confirmé) et simplification des accords enrichis. Le moteur est dans js/29-guitare.js.
    - Chanteur : accords masqués sur les paroles (les grilles restent : elles signalent les passages
      instrumentaux), ni tonalité, ni transposition, ni modes Apprendre et Analyser, texte plus grand et
-     plus aéré. Ma voix, la note de départ et les portées chantées viennent avec la tâche R2. */
+     plus aéré. Ma voix en couleur et en gras, les autres voix plus petites et grisées, bouton « Note de
+     départ » dans chaque partie, seules les partitions « Mélodie chantée » (R2, plus bas). */
 const VIEWS = [
   ['piano', 'Pianiste'],
   ['guitare', 'Guitariste'],
@@ -19,7 +20,7 @@ const isSinger = () => viewOf() === 'chant';
 const songFont = () => (isSinger() ? Math.round(S.prefs.font * 1.12) : S.prefs.font);
 const viewHint = v =>
   v === 'chant'
-    ? 'Paroles sans accords (les grilles restent), texte plus grand. Ni tonalité, ni transposition, ni modes Apprendre et Analyser.'
+    ? 'Paroles sans accords (les grilles restent), texte plus grand, ma voix en couleur, note de départ de chaque partie, seulement les partitions chantées. Ni tonalité, ni transposition, ni modes Apprendre et Analyser.'
     : v === 'guitare'
       ? 'Accords sur les paroles, diagrammes des accords en haut de la chanson, capodastre par chanson, mode Apprendre à la guitare.'
       : 'Accords sur les paroles, transposition, modes Apprendre et Analyser.';
@@ -225,4 +226,210 @@ Object.assign(A, {
     if (n) gtModal(n.shape);
   },
   gtplay: b => gtPlay(b.dataset.arp === '1')
+});
+
+/* ---------- ma voix (R2, specs 4.0, 7.4) ----------
+   - s.voice : identifiant de ma voix dans la chanson, « - » pour aucune. Couche personnelle (PERSO,
+     js/22-synchro.js) : jamais envoyée au groupe.
+   - S.prefs.voice : voix par défaut, par son nom (« Alto ») ; réglage du compte (ACCT) : il suit l'utilisateur
+     sur ses appareils une fois connecté. Une chanson sans choix prend la voix du même nom, si elle en a une.
+   - S.prefs.vxOnly = '1' : « Seulement ma voix », les lignes de voix secondaires des autres sont masquées.
+   Ma voix ne change l'affichage qu'en vue Chanteur ; en vues Pianiste et Guitariste, les voix secondaires
+   restent en petit et grisées (V1). */
+function myVoice(s) {
+  const vs = (s && s.voices) || [];
+  if (!vs.length || s.voice === '-') return '';
+  if (s.voice && vs.some(v => v.id === s.voice)) return s.voice;
+  const d = vxSlug(S.prefs.voice || '');
+  if (!S.prefs.voice) return '';
+  const v = vs.find(x => x.id === d || vxSlug(x.name) === d);
+  return v ? v.id : '';
+}
+const vxOnlyMine = () => S.prefs.vxOnly === '1';
+/* rôle d'une voix à l'affichage, en vue Chanteur quand ma voix est choisie : 'me' (ma voix ou Tous), 'ot' */
+function vxRole(s, id) {
+  if (!id || !isSinger()) return '';
+  const me = myVoice(s);
+  if (!me) return '';
+  return id === me || id === VX_ALL ? 'me' : 'ot';
+}
+/* marque une ligne de paroles selon la voix qui la chante (la sienne, sinon celle de la partie) */
+function vxLineMark(h, s, pi, ln) {
+  const p = s.parts[pi],
+    r = vxRole(s, ln.voice || (p && p.voice));
+  if (!r) return h;
+  const v = vxVoice(s, myVoice(s));
+  return h.replace(
+    'class="',
+    r === 'me' ? `style="--vc:${esc((v && v.color) || 'var(--acc)')}" class="vme ` : 'class="vot '
+  );
+}
+function myVoicePill(s) {
+  const v = vxVoice(s, myVoice(s));
+  return `<button class="pill myv" data-a="myvoice">${vxDot(v ? v.color : '')}Ma voix : ${v ? esc(v.name) : 'aucune'}</button>`;
+}
+function myVoicePage() {
+  const s = cur();
+  if (!s) return;
+  const me = myVoice(s),
+    v = vxVoice(s, me),
+    def = S.prefs.voice || '';
+  modal(`${mhead('Ma voix', esc(s.title || ''))}
+  <p class="sm" style="margin:0 0 10px">Pour toi seulement : ce choix n’est jamais envoyé au groupe. En vue Chanteur, ta voix est en couleur et en gras, les autres plus petites et grisées.</p>
+  <div class="sgrp">${srow(
+    'Je chante',
+    vxChips('myvset', me || '-', [['-', 'Aucune'], ...(s.voices || []).map(x => [x.id, x.name, x.color])])
+  )}
+  ${srow(
+    'Afficher',
+    `<div class="chips vxchips">${[
+      ['0', 'Toutes les voix'],
+      ['1', 'Seulement ma voix']
+    ]
+      .map(
+        ([k, l]) =>
+          `<button data-a="myvonly" data-v="${k}" class="${(vxOnlyMine() ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
+      )
+      .join('')}</div>`
+  )}</div>
+  <p class="sm" style="margin:10px 0 0">${
+    v && vxSlug(v.name) !== vxSlug(def)
+      ? `Voix par défaut : ${def ? esc(def) : 'aucune'}.</p><button class="btn w" style="margin-top:8px" data-a="myvdef">${ic('check')}Chanter ${esc(v.name)} par défaut</button>`
+      : `Voix par défaut : ${def ? esc(def) : 'aucune'} (Plus › Affichage).</p>`
+  }`);
+}
+/* Plus › Affichage : voix par défaut (réglage du compte) et « Seulement ma voix » */
+function myVoicePrefsHTML() {
+  const d = S.prefs.voice || '',
+    opts = [['', 'Aucune'], ...VX_SUG.map(n => [n, n])];
+  if (d && !opts.some(o => vxSlug(o[0]) === vxSlug(d))) opts.push([d, d]);
+  return `<label class="f">Ma voix par défaut</label><div class="chips vxchips">${opts
+    .map(
+      ([v, l]) =>
+        `<button data-a="pref" data-k="voice" data-v="${esc(v)}" class="${vxSlug(v) === vxSlug(d) && !!v === !!d ? 'on' : ''}">${esc(l)}</button>`
+    )
+    .join('')}</div><p class="sm" style="margin-top:4px">Prise dans chaque chanson qui a une voix de ce nom ; tu peux en choisir une autre chanson par chanson (« Ma voix », en vue Chanteur).${CL && CL.user ? ' Elle te suit sur tes appareils.' : ''}</p>
+   <label class="f">En vue Chanteur</label>${prefSegm(
+     'vxOnly',
+     [
+       ['0', 'Toutes les voix'],
+       ['1', 'Seulement ma voix']
+     ],
+     vxOnlyMine() ? '1' : '0'
+   )}<p class="sm" style="margin-top:-4px">Seulement ma voix : les lignes de voix des autres sont masquées, ainsi que leurs portées.</p>`;
+}
+Object.assign(A, {
+  n0play: b => {
+    const s = cur(),
+      m = s && startNote(s, +b.dataset.pi);
+    if (m != null) playKey(m, 1.3);
+  },
+  myvoice: () => myVoicePage(),
+  myvset: b => {
+    const s = cur();
+    if (!s) return;
+    s.voice = b.dataset.v || '-';
+    saveSong(s);
+    rSong();
+    myVoicePage();
+  },
+  myvonly: b => {
+    S.prefs.vxOnly = b.dataset.v;
+    savePrefs();
+    rSong();
+    myVoicePage();
+  },
+  myvdef: () => {
+    const s = cur(),
+      v = s && vxVoice(s, myVoice(s));
+    if (!v) return;
+    setAcctPref('voice', v.name);
+    toast(`${v.name} : ta voix par défaut`);
+    myVoicePage();
+  }
+});
+
+/* ---------- éditeur : note de départ d'une partie, partitions chantées et voix liées (R2) ---------- */
+function n0Page(pi) {
+  const p = E.draft.parts[pi];
+  S.pm = pi;
+  const st = (d, l, lbl) =>
+    `<button class="ib" data-a="n0step" data-d="${d}" aria-label="${lbl}">${l}</button>`;
+  modal(`${mhead('Note de départ', esc(p.name), 'mclose', 'vxpback')}
+  <p class="sm" style="margin:0 0 10px">La première note chantée de la partie. En vue Chanteur, un bouton la joue avec le timbre choisi, transposition comprise.</p>
+  <div class="n0ed">${st(-12, '«', 'Une octave plus bas')}${st(-1, ic('minus'), 'Un demi-ton plus bas')}<b>${p.n0 ? esc(noteOut(p.n0)) : '—'}</b>${st(1, ic('plus'), 'Un demi-ton plus haut')}${st(12, '»', 'Une octave plus haut')}</div>
+  <div class="g2" style="margin-top:12px"><button class="big" data-a="n0clr">Aucune</button><button class="big acc" data-a="n0hear"${p.n0 ? '' : ' disabled'}>${ic('play', 1)}Écouter</button></div>`);
+}
+const n0Val = p => (p.n0 ? esc(noteOut(p.n0)) : 'Aucune');
+function stfSingHTML(p, pi) {
+  const vs = E.draft.voices || [];
+  const vb = k => {
+    const v = p.sv && p.sv[k] && vxVoice(E.draft, p.sv[k]);
+    return `<button class="tcb" data-a="stfsv" data-pi="${pi}" data-k="${k}">${v ? vxDot(v.color) : ''}${p.staff.two ? STF_VN[k] : 'Voix'} : ${v ? esc(v.name) : 'aucune'}</button>`;
+  };
+  return `<div class="stfsg"><button class="tcb${stfSung(p) ? ' on' : ''}" data-a="stfsung" data-pi="${pi}" aria-pressed="${stfSung(p)}">${ic(stfSung(p) ? 'check' : 'music')}Mélodie chantée${typeof p.sung === 'boolean' ? '' : ' (auto)'}</button>${vs.length ? stfVs(p).map(vb).join('') : ''}</div>`;
+}
+Object.assign(A, {
+  n0page: b => n0Page(b.dataset.pi != null ? +b.dataset.pi : S.pm),
+  n0step: b => {
+    const p = E.draft.parts[S.pm];
+    mut(() => {
+      p.n0 = p.n0 ? clamp(p.n0 + +b.dataset.d, 21, 108) : 60;
+    }, false);
+    playKey(p.n0, 0.6);
+    n0Page(S.pm);
+  },
+  n0clr: () => {
+    mut(() => delete E.draft.parts[S.pm].n0, false);
+    n0Page(S.pm);
+  },
+  n0hear: () => {
+    const p = E.draft.parts[S.pm];
+    if (p.n0) playKey(p.n0, 1.3);
+  },
+  stfsung: b => {
+    const pi = +b.dataset.pi,
+      p = E.draft.parts[pi];
+    mut(() => {
+      p.sung = !stfSung(p);
+    }, false);
+    rStaffCard(pi);
+  },
+  stfsv: b => {
+    const pi = +b.dataset.pi,
+      k = b.dataset.k,
+      p = E.draft.parts[pi];
+    S.stfsv = { pi, k };
+    modal(`${mhead('Voix de la portée', esc(p.name) + (p.staff.two ? ' · ' + STF_VN[k] : ''))}
+    <p class="sm" style="margin:0 0 10px">La voix de la chanson que chante cette portée : elle est surlignée pour qui chante cette voix, et donne sa note de départ.</p>
+    <div class="sgrp">${srow('Voix', vxChips('stfsvset', (p.sv && p.sv[k]) || '', [['', 'Aucune'], ...(E.draft.voices || []).map(v => [v.id, v.name, v.color])]))}</div>`);
+  },
+  stfsvset: b => {
+    const { pi, k } = S.stfsv,
+      p = E.draft.parts[pi],
+      v = b.dataset.v;
+    mut(() => {
+      p.sv = { ...(p.sv || {}) };
+      if (v) p.sv[k] = v;
+      else delete p.sv[k];
+      if (!p.sv.rh && !p.sv.lh) delete p.sv;
+    }, false);
+    closeModal();
+    rStaffCard(pi);
+  }
+});
+/* paroles sous les notes d'une portée (w:), validées à la sortie du champ */
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('stfwin') || !E) return;
+  const pi = +t.dataset.pi,
+    v = t.dataset.v,
+    p = E.draft.parts[pi];
+  if (!p || p.kind !== 'staff') return;
+  mut(() => {
+    const w = { ...(p.staff.w || {}), [v]: t.value };
+    p.staff.w = w;
+    sanStaffW(p.staff);
+  }, false);
+  renderStaffEdit(pi);
 });
