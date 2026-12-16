@@ -82,7 +82,11 @@ function playAt(t) {
   S.vid = { sid: s.id, id, t };
   const v = $('#vid');
   v.hidden = false;
-  v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?start=${t}&autoplay=1&playsinline=1&rel=0" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="vb"><button data-a="vclose">${ic('x')}Fermer</button><a href="https://youtu.be/${id}?t=${t}" target="_blank" rel="noopener">${ic('ext')}Ouvrir dans YouTube</a></div>`;
+  // même HTML sur tous les affichages : sur tablette et ordinateur, la barre de titre (.vfh) remplace la barre
+  // du bas (.vb) et la vidéo flotte (js/28-video.js)
+  const yu = `https://youtu.be/${id}?t=${t}`;
+  v.innerHTML = `${vfBar(s.title || 'Vidéo', `<a class="ib" href="${yu}" target="_blank" rel="noopener" title="Ouvrir dans YouTube" aria-label="Ouvrir dans YouTube">${ic('ext')}</a>`, 'vclose')}<iframe src="https://www.youtube-nocookie.com/embed/${id}?start=${t}&autoplay=1&playsinline=1&rel=0" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="vb"><button data-a="vclose">${ic('x')}Fermer</button><a href="${yu}" target="_blank" rel="noopener">${ic('ext')}Ouvrir dans YouTube</a></div>${vfTail}`;
+  vfOpen(v);
   setTimeout(setStkH, 50);
 }
 function closeVideo() {
@@ -90,6 +94,7 @@ function closeVideo() {
   const v = $('#vid');
   v.hidden = true;
   v.innerHTML = '';
+  vfFit();
   setStkH();
 }
 

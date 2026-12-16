@@ -31,7 +31,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/13-diff.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
+- **CSS :** `css/01-base.css` à `css/13-diff.css`, puis `css/15-video.css` (vidéo flottante), dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -60,6 +60,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
   | `js/24-diff.js` | Comparateur comme git : moteur (`songDiff`, lignes puis mots, champs), fenêtre `diffModal` (une chanson) et `diffBatch` (liste maître-détail), historique des versions, sauvegardes |
   | `js/29-guitare.js` | Guitare, moteur seul (specs 4.0, K1) : positions d'accords (dictionnaire de positions ouvertes + recherche des barrés en forme de Mi et de La et des autres positions), note de difficulté, diagrammes SVG, capo conseillé, simplification |
+  | `js/28-video.js` | Vidéo flottante sur tablette et ordinateur (`#vid` en lecture, `#evid` pour le minutage) : déplacement, taille 16:9, aimant, pastille, place retenue (`vidPos`) |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -70,7 +71,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
-- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut).
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut). `vidPos` : place de la vidéo flottante par affichage (`vidPos.pc`, `vidPos.tablet` : `{x, y, w, sx, sy}`, `sx`/`sy` = bord aimanté `l`/`r`, `t`/`b`).
 
 ## 4. Modèle de données
 
@@ -111,6 +112,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - signes de reprise ‖: :‖ ×N et bandeau « Reprendre » qui compte les passages ;
   - métronome, défilement automatique ;
   - vidéo YouTube minutée par partie ;
+  - sur tablette et ordinateur, la vidéo (et le lecteur de minutage de l'éditeur) est une fenêtre flottante : barre de titre pour la déplacer (ou flèches du clavier), coin pour la redimensionner en 16:9, aimant aux bords et aux coins, pastille, jamais sous le volet ni sous la barre du bas, place retenue par affichage ;
   - mode apprentissage (accords au piano) ;
   - export PDF, onglets de chansons ouvertes, historique, listes avec navigation.
 - **Éditeur :**
