@@ -190,25 +190,87 @@ body.rleft #railo {
 .rmore .btn {
   flex: 1;
 }
-/* deux colonnes de lecture */
-/* mise en pages : hauteur de l'écran, colonnes suivantes à droite, on tourne la page horizontalement */
-.sb.c2 {
-  column-count: 2;
-  column-gap: 40px;
-  column-rule: 1px solid var(--line);
-  column-fill: auto;
+/* affichage vertical : un bloc de la largeur de la ligne la plus large (posée en JS), à gauche,
+   au milieu ou à droite */
+.sb.fv {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.sb.fv[data-al='c'] {
+  margin-left: auto;
+  margin-right: auto;
+}
+.sb.fv[data-al='r'] {
+  margin-left: auto;
+}
+/* affichage horizontal : colonnes de la hauteur de l'écran, côte à côte, défilement horizontal continu */
+body.fh main {
+  max-width: none;
+  padding-bottom: 12px;
+}
+.sbx.fh {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
+  overscroll-behavior-x: contain;
 }
-.rpg {
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: nowrap;
+.fh > .sb {
+  column-count: 1;
+  column-gap: 40px;
+  column-rule: 1px solid var(--line);
+  column-fill: auto;
+  padding-top: 0;
+  padding-bottom: 0;
 }
-.sb.c2 > .part,
-.sb.c2 > .modl {
+.fh > .sb > .part:first-child,
+.fh > .sb > .modl:first-child {
+  margin-top: 0;
+}
+/* coupures : une partie entière si elle tient, sinon entre deux lignes ; jamais dans une ligne
+   (accords et paroles), une grille, une portée ou un groupe de lignes */
+.fh > .sb > .part,
+.fh > .sb > .modl,
+.fh > .sb .ln,
+.fh > .sb .barsw,
+.fh > .sb .stfv,
+.fh > .sb .lnn,
+.fh > .sb .rpend {
   break-inside: avoid;
+}
+.fh > .sb .ph,
+.fh > .sb .modl {
+  break-after: avoid;
+}
+/* mesure de la ligne la plus large : rien ne passe à la ligne */
+.sb.fmeas {
+  width: max-content !important;
+  height: auto !important;
+  column-count: auto !important;
+}
+.sb.fmeas :is(.cl, .ly, .cmt, .tab, .ph) {
+  width: max-content;
+  flex-wrap: nowrap;
+  white-space: pre;
+}
+.sb.fmeas .cl,
+.sb.fmeas .ph {
+  white-space: normal;
+}
+.rflow {
+  flex: 1;
+  margin: 0;
+  background: var(--bg);
+}
+.rflow button.on {
+  background: var(--s1);
+}
+.rflow button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 14px;
 }
 
 /* mode scène : plein écran, rien que la chanson */

@@ -520,7 +520,7 @@ const A = {
       rSong();
     }
     const el = document.getElementById('p-' + p.id);
-    if (el && c2Goto(el)) return;
+    if (el && flowGoto(el)) return;
     if (el) {
       const y = el.getBoundingClientRect().top + window.scrollY - $('#stk').offsetHeight - 6;
       window.scrollTo({ top: y, behavior: 'smooth' });
@@ -1695,7 +1695,11 @@ const A = {
             }
           }
         }
-        if (nx) {
+        if (nx && flowGoto(nx)) {
+          nx.classList.remove('rpflash');
+          void nx.offsetWidth;
+          nx.classList.add('rpflash');
+        } else if (nx) {
           const y =
               nx.getBoundingClientRect().top +
               window.scrollY -
@@ -1717,9 +1721,14 @@ const A = {
     const el = document.getElementById(b.dataset.tgt);
     if (!el) return;
     const sl = el.querySelector('.rps') || el;
-    const y =
-      sl.getBoundingClientRect().top + window.scrollY - ($('#stk') || { offsetHeight: 0 }).offsetHeight - 14;
-    window.scrollTo({ top: y, behavior: 'smooth' });
+    if (!flowGoto(sl)) {
+      const y =
+        sl.getBoundingClientRect().top +
+        window.scrollY -
+        ($('#stk') || { offsetHeight: 0 }).offsetHeight -
+        14;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
     el.classList.remove('rpflash');
     void el.offsetWidth;
     el.classList.add('rpflash');
