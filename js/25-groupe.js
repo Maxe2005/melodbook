@@ -7,7 +7,8 @@
    La couche personnelle (favori, transposition, date d'ouverture, ma voix, annotations perso) ne crée
    jamais de deuxième version et n'est jamais envoyée au groupe.
    Ce fichier : opérations du modèle (envoyer, ajouter, séparer, garder une version, lier), migration
-   depuis la 3.46, avance automatique annoncée, verrou des admins. La synchronisation est dans
+   depuis la 3.46, avance automatique annoncée, verrou des admins, écran Différences groupe/perso et
+   synchro en lot. La synchronisation est dans
    js/22-synchro.js. Sans connexion ou sans groupe, tout est « perso » et rien de tout cela n'apparaît. */
 
 /* l'autre version d'une chanson à deux versions (ou null) */
@@ -364,6 +365,156 @@ function grpUpdModal() {
   );
 }
 
+/* ---------- différences groupe/perso et synchro en lot ----------
+   Liste des chansons à deux versions, avec le nombre de passages différents et l'auteur et la date de la
+   dernière modification du groupe. Sélection multiple puis :
+     - « Prendre la version du groupe » : la chanson redevient commune avec la version du groupe (la
+       version perso va dans l'historique) ;
+     - « Envoyer ma version » : la version perso remplace celle du groupe pour tous les membres, sauf
+       chanson verrouillée (l'ancienne reste dans l'historique partagé).
+   Le comparateur (js/24-diff.js) montre l'aperçu de chaque chanson avant de valider. */
+/* chansons à deux versions : [{ p, g }], la dernière modifiée par le groupe d'abord */
+function grpPairs() {
+  const out = [];
+  for (const p of S.songs.values()) {
+    if (scopeOf(p) !== 'p') continue;
+    const g = grpTwinOf(p);
+    if (g) out.push({ p, g });
+  }
+  return out.sort((x, y) => grpWhen(y.g) - grpWhen(x.g));
+}
+/* auteur et date de la dernière modification du groupe */
+const grpRemote = g => (typeof CL !== 'undefined' && CL.R && CL.R.g.s.get(g.id)) || null;
+const grpWhen = g => {
+  const r = grpRemote(g);
+  return (r && r.u) || +g.updated || 0;
+};
+function grpWho(g) {
+  const r = grpRemote(g),
+    by = r && r.by;
+  if (!by) return '';
+  return by === ((CL.user && CL.user.email) || '').toLowerCase() ? 'toi' : by.split('@')[0];
+}
+function grpDiffItems() {
+  return grpPairs().map(({ p, g }) => {
+    const who = grpWho(g),
+      at = grpWhen(g);
+    return {
+      id: p.id,
+      title: p.title || g.title,
+      sub: [
+        p.artist || g.artist || '',
+        at ? 'groupe modifié' + (who ? ' par ' + who : '') + ', ' + ago(at) : '',
+        grpLocked(g) ? 'verrouillée' : ''
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      a: p,
+      b: g
+    };
+  });
+}
+function grpDiffModal() {
+  if (!inGroup()) return toast('Connecte-toi au groupe ' + GROUP.name + ' pour voir les différences');
+  const items = grpDiffItems();
+  if (!items.length)
+    return toast('Aucune chanson à deux versions : tes chansons et celles du groupe sont communes');
+  diffBatch({
+    title: 'Différences groupe/perso',
+    items,
+    la: 'Ma version',
+    lb: GROUP.name,
+    actions: [
+      { label: 'Prendre la version du groupe', cls: 'acc', fn: grpTakeGroup },
+      { label: 'Envoyer ma version', fn: grpSendMine }
+    ]
+  });
+}
+/* après une action : la liste se redessine sans les chansons traitées, ou se ferme si elle est vide */
+function grpDiffAfter(msg) {
+  render();
+  const items = grpDiffItems();
+  if (!items.length || !S.df || !S.df.batch) {
+    closeModal();
+    S.df = null;
+    return toast(msg);
+  }
+  const g = S.df,
+    was = g.act >= 0 && g.batch.items[g.act] ? g.batch.items[g.act].id : null;
+  g.batch.items = items;
+  g.sel = new Set([...g.sel].filter(id => items.some(x => x.id === id)));
+  const k = was ? items.findIndex(x => x.id === was) : -1;
+  g.act = k >= 0 ? k : wide() ? 0 : -1;
+  g.d = null;
+  g.cur = -1;
+  g.open = new Set();
+  rDiff();
+  toast(msg);
+}
+/* confirmation par-dessus la liste : Annuler y revient */
+function grpDiffAsk(msg, ok, fn, danger) {
+  S.gdfFn = fn;
+  modal(
+    `<p class="mq">${esc(msg)}</p><div class="g2"><button class="big" data-a="gdfno">Annuler</button><button class="big ${danger ? 'dan' : 'acc'}" data-a="gdfok">${esc(ok)}</button></div>`
+  );
+}
+const grpDiffSel = ids => ids.map(id => S.songs.get(id)).filter(p => p && grpTwinOf(p));
+function grpTakeGroup(ids) {
+  const ps = grpDiffSel(ids);
+  if (!ps.length) return;
+  const n = ps.length;
+  grpDiffAsk(
+    `Prendre la version de ${GROUP.name} pour ${n > 1 ? 'ces ' + n + ' chansons' : '« ' + ps[0].title + ' »'} ? ${n > 1 ? 'Elles redeviennent communes' : 'Elle redevient commune'}, ${n > 1 ? 'tes versions perso vont' : 'ta version perso va'} dans l’historique.`,
+    'Prendre la version du groupe',
+    async () => {
+      let ok = 0;
+      for (const p of ps) if (await grpKeepGroup(p)) ok++;
+      grpDiffAfter(
+        ok
+          ? plural(ok, 'chanson') + ' redevenue' + (ok > 1 ? 's' : '') + ' commune' + (ok > 1 ? 's' : '')
+          : 'Rien n’a changé'
+      );
+    },
+    false
+  );
+}
+function grpSendMine(ids) {
+  const all = grpDiffSel(ids),
+    ps = all.filter(p => !grpLocked(grpTwinOf(p))),
+    lk = all.length - ps.length;
+  if (!ps.length)
+    return toast(
+      lk > 1 ? 'Chansons verrouillées par un admin du groupe' : 'Chanson verrouillée par un admin du groupe'
+    );
+  const n = ps.length;
+  grpDiffAsk(
+    `Remplacer la version de ${GROUP.name} par la tienne pour ${n > 1 ? 'ces ' + n + ' chansons' : '« ' + ps[0].title + ' »'} ? Tous les membres verront ta version, l’ancienne reste dans l’historique partagé.${lk ? ` ${plural(lk, 'chanson verrouillée')} ne ${lk > 1 ? 'seront' : 'sera'} pas envoyée${lk > 1 ? 's' : ''}.` : ''}`,
+    'Envoyer ma version',
+    async () => {
+      let ok = 0;
+      for (const p of ps) if (await grpKeepPerso(p)) ok++;
+      grpDiffAfter(
+        ok
+          ? plural(ok, 'chanson') + ' envoyée' + (ok > 1 ? 's' : '') + ' : ta version est celle du groupe'
+          : 'Rien n’a changé'
+      );
+    },
+    true
+  );
+}
+/* entrée dans la carte du groupe (page Plus) */
+{
+  const gh0 = groupHTML;
+  groupHTML = () => {
+    const h = gh0();
+    if (!inGroup()) return h;
+    const n = grpPairs().length,
+      row = `<button class="btn" style="margin-top:8px" data-a="gdiff">${ic('merge')}Différences groupe/perso${n ? ' (' + n + ')' : ''}</button>`,
+      at = h.indexOf('<label class="f">Membres');
+    return at < 0 ? h + row : h.slice(0, at) + row + h.slice(at);
+  };
+}
+
 /* ---------- menu ⋯ de la chanson ---------- */
 function grpMenuTiles(s) {
   const sc = scopeOf(s),
@@ -503,6 +654,20 @@ function grpDelModal(s) {
           : 'Liée : la chanson a maintenant deux versions, perso et groupe'
       );
       openSong(r.id);
+    },
+    gdfno: () => {
+      S.gdfFn = null;
+      if (S.df) rDiff();
+      else closeModal();
+    },
+    gdfok: async () => {
+      const f = S.gdfFn;
+      S.gdfFn = null;
+      if (f) await f();
+    },
+    gdiff: () => {
+      closeModal();
+      grpDiffModal();
     },
     gupd: () => {
       $('#toast').hidden = true;
