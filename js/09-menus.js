@@ -28,9 +28,9 @@ function updateMapActive() {
     if (!secs.length) return;
     const lim = (ed ? ($('.ehead') || { offsetHeight: 0 }).offsetHeight : $('#stk').offsetHeight) + 30;
     let a = 0;
-    const c2 = !ed && $('#songc .sb.c2');
+    const c2 = !ed && $('#songc .sbx.fh');
     if (c2) {
-      // deux colonnes en pages : la partie active est la première visible à gauche
+      // affichage horizontal : la partie active est la première visible à gauche
       const x = c2.getBoundingClientRect().left + 5;
       a = Math.max(
         0,
@@ -104,16 +104,24 @@ let raf = 0,
   accu = 0;
 function step(t) {
   if (!S.scroll) return;
+  // en horizontal, la chanson glisse vers la gauche : une colonne pour la hauteur d'un écran de texte
+  const hz = S.view === 'song' && typeof flowEl === 'function' && flowEl();
   if (last) {
-    accu += ((t - last) / 1000) * S.prefs.speed * 9;
+    accu +=
+      ((t - last) / 1000) * S.prefs.speed * 9 * (hz ? flowStep(hz) / Math.max(200, hz.clientHeight) : 1);
     const px = Math.floor(accu);
     if (px) {
-      window.scrollBy(0, px);
+      if (hz) hz.scrollLeft += px;
+      else window.scrollBy(0, px);
       accu -= px;
     }
   }
   last = t;
-  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+  if (
+    hz
+      ? hz.scrollLeft >= hz.scrollWidth - hz.clientWidth - 2
+      : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+  ) {
     stopScroll();
     rTools();
     return;

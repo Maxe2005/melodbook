@@ -217,14 +217,21 @@ function rSong() {
     h += `<div class="hint"><span>Mode apprentissage : touche un accord pour voir ses notes au piano.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn" data-a="anopen">Analyse</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
   if (S.annot)
     h += `<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
-  h += `<div class="sb" style="font-size:${S.prefs.font}px">${bodyHTML(s, { edit: true })}</div>` + '';
+  // en horizontal, on garde la ligne en cours quand la chanson est redessinée (transposition, taille…)
+  const fx = flowEl(),
+    fk = fx && fx.dataset.id === s.id ? anchorKey(flowAnchor()) : null;
+  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${S.prefs.font}px">${bodyHTML(s, { edit: true })}</div></div>`;
   el.innerHTML = h;
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);
   rMap(s);
-  updCols();
+  updFlow();
   updateMapActive();
-  renderStaffs(el, s, s.shift || 0);
+  S.stfP = renderStaffs(el, s, s.shift || 0, flowBig());
+  if (fk) {
+    flowShow(fk);
+    S.stfP.then(() => flowShow(fk));
+  }
 }
 function rTools() {
   const t = $('#tools'),

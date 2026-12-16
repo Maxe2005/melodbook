@@ -347,15 +347,27 @@ async function rMoreSec() {
      ],
      P.tabletTools || 'auto'
    )}<p class="sm" style="margin-top:-4px">Auto : volet en paysage, barre du plan en bas en portrait. Barre en bas : touche la chanson pour ouvrir les outils.</p>
-   <label class="f">Lecture sur 2 colonnes</label>${prefSegm(
-     'cols',
+   ${
+     layout() === 'phone'
+       ? ''
+       : `<label class="f">Affichage des chansons</label>${prefSegm(
+           'flow',
+           [
+             ['v', 'Vertical'],
+             ['h', 'Horizontal']
+           ],
+           P.flow === 'h' ? 'h' : 'v'
+         )}<p class="sm" style="margin-top:-4px">Horizontal : la chanson en colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. Touche C pour basculer. Sur téléphone, toujours vertical.</p>
+   <label class="f">Position en vertical</label>${prefSegm(
+     'align',
      [
-       ['auto', 'Auto'],
-       ['1', '1 colonne'],
-       ['2', '2 colonnes']
+       ['l', 'À gauche'],
+       ['c', 'Au milieu'],
+       ['r', 'À droite']
      ],
-     P.cols || 'auto'
-   )}<p class="sm" style="margin-top:-4px">Auto : 2 colonnes sur tablette ou ordinateur tenus en paysage, quand la place le permet.</p>
+     P.align || 'c'
+   )}`
+   }
    <label class="f">Taille du texte des chansons</label>${prefStep('font', 'Taille du texte', P.font + ' px')}
    <p class="sm">Aussi réglable dans les outils de la chanson (A− A+).</p></div>`;
   } else if (k === 'lecture') {

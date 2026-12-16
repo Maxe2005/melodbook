@@ -17,6 +17,11 @@
       if (l && l.id) S.lists.set(l.id, { ...l, songIds: Array.isArray(l.songIds) ? l.songIds : [] });
     if (prefs) Object.assign(S.prefs, prefs);
     delete S.prefs.pane; // ancien volet de gauche (supprimé en 4.0)
+    if ('cols' in S.prefs) {
+      // 1 colonne / 2 colonnes (avant la 4.0) devient vertical / horizontal
+      if (!(prefs && prefs.flow) && S.prefs.cols === '2') S.prefs.flow = 'h';
+      delete S.prefs.cols;
+    }
     if (Array.isArray(hist)) S.hist = hist.filter(h => S.songs.has(h.id));
     if (tabs && Array.isArray(tabs.tabs)) {
       S.tabs = tabs.tabs.filter(t => S.songs.has(t.id)).map(t => ({ id: t.id, pin: !!t.pin, y: 0 }));

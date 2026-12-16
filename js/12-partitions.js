@@ -653,6 +653,9 @@ async function renderAbcInto(el, abc, opt = {}) {
       paddingleft: 4,
       paddingright: 4,
       visualTranspose: opt.tr || 0,
+      ...(opt.sw
+        ? { staffwidth: opt.sw, wrap: { minSpacing: 1.8, maxSpacing: 2.7, preferredMeasuresPerLine: 4 } }
+        : {}),
       clickListener: opt.click || undefined,
       selectionColor: '#e0a000'
     });
@@ -870,7 +873,9 @@ function stfSymModal() {
     if (i) i.focus();
   }, 50);
 }
-function renderStaffs(root, s, tr) {
+/* opt.fit : portée calée sur la largeur de sa place (lecture sur tablette et ordinateur, specs 4.0, 1.3),
+   avec un retour à la ligne quand les mesures n'y tiennent plus */
+function renderStaffs(root, s, tr, fit) {
   return Promise.all(
     [...root.querySelectorAll('.stfv')].map(el => {
       const p = s.parts[+el.dataset.pi];
@@ -879,7 +884,9 @@ function renderStaffs(root, s, tr) {
         el.innerHTML = '<p class="sm" style="color:#555">Partition vide.</p>';
         return null;
       }
-      return renderAbcInto(el, staffAbc(p.staff, stfOpts(s, +el.dataset.pi)).abc, { tr });
+      const sw = fit ? Math.max(200, el.clientWidth - 14) : 0;
+      el.dataset.sw = sw;
+      return renderAbcInto(el, staffAbc(p.staff, stfOpts(s, +el.dataset.pi)).abc, { tr, sw });
     })
   );
 }
