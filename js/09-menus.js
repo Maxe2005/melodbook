@@ -257,11 +257,14 @@ async function doPrint() {
 }
 
 /* historique des versions */
+/* historique des versions : une ligne par version (case à cocher pour en comparer deux, Comparer, Restaurer) */
+const verRow = (k, date, sub, rest) =>
+  `<div class="mi vrow"><input type="checkbox" class="vck" data-a="vck" data-k="${esc(k)}" aria-label="Choisir la version du ${esc(date)}"><span class="vtx">${esc(date)}<br><span class="sm">${sub}</span></span><button class="btn" data-a="vcmp" data-k="${esc(k)}">Comparer avec l’actuelle</button><button class="btn" ${rest}>Restaurer</button></div>`;
 async function versionsModal() {
   const s = cur();
   const vs = (await DB.versionsOf(s.id)).sort((a, b) => b.at - a.at);
   modal(
-    `<h2>Historique des versions</h2><p class="sm" style="margin-bottom:8px">Une version est gardée à chaque enregistrement dans l'éditeur (les 30 dernières).</p>${vs.length ? vs.map(v => `<div class="mi" style="justify-content:space-between"><span>${esc(dateLong(v.at))}<br><span class="sm">${esc(v.snap.title || '')} · ${plural((v.snap.parts || []).length, 'partie')}</span></span><button class="btn" data-a="vrest" data-id="${esc(v.vid)}">Restaurer</button></div>`).join('') : '<p class="sm">Pas encore d’ancienne version.</p>'}<button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+    `<h2>Historique des versions</h2><p class="sm" style="margin-bottom:8px">Une version est gardée à chaque enregistrement dans l'éditeur (les 30 dernières).</p>${vs.length ? vs.map(v => verRow('l:' + v.vid, dateLong(v.at), `${esc(v.snap.title || '')} · ${plural((v.snap.parts || []).length, 'partie')}`, `data-a="vrest" data-id="${esc(v.vid)}"`)).join('') : '<p class="sm">Pas encore d’ancienne version.</p>'}<div class="vfoot"><button class="btn w" data-a="vcmp2" disabled>Coche 2 versions pour les comparer (0/2)</button><button class="big w" data-a="mclose">Fermer</button></div>`
   );
   S.vlist = vs;
   // versions gardées en ligne (synchro) : ajoutées dès qu'elles arrivent
@@ -273,7 +276,7 @@ async function versionsModal() {
     const me = ((CL.user && CL.user.email) || '').toLowerCase();
     box.insertAdjacentHTML(
       'afterend',
-      `<p class="msec">En ligne${isGrp(s) ? ' · ' + esc(GROUP.name) : ''}</p>${ov.map((v, i) => `<div class="mi" style="justify-content:space-between"><span>${esc(dateLong(v.u))}<br><span class="sm">${v.by && v.by !== me ? 'par ' + esc(v.by) : 'par toi'}</span></span><button class="btn" data-a="vrestc" data-i="${i}">Restaurer</button></div>`).join('')}<p class="msec">Sur cet appareil</p>`
+      `<p class="msec">En ligne${isGrp(s) ? ' · ' + esc(GROUP.name) : ''}</p>${ov.map((v, i) => verRow('o:' + i, dateLong(v.u), v.by && v.by !== me ? 'par ' + esc(v.by) : 'par toi', `data-a="vrestc" data-i="${i}"`)).join('')}<p class="msec">Sur cet appareil</p>`
     );
   }
 }

@@ -31,7 +31,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/12-editeur-pc.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran.
+- **CSS :** `css/01-base.css` à `css/13-diff.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -58,6 +58,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
   | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion, groupe Mélod’IMT et membres (voir `FIREBASE.md`) |
   | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
+  | `js/24-diff.js` | Comparateur comme git : moteur (`songDiff`, lignes puis mots, champs), fenêtre `diffModal` (une chanson) et `diffBatch` (liste maître-détail), historique des versions, sauvegardes |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -68,7 +69,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
-- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `favArt` et `recArt` (artistes favoris et récents).
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut).
 
 ## 4. Modèle de données
 
@@ -118,7 +119,14 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - modulations : clavier de notes, majeur ou mineur, transposition possible ;
   - portées : clavier, texte ABC, écoute, liaisons, triolets ;
   - minutage avec la vidéo ;
-  - historique des versions.
+  - historique des versions : « Comparer avec l’actuelle » sur chaque version, ou deux versions cochées comparées entre elles.
+- **Comparateur** (un seul composant, `js/24-diff.js`) :
+  - diff ligne par ligne sur le texte de la chanson, puis mot par mot dans les lignes changées ; champs en étiquettes « Tonalité : G → A » ;
+  - texte rendu en musique (accords au-dessus des paroles, accords changés en couleur) ou « Texte brut » ;
+  - téléphone : vue unifiée (retiré en rouge barré, ajouté en vert), passages identiques repliés, barre ↑ ↓ « 3 / 8 » ;
+  - ordinateur et tablette : deux colonnes alignées qui défilent ensemble, mini-carte cliquable dans la marge, J K pour passer d’un changement à l’autre ;
+  - liste de chansons en maître-détail (cases à cocher, ↑ ↓ pour changer de chanson) : utilisée par les sauvegardes (« Voir les différences »), prête pour la synchro en lot groupe/perso ;
+  - l’écran de fusion surligne les mots qui diffèrent entre les deux côtés.
 - **Analyse** (menu ⋯ › Analyser) :
   - tonalité calculée parmi les 24, sans les parties modulées ;
   - comparaison côte à côte quand la tonalité indiquée diffère de celle détectée ;
@@ -127,7 +135,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, découpage, répétitions d'affilée.
 - **Sauvegardes :**
   - export d'un fichier horodaté ;
-  - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories, « Récupérer ce qui manque » ou « Tout restaurer » ;
+  - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories (« Voir les différences » chanson par chanson pour les versions plus récentes ou modifiées), « Récupérer ce qui manque » ou « Tout restaurer » ;
   - stockage persistant demandé au navigateur.
 - **Réglages :** thème, timbre des sons (Piano doux, Piano électrique, Feutré), métronome, bandeau Reprendre, bouton Recharger l'app.
 - **Comportements voulus :**

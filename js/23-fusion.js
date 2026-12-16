@@ -178,8 +178,17 @@ function rMerge() {
     { opts } = g,
     { conflicts } = mergeSongs(opts.o, opts.a, opts.b, g.ch),
     left = conflicts.filter(c => !g.ch[c.id]).length;
-  const side = (c, v, lab, lines) =>
-    `<button class="mgo${g.ch[c.id] === v ? ' on' : ''}" data-a="mgpick" data-c="${esc(c.id)}" data-v="${v}"><span class="mgl">${g.ch[c.id] === v ? ic('check') : ''}${esc(lab)}</span><pre>${lines.length ? esc(lines.join('\n').replace(/^\n+|\n+$/g, '')) || '(ligne vide)' : '(supprimé)'}</pre></button>`;
+  /* mots qui diffèrent entre les deux côtés surlignés (comparateur, 24-diff.js) */
+  const side = (c, v, lab, lines) => {
+    const tr = L => {
+        const r = L.slice();
+        while (r.length && !r[0].trim()) r.shift();
+        while (r.length && !r[r.length - 1].trim()) r.pop();
+        return r;
+      },
+      mk = dfMarkLines(tr(c.a), tr(c.b))[v];
+    return `<button class="mgo${g.ch[c.id] === v ? ' on' : ''}" data-a="mgpick" data-c="${esc(c.id)}" data-v="${v}"><span class="mgl">${g.ch[c.id] === v ? ic('check') : ''}${esc(lab)}</span><pre>${lines.length ? mk || '(ligne vide)' : '(supprimé)'}</pre></button>`;
+  };
   modal(
     `<h2>Fusionner « ${esc(opts.title)} »</h2><p class="sm">${esc(opts.intro || '')} Les changements qui ne se touchent pas sont déjà fusionnés. Choisis pour chaque différence :</p>
     ${conflicts

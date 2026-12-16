@@ -233,7 +233,7 @@ function rBk() {
                 .map(x => `<li>${esc(nm(x.s || x))}</li>`)
                 .join(
                   ''
-                )}</ul>${n > 15 && !all ? `<button class="lnk bkmore" data-a="bkallc" data-c="${k}">Voir les ${n - 15} autres</button>` : ''}`
+                )}</ul>${n > 15 && !all ? `<button class="lnk bkmore" data-a="bkallc" data-c="${k}">Voir les ${n - 15} autres</button>` : ''}${k === 'newerBk' || k === 'newerApp' ? `<button class="btn bkcmp" data-a="bkcmp" data-c="${k}">${ic('split')}Voir les différences</button>` : ''}`
             : ''
         }</div>`;
       }).join('')}
