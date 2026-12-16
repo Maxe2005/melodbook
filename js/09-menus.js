@@ -15,7 +15,7 @@ function songMenu(pt) {
     moved = (s.shift || 0) !== 0 || !!s.fl !== !!s.fl0;
   (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(s.title), esc(s.artist || ''))}
   <p class="msec">Travailler le morceau</p>${tiles([tile('learn', 'music', 'Apprendre'), tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('versions', 'clock', 'Versions')])}
-  <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), tile('delsong', 'trash', 'Supprimer', '', 'dan')])}
+  <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), tile('delsong', 'trash', 'Supprimer', '', 'dan')])}${isGrp(s) ? tiles([tile('tome', 'copy', 'Vers mes chansons')]) : inGroup() ? tiles([tile('togrp', 'share', 'Vers ' + esc(GROUP.name)), s.from && isGrp(S.songs.get(s.from)) ? tile('propose', 'merge', 'Proposer au groupe') : '']) : ''}
   <div style="margin-top:6px">${snav('stage', 'stage', 'Mode scène', 'plein écran, pédale')}</div>
   ${moved ? `<div style="margin-top:6px">${snav('reset', 'refresh', 'Revenir à la tonalité d’origine', esc(s.key || ''))}</div>` : ''}`);
 }
@@ -264,4 +264,16 @@ async function versionsModal() {
     `<h2>Historique des versions</h2><p class="sm" style="margin-bottom:8px">Une version est gardée à chaque enregistrement dans l'éditeur (les 30 dernières).</p>${vs.length ? vs.map(v => `<div class="mi" style="justify-content:space-between"><span>${esc(dateLong(v.at))}<br><span class="sm">${esc(v.snap.title || '')} · ${plural((v.snap.parts || []).length, 'partie')}</span></span><button class="btn" data-a="vrest" data-id="${esc(v.vid)}">Restaurer</button></div>`).join('') : '<p class="sm">Pas encore d’ancienne version.</p>'}<button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
   );
   S.vlist = vs;
+  // versions gardées en ligne (synchro) : ajoutées dès qu'elles arrivent
+  const box = $('#modal .card > p.sm');
+  if (box && typeof onlineVersions === 'function') {
+    const ov = await onlineVersions(s);
+    if (!ov || !ov.length || !$('#modal .card') || cur() !== s) return;
+    S.vonl = ov;
+    const me = ((CL.user && CL.user.email) || '').toLowerCase();
+    box.insertAdjacentHTML(
+      'afterend',
+      `<p class="msec">En ligne${isGrp(s) ? ' · ' + esc(GROUP.name) : ''}</p>${ov.map((v, i) => `<div class="mi" style="justify-content:space-between"><span>${esc(dateLong(v.u))}<br><span class="sm">${v.by && v.by !== me ? 'par ' + esc(v.by) : 'par toi'}</span></span><button class="btn" data-a="vrestc" data-i="${i}">Restaurer</button></div>`).join('')}<p class="msec">Sur cet appareil</p>`
+    );
+  }
 }

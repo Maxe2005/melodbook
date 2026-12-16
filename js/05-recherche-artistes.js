@@ -98,7 +98,25 @@ function rSearch() {
   $$('[data-a=filt]').forEach(b => b.classList.toggle('on', b.dataset.f === S.filter));
   $('#sort').value = S.prefs.sort;
   const all = [...S.songs.values()];
-  if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ce téléphone';
+  if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ' + DEVICE;
+  {
+    // bibliothèques : toutes, mes chansons, celles du groupe (seulement s'il y a des chansons du groupe)
+    const ng = all.filter(isGrp).length,
+      sl = $('#slib');
+    if (!ng) S.lib = 'all';
+    sl.hidden = !ng;
+    if (ng)
+      sl.innerHTML = [
+        ['all', 'Toutes'],
+        ['me', 'Perso'],
+        ['g', GROUP.name]
+      ]
+        .map(
+          ([k, l]) =>
+            `<button data-a="slib" data-l="${k}" class="${(S.lib || 'all') === k ? 'on' : ''}">${l}</button>`
+        )
+        .join('');
+  }
   $$('#smode button').forEach(b => b.classList.toggle('on', b.dataset.m === S.smode));
   $('#smode').hidden = !all.length;
   $('#q').placeholder = S.smode === 'artists' ? 'Chercher un artiste' : 'Titre, artiste ou paroles';
@@ -197,6 +215,7 @@ function rSearch() {
   }
   let rows = [];
   for (const s of all) {
+    if (S.lib === 'me' ? isGrp(s) : S.lib === 'g' ? !isGrp(s) : false) continue;
     if (S.filter === 'fav' && !s.fav) continue;
     if (S.filter === 'todo') {
       const m = missing(s);
@@ -235,7 +254,7 @@ function rSearch() {
     ? vis
         .map(
           ({ s, hit }) =>
-            `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${hit === 'p' ? '<span class="tag">dans les paroles</span>' : ''}${isEmptySong(s) ? '<span class="tag">grille à compléter</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span></span>${badgesHTML(s)}</button><button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button></li>`
+            `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${hit === 'p' ? '<span class="tag">dans les paroles</span>' : ''}${isEmptySong(s) ? '<span class="tag">grille à compléter</span>' : ''}${grpTag(s)}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span></span>${badgesHTML(s)}</button><button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button></li>`
         )
         .join('')
     : `<li class="empty" style="display:block;border:0"><p>${S.filter === 'fav' && !q ? 'Aucun favori pour l’instant : touche l’étoile d’une chanson.' : 'Rien dans ton Mélod’Book. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;

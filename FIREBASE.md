@@ -23,21 +23,67 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 ## Fonctionnement
 
 - Plus › Synchronisation › « Se connecter avec Google » (fenêtre Google). La session reste ouverte.
-- Données : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, chaque document valant
-  `{ j: JSON, u: date de modification, d: supprimée ?, p: date de la version remplacée }`.
-- Pour chaque élément, l'app garde la dernière version connue identique en ligne (meta `cloud`) :
+- Deux bibliothèques :
+  - **Mes chansons** : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, visibles par soi seul ;
+  - **Mélod’IMT** : `groups/melodimt/songs/{id}` et `groups/melodimt/lists/{id}`, partagées par les membres.
+- Chaque document vaut `{ j: JSON, u: date de modification, d: supprimée ?, p: date de la version remplacée,
+  by: adresse de l'auteur (groupe) }`. Le JSON n'a pas la date (elle est dans `u`) et ses clés sont triées.
+- Localement, une chanson ou une liste du groupe porte `grp: 'melodimt'`. Son favori, sa transposition
+  (`shift`, `fl`) et sa date d'ouverture restent personnels : ils ne sont jamais envoyés au groupe, et
+  les changer n'écrit rien en ligne.
+- Pour chaque élément, l'app garde la date (meta `cloud`) et le contenu (meta `cb:lib:type:id`) de la
+  dernière version connue identique en ligne, la « base » :
   - seul l'appareil a changé : envoi ;
   - seul l'en-ligne a changé : l'app reprend la version en ligne (l'ancienne va dans l'historique des versions) ;
-  - les deux ont changé : la plus récente gagne, l'autre va dans l'historique ; une modification
+  - les deux ont changé : **fusion comme git** depuis la base (`js/23-fusion.js`) ; une modification
     l'emporte sur une suppression.
 - Les règles refusent une écriture dont `p` ne correspond plus à la version en ligne (une modification
   faite hors ligne pendant qu'un autre appareil écrivait) : l'app compare alors avant de réessayer.
 - Le SDK (`lib/firebase-*-compat.js`, 13.5.1, empreintes SRI dans `js/22-synchro.js`) n'est chargé que si
   la synchro est configurée et utilisée.
 
+## Fusions comme git
+
+- Les champs (titre, artiste, tonalité…) sont fusionnés un par un ; le contenu, ligne par ligne sur le texte
+  de la chanson (format du mode Texte), avec l'algorithme diff3 (plus longue sous-suite commune). Le texte
+  plutôt que les identifiants de lignes, car le mode Texte de l'éditeur recrée les lignes.
+- Les changements qui ne se touchent pas sont fusionnés tout seuls (message « modifications fusionnées »).
+- Les autres attendent : étiquette « à fusionner » dans la recherche, bandeau sur la chanson, liste dans
+  Plus › Synchronisation. L'écran de fusion montre chaque passage en deux colonnes (Ici / l'autre, avec
+  l'auteur pour le groupe) : choisir l'un, l'autre ou les deux. Le résultat part en ligne comme une
+  modification normale ; la version de l'appareil reste dans l'historique.
+- Listes : fusion sans conflit (ajouts et retraits des deux côtés, nom le plus récent en cas de désaccord).
+- Sans base connue (éléments synchronisés avant la 3.46), tout ce qui diffère devient un choix.
+
+## Historique partagé
+
+- Chaque version envoyée d'une chanson est gardée en ligne dans `…/songs/{id}/h/{date}` (`{ j, u, by }`),
+  jamais modifiée ensuite. Menu ⋯ › Versions affiche les 20 dernières (« En ligne », avec l'auteur) en plus
+  de celles de l'appareil, et permet d'en restaurer une.
+
+## Proposer ses changements au groupe
+
+- « Vers mes chansons » sur une chanson du groupe crée une copie perso qui retient d'où elle vient (`from`)
+  et la version du groupe à ce moment (meta `from:id`).
+- Sur cette copie, menu ⋯ › « Proposer au groupe » fusionne ses changements dans la chanson du groupe depuis
+  cet état : les changements faits entre-temps par le groupe sont gardés, les passages qui se chevauchent
+  passent par l'écran de fusion.
+
+## Groupe Mélod’IMT
+
+- Le document `groups/melodimt` vaut `{ name, admins: [uid], members: [adresses Gmail en minuscules] }`.
+- Plus › Synchronisation › Groupe : « Créer le groupe » (une seule fois ; le créateur devient le seul admin),
+  puis l'admin ajoute ou retire les membres par leur adresse Gmail. Un membre se connecte avec ce compte.
+- Les règles vérifient l'adresse du compte connecté (`email_verified`) : seuls les membres et admins lisent
+  et écrivent les chansons du groupe ; seul un admin change la liste des membres ; personne ne change
+  la liste des admins depuis l'app (à faire dans la console Firebase si besoin).
+- Partager une chanson : menu ⋯ › « Vers Mélod’IMT » (copie avec un nouvel identifiant). L'inverse :
+  « Vers mes chansons », pour une version personnelle. Une liste : options de la liste › « Copier dans
+  Mélod’IMT » (copie aussi ses chansons personnelles), ou « Pour Mélod’IMT » à la création.
+- Recherche : filtre Toutes / Perso / Mélod’IMT dès qu'il y a des chansons du groupe ; étiquette jaune.
+- Un membre retiré garde sur son appareil les chansons déjà reçues, sans synchronisation.
+
 ## Limites actuelles
 
 - Se connecter avec un autre compte sur le même appareil envoie les chansons de l'appareil dans ce compte.
-- L'historique des versions reste sur chaque appareil.
-- Prochaines étapes : bibliothèque de groupe Mélod’IMT (membres par adresse Gmail), puis fusion ligne par
-  ligne et écran de résolution des conflits.
+- L'historique en ligne grandit à chaque envoi ; rien ne l'efface pour l'instant (quelques Ko par version).

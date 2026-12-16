@@ -1,6 +1,6 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.43** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.46** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -56,7 +56,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/20-editeur-pc.js` | Éditeur grand écran : aperçu du mode Texte, choix d'accord près de la ligne, glisser-déposer |
   | `js/21-dossier.js` | Dossier de sauvegardes (API d'accès aux fichiers, ordinateur) |
   | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
-  | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion (voir `FIREBASE.md`) |
+  | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion, groupe Mélod’IMT et membres (voir `FIREBASE.md`) |
+  | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -71,7 +72,9 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 ## 4. Modèle de données
 
-- **Chanson :** `{id, title, artist, capo(0), bpm, sig, key, yt, src, srcType('ug'|'orig'|'ext'), srcNote, notes, fav, shift, fl, fl0, parts[], created, updated, opened}`.
+- **Chanson :** `{id, title, artist, capo(0), bpm, sig, key, yt, src, srcType('ug'|'orig'|'ext'), srcNote, notes, fav, shift, fl, fl0, parts[], created, updated, opened}`
+  - `from` : sur une copie perso d'une chanson du groupe, l'identifiant de l'originale (pour « Proposer au groupe »).
+  - `grp: 'melodimt'` sur une chanson (ou une liste) du groupe. Pour elles, `fav`, `shift`, `fl` et `opened` sont personnels et jamais envoyés.
 - **Partie :** `{id, name, type(intro|couplet|pre|refrain|pont|solo|outro|autre), t(minutage en s), lines[], mod?(tonalité), rep?(×N), kind?:'staff', staff?}`.
 - **Ligne :** `{id, k:'l'|'cmt'|'bars', text, ch:[{p,c}], note, rep?, blk?, brep?, cells?:[{c,b}]}`.
   - `blk` et `brep` sont portés par la 1re ligne d'un groupe répété : `blk` est le nombre de lignes du groupe, `brep` le nombre de fois.
@@ -138,6 +141,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour.
 - **Barres de filtres :** style segmenté (classe `.chips`), défilement horizontal, pas d'écrasement.
 - **Défilement de l'éditeur :** la position est gardée entre Accords et Paroles, mais pas vers le mode Texte. En mode Texte, la page ne doit jamais sauter pendant la frappe (voir `autosize`).
+- **Nom de l'appareil :** jamais « ce téléphone » en dur. Utiliser `DEVICE` (`js/00-noyau.js`) : « ce téléphone », « cette tablette » ou « cet ordinateur » selon l'appareil réel (pas selon l'affichage forcé).
 - **Glyphes musicaux :** les dessiner en SVG ; Android ne les affiche pas toujours.
 - **Actions risquées :** confirmation obligatoire, et boutons séparés des zones de détail.
 
@@ -184,7 +188,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - déposer un fichier .txt, .cho ou une sauvegarde .json sur la fenêtre pour l'importer.
 - **Phase 4 — Fichiers et synchronisation :**
   - **fait en 3.42 :** sur ordinateur (Chrome, Edge), dossier de sauvegardes choisi dans Plus (API d'accès aux fichiers) : Sauvegarder maintenant, Examiner le dossier (comparateur), sauvegarde automatique facultative (un fichier `melodbook-auto-AAAA-MM-JJ.json` par jour, écrit quand on quitte l'app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive pour ordinateur, OneDrive…) suffit pour retrouver les sauvegardes ailleurs. Le lien vers le dossier est gardé dans `meta` › `bkdir` ;
-  - **synchronisation en ligne : Firebase choisi le 16 décembre 2026**, en 3 PR : (1) connexion Google et synchro de « Mes chansons » et des listes, **faite en 3.43** (voir `FIREBASE.md`) ; (2) bibliothèque de groupe Mélod’IMT et membres par adresse Gmail ; (3) historique partagé, fusion ligne par ligne comme git et écran de conflits ;
+  - **synchronisation en ligne : Firebase choisi le 16 décembre 2026**, en 3 PR : (1) connexion Google et synchro de « Mes chansons » et des listes, **faite en 3.43** (voir `FIREBASE.md`) ; (2) bibliothèque de groupe Mélod’IMT et membres par adresse Gmail, **faite en 3.45** ; (3) historique partagé, fusion ligne par ligne comme git et écran de conflits, **faite en 3.46** (`js/23-fusion.js`) ;
   - ancienne décision (avant Firebase) : dossier seulement. Google Drive est à l'étude (récapitulatif demandé avant tout développement) :
     - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
     - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.

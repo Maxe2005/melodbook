@@ -2,7 +2,7 @@
    Mélod’Book — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV = '3.43';
+const APPV = '3.46';
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
@@ -19,6 +19,19 @@ const gid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const clone = o => JSON.parse(JSON.stringify(o));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+/* nom de l'appareil pour les textes (« sur ce téléphone », « sur cet ordinateur »…), d'après l'appareil réel */
+const DEVICE = (() => {
+  const ua = navigator.userAgent || '';
+  if (
+    /iPad|Tablet/i.test(ua) ||
+    (/Android/i.test(ua) && !/Mobile/i.test(ua)) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  )
+    return 'cette tablette';
+  if ((navigator.userAgentData && navigator.userAgentData.mobile) || /Mobi|iPhone|Android/i.test(ua))
+    return 'ce téléphone';
+  return 'cet ordinateur';
+})();
 
 /* ---------- icônes ---------- */
 const ICONS = {

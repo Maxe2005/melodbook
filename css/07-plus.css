@@ -78,3 +78,18 @@ details.fold[open] summary {
   padding: 8px;
   margin: 8px 0;
 }
+/* membres du groupe (page Plus, admin) */
+.gmem {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.gmem li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.2));
+  overflow-wrap: anywhere;
+}

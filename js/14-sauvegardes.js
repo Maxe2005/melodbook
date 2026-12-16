@@ -249,7 +249,7 @@ function rBk() {
   <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" data-a="bkadd">${ic('plus')}Ajouter des fichiers</button><button class="btn" data-a="bexam">${ic('refresh')}Nouvelle sélection</button></div>
   ${L.length > 1 ? `<h2 class="bkh">Comparaison</h2>${tab}<p class="sm" style="margin:6px 2px 0">Touche une colonne pour voir son détail.</p>` : ''}
   ${det}
-  <div class="bkfoot"><p class="sm">Pour libérer de la place, supprime les fichiers « Supprimable » depuis l’app Fichiers, dossier Téléchargements : une page web n’a pas le droit de supprimer des fichiers du téléphone.</p><a class="btn w" href="intent:#Intent;action=android.intent.action.VIEW_DOWNLOADS;end">${ic('download')}Ouvrir les téléchargements</a></div>`;
+  <div class="bkfoot"><p class="sm">Pour libérer de la place, supprime les fichiers « Supprimable » depuis l’app Fichiers, dossier Téléchargements : une page web n’a pas le droit de supprimer des fichiers de l’appareil.</p><a class="btn w" href="intent:#Intent;action=android.intent.action.VIEW_DOWNLOADS;end">${ic('download')}Ouvrir les téléchargements</a></div>`;
 }
 function bkPick(add) {
   let f = $('#bfin');
