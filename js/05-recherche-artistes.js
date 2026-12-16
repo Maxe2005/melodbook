@@ -98,7 +98,7 @@ function rSearch() {
   $$('[data-a=filt]').forEach(b => b.classList.toggle('on', b.dataset.f === S.filter));
   $('#sort').value = S.prefs.sort;
   const all = [...S.songs.values()];
-  if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ce téléphone';
+  if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ' + DEVICE;
   {
     // bibliothèques : toutes, mes chansons, celles du groupe (seulement s'il y a des chansons du groupe)
     const ng = all.filter(isGrp).length,
