@@ -93,3 +93,79 @@ details.fold[open] summary {
   border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.2));
   overflow-wrap: anywhere;
 }
+/* page Plus : liste des sections, chacune ouvre sa sous-page */
+.plist {
+  background: var(--s1);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.prow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.prow:last-child {
+  border-bottom: 0;
+}
+.prow > .i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.prow > .i:last-child {
+  width: 18px;
+  height: 18px;
+  color: var(--mute);
+}
+.prow .pt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.prow .pt b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.prow .pt small {
+  font-size: 13px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .prow:hover {
+    background: var(--bg);
+  }
+}
+/* réglage numérique − valeur + */
+.pstep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.pstep span {
+  min-width: 96px;
+  text-align: center;
+  font-weight: 600;
+}
+.pstep .ib {
+  background: var(--bg);
+  color: var(--ink);
+}
+/* sous-pages de Plus : de l'air entre deux réglages */
+#v-mset .card2 label.f:not(:first-child) {
+  margin-top: 16px;
+}

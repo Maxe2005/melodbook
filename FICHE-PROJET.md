@@ -24,7 +24,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   2. augmenter `VERSION` dans `sw.js` (même numéro) ;
   3. faire le commit puis l'envoi.
 
-  L'utilisateur récupère la mise à jour avec **Plus › Recharger l'app**, ou en ouvrant l'app deux fois.
+  L'utilisateur récupère la mise à jour avec **Plus › À propos › Recharger l'app**, ou en ouvrant l'app deux fois.
 - **Ajouter un fichier :** le déclarer dans `index.html` et dans la liste `FILES` de `sw.js`, sinon il manquera hors ligne.
 - **Attention :** `sw.js` a déjà été vidé par erreur deux fois par un script qui écrivait le fichier en même temps qu'il le lisait. Toujours le lire d'abord, puis l'écrire.
 
@@ -46,7 +46,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/10-editeur.js` | Éditeur (Accords, Paroles, Texte), sélecteur d'accords, modulations, groupes |
   | `js/11-analyse.js` | Analyse harmonique |
   | `js/12-partitions.js` | Portées : format ABC, affichage abcjs, lecture audio |
-  | `js/13-plus-creer.js` | Page Plus et réglages, création d'une chanson de zéro |
+  | `js/13-plus-creer.js` | Page Plus (liste des sections `MORE_SECS`, une sous-page par section : vue `mset`, `rMoreSec`), historique, création d'une chanson de zéro |
   | `js/14-sauvegardes.js` | Page Sauvegardes (comparateur) |
   | `js/15-actions.js` | Objet `A` : une action par bouton `data-a` |
   | `js/16-evenements.js` | Écouteurs (clic, saisie, changement, clavier) |
@@ -130,6 +130,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories, « Récupérer ce qui manque » ou « Tout restaurer » ;
   - stockage persistant demandé au navigateur.
 - **Réglages :** thème, timbre des sons (Piano doux, Piano électrique, Feutré), métronome, bandeau Reprendre, bouton Recharger l'app.
+- **Page Plus (specs 4.0, 8.1) :** une liste de sections, chacune ouvre une sous-page avec ‹ Plus pour revenir : Compte et groupe (connexion, synchro, chansons à fusionner, groupe), Bibliothèque (historique, favoris UG), Sauvegardes (exporter, partager, importer un fichier, examiner, dossier sur ordinateur, stockage persistant), Affichage (thème, type d'affichage, 2 colonnes, taille du texte), Lecture et scène (vitesse de défilement, bandeau Reprendre, vidéo), Sons (timbre, métronome), À propos (partager l'app, recharger, version). **Un nouveau réglage va dans la branche de sa section dans `rMoreSec`** ; `prefSegm` (choix) et `prefStep` (− valeur +, bornes dans `PSTEP`) évitent de répéter le HTML. `rMore()` redessine la page ou la sous-page ouverte.
 - **Comportements voulus :**
   - tirer la page vers le bas ne la recharge pas ;
   - fermer l'analyse ou le mode apprentissage referme aussi les outils.
