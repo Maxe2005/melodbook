@@ -50,7 +50,9 @@ const CL = {
   chain: Promise.resolve(),
   at: 0,
   err: '',
-  conf: 0,
+  auto: 0, // fusions automatiques à annoncer
+  newcf: 0, // nouveaux conflits à annoncer
+  cfl: new Map(), // conflits en attente : lb + id → { lb, id, by, u }
   t: 0
 };
 
@@ -302,6 +304,36 @@ function clParse(lb, k, id, r) {
   x.updated = r.u;
   return x;
 }
+/* base : contenu de la dernière version connue identique en ligne (point de départ des fusions),
+   gardé dans meta sous « cb:lb:k:id » */
+const CLB = new Map(),
+  clBKey = (lb, k, id) => 'cb:' + lb + ':' + k + ':' + id;
+function clBaseSet(lb, k, id, j) {
+  const key = clBKey(lb, k, id);
+  j = j || null;
+  if (CLB.get(key) === j) return;
+  CLB.set(key, j);
+  (j ? DB.put('meta', j, key) : DB.del('meta', key)).catch(() => {});
+}
+async function clBaseGet(lb, k, id) {
+  const key = clBKey(lb, k, id);
+  if (!CLB.has(key)) {
+    let j = null;
+    try {
+      j = (await DB.get('meta', key)) || null;
+    } catch (e) {}
+    CLB.set(key, j);
+  }
+  return CLB.get(key);
+}
+function clBaseObj(lb, k, j) {
+  try {
+    const o = JSON.parse(j);
+    return k === 's' ? normalizeSong(o) : normList(o);
+  } catch (e) {
+    return null;
+  }
+}
 async function clRec(lb, k, ids) {
   if (!CL.user || !CL.ready[lb][k]) return;
   const loc = clLocal(lb, k),
@@ -314,18 +346,23 @@ async function clRec(lb, k, ids) {
     if (CL.fly.has(lb + k + id)) continue;
     // même identifiant dans l'autre bibliothèque : on n'y touche jamais
     if (!loc.has(id) && all.has(id)) continue;
+    const hadCf = k === 's' && CL.cfl.delete(lb + id);
     const L = loc.get(id),
       r = R.get(id),
       b = B[id];
     if (!r) {
       if (L) clPush(lb, k, id, L);
-      else if (b !== undefined) delete B[id];
+      else if (b !== undefined) {
+        delete B[id];
+        clBaseSet(lb, k, id, null);
+      }
       continue;
     }
     const ls = L ? +L.updated || 1 : 0,
       rs = r.d ? 0 : r.u;
     if (ls === rs) {
       B[id] = ls;
+      clBaseSet(lb, k, id, r.d ? null : r.j);
       continue;
     }
     const lc = b === undefined ? !!L : ls !== b,
@@ -336,22 +373,69 @@ async function clRec(lb, k, ids) {
     } else if (!L) {
       // supprimée ici, modifiée ailleurs : la modification l'emporte
       if (await clTake(lb, k, id, r, L)) touched.push(id);
-    } else if (rs === 0 || ls > rs) {
-      // modifiée ici, supprimée ou modifiée plus tôt ailleurs : on envoie la nôtre, l'autre va dans l'historique
-      if (k === 's' && rs && r.j !== clJSON(lb, k, L)) {
-        const o = clParse(lb, k, id, r);
-        if (o) await addVersion(o);
-        CL.conf++;
-      }
+    } else if (rs === 0) {
+      // modifiée ici, supprimée ailleurs : la modification l'emporte
       clPush(lb, k, id, L);
-    } else {
-      if (k === 's' && r.j !== clJSON(lb, k, L)) CL.conf++;
-      if (await clTake(lb, k, id, r, L)) touched.push(id);
-    }
+    } else if (await clMerge(lb, k, id, r, L, hadCf)) touched.push(id);
   }
   clSaveMeta();
   if (CL.st !== 'err') clState(CL.fly.size ? 'sync' : navigator.onLine ? 'ok' : 'offline');
   if (touched.length) clApplied(k, touched);
+}
+/* modifiée ici et ailleurs depuis la même base : fusion comme git (js/23-fusion.js).
+   Sans chevauchement, la fusion est automatique ; sinon la chanson attend que l'utilisateur choisisse. */
+async function clMerge(lb, k, id, r, L, hadCf) {
+  const B = CL.meta.b[lb][k],
+    theirs = clParse(lb, k, id, r);
+  if (!theirs) {
+    clPush(lb, k, id, L);
+    return false;
+  }
+  if (clJSON(lb, k, L) === r.j) {
+    // même contenu des deux côtés
+    B[id] = r.u;
+    clBaseSet(lb, k, id, r.j);
+    L.updated = r.u;
+    await DB.put(k === 's' ? 'songs' : 'lists', k === 's' ? strip(clone(L)) : clone(L));
+    return false;
+  }
+  const bj = await clBaseGet(lb, k, id),
+    o = bj ? clBaseObj(lb, k, bj) : null;
+  if (k === 'l') {
+    const m = mergeLists(o, L, theirs);
+    m.updated = Date.now();
+    B[id] = r.u;
+    clBaseSet(lb, k, id, r.j);
+    S.lists.set(id, m);
+    await DB.put('lists', clone(m));
+    return true;
+  }
+  const res = mergeSongs(o, L, theirs);
+  if (!res.conflicts.length) {
+    await clApplyMerge(lb, id, r, L, res.song);
+    CL.auto++;
+    return true;
+  }
+  CL.cfl.set(lb + id, { lb, id, by: r.by, u: r.u });
+  if (!hadCf) CL.newcf++;
+  return !hadCf;
+}
+/* enregistre le résultat d'une fusion : il part ensuite en ligne comme une modification de l'appareil */
+async function clApplyMerge(lb, id, r, L, song) {
+  const s = normalizeSong({ ...song, id });
+  if (!s) return;
+  s.fav = !!L.fav;
+  s.shift = L.shift || 0;
+  s.fl = !!L.fl;
+  s.opened = +L.opened || 0;
+  await addVersion(L);
+  CL.meta.b[lb].s[id] = r.u;
+  clBaseSet(lb, 's', id, r.j);
+  CL.cfl.delete(lb + id);
+  s.updated = Date.now();
+  S.songs.set(id, s);
+  IX.delete(id);
+  await DB.put('songs', strip(clone(s)));
 }
 /* reprend la version en ligne */
 async function clTake(lb, k, id, r, L) {
@@ -370,6 +454,7 @@ async function clTake(lb, k, id, r, L) {
       if (S.curList === id) S.curList = null;
     }
     B[id] = 0;
+    clBaseSet(lb, k, id, null);
     return true;
   }
   const x = clParse(lb, k, id, r);
@@ -394,6 +479,7 @@ async function clTake(lb, k, id, r, L) {
     await DB.put('lists', clone(x));
   }
   B[id] = r.u;
+  clBaseSet(lb, k, id, r.j);
   return true;
 }
 /* envoie la version de l'appareil (ou la suppression) */
@@ -405,6 +491,7 @@ function clPush(lb, k, id, L) {
   // rien de partagé n'a changé (favori ou transposition d'une chanson du groupe) : pas d'écriture
   if (L && r0 && !r0.d && r0.j === j) {
     CL.meta.b[lb][k][id] = r0.u;
+    clBaseSet(lb, k, id, r0.j);
     L.updated = r0.u;
     if (k === 's') DB.put('songs', strip(clone(L))).catch(() => {});
     else DB.put('lists', clone(L)).catch(() => {});
@@ -415,10 +502,18 @@ function clPush(lb, k, id, L) {
   const data = L
     ? { j, u: +L.updated || 1, d: false, p: p0 }
     : { j: '', u: Math.max(Date.now(), p0 + 1), d: true, p: p0 };
-  if (lb === 'g') data.by = (CL.user.email || '').toLowerCase();
+  data.by = (CL.user.email || '').toLowerCase();
   const key = lb + k + id,
     uid = CL.user.uid;
   CL.fly.add(key);
+  // historique partagé : chaque version envoyée d'une chanson est gardée en ligne (…/songs/{id}/h/{u})
+  if (k === 's' && L)
+    clCol(lb, k)
+      .doc(id)
+      .collection('h')
+      .doc(String(data.u))
+      .set({ j, u: data.u, by: (CL.user.email || '').toLowerCase() })
+      .catch(e => console.warn('historique', e && e.code));
   clCol(lb, k)
     .doc(id)
     .set(data)
@@ -428,6 +523,7 @@ function clPush(lb, k, id, L) {
         if (!CL.user || CL.user.uid !== uid) return;
         CL.R[lb][k].set(id, data);
         CL.meta.b[lb][k][id] = data.d ? 0 : data.u;
+        clBaseSet(lb, k, id, data.d ? null : data.j);
         CL.at = Date.now();
         clSaveMeta();
         if (!CL.fly.size && CL.st !== 'err') clState('ok');
@@ -451,14 +547,21 @@ function clPush(lb, k, id, L) {
 }
 /* met l'écran à jour après des changements venus d'ailleurs */
 function clApplied(k, ids) {
-  if (CL.conf) {
+  if (CL.newcf) {
     toast(
-      CL.conf > 1
-        ? CL.conf +
-            ' chansons modifiées à deux endroits : la plus récente est gardée, l’autre est dans l’historique des versions'
-        : 'Chanson modifiée à deux endroits : la plus récente est gardée, l’autre est dans l’historique des versions'
+      CL.newcf > 1
+        ? CL.newcf + ' chansons modifiées à deux endroits attendent ton choix : ouvre-les pour fusionner'
+        : 'Une chanson modifiée à deux endroits attend ton choix : ouvre-la pour fusionner'
     );
-    CL.conf = 0;
+    CL.newcf = 0;
+    CL.auto = 0;
+  } else if (CL.auto) {
+    toast(
+      CL.auto > 1
+        ? CL.auto + ' chansons modifiées à deux endroits ont été fusionnées'
+        : 'Chanson modifiée à deux endroits : modifications fusionnées'
+    );
+    CL.auto = 0;
   }
   const v = S.view;
   if (['search', 'lists', 'more', 'history'].includes(v)) render();
@@ -490,14 +593,45 @@ window.addEventListener('online', () => {
 const inGroup = () => CL.grp.st === 'in';
 const isGrp = x => !!x && x.grp === GROUP.id;
 /* copie une chanson dans l'autre bibliothèque (nouvel identifiant) ; rend la copie */
-async function copySongTo(s, toGroup) {
+async function copySongTo(s, toGroup, origin) {
   const c = clone(strip(s));
   c.id = 's' + gid();
   c.created = Date.now();
+  delete c.from;
   if (toGroup) c.grp = GROUP.id;
   else delete c.grp;
+  if (origin) {
+    // copie perso d'une chanson du groupe : on retient d'où elle vient et dans quel état, pour pouvoir
+    // proposer ensuite ses changements au groupe (fusion depuis cet état)
+    c.from = origin.id;
+    await saveMeta('from:' + c.id, clJSON('g', 's', origin));
+  }
   await saveSong(c);
   return c;
+}
+/* bandeau de la page chanson quand une fusion attend un choix */
+function cfBanner(s) {
+  const c = CL.cfl.get(libOf(s) + s.id);
+  if (!c) return '';
+  const other =
+    c.by && c.by !== ((CL.user && CL.user.email) || '').toLowerCase()
+      ? 'par ' + c.by
+      : 'sur un autre appareil';
+  return `<div class="cfban">${ic('merge')}<span>Modifiée ici et ${esc(other)} : des passages se chevauchent.</span><button class="btn acc" data-a="cfopen" data-id="${esc(s.id)}">Fusionner</button></div>`;
+}
+/* historique partagé d'une chanson (20 dernières versions envoyées), pour la fenêtre Versions */
+async function onlineVersions(s) {
+  if (!CL.user || !CL.fs || (isGrp(s) && !inGroup())) return null;
+  const lb = libOf(s);
+  try {
+    const q = await clCol(lb, 's').doc(s.id).collection('h').orderBy('u', 'desc').limit(20).get();
+    return q.docs
+      .map(d => d.data() || {})
+      .filter(x => typeof x.j === 'string' && +x.u > 0)
+      .map(x => ({ j: x.j, u: +x.u, by: typeof x.by === 'string' ? x.by : '' }));
+  } catch (e) {
+    return null;
+  }
 }
 function grpTag(x) {
   return isGrp(x) ? `<span class="tag grp">${esc(GROUP.name)}</span>` : '';
@@ -520,7 +654,8 @@ function cloudCardHTML() {
     offline: 'Hors ligne : tes modifications partiront au retour du réseau',
     err: 'Problème : ' + CL.err
   }[CL.st];
-  return `${h}<p class="sm">Connecté avec <b>${esc(CL.user.email || CL.meta.email)}</b></p><p class="sm${CL.st === 'err' ? ' err' : ''}" style="margin-top:4px">${esc(line || '')}</p>
+  const cf = [...CL.cfl.values()].map(c => S.songs.get(c.id)).filter(Boolean);
+  return `${h}<p class="sm">Connecté avec <b>${esc(CL.user.email || CL.meta.email)}</b></p><p class="sm${CL.st === 'err' ? ' err' : ''}" style="margin-top:4px">${esc(line || '')}</p>${cf.length ? `<p class="sm" style="margin-top:6px"><b>${plural(cf.length, 'chanson')} à fusionner :</b></p><ul class="hl">${cf.map(x => `<li><button class="o" data-a="cfopen" data-id="${esc(x.id)}"><span class="t1">${esc(x.title)}</span><span class="a1">modifiée ici et ailleurs</span></button></li>`).join('')}</ul>` : ''}
   <div class="row" style="margin-top:10px"><button class="btn" data-a="clnow">${ic('refresh')}Synchroniser</button><button class="btn" data-a="clout">Se déconnecter</button></div>
   ${groupHTML()}</div>`;
 }
@@ -673,7 +808,7 @@ Object.assign(A, {
   tome: async () => {
     const s = cur();
     closeModal();
-    const c = await copySongTo(s, false);
+    const c = await copySongTo(s, false, s);
     toast('Copiée dans tes chansons : tu peux la personnaliser');
     openSong(c.id);
   },
@@ -703,6 +838,77 @@ Object.assign(A, {
       },
       false
     );
+  },
+  cfopen: b => {
+    const id = (b && b.dataset.id) || S.cur,
+      L = S.songs.get(id);
+    if (!L) return;
+    const lb = libOf(L),
+      r = CL.R[lb].s.get(id),
+      theirs = r && clParse(lb, 's', id, r);
+    if (!theirs) return toast('Version en ligne indisponible : réessaie avec le réseau');
+    clBaseGet(lb, 's', id).then(bj =>
+      mergeModal({
+        title: L.title,
+        o: bj ? clBaseObj(lb, 's', bj) : null,
+        a: L,
+        b: theirs,
+        la: 'Ici',
+        lb: r.by && r.by !== (CL.user.email || '').toLowerCase() ? r.by.split('@')[0] : 'Autre appareil',
+        intro: `Modifiée sur cet appareil et ${r.by && r.by !== (CL.user.email || '').toLowerCase() ? 'par ' + r.by : 'sur un autre appareil'} (${ago(r.u)}).`,
+        done: async song => {
+          const r2 = CL.R[lb].s.get(id);
+          if (!r2 || r2.u !== r.u) return toast('La chanson a encore changé entre-temps : recommence');
+          await clApplyMerge(lb, id, r, S.songs.get(id), song);
+          toast('Fusion faite');
+          render();
+        }
+      })
+    );
+  },
+  propose: async () => {
+    const s = cur(),
+      G = s && S.songs.get(s.from);
+    closeModal();
+    if (!G || !isGrp(G)) return toast('La chanson d’origine n’est plus dans le groupe');
+    let o = null;
+    try {
+      const j = await DB.get('meta', 'from:' + s.id);
+      if (j) o = normalizeSong(JSON.parse(j));
+    } catch (e) {}
+    const apply = async song => {
+      const n = normalizeSong({ ...song, id: G.id, grp: GROUP.id });
+      n.fav = !!G.fav;
+      n.shift = G.shift || 0;
+      n.fl = !!G.fl;
+      n.opened = +G.opened || 0;
+      await addVersion(G);
+      await saveSong(n);
+      await saveMeta('from:' + s.id, clJSON('g', 's', n));
+      toast(`Tes changements sont dans la version de ${GROUP.name}`);
+      openSong(G.id);
+    };
+    const res = mergeSongs(o, G, s);
+    if (!res.conflicts.length) {
+      if (clJSON('g', 's', res.song) === clJSON('g', 's', G))
+        return toast('Rien de nouveau à proposer : la version du groupe contient déjà tes changements');
+      return ask(
+        `Appliquer tes changements à « ${G.title} » dans ${GROUP.name} ? Les modifications faites entre-temps par le groupe sont gardées.`,
+        'Appliquer',
+        () => apply(res.song),
+        false
+      );
+    }
+    mergeModal({
+      title: G.title,
+      o,
+      a: G,
+      b: s,
+      la: GROUP.name,
+      lb: 'Ta version',
+      intro: `Le groupe et toi avez modifié les mêmes passages depuis ta copie.`,
+      done: apply
+    });
   },
   slib: b => {
     S.lib = b.dataset.l;

@@ -1145,3 +1145,71 @@ nav.tabs button.on .i {
     margin: 14mm;
   }
 }
+/* fusion de deux versions (js/23-fusion.js) */
+.cfban {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--note);
+  color: var(--noteink);
+}
+.cfban span {
+  flex: 1;
+  min-width: 180px;
+}
+.tag.cf {
+  background: var(--danger);
+  color: #fff;
+}
+.mgcard {
+  max-width: 900px;
+}
+.mgc {
+  margin: 12px 0;
+}
+.mgs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .mgs {
+    grid-template-columns: 1fr;
+  }
+}
+.mgo {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 2px solid var(--line, rgba(127, 127, 127, 0.3));
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  padding: 8px;
+  cursor: pointer;
+}
+.mgo.on {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+}
+.mgl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.mgo pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/1.4 ui-monospace, monospace;
+}
+.mgc .linkb.on {
+  font-weight: 600;
+}

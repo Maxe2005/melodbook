@@ -254,7 +254,7 @@ function rSearch() {
     ? vis
         .map(
           ({ s, hit }) =>
-            `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${hit === 'p' ? '<span class="tag">dans les paroles</span>' : ''}${isEmptySong(s) ? '<span class="tag">grille à compléter</span>' : ''}${grpTag(s)}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span></span>${badgesHTML(s)}</button><button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button></li>`
+            `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${hit === 'p' ? '<span class="tag">dans les paroles</span>' : ''}${isEmptySong(s) ? '<span class="tag">grille à compléter</span>' : ''}${grpTag(s)}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span></span>${badgesHTML(s)}</button><button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button></li>`
         )
         .join('')
     : `<li class="empty" style="display:block;border:0"><p>${S.filter === 'fav' && !q ? 'Aucun favori pour l’instant : touche l’étoile d’une chanson.' : 'Rien dans ton Mélod’Book. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;

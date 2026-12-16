@@ -738,6 +738,32 @@ const A = {
       false
     );
   },
+  vrestc: b => {
+    const v = (S.vonl || [])[+b.dataset.i];
+    if (!v) return;
+    ask(
+      'Restaurer la version du ' + dateLong(v.u) + ' ? La version actuelle sera gardée dans l’historique.',
+      'Restaurer',
+      async () => {
+        const curS = cur();
+        let snap = null;
+        try {
+          snap = JSON.parse(v.j);
+        } catch (e) {}
+        const s = snap && normalizeSong({ ...snap, id: curS.id, grp: curS.grp });
+        if (!s) return toast('Version illisible');
+        await addVersion(curS);
+        s.fav = curS.fav;
+        s.shift = curS.shift || 0;
+        s.fl = !!curS.fl;
+        s.opened = curS.opened;
+        await saveSong(s);
+        rSong();
+        toast('Version restaurée');
+      },
+      false
+    );
+  },
   dupsong: async () => {
     closeModal();
     const s = clone(strip(cur()));

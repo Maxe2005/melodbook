@@ -1272,7 +1272,8 @@ function normalizeSong(s) {
       created: D(out.created) || e.created,
       updated: D(out.updated) || e.updated,
       opened: D(out.opened),
-      ...(s.grp === 'melodimt' ? { grp: 'melodimt' } : {})
+      ...(s.grp === 'melodimt' ? { grp: 'melodimt' } : {}),
+      ...(typeof s.from === 'string' && /^[\w-]{1,60}$/.test(s.from) ? { from: s.from } : {})
     };
     out = clean;
   }
