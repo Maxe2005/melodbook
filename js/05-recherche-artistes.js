@@ -98,7 +98,7 @@ function rSearch() {
   $$('[data-a=filt]').forEach(b => b.classList.toggle('on', b.dataset.f === S.filter));
   $('#sort').value = S.prefs.sort;
   const all = [...S.songs.values()];
-  if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ce téléphone';
+  if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ' + DEVICE;
   $$('#smode button').forEach(b => b.classList.toggle('on', b.dataset.m === S.smode));
   $('#smode').hidden = !all.length;
   $('#q').placeholder = S.smode === 'artists' ? 'Chercher un artiste' : 'Titre, artiste ou paroles';

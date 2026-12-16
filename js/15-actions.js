@@ -1792,7 +1792,7 @@ const A = {
     try {
       await navigator.share({
         title: 'Mélod’Book',
-        text: 'Mon app de grilles d’accords, à installer sur ton téléphone :',
+        text: 'Mon app de grilles d’accords, à installer sur ton téléphone, ta tablette ou ton ordinateur :',
         url
       });
     } catch (e) {

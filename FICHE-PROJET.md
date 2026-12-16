@@ -1,6 +1,6 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.43** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.44** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -138,6 +138,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour.
 - **Barres de filtres :** style segmenté (classe `.chips`), défilement horizontal, pas d'écrasement.
 - **Défilement de l'éditeur :** la position est gardée entre Accords et Paroles, mais pas vers le mode Texte. En mode Texte, la page ne doit jamais sauter pendant la frappe (voir `autosize`).
+- **Nom de l'appareil :** jamais « ce téléphone » en dur. Utiliser `DEVICE` (`js/00-noyau.js`) : « ce téléphone », « cette tablette » ou « cet ordinateur » selon l'appareil réel (pas selon l'affichage forcé).
 - **Glyphes musicaux :** les dessiner en SVG ; Android ne les affiche pas toujours.
 - **Actions risquées :** confirmation obligatoire, et boutons séparés des zones de détail.
 

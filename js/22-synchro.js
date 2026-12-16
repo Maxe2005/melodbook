@@ -349,7 +349,7 @@ function clApplied(k, ids) {
   } else if (v === 'song' && k === 's' && ids.includes(S.cur)) render();
   if (v === 'search') {
     const st = $('#st');
-    if (st && st.textContent) st.textContent = plural(S.songs.size, 'chanson') + ' sur ce téléphone';
+    if (st && st.textContent) st.textContent = plural(S.songs.size, 'chanson') + ' sur ' + DEVICE;
   }
 }
 
