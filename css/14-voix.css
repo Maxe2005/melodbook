@@ -69,3 +69,132 @@
     color: #666;
   }
 }
+
+/* ---------- éditeur multi-voix (V2) ---------- */
+.vdot {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: var(--vc, var(--mute));
+  margin-right: 0.4em;
+  vertical-align: -0.05em;
+  flex: none;
+}
+.vxlist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.vxch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--vc, var(--line));
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.vxcols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vxcols button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  background: var(--vc);
+  box-shadow: 0 0 0 1px var(--line);
+  padding: 0;
+}
+.vxcols button.on {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.vxchips button {
+  display: inline-flex;
+  align-items: center;
+}
+/* attribution d'une partie ou d'une ligne, dans l'éditeur */
+.evl {
+  border: 0;
+  background: none;
+  padding: 6px 2px;
+  margin-top: 4px;
+  font-size: 18px;
+  white-space: nowrap;
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+}
+.evl.evp {
+  display: block;
+  margin: -2px 0 4px 38px;
+  padding: 0;
+  font-size: 19px;
+}
+/* rangées des voix sous les paroles (mode Paroles) : même police que la zone de texte */
+.evx {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+.evr {
+  font: 16px/1.5 var(--mono);
+  white-space: pre;
+  border-bottom: 1px dashed color-mix(in srgb, var(--vc, var(--mute)) 50%, transparent);
+}
+.evk,
+.evs {
+  cursor: pointer;
+  border-radius: 3px;
+}
+.evk:hover {
+  background: var(--s1);
+}
+.evs {
+  color: var(--vc, var(--mute));
+  font-weight: 600;
+  background: color-mix(in srgb, var(--vc, var(--mute)) 12%, transparent);
+  display: inline-block;
+}
+.evk.tg,
+.evs.tg {
+  background: var(--acc);
+  color: var(--onacc);
+}
+.evs.mv {
+  outline: 2px dashed var(--acc);
+  opacity: 0.6;
+}
+.evn {
+  border: 0;
+  background: none;
+  color: var(--vc, var(--mute));
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  min-height: 28px;
+  white-space: nowrap;
+}
+.evn i {
+  font-weight: 500;
+  color: var(--mute);
+}
+.vxpkt {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+}
+.vxpk #vxv {
+  font-size: 19px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--vc, var(--ink));
+}
