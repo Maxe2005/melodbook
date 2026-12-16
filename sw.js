@@ -1,6 +1,6 @@
 // Mélod’Book — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'melodbook-3.51';
+const VERSION = 'melodbook-3.52';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './lib/abcjs-basic-min.js',
   './lib/firebase-app-compat.js',
