@@ -185,7 +185,7 @@ Il y a deux niveaux différents à ne pas mélanger :
 
 Trois politiques possibles pour le second niveau :
 
-- **A. Avance automatique (recommandée)** : une chanson commune suit le groupe toute seule. C'est sans
+- **A. Avance automatique (choisie par Max le 16 décembre)** : une chanson commune suit le groupe toute seule. C'est sans
   risque, car « commune » veut dire que je n'ai pas de changement personnel à perdre (comme un
   « fast-forward » git). L'app l'annonce : « 3 chansons mises à jour par le groupe · Voir les
   changements ». Pour garder sa version, on la sépare (deux versions).
@@ -215,7 +215,7 @@ Cas par cas, avec la politique A :
 **Faut-il un admin pour les conflits ?** Recommandation : non. Celui qui synchronise en second a le
 contexte et résout (comme git). L'admin garde deux pouvoirs utiles : restaurer n'importe quelle version
 depuis l'historique partagé, et **verrouiller** une chanson du groupe (seuls les admins la modifient,
-utile avant un concert). Le verrou est proposé en option. **[Q10]**
+utile avant un concert). Le verrou est proposé en option. **[Q10, verrou seulement]**
 
 ### 5.7 Différences groupe/perso et synchro en lot
 
@@ -402,7 +402,7 @@ Les réponses en gras sont recommandées et seront appliquées si rien n'est dit
 | Q7 | Annotations d'une chanson commune : personnelles ou partagées ? | **personnelles** · partagées |
 | Q8 | Envoyer une liste au groupe | **la déplacer** · la copier (la liste perso reste) |
 | Q9 | Qui peut remplacer la version du groupe par la sienne ? | **tout membre, avec confirmation** · admins seulement |
-| Q10 | Modifications des autres membres sur les chansons communes | **A, avance automatique** · B, toujours demander · C, mixte · verrou admin en plus : **oui** · non |
+| Q10 | Modifications des autres membres sur les chansons communes | **décidé : A, avance automatique** · verrou admin en plus : **oui** · non |
 | Q11 | Migration des copies existantes (3.46) | **liaison automatique + outil manuel** · tout laisser séparé |
 | Q12 | Vue par appareil ou par compte ? | **par appareil** · par compte |
 | Q13 | Guitariste | **v1 diagrammes + capo, tablatures plus tard** · tout de suite · pas de vue guitariste |
