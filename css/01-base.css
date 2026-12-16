@@ -11,6 +11,8 @@
   --onacc: #1a1400;
   --note: light-dark(#fff3cc, #3a3112);
   --noteink: light-dark(#6b4a00, #ffe08a);
+  --mine: light-dark(#e3efff, #15263d);
+  --mineink: light-dark(#1d4f91, #9cc8ff);
   --danger: light-dark(#c0262d, #ff7a7a);
   --serif: 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', Georgia, serif;
   --mono: ui-monospace, 'Roboto Mono', 'Droid Sans Mono', Menlo, Consolas, monospace;

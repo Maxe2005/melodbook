@@ -88,9 +88,12 @@ function lineHTML(ln, s, opt, pi, li, mk) {
   else if (!ln.text.trim() && !ln.ch.length) h = `<div class="gap ln"${at}></div>`;
   else if (!ln.ch.length) h = `<div class="ly ln${rp ? ' rpl' : ''}"${at}>${st}${esc(ln.text)}${en}</div>`;
   else h = `<div class="cl ln${rp ? ' rpl' : ''}"${at}>${st}${unitsHTML(ln, s, opt.tr !== false)}${en}</div>`;
-  if (opt.edit && S.annot && S.ed && S.ed.pi === pi && S.ed.li === li)
-    h += `<div class="led"><textarea id="led" rows="2" placeholder="Ta note pour cette ligne">${esc(ln.note || '')}</textarea><div class="row" style="margin-top:6px"><button class="btn acc" data-a="ledsave">Enregistrer</button>${ln.note ? '<button class="btn dan" data-a="leddel">Supprimer</button>' : ''}<button class="btn" data-a="ledx">Annuler</button></div></div>`;
-  else if (ln.note && opt.notes !== false) h += `<div class="lnn">${esc(ln.note)}</div>`;
+  // annotations : partagée (ln.note, dans la chanson) puis perso (couche personnelle, js/25-groupe.js)
+  if (opt.edit && S.annot && S.ed && S.ed.pi === pi && S.ed.li === li) h += ledHTML(s, ln);
+  else if (opt.notes !== false) {
+    if (ln.note) h += `<div class="lnn">${esc(ln.note)}</div>`;
+    if (s.ann && s.ann.length) h += annLineHTML(annNotes(s, ln));
+  }
   return h;
 }
 /* Grille de mesures : ligne k='bars', cells=[{c:accord, b:durée en temps}], rep = nombre de répétitions */

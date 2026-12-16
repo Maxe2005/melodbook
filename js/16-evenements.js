@@ -101,12 +101,7 @@ document.addEventListener('click', e => {
   }
   if (S.annot) {
     const l = e.target.closest('.ln');
-    if (l) {
-      S.ed = { pi: +l.dataset.pi, li: +l.dataset.li };
-      rSong();
-      const t = $('#led');
-      if (t) t.focus();
-    }
+    if (l) annTap(+l.dataset.pi, +l.dataset.li);
     return;
   }
   if (railMode() || S.stage) return;
