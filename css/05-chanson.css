@@ -373,6 +373,75 @@ body.an .ln:hover {
   margin: 6px 0 10px;
   max-width: 620px;
 }
+/* annotations perso (N1) : autre couleur et petite étiquette « moi » */
+.lnn.me {
+  background: var(--mine);
+  color: var(--mineink);
+}
+.anme {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 8px;
+  vertical-align: 1px;
+  opacity: 0.85;
+}
+.anme .i {
+  width: 13px;
+  height: 13px;
+}
+.led .segm {
+  margin: 0 0 6px;
+  max-width: 360px;
+}
+.led .segm button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.led .segm button .i {
+  width: 16px;
+  height: 16px;
+}
+.led .segm button:disabled {
+  opacity: 0.5;
+}
+.led.me textarea {
+  border-color: var(--mineink);
+}
+.annd {
+  border-top: 1px solid var(--line);
+  margin: 8px 0 20px;
+  padding-top: 10px;
+  max-width: 620px;
+}
+.annd h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+.annx {
+  margin: 10px 0 0;
+  padding: 2px 0 0 10px;
+  border-left: 3px solid transparent;
+}
+.annx.on {
+  border-left-color: var(--mineink);
+}
+.annx .lnn {
+  margin-bottom: 2px;
+}
+.annx .row {
+  margin-top: 6px;
+}
 .lnav {
   border-top: 1px solid var(--line);
   padding-top: 12px;

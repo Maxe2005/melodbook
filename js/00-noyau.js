@@ -2,7 +2,7 @@
    Mélod’Book — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV = '4.01';
+const APPV = '4.02';
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
@@ -84,6 +84,7 @@ const ICONS = {
   modu: 'M6 18L18 6M9 6h9v9',
   move: 'M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+  me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'
 };
 const ic = (n, f) =>
@@ -267,7 +268,9 @@ function ix(s) {
       l: norm(
         s.parts.map(p => p.name + ' ' + p.lines.map(l => l.text + ' ' + (l.note || '')).join(' ')).join(' ') +
           ' ' +
-          (s.notes || '')
+          (s.notes || '') +
+          ' ' +
+          (s.ann || []).map(a => a.note).join(' ')
       )
     };
     IX.set(s.id, x);

@@ -217,11 +217,14 @@ function rSong() {
   if (S.learn)
     h += `<div class="hint"><span>Mode apprentissage : touche un accord pour voir ses notes au piano.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn" data-a="anopen">Analyse</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
   if (S.annot)
-    h += `<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
+    h +=
+      S.annPick && S.annPick.id === s.id
+        ? `<div class="hint"><span>Touche la ligne où raccrocher l’annotation.</span><button class="btn" data-a="annpickx">Annuler</button></div>`
+        : `<div class="hint"><span>Mode annotation : touche une ligne pour y ajouter une note${annChoice(s) ? ', pour toi ou ' + (annGrpLabel(s) === 'Pour le groupe' ? 'pour le groupe' : 'pour la chanson') : ''}.</span><button class="btn acc" data-a="annot">Terminer</button></div>`;
   // en horizontal, on garde la ligne en cours quand la chanson est redessinée (transposition, taille…)
   const fx = flowEl(),
     fk = fx && fx.dataset.id === s.id ? anchorKey(flowAnchor()) : null;
-  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${bodyHTML(s, { edit: true, sing: isSinger() })}</div></div>`;
+  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${bodyHTML(s, { edit: true, sing: isSinger() })}</div></div>${annDetHTML(s)}`;
   el.innerHTML = h;
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);
