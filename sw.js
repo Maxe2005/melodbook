@@ -9,6 +9,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/firebase-config.js',
   './js/22-synchro.js',
   './js/23-fusion.js',
+  './js/25-groupe.js',
   './js/theme-initial.js',
   './css/01-base.css',
   './css/02-recherche.css',

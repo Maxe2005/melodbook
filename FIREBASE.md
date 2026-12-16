@@ -28,9 +28,9 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   - **Mélod’IMT** : `groups/melodimt/songs/{id}` et `groups/melodimt/lists/{id}`, partagées par les membres.
 - Chaque document vaut `{ j: JSON, u: date de modification, d: supprimée ?, p: date de la version remplacée,
   by: adresse de l'auteur (groupe) }`. Le JSON n'a pas la date (elle est dans `u`) et ses clés sont triées.
-- Localement, une chanson ou une liste du groupe porte `grp: 'melodimt'`. Son favori, sa transposition
-  (`shift`, `fl`) et sa date d'ouverture restent personnels : ils ne sont jamais envoyés au groupe, et
-  les changer n'écrit rien en ligne.
+- Une liste du groupe porte `grp: 'melodimt'`. Une chanson porte `scope` (voir « Groupe et perso » plus bas).
+  Son favori, sa transposition (`shift`, `fl`), sa date d'ouverture, « ma voix » et les annotations perso
+  forment la couche personnelle : elle n'est jamais envoyée au groupe.
 - Pour chaque élément, l'app garde la date (meta `cloud`) et le contenu (meta `cb:lib:type:id`) de la
   dernière version connue identique en ligne, la « base » :
   - seul l'appareil a changé : envoi ;
@@ -55,6 +55,29 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - Listes : fusion sans conflit (ajouts et retraits des deux côtés, nom le plus récent en cas de désaccord).
 - Sans base connue (éléments synchronisés avant la 3.46), tout ce qui diffère devient un choix.
 
+## Groupe et perso (4.0)
+
+- Une chanson est **commune** (`scope: 'c'`, une seule version pour moi et pour le groupe), **perso
+  seulement** (`'p'`), **groupe seulement** (`'g'`), ou a **deux versions** (une `'p'` et une `'g'` liées par
+  `twin`).
+- En ligne, une chanson commune est le document du groupe, plus dans `users/{uid}/songs/{id}` (même
+  identifiant) un simple renvoi : `j = { perso: {fav, fl, opened, shift, voice?, ann?}, ref: 'g' }`. Le renvoi
+  se compare champ par champ (ce qui a changé sur l'appareil l'emporte). Une chanson perso garde son
+  document complet, avec `twin` si elle a une version groupe.
+- **Avance automatique** (décision Q10) : une chanson commune suit le groupe toute seule. L'ancienne version
+  va dans l'historique et l'app l'annonce : « 3 chansons mises à jour par le groupe · Voir les changements ».
+- Un membre supprime une chanson commune : je la garde en perso seulement (son document complet part dans
+  « Mes chansons »). Il supprime la version groupe d'une chanson à deux versions : ma version perso reste.
+- **Verrou** : un admin verrouille une chanson du groupe (menu ⋯ › Verrouiller, champ `lk: true` du
+  document) ; les règles refusent alors l'écriture des autres membres, et l'app reprend la version du
+  groupe si l'un d'eux l'avait modifiée hors ligne.
+- **Réglages du compte** : `users/{uid}/prefs/compte = { j: JSON des réglages (vue, voix), u: date }`.
+- **Migration depuis la 3.46** (une fois par appareil) : une copie perso reconnue par `from`, ou par titre et
+  artiste identiques, devient commune si son contenu est le même que celui du groupe, deux versions sinon.
+  Les autres restent séparées : menu ⋯ › Lier au groupe.
+- **Après la fusion de cette évolution, recoller `firestore.rules` dans la console Firebase** (champ `lk`,
+  réglages du compte).
+
 ## Historique partagé
 
 - Chaque version envoyée d'une chanson est gardée en ligne dans `…/songs/{id}/h/{date}` (`{ j, u, by }`),
@@ -63,11 +86,10 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 
 ## Proposer ses changements au groupe
 
-- « Vers mes chansons » sur une chanson du groupe crée une copie perso qui retient d'où elle vient (`from`)
-  et la version du groupe à ce moment (meta `from:id`).
-- Sur cette copie, menu ⋯ › « Proposer au groupe » fusionne ses changements dans la chanson du groupe depuis
-  cet état : les changements faits entre-temps par le groupe sont gardés, les passages qui se chevauchent
-  passent par l'écran de fusion.
+- Une version perso liée (`twin`) retient la version du groupe au moment de la séparation (meta `from:id`).
+- Sur la version perso, menu ⋯ › « Proposer au groupe » fusionne ses changements dans la version du groupe
+  depuis cet état : les changements faits entre-temps par le groupe sont gardés, les passages qui se
+  chevauchent passent par l'écran de fusion.
 
 ## Groupe Mélod’IMT
 
@@ -77,10 +99,12 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - Les règles vérifient l'adresse du compte connecté (`email_verified`) : seuls les membres et admins lisent
   et écrivent les chansons du groupe ; seul un admin change la liste des membres ; personne ne change
   la liste des admins depuis l'app (à faire dans la console Firebase si besoin).
-- Partager une chanson : menu ⋯ › « Vers Mélod’IMT » (copie avec un nouvel identifiant). L'inverse :
-  « Vers mes chansons », pour une version personnelle. Une liste : options de la liste › « Copier dans
-  Mélod’IMT » (copie aussi ses chansons personnelles), ou « Pour Mélod’IMT » à la création.
-- Recherche : filtre Toutes / Perso / Mélod’IMT dès qu'il y a des chansons du groupe ; étiquette jaune.
+- Partager une chanson : menu ⋯ › « Vers Mélod’IMT » (elle devient commune, sans copie). L'inverse :
+  « Vers mes chansons » sur une chanson du groupe (elle devient commune). Une liste : options de la liste ›
+  « Envoyer dans Mélod’IMT » (elle est déplacée, ses chansons perso deviennent communes), ou « Pour
+  Mélod’IMT » à la création.
+- Recherche : filtre Toutes / Perso / Mélod’IMT dès qu'il y a des chansons du groupe ; étiquette jaune sur
+  les chansons « groupe seulement », cadenas sur les chansons verrouillées.
 - Un membre retiré garde sur son appareil les chansons déjà reçues, sans synchronisation.
 
 ## Limites actuelles

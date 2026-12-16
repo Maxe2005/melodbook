@@ -28,7 +28,7 @@ const A = {
   },
   lopts: () => {
     modal(
-      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Copier dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Envoyer dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltog: () => {
@@ -729,8 +729,15 @@ const A = {
       async () => {
         const curS = cur();
         await addVersion(curS);
-        const s = normalizeSong({ ...v.snap, id: curS.id });
-        s.fav = curS.fav;
+        // la version restaurée garde la place de la chanson (perso, groupe, commune) et sa couche personnelle
+        const s = normalizeSong({
+          ...v.snap,
+          id: curS.id,
+          scope: curS.scope,
+          twin: curS.twin,
+          lock: curS.lock
+        });
+        clPersoApply(s, clPersoOf(curS));
         await saveSong(s);
         rSong();
         toast('Version restaurée');
@@ -750,13 +757,12 @@ const A = {
         try {
           snap = JSON.parse(v.j);
         } catch (e) {}
-        const s = snap && normalizeSong({ ...snap, id: curS.id, grp: curS.grp });
+        const s =
+          snap &&
+          normalizeSong({ ...snap, id: curS.id, scope: curS.scope, twin: curS.twin, lock: curS.lock });
         if (!s) return toast('Version illisible');
         await addVersion(curS);
-        s.fav = curS.fav;
-        s.shift = curS.shift || 0;
-        s.fl = !!curS.fl;
-        s.opened = curS.opened;
+        clPersoApply(s, clPersoOf(curS));
         await saveSong(s);
         rSong();
         toast('Version restaurée');
@@ -768,6 +774,9 @@ const A = {
     closeModal();
     const s = clone(strip(cur()));
     s.id = 's' + gid();
+    s.scope = 'p'; // une copie est toujours perso, sans lien ni verrou
+    delete s.twin;
+    delete s.lock;
     s.title += ' (copie)';
     s.created = Date.now();
     await saveSong(s);

@@ -6,13 +6,17 @@ rules_version = '2';
 // Une écriture de chanson ou de liste doit dire quelle version en ligne elle remplace (champ p) : si quelqu'un
 // l'a modifiée entre-temps, elle est refusée et l'app compare les deux versions avant de réessayer.
 // Chaque version envoyée d'une chanson est aussi gardée dans …/songs/{id}/h/{date} (historique partagé).
+// 4.0 : une chanson commune vaut dans users/{uid}/songs/{id} un simple renvoi (j = { perso, ref: 'g' }) ;
+// un admin peut verrouiller une chanson du groupe (lk: true) : les autres membres ne peuvent plus l'écrire ;
+// les réglages du compte (vue, voix) sont dans users/{uid}/prefs/compte = { j, u }.
 service cloud.firestore {
   match /databases/{database}/documents {
     function okItem() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['j', 'u', 'd', 'p', 'by'])
+      return d.keys().hasOnly(['j', 'u', 'd', 'p', 'by', 'lk'])
         && d.j is string && d.j.size() < 900000
         && d.u is number && d.d is bool
+        && (!('lk' in d) || d.lk is bool)
         && (!('by' in d) || d.by == request.auth.token.email.lower())
         && (resource == null || d.p == resource.data.u);
     }
@@ -26,10 +30,17 @@ service cloud.firestore {
         && (resource == null || resource.data.j == d.j);
     }
 
+    // réglages du compte : { j: JSON des réglages, u: date }
+    function okPrefs() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['j', 'u']) && d.j is string && d.j.size() < 5000 && d.u is number;
+    }
+
     match /users/{uid}/{col}/{id} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if request.auth != null && request.auth.uid == uid
-        && col in ['songs', 'lists'] && okItem();
+        && ((col in ['songs', 'lists'] && okItem() && !('lk' in request.resource.data))
+            || (col == 'prefs' && id == 'compte' && okPrefs()));
       match /h/{hid} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow write: if request.auth != null && request.auth.uid == uid && col == 'songs' && okHist();
@@ -58,11 +69,21 @@ service cloud.firestore {
       allow update: if isAdmin() && okGroup() && request.resource.data.admins == resource.data.admins;
 
       match /{col}/{id} {
+        // verrou : seul un admin pose ou enlève lk, ou écrit une chanson verrouillée
+        function okLock() {
+          return isAdmin()
+            || ((resource == null || resource.data.get('lk', false) == false)
+                && request.resource.data.get('lk', false) == false);
+        }
+        function unlocked() {
+          let p = /databases/$(database)/documents/groups/$(g)/$(col)/$(id);
+          return isAdmin() || !exists(p) || get(p).data.get('lk', false) == false;
+        }
         allow read: if isMember();
-        allow write: if isMember() && col in ['songs', 'lists'] && okItem();
+        allow write: if isMember() && col in ['songs', 'lists'] && okItem() && okLock();
         match /h/{hid} {
           allow read: if isMember();
-          allow write: if isMember() && col == 'songs' && okHist();
+          allow write: if isMember() && col == 'songs' && okHist() && unlocked();
         }
       }
     }

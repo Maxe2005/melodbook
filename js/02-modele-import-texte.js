@@ -1218,6 +1218,21 @@ function buildSong(r, over = {}) {
   bakeCapo(s);
   return s;
 }
+const SCOPES = ['c', 'p', 'g'],
+  idOk = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
+/* annotations perso : [{ lid: identifiant de la ligne, part: nom de la partie, txt: texte de la ligne, note }] */
+function sanAnn(a) {
+  if (!Array.isArray(a)) return [];
+  return a
+    .filter(x => x && typeof x === 'object' && typeof x.note === 'string' && x.note.trim())
+    .slice(0, 500)
+    .map(x => ({
+      lid: /^[\w-]{1,40}$/.test(String(x.lid)) ? String(x.lid) : '',
+      part: typeof x.part === 'string' ? x.part.slice(0, 40) : '',
+      txt: typeof x.txt === 'string' ? x.txt.slice(0, 300) : '',
+      note: x.note.slice(0, 1000)
+    }));
+}
 function normalizeSong(s) {
   // accepte les anciennes sauvegardes (format « body »)
   if (!s || typeof s !== 'object') return null;
@@ -1272,9 +1287,16 @@ function normalizeSong(s) {
       created: D(out.created) || e.created,
       updated: D(out.updated) || e.updated,
       opened: D(out.opened),
-      ...(s.grp === 'melodimt' ? { grp: 'melodimt' } : {}),
-      ...(typeof s.from === 'string' && /^[\w-]{1,60}$/.test(s.from) ? { from: s.from } : {})
+      // groupe et perso (4.0) : scope c (commune), p (perso seulement), g (groupe seulement) remplace grp ;
+      // twin, l'identifiant de l'autre version d'une chanson à deux versions, remplace from (3.46)
+      scope: SCOPES.includes(s.scope) ? s.scope : s.grp === 'melodimt' ? 'g' : 'p',
+      ...(idOk(s.twin) ? { twin: s.twin } : idOk(s.from) ? { twin: s.from } : {}),
+      ...(s.lock === true ? { lock: true } : {}),
+      // couche personnelle : ma voix et annotations perso (jamais partagées)
+      ...(T(s.voice, 40).trim() ? { voice: T(s.voice, 40).trim() } : {}),
+      ...(sanAnn(s.ann).length ? { ann: sanAnn(s.ann) } : {})
     };
+    if (clean.scope === 'c') delete clean.twin;
     out = clean;
   }
   out.srcType = ['ug', 'orig', 'ext'].includes(out.srcType)

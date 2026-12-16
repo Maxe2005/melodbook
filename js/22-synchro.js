@@ -10,8 +10,16 @@
    Une suppression laisse une « pierre tombale » (d: true) pour que les autres appareils la suivent.
    Les règles refusent une écriture dont p ne correspond plus à la version en ligne.
 
-   Localement, une chanson ou une liste du groupe porte grp: 'melodimt'. Pour elles, le favori, la
-   transposition et la date d'ouverture restent personnels : ils ne sont pas envoyés au groupe.
+   Groupe et perso (4.0, voir js/25-groupe.js) : une chanson locale porte scope
+     - 'p' (perso seulement) : un document complet dans « Mes chansons » ;
+     - 'g' (groupe seulement) : un document dans Mélod’IMT, rien dans « Mes chansons » ;
+     - 'c' (commune) : le document du groupe, plus dans « Mes chansons » un simple renvoi
+       { ref: 'g', perso: {fav, shift, fl, opened, voice, ann} } au même identifiant (couche personnelle).
+   Deux versions = deux chansons liées par twin : une 'p' et une 'g'. Une liste du groupe porte grp: 'melodimt'.
+   Le favori, la transposition, la date d'ouverture, ma voix et les annotations perso ne vont jamais au groupe.
+   Une chanson commune suit le groupe toute seule (avance automatique, annoncée).
+   Verrou : un admin verrouille une chanson du groupe (champ lk du document), les règles refusent alors
+   l'écriture des autres membres. Réglages du compte : users/{uid}/prefs/compte = { j, u }.
 
    L'app reste d'abord locale (IndexedDB) : Firestore n'est qu'une copie partagée. Pour chaque élément,
    l'app retient la dernière version qu'elle sait identique en ligne (« base », meta › cloud) :
@@ -30,10 +38,17 @@ const FB_LIBS = [
 ];
 const CLOUD_ON = !!(typeof FIREBASE_CONFIG === 'object' && FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const GROUP = { id: 'melodimt', name: 'Mélod’IMT' };
-/* champs personnels d'une chanson du groupe (jamais envoyés au groupe) */
-const PERSO = ['fav', 'opened', 'shift', 'fl'];
+/* couche personnelle d'une chanson (jamais envoyée au groupe) */
+const PERSO = ['fav', 'opened', 'shift', 'fl', 'voice', 'ann'];
 const LIBS = ['me', 'g'];
-const libOf = x => (x && x.grp === GROUP.id ? 'g' : 'me');
+const scopeOf = x => (x && (x.scope === 'c' || x.scope === 'g') ? x.scope : 'p');
+/* bibliothèque d'une liste, ou celle où vit le contenu d'une chanson (et où se font ses fusions) */
+const libOf = x => (x && (x.grp === GROUP.id || x.scope === 'g' || x.scope === 'c') ? 'g' : 'me');
+/* l'élément fait-il partie de la bibliothèque lb ? Une chanson commune est dans les deux. */
+const inLib = (x, lb, k) =>
+  k === 'l' ? libOf(x) === lb : lb === 'g' ? scopeOf(x) !== 'p' : scopeOf(x) !== 'g';
+/* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils) : vue et voix par défaut */
+const ACCT = ['view', 'voice'];
 const newRS = () => ({ me: { s: new Map(), l: new Map() }, g: { s: new Map(), l: new Map() } });
 const CL = {
   st: 'off', // off | load | sync | ok | offline | err
@@ -41,10 +56,10 @@ const CL = {
   auth: null,
   fs: null,
   user: null,
-  meta: { uid: '', email: '', on: false, b: { me: { s: {}, l: {} }, g: { s: {}, l: {} } } },
+  meta: { uid: '', email: '', on: false, b: { me: { s: {}, l: {} }, g: { s: {}, l: {} } }, acct: null },
   R: newRS(),
   ready: { me: { s: false, l: false }, g: { s: false, l: false } },
-  unsub: { me: [], g: [], gdoc: null },
+  unsub: { me: [], g: [], gdoc: null, acct: null },
   grp: { st: '?', data: null }, // ? | none (pas encore créé) | out (pas membre) | in
   fly: new Set(),
   chain: Promise.resolve(),
@@ -53,6 +68,9 @@ const CL = {
   auto: 0, // fusions automatiques à annoncer
   newcf: 0, // nouveaux conflits à annoncer
   cfl: new Map(), // conflits en attente : lb + id → { lb, id, by, u }
+  upd: new Map(), // chansons communes mises à jour par le groupe, à annoncer : id → { by, u }
+  gone: 0, // chansons communes supprimées par le groupe, gardées en perso
+  lockRev: 0, // modifications refusées (chanson verrouillée)
   t: 0
 };
 
@@ -89,6 +107,8 @@ function cloudInit() {
   return CL.init;
 }
 async function cloudBoot() {
+  await grpMigrate();
+  grpRelink();
   if (!CLOUD_ON) return;
   try {
     const m = await DB.get('meta', 'cloud');
@@ -141,6 +161,8 @@ function cloudUser(u) {
   clStop('g');
   if (CL.unsub.gdoc) CL.unsub.gdoc();
   CL.unsub.gdoc = null;
+  if (CL.unsub.acct) CL.unsub.acct();
+  CL.unsub.acct = null;
   CL.grp = { st: '?', data: null };
   CL.user = u || null;
   if (!u) {
@@ -151,7 +173,10 @@ function cloudUser(u) {
     clState('off');
     return;
   }
-  if (CL.meta.uid !== u.uid) CL.meta.b = { me: { s: {}, l: {} }, g: { s: {}, l: {} } };
+  if (CL.meta.uid !== u.uid) {
+    CL.meta.b = { me: { s: {}, l: {} }, g: { s: {}, l: {} } };
+    CL.meta.acct = null;
+  }
   CL.meta.uid = u.uid;
   CL.meta.email = u.email || '';
   CL.meta.on = true;
@@ -159,6 +184,7 @@ function cloudUser(u) {
   clState('sync');
   clListen('me');
   clWatchGroup();
+  acctListen();
 }
 /* le document du groupe dit qui en fait partie : on l'écoute pour savoir si on est membre */
 function clWatchGroup() {
@@ -232,7 +258,8 @@ function clSnap(lb, k, snap) {
         j: typeof x.j === 'string' ? x.j : '',
         u: +x.u || 0,
         d: x.d === true,
-        by: typeof x.by === 'string' ? x.by : ''
+        by: typeof x.by === 'string' ? x.by : '',
+        ...(x.lk === true ? { lk: true } : {})
       });
     }
     ids.push(d.id);
@@ -254,7 +281,7 @@ function clSnap(lb, k, snap) {
 /* éléments locaux d'une bibliothèque */
 function clLocal(lb, k) {
   const m = new Map();
-  for (const x of (k === 's' ? S.songs : S.lists).values()) if (libOf(x) === lb) m.set(x.id, x);
+  for (const x of (k === 's' ? S.songs : S.lists).values()) if (inLib(x, lb, k)) m.set(x.id, x);
   return m;
 }
 function clQueue(lb, k, ids) {
@@ -282,13 +309,70 @@ function normList(l0) {
     ...(l0.grp === GROUP.id ? { grp: GROUP.id } : {})
   };
 }
-/* ce qui est envoyé en ligne (sans la date, portée par u ; pour le groupe, sans les champs personnels).
-   Clés triées : deux contenus identiques donnent le même texte, ce qui évite des écritures inutiles. */
+/* couche personnelle d'une chanson, telle qu'elle part en ligne (clés triées) */
+function clPersoOf(x) {
+  const o = { fav: !!x.fav, fl: !!x.fl, opened: +x.opened || 0, shift: x.shift || 0 };
+  if (x.voice) o.voice = x.voice;
+  if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
+  const out = {};
+  for (const key of Object.keys(o).sort()) out[key] = o[key];
+  return out;
+}
+/* applique une couche personnelle reçue (contrôlée comme un fichier importé) */
+function clPersoApply(x, p) {
+  p = p && typeof p === 'object' ? p : {};
+  const sh = Math.round(+p.shift),
+    v = typeof p.voice === 'string' ? p.voice.slice(0, 40).trim() : '',
+    ann = sanAnn(p.ann);
+  x.fav = p.fav === true;
+  x.shift = Number.isFinite(sh) ? clamp(sh, -11, 11) : 0;
+  x.fl = p.fl === true;
+  x.opened = +p.opened > 0 ? +p.opened : 0;
+  if (v) x.voice = v;
+  else delete x.voice;
+  if (ann.length) x.ann = ann;
+  else delete x.ann;
+}
+/* renvoi d'une chanson commune dans « Mes chansons » : { ref: 'g', perso } ; null sinon */
+function clRefOf(r) {
+  if (!r || r.d || !/^\{"perso":/.test(r.j)) return null;
+  try {
+    const o = JSON.parse(r.j);
+    return o && o.ref === 'g' && o.perso && typeof o.perso === 'object' ? o.perso : null;
+  } catch (e) {
+    return null;
+  }
+}
+const clRefJSON = j => {
+  try {
+    const o = JSON.parse(j);
+    return o && o.perso ? o.perso : null;
+  } catch (e) {
+    return null;
+  }
+};
+/* ce qui est envoyé en ligne (sans la date, portée par u). Clés triées : deux contenus identiques donnent
+   le même texte, ce qui évite des écritures inutiles.
+     - groupe : le contenu, sans la couche personnelle ni scope, twin, lock (grp gardé pour les appareils en 3.46) ;
+     - Mes chansons, chanson commune : le renvoi { perso, ref: 'g' } ;
+     - Mes chansons, chanson perso : la chanson entière, avec twin. */
 function clJSON(lb, k, x) {
+  if (lb === 'me' && k === 's' && scopeOf(x) === 'c')
+    return JSON.stringify({ perso: clPersoOf(x), ref: 'g' });
   const o = k === 's' ? strip(x) : { ...x },
     out = {};
   delete o.updated;
-  if (lb === 'g' && k === 's') for (const f of PERSO) delete o[f];
+  if (k === 's') {
+    delete o.scope;
+    delete o.lock;
+    delete o.from;
+    delete o.grp;
+    if (lb === 'g') {
+      for (const f of PERSO) delete o[f];
+      delete o.twin;
+      o.grp = GROUP.id;
+    }
+  }
   for (const key of Object.keys(o).sort()) out[key] = o[key];
   return JSON.stringify(out);
 }
@@ -300,7 +384,14 @@ function clParse(lb, k, id, r) {
     return null;
   }
   const x = k === 's' ? normalizeSong(o) : normList(o);
-  if (!x || x.id !== id || libOf(x) !== lb) return null;
+  if (!x || x.id !== id) return null;
+  if (k === 's') {
+    x.scope = lb === 'g' ? 'g' : 'p';
+    if (lb === 'g') {
+      delete x.twin;
+      if (r.lk) x.lock = true;
+    } else delete x.lock;
+  } else if (libOf(x) !== lb) return null;
   x.updated = r.u;
   return x;
 }
@@ -334,6 +425,8 @@ function clBaseObj(lb, k, j) {
     return null;
   }
 }
+/* chanson du groupe verrouillée par un admin : les autres membres ne peuvent pas la modifier */
+const clLockedFor = r => !!r && !r.d && !!r.lk && !clIsAdmin();
 async function clRec(lb, k, ids) {
   if (!CL.user || !CL.ready[lb][k]) return;
   const loc = clLocal(lb, k),
@@ -344,12 +437,17 @@ async function clRec(lb, k, ids) {
   const touched = [];
   for (const id of ids) {
     if (CL.fly.has(lb + k + id)) continue;
-    // même identifiant dans l'autre bibliothèque : on n'y touche jamais
-    if (!loc.has(id) && all.has(id)) continue;
-    const hadCf = k === 's' && CL.cfl.delete(lb + id);
     const L = loc.get(id),
       r = R.get(id),
       b = B[id];
+    // chanson commune : dans « Mes chansons », seulement sa couche personnelle
+    if (lb === 'me' && k === 's' && ((L && L.scope === 'c') || (!L && clRefOf(r)))) {
+      if (await clRecRef(id, L, r, b)) touched.push(id);
+      continue;
+    }
+    // même identifiant dans l'autre bibliothèque seulement : on n'y touche jamais
+    if (!L && all.has(id)) continue;
+    const hadCf = k === 's' && CL.cfl.delete(lb + id);
     if (!r) {
       if (L) clPush(lb, k, id, L);
       else if (b !== undefined) {
@@ -367,7 +465,22 @@ async function clRec(lb, k, ids) {
     }
     const lc = b === undefined ? !!L : ls !== b,
       rc = b === undefined ? rs !== 0 : rs !== b;
-    if (lc && !rc) clPush(lb, k, id, L);
+    if (lb === 'me' && k === 's' && L && !lc && rc && clRefOf(r)) {
+      // envoyée au groupe depuis un autre appareil : ma version perso devient commune (le contenu suit le groupe)
+      L.scope = 'c';
+      delete L.twin;
+      clPersoApply(L, clRefOf(r));
+      B[id] = r.u;
+      clBaseSet(lb, k, id, r.j);
+      await DB.put('songs', strip(clone(L)));
+      if (CL.ready.g.s) clQueue('g', 's', [id]);
+      touched.push(id);
+    } else if (lc && L && lb === 'g' && k === 's' && clLockedFor(r)) {
+      // modifiée ici alors qu'un admin l'a verrouillée : on reprend la version du groupe
+      // (celle de l'appareil reste dans l'historique des versions)
+      if (clJSON(lb, k, L) !== r.j) CL.lockRev++;
+      if (await clTake(lb, k, id, r, L)) touched.push(id);
+    } else if (lc && !rc) clPush(lb, k, id, L);
     else if (!lc && rc) {
       if (await clTake(lb, k, id, r, L)) touched.push(id);
     } else if (!L) {
@@ -380,7 +493,99 @@ async function clRec(lb, k, ids) {
   }
   clSaveMeta();
   if (CL.st !== 'err') clState(CL.fly.size ? 'sync' : navigator.onLine ? 'ok' : 'offline');
-  if (touched.length) clApplied(k, touched);
+  if (touched.length) {
+    if (k === 's') grpRelink();
+    // une chanson du groupe arrivée ou changée peut avoir un renvoi qui l'attend dans « Mes chansons »
+    if (lb === 'g' && k === 's' && CL.ready.me.s) clQueue('me', 's', touched);
+    clApplied(k, touched);
+  }
+}
+/* chanson commune dans « Mes chansons » (L : la chanson locale si elle est commune ; r : le document en
+   ligne ; b : la date de la dernière version connue identique). Rend true si l'appareil a changé. */
+async function clRecRef(id, L, r, b) {
+  const B = CL.meta.b.me.s,
+    X = S.songs.get(id),
+    ref = clRefOf(r),
+    // le document en ligne n'a pas bougé depuis la dernière synchro (une suppression connue est notée 0)
+    known = !!r && b !== undefined && b === (r.d ? 0 : r.u);
+  if (!L) {
+    // un renvoi en ligne, mais la chanson n'est pas commune ici
+    if (!X) {
+      // chanson du groupe supprimée ici (on retire le renvoi), ou pas encore reçue (on attend)
+      if (known) clPush('me', 's', id, null);
+      return false;
+    }
+    if (scopeOf(X) !== 'g') return false;
+    if (known) {
+      // retirée de mes chansons sur cet appareil (« pour moi seulement », ou séparée en deux versions) :
+      // on retire le renvoi
+      clPush('me', 's', id, null);
+      return false;
+    }
+    if (grpTwinOf(X)) return false;
+    // ajoutée à mes chansons sur un autre appareil : elle devient commune
+    X.scope = 'c';
+    delete X.twin;
+    clPersoApply(X, ref);
+    B[id] = r.u;
+    clBaseSet('me', 's', id, r.j);
+    await DB.put('songs', strip(clone(X)));
+    return true;
+  }
+  if (!r) {
+    clPush('me', 's', id, L);
+    return false;
+  }
+  if (r.d) {
+    if (known || b === undefined) {
+      clPush('me', 's', id, L);
+      return false;
+    }
+    // retirée de mes chansons sur un autre appareil : elle redevient « groupe seulement »
+    L.scope = 'g';
+    B[id] = 0;
+    clBaseSet('me', 's', id, null);
+    await DB.put('songs', strip(clone(L)));
+    return true;
+  }
+  if (!ref) {
+    // une chanson perso entière sous cet identifiant
+    if (known || b === undefined) {
+      // c'était ma version perso, envoyée au groupe depuis : elle devient un renvoi
+      clPush('me', 's', id, L);
+      return false;
+    }
+    const g = CL.R.g.s.get(id);
+    if (!CL.ready.g.s) return false;
+    if (g && !g.d) {
+      clPush('me', 's', id, L);
+      return false;
+    }
+    // le groupe l'a supprimée et un autre appareil l'a gardée en perso : on fait de même
+    return clTake('me', 's', id, r, L);
+  }
+  const lj = clJSON('me', 's', L);
+  if (lj === r.j) {
+    B[id] = r.u;
+    clBaseSet('me', 's', id, r.j);
+    return false;
+  }
+  const bj = await clBaseGet('me', 's', id),
+    base = bj ? clRefJSON(bj) : null;
+  if (known && (!bj || lj !== bj)) {
+    clPush('me', 's', id, L);
+    return false;
+  }
+  // changée ailleurs (et peut-être ici) : champ par champ, ce qui a changé ici l'emporte
+  const mine = clPersoOf(L),
+    out = {};
+  for (const f of PERSO) out[f] = base && !jeq(mine[f], base[f]) ? mine[f] : ref[f];
+  clPersoApply(L, out);
+  B[id] = r.u;
+  clBaseSet('me', 's', id, r.j);
+  await DB.put('songs', strip(clone(L)));
+  if (clJSON('me', 's', L) !== r.j) clPush('me', 's', id, L);
+  return true;
 }
 /* modifiée ici et ailleurs depuis la même base : fusion comme git (js/23-fusion.js).
    Sans chevauchement, la fusion est automatique ; sinon la chanson attend que l'utilisateur choisisse. */
@@ -396,6 +601,7 @@ async function clMerge(lb, k, id, r, L, hadCf) {
     B[id] = r.u;
     clBaseSet(lb, k, id, r.j);
     L.updated = r.u;
+    if (k === 's' && lb === 'g') clLockSet(L, r);
     await DB.put(k === 's' ? 'songs' : 'lists', k === 's' ? strip(clone(L)) : clone(L));
     return false;
   }
@@ -420,14 +626,17 @@ async function clMerge(lb, k, id, r, L, hadCf) {
   if (!hadCf) CL.newcf++;
   return !hadCf;
 }
+/* verrou d'une chanson du groupe, tel qu'il est en ligne (seul un admin le change) */
+function clLockSet(x, r) {
+  if (r && r.lk) x.lock = true;
+  else delete x.lock;
+}
 /* enregistre le résultat d'une fusion : il part ensuite en ligne comme une modification de l'appareil */
 async function clApplyMerge(lb, id, r, L, song) {
-  const s = normalizeSong({ ...song, id });
+  const s = normalizeSong({ ...song, id, scope: L.scope, twin: L.twin });
   if (!s) return;
-  s.fav = !!L.fav;
-  s.shift = L.shift || 0;
-  s.fl = !!L.fl;
-  s.opened = +L.opened || 0;
+  clPersoApply(s, clPersoOf(L));
+  if (lb === 'g') clLockSet(s, r);
   await addVersion(L);
   CL.meta.b[lb].s[id] = r.u;
   clBaseSet(lb, 's', id, r.j);
@@ -437,17 +646,31 @@ async function clApplyMerge(lb, id, r, L, song) {
   IX.delete(id);
   await DB.put('songs', strip(clone(s)));
 }
+/* enlève une chanson de l'appareil (suivie d'une suppression faite ailleurs) */
+async function clDrop(id) {
+  S.songs.delete(id);
+  IX.delete(id);
+  await DB.del('songs', id);
+  S.hist = S.hist.filter(h => h.id !== id);
+  saveMeta('history', S.hist);
+  if (S.tabs.some(t => t.id === id)) closeTab(id);
+}
 /* reprend la version en ligne */
 async function clTake(lb, k, id, r, L) {
   const B = CL.meta.b[lb][k];
   if (r.d) {
     if (k === 's') {
-      S.songs.delete(id);
-      IX.delete(id);
-      await DB.del('songs', id);
-      S.hist = S.hist.filter(h => h.id !== id);
-      saveMeta('history', S.hist);
-      if (S.tabs.some(t => t.id === id)) closeTab(id);
+      if (lb === 'g' && L && L.scope === 'c') {
+        // chanson commune supprimée par un membre : je la garde en « perso seulement »
+        L.scope = 'p';
+        delete L.lock;
+        L.updated = Date.now();
+        S.songs.set(id, L);
+        await DB.put('songs', strip(clone(L)));
+        CL.gone++;
+      } else await clDrop(id);
+      // version groupe d'une chanson à deux versions supprimée : ma version perso reste seule
+      if (lb === 'g') await grpUntwin(id);
     } else {
       S.lists.delete(id);
       await DB.del('lists', id);
@@ -461,14 +684,26 @@ async function clTake(lb, k, id, r, L) {
   if (!x) return false; // document illisible : on l'ignore
   if (k === 's') {
     if (lb === 'g') {
-      // champs personnels : ceux de l'appareil, ou des valeurs neutres pour une nouvelle chanson
-      x.fav = L ? !!L.fav : false;
-      x.shift = L ? L.shift || 0 : 0;
-      x.fl = L ? !!L.fl : x.fl0;
-      x.opened = L ? +L.opened || 0 : 0;
+      // commune si elle l'est ici ou si un renvoi l'attend dans « Mes chansons », sinon groupe seulement
+      const ref = !L && clRefOf(CL.R.me.s.get(id));
+      x.scope = L ? L.scope : ref ? 'c' : 'g';
+      if (L && L.twin && x.scope === 'g') x.twin = L.twin;
+      // couche personnelle : celle de l'appareil, du renvoi, ou des valeurs neutres pour une nouvelle chanson
+      if (L) clPersoApply(x, clPersoOf(L));
+      else if (ref) clPersoApply(x, ref);
+      else clPersoApply(x, { fl: x.fl0 });
+    } else if (L && L.scope === 'c') {
+      // ma version perso, gardée après une suppression par le groupe : ce n'est plus une chanson du groupe
+      CL.meta.b.g.s[id] = 0;
+      clBaseSet('g', 's', id, null);
     }
     if (L) {
-      if (clJSON(lb, k, L) !== r.j) await addVersion(L); // la version de l'appareil reste dans l'historique
+      if (clJSON(lb, k, L) !== r.j) {
+        await addVersion(L); // la version de l'appareil reste dans l'historique
+        // chanson commune mise à jour par un membre : elle suit le groupe (avance automatique), on l'annonce
+        if (lb === 'g' && L.scope === 'c' && r.by !== (CL.user.email || '').toLowerCase())
+          CL.upd.set(id, { by: r.by, u: r.u });
+      }
       if (lb === 'me') x.opened = Math.max(+L.opened || 0, +x.opened || 0);
     }
     S.songs.set(id, x);
@@ -487,11 +722,15 @@ function clPush(lb, k, id, L) {
   const R = CL.R[lb][k],
     r0 = R.get(id),
     p0 = r0 ? r0.u : 0,
-    j = L ? clJSON(lb, k, L) : '';
+    j = L ? clJSON(lb, k, L) : '',
+    ref = lb === 'me' && k === 's' && L && L.scope === 'c',
+    // verrou : un admin le pose ou l'enlève ; pour les autres, il ne bouge pas
+    lk = lb === 'g' && k === 's' && L ? (clIsAdmin() ? !!L.lock : !!(r0 && r0.lk)) : false;
   // rien de partagé n'a changé (favori ou transposition d'une chanson du groupe) : pas d'écriture
-  if (L && r0 && !r0.d && r0.j === j) {
+  if (L && r0 && !r0.d && r0.j === j && !!r0.lk === lk) {
     CL.meta.b[lb][k][id] = r0.u;
     clBaseSet(lb, k, id, r0.j);
+    if (ref) return;
     L.updated = r0.u;
     if (k === 's') DB.put('songs', strip(clone(L))).catch(() => {});
     else DB.put('lists', clone(L)).catch(() => {});
@@ -499,15 +738,17 @@ function clPush(lb, k, id, L) {
   }
   // p : la date de la version en ligne qu'on remplace. Les règles Firestore refusent l'écriture si la
   // version en ligne a changé entre-temps (écriture partie hors ligne, par exemple) : on recompare alors.
+  // Un renvoi n'a pas de date de modification propre : on prend l'heure de l'envoi.
   const data = L
-    ? { j, u: +L.updated || 1, d: false, p: p0 }
+    ? { j, u: ref ? Math.max(Date.now(), p0 + 1) : +L.updated || 1, d: false, p: p0 }
     : { j: '', u: Math.max(Date.now(), p0 + 1), d: true, p: p0 };
   data.by = (CL.user.email || '').toLowerCase();
+  if (lk) data.lk = true;
   const key = lb + k + id,
     uid = CL.user.uid;
   CL.fly.add(key);
   // historique partagé : chaque version envoyée d'une chanson est gardée en ligne (…/songs/{id}/h/{u})
-  if (k === 's' && L)
+  if (k === 's' && L && !ref && !(r0 && r0.j === j))
     clCol(lb, k)
       .doc(id)
       .collection('h')
@@ -529,7 +770,8 @@ function clPush(lb, k, id, L) {
         if (!CL.fly.size && CL.st !== 'err') clState('ok');
         // modifiée entre-temps ? on recompare
         const L2 = (k === 's' ? S.songs : S.lists).get(id);
-        if ((L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id]) clSoon();
+        if (ref ? !L2 || clJSON(lb, k, L2) !== data.j : (L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id])
+          clSoon();
       },
       e => {
         CL.fly.delete(key);
@@ -562,13 +804,16 @@ function clApplied(k, ids) {
         : 'Chanson modifiée à deux endroits : modifications fusionnées'
     );
     CL.auto = 0;
-  }
+  } else grpAnnounce();
   const v = S.view;
   if (['search', 'lists', 'more', 'history'].includes(v)) render();
   else if (v === 'list') {
     if (!S.curList || !S.lists.has(S.curList)) show('lists');
     else render();
-  } else if (v === 'song' && k === 's' && ids.includes(S.cur)) render();
+  } else if (v === 'song' && k === 's' && ids.includes(S.cur)) {
+    if (S.songs.has(S.cur)) render();
+    else show(S.cur ? 'song' : 'search');
+  }
 }
 
 /* toute écriture de chanson ou de liste déclenche une comparaison */
@@ -577,6 +822,7 @@ function clApplied(k, ids) {
     del0 = DB.del.bind(DB);
   DB.put = (st, ...a) => {
     if (st === 'songs' || st === 'lists') clSoon();
+    else if (st === 'meta' && a[1] === 'prefs') acctSoon();
     return put0(st, ...a);
   };
   DB.del = (st, ...a) => {
@@ -589,26 +835,107 @@ window.addEventListener('online', () => {
   clSoon();
 });
 
-/* ---------- groupe : copies entre bibliothèques ---------- */
-const inGroup = () => CL.grp.st === 'in';
-const isGrp = x => !!x && x.grp === GROUP.id;
-/* copie une chanson dans l'autre bibliothèque (nouvel identifiant) ; rend la copie */
-async function copySongTo(s, toGroup, origin) {
-  const c = clone(strip(s));
-  c.id = 's' + gid();
-  c.created = Date.now();
-  delete c.from;
-  if (toGroup) c.grp = GROUP.id;
-  else delete c.grp;
-  if (origin) {
-    // copie perso d'une chanson du groupe : on retient d'où elle vient et dans quel état, pour pouvoir
-    // proposer ensuite ses changements au groupe (fusion depuis cet état)
-    c.from = origin.id;
-    await saveMeta('from:' + c.id, clJSON('g', 's', origin));
-  }
-  await saveSong(c);
-  return c;
+/* ---------- réglages du compte (users/{uid}/prefs/compte) ----------
+   Les réglages de ACCT (vue, voix par défaut) suivent l'utilisateur sur tous ses appareils. Ils restent
+   dans S.prefs (sans connexion, ils restent sur l'appareil) ; en ligne, le document vaut { j, u }.
+   La base (meta cloud › acct) retient la dernière version identique en ligne, comme pour les chansons :
+   ce qui a changé ici l'emporte, champ par champ. */
+CL.acctR = null;
+function acctJSON() {
+  const o = {};
+  for (const k of ACCT) if (typeof S.prefs[k] === 'string' && S.prefs[k]) o[k] = S.prefs[k];
+  return JSON.stringify(o);
 }
+const acctParse = j => {
+  try {
+    const o = JSON.parse(j),
+      out = {};
+    for (const k of ACCT) if (o && typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 40);
+    return out;
+  } catch (e) {
+    return {};
+  }
+};
+const acctDoc = () => CL.fs.collection('users').doc(CL.user.uid).collection('prefs').doc('compte');
+function acctListen() {
+  if (CL.unsub.acct) CL.unsub.acct();
+  CL.acctR = null;
+  CL.unsub.acct = acctDoc().onSnapshot(
+    d => {
+      if (d.metadata.hasPendingWrites || (d.metadata.fromCache && !d.exists)) return;
+      const x = d.exists ? d.data() || {} : null;
+      CL.acctR = x && typeof x.j === 'string' ? { j: x.j, u: +x.u || 0 } : { j: '', u: 0 };
+      acctRec();
+    },
+    e => console.warn('réglages du compte', e && e.code)
+  );
+}
+let acctT = 0;
+function acctSoon() {
+  if (!CL.user || !CL.acctR) return;
+  clearTimeout(acctT);
+  acctT = setTimeout(acctRec, 800);
+}
+function acctRec() {
+  if (!CL.user || !CL.acctR) return;
+  const r = CL.acctR,
+    lj = acctJSON(),
+    b = CL.meta.acct && CL.meta.acct.uid === CL.user.uid ? CL.meta.acct : null;
+  if (lj === r.j || (!r.u && lj === '{}')) {
+    CL.meta.acct = { uid: CL.user.uid, j: r.j, u: r.u };
+    clSaveMeta();
+    return;
+  }
+  if (b && b.u === r.u) return acctPush(lj); // seul l'appareil a changé
+  // changé en ligne : champ par champ, ce qui a changé ici depuis la base l'emporte
+  const mine = acctParse(lj),
+    base = b ? acctParse(b.j) : null,
+    their = acctParse(r.j);
+  let ch = false;
+  for (const k of ACCT) {
+    const v = base && mine[k] !== base[k] ? mine[k] : r.u ? their[k] : mine[k];
+    if (v !== S.prefs[k]) {
+      if (v === undefined) delete S.prefs[k];
+      else S.prefs[k] = v;
+      ch = true;
+    }
+  }
+  CL.meta.acct = { uid: CL.user.uid, j: r.j, u: r.u };
+  clSaveMeta();
+  if (ch) {
+    saveMeta('prefs', S.prefs);
+    if (['song', 'more', 'search', 'list'].includes(S.view)) render();
+  }
+  if (acctJSON() !== r.j) acctPush(acctJSON());
+}
+function acctPush(j) {
+  const r = CL.acctR,
+    u = Math.max(Date.now(), ((r && r.u) || 0) + 1),
+    uid = CL.user.uid;
+  acctDoc()
+    .set({ j, u })
+    .then(
+      () => {
+        if (!CL.user || CL.user.uid !== uid) return;
+        CL.acctR = { j, u };
+        CL.meta.acct = { uid, j, u };
+        clSaveMeta();
+      },
+      e => console.warn('réglages du compte', e && e.code)
+    );
+}
+/* règle un réglage du compte (vue, voix…) : gardé sur l'appareil, et en ligne si l'on est connecté */
+function setAcctPref(k, v) {
+  if (!ACCT.includes(k)) return;
+  if (v) S.prefs[k] = String(v).slice(0, 40);
+  else delete S.prefs[k];
+  saveMeta('prefs', S.prefs);
+}
+
+/* ---------- groupe ---------- */
+const inGroup = () => CL.grp.st === 'in';
+/* liste du groupe, ou chanson présente dans la bibliothèque du groupe (commune ou groupe seulement) */
+const isGrp = x => !!x && libOf(x) === 'g';
 /* bandeau de la page chanson quand une fusion attend un choix */
 function cfBanner(s) {
   const c = CL.cfl.get(libOf(s) + s.id);
@@ -633,8 +960,16 @@ async function onlineVersions(s) {
     return null;
   }
 }
+/* étiquette : listes du groupe et chansons « groupe seulement » ; cadenas des chansons verrouillées */
 function grpTag(x) {
-  return isGrp(x) ? `<span class="tag grp">${esc(GROUP.name)}</span>` : '';
+  if (!x) return '';
+  const g = x.songIds ? isGrp(x) : scopeOf(x) === 'g';
+  return (
+    (g ? `<span class="tag grp">${esc(GROUP.name)}</span>` : '') +
+    (x.lock && !x.songIds && libOf(x) === 'g'
+      ? `<span class="tag lk" title="Verrouillée par un admin du groupe">${ic('lock')}</span>`
+      : '')
+  );
 }
 
 /* ---------- carte « Synchronisation » de la page Plus ---------- */
@@ -801,39 +1136,33 @@ Object.assign(A, {
     const s = cur();
     closeModal();
     if (!inGroup()) return toast(`Connecte-toi et rejoins ${GROUP.name} d’abord (Plus › Synchronisation)`);
-    const c = await copySongTo(s, true);
-    toast(`Copiée dans ${GROUP.name} : les membres la voient maintenant`);
-    openSong(c.id);
+    if (!(await grpShare(s))) return;
+    toast(`Envoyée à ${GROUP.name} : les membres la voient maintenant`);
+    rSong();
   },
   tome: async () => {
     const s = cur();
     closeModal();
-    const c = await copySongTo(s, false, s);
-    toast('Copiée dans tes chansons : tu peux la personnaliser');
-    openSong(c.id);
+    if (!(await grpAddMine(s))) return;
+    toast('Ajoutée à tes chansons : elle suit les modifications du groupe');
+    rSong();
   },
   ltogrp: () => {
     const l = S.lists.get(S.curList);
-    if (!l || !inGroup()) return;
-    const mine = l.songIds.filter(id => S.songs.has(id) && !isGrp(S.songs.get(id))).length;
+    if (!l || !inGroup() || isGrp(l)) return;
+    const mine = l.songIds.filter(
+      id => scopeOf(S.songs.get(id)) === 'p' && !grpTwinOf(S.songs.get(id))
+    ).length;
     ask(
-      `Copier la liste « ${l.name} » dans ${GROUP.name} ?` +
+      `Envoyer la liste « ${l.name} » à ${GROUP.name} ? Elle sera déplacée dans le groupe.` +
         (mine
-          ? ` ${plural(mine, 'chanson')} de tes chansons y ser${mine > 1 ? 'ont copiées' : 'a copiée'} aussi, pour que les membres les voient.`
+          ? ` ${plural(mine, 'chanson')} de tes chansons y deviendr${mine > 1 ? 'ont communes' : 'a commune'}, pour que les membres les voient.`
           : ''),
-      'Copier',
+      'Envoyer',
       async () => {
-        const ids = [];
-        for (const id of l.songIds) {
-          const s = S.songs.get(id);
-          if (!s) continue;
-          ids.push(isGrp(s) ? id : (await copySongTo(s, true)).id);
-        }
-        const g = newList(l.name, true);
-        g.songIds = ids;
-        await saveList(g);
+        const g = await grpMoveList(l);
         S.curList = g.id;
-        toast(`Liste copiée dans ${GROUP.name}`);
+        toast(`Liste envoyée à ${GROUP.name}`);
         show('list');
       },
       false
@@ -868,20 +1197,18 @@ Object.assign(A, {
   },
   propose: async () => {
     const s = cur(),
-      G = s && S.songs.get(s.from);
+      G = grpTwinOf(s);
     closeModal();
-    if (!G || !isGrp(G)) return toast('La chanson d’origine n’est plus dans le groupe');
+    if (!G) return toast('La version du groupe n’est plus là');
+    if (grpLocked(G)) return toast('Chanson verrouillée par un admin du groupe');
     let o = null;
     try {
       const j = await DB.get('meta', 'from:' + s.id);
       if (j) o = normalizeSong(JSON.parse(j));
     } catch (e) {}
     const apply = async song => {
-      const n = normalizeSong({ ...song, id: G.id, grp: GROUP.id });
-      n.fav = !!G.fav;
-      n.shift = G.shift || 0;
-      n.fl = !!G.fl;
-      n.opened = +G.opened || 0;
+      const n = normalizeSong({ ...song, id: G.id, scope: G.scope, twin: G.twin, lock: G.lock });
+      clPersoApply(n, clPersoOf(G));
       await addVersion(G);
       await saveSong(n);
       await saveMeta('from:' + s.id, clJSON('g', 's', n));
