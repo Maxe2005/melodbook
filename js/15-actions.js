@@ -1978,6 +1978,13 @@ const A = {
       } catch (e) {}
     }
     if (k === 'timbre') demoTimbre();
+    if (k === 'view') {
+      applyView();
+      if (S.cur && cur()) {
+        rSong();
+        rTools();
+      }
+    }
     if (k === 'disp') {
       try {
         localStorage.setItem('sb.disp', JSON.stringify(v));
