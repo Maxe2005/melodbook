@@ -960,12 +960,21 @@ async function onlineVersions(s) {
     return null;
   }
 }
-/* étiquette : listes du groupe et chansons « groupe seulement » ; cadenas des chansons verrouillées */
-function grpTag(x) {
+/* étiquettes (specs 4.0, 5.1) : listes du groupe et chansons « groupe seulement » (jaune), « Perso » pour une
+   chanson perso seulement quand le groupe est en jeu, « 2 versions » ; cadenas des chansons verrouillées.
+   o.on : grpOn() déjà calculé (listes longues) ; o.no2 : sans « 2 versions » (en-tête à bascule) */
+function grpTag(x, o = {}) {
   if (!x) return '';
-  const g = x.songIds ? isGrp(x) : scopeOf(x) === 'g';
+  let t = '';
+  if (x.songIds) t = isGrp(x) ? `<span class="tag grp">${esc(GROUP.name)}</span>` : '';
+  else {
+    const st = grpState(x);
+    if (st === '2') t = o.no2 ? '' : '<span class="tag v2">2 versions</span>';
+    else if (st === 'g') t = `<span class="tag grp">${esc(GROUP.name)}</span>`;
+    else if (st === 'p' && (o.on ?? grpOn())) t = '<span class="tag ps">Perso</span>';
+  }
   return (
-    (g ? `<span class="tag grp">${esc(GROUP.name)}</span>` : '') +
+    t +
     (x.lock && !x.songIds && libOf(x) === 'g'
       ? `<span class="tag lk" title="Verrouillée par un admin du groupe">${ic('lock')}</span>`
       : '')
@@ -1012,7 +1021,7 @@ function groupHTML() {
     );
   const d = g.data || {},
     members = Array.isArray(d.members) ? d.members : [];
-  b += `<p class="sm">Tu es membre${clIsAdmin() ? ' et admin' : ''} · ${plural(n, 'chanson')} partagée${n > 1 ? 's' : ''}. Pour partager une des tiennes : menu ⋯ de la chanson › Vers ${esc(GROUP.name)}.</p>`;
+  b += `<p class="sm">Tu es membre${clIsAdmin() ? ' et admin' : ''} · ${plural(n, 'chanson')} partagée${n > 1 ? 's' : ''}.</p><button class="btn" style="margin-top:8px" data-a="gsend">${ic('share')}Envoyer au groupe</button>`;
   if (!clIsAdmin()) return b;
   return (
     b +

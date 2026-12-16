@@ -99,23 +99,18 @@ function rSearch() {
   $('#sort').value = S.prefs.sort;
   const all = [...S.songs.values()];
   if (!DB.mem) $('#st').textContent = plural(all.length, 'chanson') + ' sur ' + DEVICE;
+  const gOn = grpOn();
   {
-    // bibliothèques : toutes, mes chansons, celles du groupe (seulement s'il y a des chansons du groupe)
-    const ng = all.filter(s => scopeOf(s) !== 'p').length,
-      sl = $('#slib');
-    if (!ng) S.lib = 'all';
-    sl.hidden = !ng;
-    if (ng)
-      sl.innerHTML = [
-        ['all', 'Toutes'],
-        ['me', 'Perso'],
-        ['g', GROUP.name]
-      ]
-        .map(
-          ([k, l]) =>
-            `<button data-a="slib" data-l="${k}" class="${(S.lib || 'all') === k ? 'on' : ''}">${l}</button>`
-        )
-        .join('');
+    // groupe et perso (specs 4.0, 5.9) : Toutes · Communes · Perso seulement · Groupe seulement · 2 versions,
+    // seulement quand le groupe est en jeu
+    const sl = $('#slib');
+    if (!gOn || !GRP_FILTERS.some(f => f[0] === S.lib)) S.lib = 'all';
+    if (!gOn) S.ssel = null;
+    sl.hidden = !gOn || S.smode === 'artists';
+    if (gOn)
+      sl.innerHTML = GRP_FILTERS.map(
+        ([k, l]) => `<button data-a="slib" data-l="${k}" class="${S.lib === k ? 'on' : ''}">${l}</button>`
+      ).join('');
   }
   $$('#smode button').forEach(b => b.classList.toggle('on', b.dataset.m === S.smode));
   $('#smode').hidden = !all.length;
@@ -215,7 +210,17 @@ function rSearch() {
   }
   let rows = [];
   for (const s of all) {
-    if (S.lib === 'me' ? scopeOf(s) === 'g' : S.lib === 'g' ? scopeOf(s) === 'p' : false) continue;
+    // une chanson à deux versions n'a qu'une ligne : la version consultée en dernier
+    const st = gOn ? grpState(s) : 'p';
+    if (st === '2') {
+      const t = grpTwinFast(s);
+      if (
+        (+t.opened || 0) > (+s.opened || 0) ||
+        ((+t.opened || 0) === (+s.opened || 0) && scopeOf(s) === 'g')
+      )
+        continue;
+    }
+    if (S.lib && S.lib !== 'all' && st !== S.lib) continue;
     if (S.filter === 'fav' && !s.fav) continue;
     if (S.filter === 'todo') {
       const m = missing(s);
@@ -249,17 +254,31 @@ function rSearch() {
   );
   $('#count').textContent =
     plural(rows.length, 'chanson') + (q ? (rows.length > 1 ? ' trouvées' : ' trouvée') : '');
-  const vis = rows.slice(0, S.limit);
+  const vis = rows.slice(0, S.limit),
+    sel = inGroup() ? S.ssel : null;
+  {
+    // sélection multiple pour envoyer au groupe (specs 4.0, 5.3)
+    let b = $('#sselb');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'sselb';
+      b.className = 'btn sselb';
+      b.dataset.a = 'ssel';
+      $('#count').after(b);
+    }
+    b.hidden = !inGroup();
+    b.textContent = sel ? 'Annuler' : 'Sélectionner';
+  }
   $('#res').innerHTML = vis.length
     ? vis
         .map(
           ({ s, hit }) =>
-            `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${hit === 'p' ? '<span class="tag">dans les paroles</span>' : ''}${isEmptySong(s) ? '<span class="tag">grille à compléter</span>' : ''}${grpTag(s)}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span></span>${badgesHTML(s)}</button><button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button></li>`
+            `<li${sel ? ` class="sel${grpSendable(s) ? (sel.has(s.id) ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${sel ? 'sseltog' : 'open'}" data-id="${esc(s.id)}"${sel ? ` role="checkbox" aria-checked="${sel.has(s.id)}"${grpSendable(s) ? '' : ' aria-disabled="true"'}` : ''}>${sel ? `<span class="gsck">${sel.has(s.id) ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${hit === 'p' ? '<span class="tag">dans les paroles</span>' : ''}${isEmptySong(s) ? '<span class="tag">grille à compléter</span>' : ''}${grpTag(s, { on: gOn })}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span></span>${badgesHTML(s)}</button>${sel ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`
         )
         .join('')
     : `<li class="empty" style="display:block;border:0"><p>${S.filter === 'fav' && !q ? 'Aucun favori pour l’instant : touche l’étoile d’une chanson.' : 'Rien dans ton Mélod’Book. Cherche-la sur UG avec le bouton jaune.'}</p></li>`;
   $('#more').innerHTML =
-    rows.length > S.limit
+    (rows.length > S.limit
       ? `<button class="btn w" style="margin-top:12px" data-a="morerows">Afficher plus (${rows.length - S.limit})</button>`
-      : '';
+      : '') + (sel ? selBar(sel.size, 'ssend', 'ssel') : '');
 }

@@ -526,7 +526,7 @@ function grpMenuTiles(s) {
     if ([...S.songs.values()].some(x => scopeOf(x) === 'g' && !grpTwinOf(x)))
       out.push(tile('glink', 'link', 'Lier au groupe'));
   }
-  if (sc === 'p' && t) out.push(tile('propose', 'merge', 'Proposer au groupe'));
+  if (t) out.push(tile('gvers', 'layers', 'Perso et groupe'));
   if (sc !== 'p' && clIsAdmin()) out.push(tile('glock', 'lock', s.lock ? 'Déverrouiller' : 'Verrouiller'));
   return out;
 }
@@ -680,6 +680,532 @@ function grpDelModal(s) {
     }
   });
 }
+
+/* ---------- écrans (G2) : étiquettes, filtres, envoi en lot, deux versions, éditeur ----------
+   Specs 4.0, sections 5.2 à 5.5 et 5.9. */
+/* le groupe est-il en jeu sur cet appareil (membre, ou chansons du groupe gardées) ? */
+const grpOn = () => inGroup() || [...S.songs.values()].some(s => scopeOf(s) !== 'p');
+/* l'autre version, sans parcourir toute la bibliothèque : grpRelink tient twin à jour côté groupe */
+function grpTwinFast(s) {
+  if (!s || !s.twin || scopeOf(s) === 'c') return null;
+  const t = S.songs.get(s.twin);
+  if (!t) return null;
+  return scopeOf(s) === 'p'
+    ? scopeOf(t) === 'g'
+      ? t
+      : null
+    : scopeOf(t) === 'p' && t.twin === s.id
+      ? t
+      : null;
+}
+/* état d'une chanson pour les filtres : c commune, p perso seulement, g groupe seulement, 2 deux versions */
+const grpState = s => (scopeOf(s) === 'c' ? 'c' : grpTwinFast(s) ? '2' : scopeOf(s));
+const GRP_FILTERS = [
+  ['all', 'Toutes'],
+  ['c', 'Communes'],
+  ['p', 'Perso seulement'],
+  ['g', 'Groupe seulement'],
+  ['2', '2 versions']
+];
+/* deux identifiants désignent-ils la même chanson (la même, ou ses deux versions) ? */
+function grpSameId(a, b) {
+  if (a === b) return true;
+  const t = grpTwinFast(S.songs.get(a));
+  return !!t && t.id === b;
+}
+/* la version d'une chanson qui va dans la liste l : celle de son côté (groupe ou perso) */
+function grpSideId(s, l) {
+  const t = grpTwinFast(s);
+  if (!t) return s.id;
+  return isGrp(l) ? (scopeOf(s) === 'g' ? s.id : t.id) : scopeOf(s) === 'p' ? s.id : t.id;
+}
+/* nombre de membres du groupe (membres ajoutés et admins) */
+function grpMembers() {
+  const d = (CL.grp && CL.grp.data) || {};
+  return (Array.isArray(d.members) ? d.members.length : 0) + (Array.isArray(d.admins) ? d.admins.length : 0);
+}
+/* une chanson perso seulement peut être envoyée (une chanson à deux versions passe par ses commandes) */
+const grpSendable = s => !!s && scopeOf(s) === 'p' && !grpTwinFast(s);
+
+/* ---------- envoyer au groupe : écran en deux onglets, Chansons et Listes ---------- */
+S.gs = null;
+function grpSendModal(pre) {
+  if (!inGroup()) return toast(`Connecte-toi et rejoins ${GROUP.name} d’abord (Plus › Compte et groupe)`);
+  const s = new Set([...((pre && pre.s) || [])].filter(id => grpSendable(S.songs.get(id)))),
+    l = new Set([...((pre && pre.l) || [])].filter(id => S.lists.has(id) && !isGrp(S.lists.get(id))));
+  S.gs = {
+    tab: l.size && !s.size ? 'l' : 's',
+    q: '',
+    s,
+    l,
+    recap: !!pre && !!(s.size || l.size),
+    pre: !!pre
+  };
+  rGrpSend();
+}
+/* ce qui part vraiment : chansons choisies et chansons perso des listes choisies */
+function grpSendSel() {
+  const g = S.gs,
+    lists = [...g.l].map(id => S.lists.get(id)).filter(l => l && !isGrp(l)),
+    ids = new Set([...g.s].filter(id => grpSendable(S.songs.get(id))));
+  for (const l of lists) for (const id of l.songIds) if (grpSendable(S.songs.get(id))) ids.add(id);
+  return { songs: [...ids].map(id => S.songs.get(id)), lists };
+}
+function grpSendRows() {
+  const g = S.gs,
+    q = norm(g.q.trim());
+  if (g.tab === 'l')
+    return listsSorted()
+      .filter(l => !isGrp(l) && (!q || norm(l.name).includes(q)))
+      .map(l => ({
+        id: l.id,
+        t: l.name,
+        a: plural((l.songIds || []).filter(id => S.songs.has(id)).length, 'chanson'),
+        ok: true
+      }));
+  return [...S.songs.values()]
+    .filter(s => scopeOf(s) !== 'g' && (!q || ix(s).t.includes(q)))
+    .sort((a, b) => String(a.title).localeCompare(String(b.title), 'fr'))
+    .map(s => {
+      const st = grpState(s);
+      return {
+        id: s.id,
+        t: s.title || 'Sans titre',
+        a: (s.artist || '') + (st === 'c' ? ' · déjà commune' : st === '2' ? ' · 2 versions' : ''),
+        ok: st === 'p'
+      };
+    });
+}
+function rGrpSend() {
+  const g = S.gs;
+  if (!g) return;
+  if (g.recap) {
+    const { songs, lists } = grpSendSel(),
+      n = grpMembers(),
+      what = [
+        songs.length ? plural(songs.length, 'chanson') : '',
+        lists.length ? plural(lists.length, 'liste') : ''
+      ]
+        .filter(Boolean)
+        .join(' et ');
+    modal(
+      `${mhead('Envoyer à ' + esc(GROUP.name), '', 'mclose', g.pre ? '' : 'gsback')}<p class="mq gsrecap"><b>${esc(what)}</b> ${songs.length + lists.length > 1 ? 'vont être visibles' : 'va être visible'} par ${n > 1 ? 'les ' + n + ' membres' : 'les membres'} de ${esc(GROUP.name)}.</p>
+      <ul class="gsum">${lists.map(l => `<li>${ic('list')}<span>${esc(l.name)}</span></li>`).join('')}${songs
+        .slice(0, 8)
+        .map(s => `<li>${ic('music')}<span>${esc(s.title)}</span></li>`)
+        .join(
+          ''
+        )}${songs.length > 8 ? `<li class="sm">et ${plural(songs.length - 8, 'autre chanson')}</li>` : ''}</ul>
+      <p class="sm">Les chansons envoyées deviennent <b>communes</b> : une seule version, pour toi et pour le groupe, sans copie. ${lists.length ? 'Les listes sont déplacées dans le groupe.' : ''}</p>
+      <div class="g2" style="margin-top:14px"><button class="big" data-a="${g.pre ? 'gsall' : 'gsback'}">${g.pre ? 'Modifier le choix' : 'Retour'}</button><button class="big acc" data-a="gsgo"${songs.length + lists.length ? '' : ' disabled'}>${ic('share')}Envoyer</button></div>`
+    );
+    return;
+  }
+  const ns = [...g.s].filter(id => grpSendable(S.songs.get(id))).length,
+    nl = [...g.l].filter(id => S.lists.has(id)).length;
+  modal(
+    `${mhead('Envoyer à ' + esc(GROUP.name), 'Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe.')}
+    <div class="segm" id="gstabs"><button data-a="gstab" data-t="s" class="${g.tab === 's' ? 'on' : ''}">Chansons${ns ? ' (' + ns + ')' : ''}</button><button data-a="gstab" data-t="l" class="${g.tab === 'l' ? 'on' : ''}">Listes${nl ? ' (' + nl + ')' : ''}</button></div>
+    <input type="search" id="gsq" placeholder="${g.tab === 'l' ? 'Chercher une liste' : 'Chercher une chanson'}" autocomplete="off" value="${esc(g.q)}">
+    <div class="row gsall"><button class="linkb" data-a="gsckall" id="gsckall"></button><span class="sm" id="gscnt"></span></div>
+    <div id="gsres" class="gsres"></div>
+    <button class="big w acc" style="margin-top:12px" data-a="gsnext" id="gsnext">Continuer</button>`
+  );
+  $('#modal .card').classList.add('gscard');
+  $('#gsq').addEventListener('input', e => {
+    g.q = e.target.value;
+    grpSendDraw();
+  });
+  grpSendDraw();
+}
+function grpSendDraw() {
+  const g = S.gs,
+    rows = grpSendRows(),
+    set = g.tab === 'l' ? g.l : g.s,
+    ok = rows.filter(r => r.ok),
+    all = ok.length && ok.every(r => set.has(r.id));
+  $('#gsres').innerHTML =
+    rows
+      .map(r =>
+        r.ok
+          ? `<button class="mi gsrow${set.has(r.id) ? ' on' : ''}" data-a="gstog" data-id="${esc(r.id)}" role="checkbox" aria-checked="${set.has(r.id)}"><span class="gsck">${set.has(r.id) ? ic('check') : ''}</span><span><span class="t1">${esc(r.t)}</span><span class="a1">${esc(r.a)}</span></span></button>`
+          : `<div class="mi gsrow off" aria-disabled="true"><span class="gsck"></span><span><span class="t1">${esc(r.t)}</span><span class="a1">${esc(r.a)}</span></span></div>`
+      )
+      .join('') || `<p class="sm">${g.tab === 'l' ? 'Aucune liste perso.' : 'Aucune chanson.'}</p>`;
+  const b = $('#gsckall');
+  b.hidden = !ok.length;
+  b.textContent = all ? 'Tout désélectionner' : 'Tout sélectionner';
+  const { songs, lists } = grpSendSel();
+  $('#gscnt').textContent =
+    songs.length + lists.length
+      ? plural(songs.length, 'chanson') + (lists.length ? ' · ' + plural(lists.length, 'liste') : '')
+      : '';
+  $('#gsnext').disabled = !(songs.length + lists.length);
+  const tb = $$('#gstabs button');
+  const ns = [...g.s].filter(id => grpSendable(S.songs.get(id))).length,
+    nl = [...g.l].filter(id => S.lists.has(id)).length;
+  if (tb.length === 2) {
+    tb[0].textContent = 'Chansons' + (ns ? ' (' + ns + ')' : '');
+    tb[1].textContent = 'Listes' + (nl ? ' (' + nl + ')' : '');
+  }
+}
+async function grpSendGo() {
+  const { songs, lists } = grpSendSel();
+  closeModal();
+  S.gs = null;
+  for (const l of lists) await grpMoveList(l);
+  for (const s of songs) if (scopeOf(s) === 'p') await grpShare(s);
+  S.ssel = null;
+  S.lsel = null;
+  const what = [
+    songs.length ? plural(songs.length, 'chanson') : '',
+    lists.length ? plural(lists.length, 'liste') : ''
+  ]
+    .filter(Boolean)
+    .join(' et ');
+  toast(`Envoyé à ${GROUP.name} : ${what}`);
+  if (S.view === 'list' && !S.lists.has(S.curList)) S.view = 'lists';
+  render();
+}
+
+/* ---------- chanson à deux versions : bascule Perso | Groupe et commandes ---------- */
+function grpSideHTML(s) {
+  const t = grpTwinOf(s);
+  if (!t) return '';
+  const p = scopeOf(s) === 'p' ? s : t,
+    g = p === s ? t : s;
+  return `<div class="segm gside" role="group" aria-label="Version affichée"><button data-a="gside" data-id="${esc(p.id)}" class="${s === p ? 'on' : ''}" aria-pressed="${s === p}">Perso</button><button data-a="gside" data-id="${esc(g.id)}" class="${s === g ? 'on' : ''}" aria-pressed="${s === g}">${esc(GROUP.name)}</button></div>`;
+}
+/* p (version perso) et g (version groupe) d'une chanson à deux versions, depuis l'une ou l'autre */
+function grpPair(s) {
+  const t = grpTwinOf(s);
+  if (!t) return null;
+  return scopeOf(s) === 'p' ? { p: s, g: t } : { p: t, g: s };
+}
+function grpVersModal() {
+  const s = cur(),
+    pr = grpPair(s);
+  if (!pr) return;
+  const lk = grpLocked(pr.g),
+    n = grpMembers();
+  modal(
+    `${mhead('Versions perso et groupe', esc(s.title))}<p class="sm" style="margin-bottom:6px">Modifier une version n’a aucun effet sur l’autre.</p>
+    <button class="mi" data-a="gvcmp">${ic('split')}<span><span class="t1">Comparer</span><span class="a1">Ta version et celle de ${esc(GROUP.name)}, côte à côte</span></span></button>
+    <button class="mi" data-a="gvmerge"${lk ? ' disabled' : ''}>${ic('merge')}<span><span class="t1">Fusionner…</span><span class="a1">${lk ? 'Chanson verrouillée par un admin' : 'Passage par passage ; le résultat devient la version commune'}</span></span></button>
+    <button class="mi" data-a="gvkg">${ic('download')}<span><span class="t1">Ne garder que la version du groupe</span><span class="a1">Ta version perso va dans l’historique, la chanson redevient commune</span></span></button>
+    <button class="mi dan" data-a="gvkp"${lk ? ' disabled' : ''}>${ic('upload')}<span><span class="t1">Ne garder que ma version</span><span class="a1">${lk ? 'Chanson verrouillée par un admin' : `Elle remplace celle du groupe pour ${n > 1 ? 'les ' + n + ' membres' : 'tous les membres'}`}</span></span></button>
+    <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+  );
+}
+async function grpDoKeepGroup(pr) {
+  const g = await grpKeepGroup(pr.p);
+  if (!g) return toast('Impossible : la version du groupe n’est plus là');
+  toast('Chanson commune : version du groupe gardée (ta version est dans l’historique)');
+  openSong(g.id, S.listCtx);
+}
+function grpDoKeepPerso(pr) {
+  if (grpLocked(pr.g)) return toast('Chanson verrouillée par un admin du groupe');
+  const n = grpMembers();
+  ask(
+    `Remplacer la version de ${GROUP.name} par la tienne, pour ${n > 1 ? 'les ' + n + ' membres' : 'tous les membres'} ? L’ancienne version du groupe reste dans l’historique partagé.`,
+    'Remplacer pour tous',
+    async () => {
+      const c = await grpKeepPerso(pr.p);
+      if (!c) return toast('Impossible : la version du groupe n’est plus là');
+      toast(`Ta version est maintenant celle de ${GROUP.name}`);
+      openSong(c.id, S.listCtx);
+    }
+  );
+}
+async function grpDoMerge(pr) {
+  if (grpLocked(pr.g)) return toast('Chanson verrouillée par un admin du groupe');
+  let o = null;
+  try {
+    const j = await DB.get('meta', 'from:' + pr.p.id);
+    if (j) o = normalizeSong(JSON.parse(j));
+  } catch (e) {}
+  const done = async song => {
+    const g = S.songs.get(pr.g.id),
+      p = S.songs.get(pr.p.id);
+    if (!g || !p) return toast('Une des versions n’est plus là');
+    await addVersion(g);
+    const n = normalizeSong({ ...song, id: g.id, scope: 'c', created: g.created, lock: g.lock });
+    delete n.twin;
+    clPersoApply(n, clPersoOf(p));
+    await saveSong(n);
+    await grpRemove(p, n);
+    toast('Fusion faite : la chanson est commune');
+    openSong(n.id, S.listCtx);
+  };
+  const res = mergeSongs(o, pr.g, pr.p);
+  if (!res.conflicts.length)
+    return ask(
+      `Fusionner ta version et celle de ${GROUP.name} ? Les changements ne se touchent pas : ils sont tous gardés, et le résultat devient la version commune.`,
+      'Fusionner',
+      () => done(res.song),
+      false
+    );
+  mergeModal({
+    title: pr.g.title,
+    o,
+    a: pr.g,
+    b: pr.p,
+    la: GROUP.name,
+    lb: 'Ta version',
+    intro: 'Le résultat devient la version commune, pour toi et pour le groupe.',
+    done
+  });
+}
+
+/* ---------- éditeur : « Modifier : les deux | seulement perso | seulement groupe » ---------- */
+const GRP_ED = [
+  ['both', 'Les deux'],
+  ['p', 'Seulement perso'],
+  ['g', 'Seulement groupe']
+];
+function grpEdScopeHTML() {
+  if (!E || E.isNew || !inGroup()) return '';
+  const s = S.songs.get(E.draft.id);
+  if (!s || scopeOf(s) !== 'c') return '';
+  const v = E.gscope || 'both';
+  return `<div class="gedsc"><label><span>Modifier :</span><select id="gedsc" aria-label="Version à modifier">${GRP_ED.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${
+    v === 'p'
+      ? '<p class="sm">À l’enregistrement, la chanson aura deux versions : le groupe ne verra rien.</p>'
+      : v === 'g'
+        ? `<p class="sm">À l’enregistrement, la chanson aura deux versions : ${esc(GROUP.name)} voit ta modification, ta version perso garde l’ancienne.</p>`
+        : ''
+  }</div>`;
+}
+/* enregistrement d'une chanson commune modifiée « seulement perso » ou « seulement groupe » : elle est
+   séparée en deux versions ; rend la version enregistrée (ou null : enregistrement normal) */
+async function grpEdSave(d) {
+  const mode = E && E.gscope;
+  if (!mode || mode === 'both') return null;
+  const prev = S.songs.get(d.id);
+  if (!prev || scopeOf(prev) !== 'c') return null;
+  const p = await grpSplit(prev); // prev devient la version groupe (même identifiant), p la version perso
+  if (!p) return null;
+  if (mode === 'p') {
+    const n = normalizeSong({ ...d, id: p.id, scope: 'p', twin: prev.id, created: p.created });
+    clPersoApply(n, clPersoOf(p));
+    await saveSong(n);
+    return n;
+  }
+  const n = normalizeSong({
+    ...d,
+    id: prev.id,
+    scope: 'g',
+    twin: p.id,
+    created: prev.created,
+    lock: prev.lock
+  });
+  clPersoApply(n, clPersoOf(prev));
+  await saveSong(n);
+  return n;
+}
+
+/* ---------- sélection multiple (recherche et listes) ---------- */
+S.ssel = null;
+S.lsel = null;
+const selBar = (n, a, cancel) =>
+  `<div class="selbar"><span>${n ? plural(n, 'choisie') : 'Touche pour choisir'}</span><button class="btn" data-a="${cancel}">Annuler</button><button class="btn acc" data-a="${a}"${n ? '' : ' disabled'} title="Envoyer à ${esc(GROUP.name)}">${ic('share')}Envoyer</button></div>`;
+
+/* ---------- actions ---------- */
+{
+  const msong0 = A.msong,
+    mtoggle0 = A.mtoggle;
+  /* ajouter une chanson « perso seulement » à une liste du groupe propose de l'envoyer au groupe */
+  const toGrpList = (l, s, add) => {
+    if (!isGrp(l) || !grpSendable(s) || l.songIds.includes(s.id)) return false;
+    ask(
+      `Envoyer « ${s.title} » à ${GROUP.name} ? Pour être dans une liste du groupe, elle devient commune : les membres la verront.`,
+      'Envoyer et ajouter',
+      async () => {
+        await grpShare(s);
+        await add();
+      },
+      false
+    );
+    return true;
+  };
+  Object.assign(A, {
+    msong: b => {
+      const l = S.lists.get(S.curList),
+        s = l && S.songs.get(b.dataset.id);
+      if (!s) return msong0(b);
+      const id = grpSideId(s, l);
+      if (id !== s.id) return msong0({ dataset: { ...b.dataset, id } });
+      if (
+        toGrpList(l, s, async () => {
+          l.songIds = [...l.songIds, s.id];
+          await saveList(l);
+          addSongsModal();
+          rList();
+        })
+      )
+        return;
+      return msong0(b);
+    },
+    mtoggle: b => {
+      const l = S.lists.get(b.dataset.id),
+        s = S.songs.get(S.addId) || cur();
+      if (!l || !s) return mtoggle0(b);
+      const id = grpSideId(s, l);
+      if (id !== s.id) {
+        l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
+        saveList(l);
+        return S.mdraw && S.mdraw();
+      }
+      if (
+        toGrpList(l, s, async () => {
+          l.songIds = [...l.songIds, s.id];
+          await saveList(l);
+          addtoModal(s.id);
+        })
+      )
+        return;
+      return mtoggle0(b);
+    },
+    gsend: () => {
+      closeModal();
+      grpSendModal();
+    },
+    gstab: b => {
+      S.gs.tab = b.dataset.t;
+      S.gs.q = '';
+      rGrpSend();
+    },
+    gstog: b => {
+      const g = S.gs,
+        set = g.tab === 'l' ? g.l : g.s,
+        id = b.dataset.id;
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      grpSendDraw();
+    },
+    gsckall: () => {
+      const g = S.gs,
+        set = g.tab === 'l' ? g.l : g.s,
+        ok = grpSendRows().filter(r => r.ok),
+        all = ok.every(r => set.has(r.id));
+      ok.forEach(r => (all ? set.delete(r.id) : set.add(r.id)));
+      grpSendDraw();
+    },
+    gsnext: () => {
+      S.gs.recap = true;
+      rGrpSend();
+    },
+    gsback: () => {
+      S.gs.recap = false;
+      rGrpSend();
+    },
+    gsall: () => {
+      S.gs.recap = false;
+      S.gs.pre = false;
+      rGrpSend();
+    },
+    gsgo: () => grpSendGo(),
+    gside: b => {
+      if (b.dataset.id === S.cur || !S.songs.has(b.dataset.id)) return;
+      const y = window.scrollY;
+      openSong(b.dataset.id, S.listCtx);
+      window.scrollTo(0, y);
+    },
+    gvers: () => grpVersModal(),
+    gvcmp: () => {
+      const pr = grpPair(cur());
+      if (!pr) return;
+      closeModal();
+      const back = () => grpVersModal();
+      diffModal({
+        title: pr.p.title,
+        a: pr.p,
+        b: pr.g,
+        la: 'Perso',
+        lb: GROUP.name,
+        back,
+        actions: [
+          {
+            label: 'Garder celle du groupe',
+            fn: () => {
+              closeModal();
+              S.df = null;
+              grpDoKeepGroup(pr);
+            }
+          },
+          ...(grpLocked(pr.g)
+            ? []
+            : [
+                {
+                  label: 'Garder la mienne',
+                  fn: () => {
+                    closeModal();
+                    S.df = null;
+                    grpDoKeepPerso(pr);
+                  }
+                }
+              ])
+        ]
+      });
+    },
+    gvkg: () => {
+      const pr = grpPair(cur());
+      closeModal();
+      if (!pr) return;
+      ask(
+        'Ne garder que la version du groupe ? Ta version perso va dans l’historique et la chanson redevient commune.',
+        'Garder celle du groupe',
+        () => grpDoKeepGroup(pr),
+        false
+      );
+    },
+    gvkp: () => {
+      const pr = grpPair(cur());
+      closeModal();
+      if (pr) grpDoKeepPerso(pr);
+    },
+    gvmerge: () => {
+      const pr = grpPair(cur());
+      closeModal();
+      if (pr) grpDoMerge(pr);
+    },
+    // sélection multiple dans la recherche
+    ssel: () => {
+      S.ssel = S.ssel ? null : new Set();
+      rSearch();
+    },
+    sseltog: b => {
+      const id = b.dataset.id;
+      if (!S.ssel || !grpSendable(S.songs.get(id))) return;
+      if (S.ssel.has(id)) S.ssel.delete(id);
+      else S.ssel.add(id);
+      rSearch();
+    },
+    ssend: () => grpSendModal({ s: S.ssel || [] }),
+    // sélection multiple dans Mes listes
+    lsel: () => {
+      S.lsel = S.lsel ? null : new Set();
+      rLists();
+    },
+    lseltog: b => {
+      const id = b.dataset.id,
+        l = S.lists.get(id);
+      if (!S.lsel || !l || isGrp(l)) return;
+      if (S.lsel.has(id)) S.lsel.delete(id);
+      else S.lsel.add(id);
+      rLists();
+    },
+    lsend: () => grpSendModal({ l: S.lsel || [] })
+  });
+}
+/* le sélecteur de l'éditeur est un <select> : son changement passe par l'événement change */
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t || t.id !== 'gedsc' || !E) return;
+  E.gscope = t.value;
+  const w = t.closest('.gedsc');
+  if (w) w.outerHTML = grpEdScopeHTML();
+});
 
 /* ---------- annotations perso et partagées (N1) ----------
    Deux sortes d'annotations sous une ligne :

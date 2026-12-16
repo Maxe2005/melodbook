@@ -607,3 +607,23 @@
   padding: 10px;
   border-radius: 10px;
 }
+/* chanson commune : « Modifier : Les deux | Seulement perso | Seulement groupe » (4.0, G2) */
+.gedsc {
+  margin-top: 8px;
+}
+.gedsc label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--mute);
+}
+.gedsc select {
+  width: auto;
+  min-height: 34px;
+  padding: 2px 10px;
+  font-size: 14px;
+}
+.gedsc .sm {
+  margin-top: 4px;
+}

@@ -75,7 +75,8 @@ function listCtxOk() {
   const c = S.listCtx;
   if (!c) return null;
   const l = S.lists.get(c.id);
-  if (!l || (l.songIds || [])[c.idx] !== S.cur) return null;
+  // la liste porte la version de son côté ; la bascule Perso | Groupe garde la navigation de la liste
+  if (!l || !grpSameId((l.songIds || [])[c.idx], S.cur)) return null;
   return { c, l };
 }
 function rMap(s) {
@@ -109,7 +110,7 @@ function listNav() {
   const l = S.lists.get(c.id);
   if (!l) return '';
   const ids = l.songIds || [];
-  if (ids[c.idx] !== S.cur) return '';
+  if (!grpSameId(ids[c.idx], S.cur)) return '';
   let p = -1,
     n = -1;
   for (let i = c.idx - 1; i >= 0; i--)
@@ -174,7 +175,7 @@ function rSong() {
   const k = s.shift || 0,
     key = songKey(s),
     yt = ytId(s.yt);
-  let h = `${cfBanner(s)}<header class="sh"><h1>${esc(s.title || 'Sans titre')}${grpTag(s)}</h1>${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${cfBanner(s)}<header class="sh"><h1>${esc(s.title || 'Sans titre')}${grpTag(s, { no2: true })}</h1>${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<span class="pill">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</span>`;
 

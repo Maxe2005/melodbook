@@ -456,3 +456,14 @@ body.an .ln:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* chanson à deux versions : bascule Perso | Groupe dans l'en-tête (4.0, G2) */
+.sh .gside {
+  display: inline-grid;
+  margin: 8px 0 2px;
+  min-width: 220px;
+}
+.sh .gside button {
+  min-height: 34px;
+  font-size: 14px;
+  padding: 0 14px;
+}
