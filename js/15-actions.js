@@ -1739,6 +1739,18 @@ const A = {
     anModal();
   },
   anfix: b => anApply(+b.dataset.i),
+  anfold: b => {
+    const c = b.closest('.ancard'),
+      f = !c.classList.contains('fold');
+    c.classList.toggle('fold', f);
+    b.setAttribute('aria-expanded', !f);
+    S.prefs.anFold = { ...(S.prefs.anFold || {}), [b.dataset.f]: f };
+    savePrefs();
+  },
+  ancmp: () => {
+    S.anCmp = !S.anCmp;
+    anModal();
+  },
   anskip: b => {
     const x = S.an && S.an.issues[+b.dataset.i];
     if (x) (S.anSkip = S.anSkip || new Set()).add(x.title + '|' + x.txt);

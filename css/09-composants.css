@@ -902,6 +902,226 @@ nav.tabs button.on .i {
   line-height: 1.5;
   word-break: break-word;
 }
+/* analyse en tableau de bord : cartes repliables (téléphone : une colonne ; tablette : 2 ; ordinateur : 3) */
+html:not([data-lay='phone']) #modal.anw .card {
+  width: 90vw;
+  max-width: 1600px;
+  max-height: 90vh;
+}
+.anboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ancol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+html[data-lay='phone'] .ancol {
+  display: contents;
+}
+html[data-lay='phone'] .ancard[data-f='key'] {
+  order: 1;
+}
+html[data-lay='phone'] .ancard[data-f='sug'] {
+  order: 2;
+}
+html[data-lay='phone'] .ancard[data-f='deg'] {
+  order: 3;
+}
+html[data-lay='phone'] .ancard[data-f='mod'] {
+  order: 4;
+}
+html[data-lay='tablet'] .anboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'a b' 'c b';
+  align-items: start;
+}
+html[data-lay='pc'] .anboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-areas: 'a b c';
+  align-items: start;
+}
+.ancol.c1 {
+  grid-area: a;
+}
+.ancol.c2 {
+  grid-area: b;
+}
+.ancol.c3 {
+  grid-area: c;
+}
+.ancard {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.anhd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.anhd > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.anhd .i {
+  flex: 0 0 auto;
+  color: var(--mute);
+  transition: transform 0.15s;
+}
+.ancard.fold .anhd .i {
+  transform: rotate(-90deg);
+}
+.anbody {
+  padding: 0 12px 12px;
+}
+.ancard.fold .anbody {
+  display: none;
+}
+.anbody > p.sm {
+  margin: 0 0 6px;
+}
+.anct {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--s2);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  vertical-align: 1px;
+}
+.anct.hi {
+  background: #d24a4a;
+  color: #fff;
+}
+.ankeys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.ankeys > div {
+  background: var(--s1);
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+.ankeys p {
+  margin: 0;
+}
+.ankv {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.anconf {
+  display: flex;
+  gap: 3px;
+  height: 26px;
+  align-items: center;
+}
+.anconf i {
+  width: 14px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.anconf.c1 i:nth-child(-n + 1),
+.anconf.c2 i:nth-child(-n + 2),
+.anconf.c3 i:nth-child(-n + 3) {
+  background: var(--ch);
+}
+.ankbt {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.ankbt .btn.on {
+  border-color: var(--ch);
+  color: var(--ch);
+}
+.antab .anp:last-child {
+  margin-bottom: 0;
+}
+.antab {
+  margin-top: 10px;
+}
+.antags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.antag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--s2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.antag.k2 b {
+  color: var(--ch);
+}
+.antag.ok {
+  background: color-mix(in srgb, var(--ok, #2f9a72) 18%, transparent);
+  color: var(--ok, #2f9a72);
+  font-weight: 700;
+}
+.antag.chk {
+  background: #e0822b22;
+  color: #e0822b;
+  font-weight: 700;
+}
+.anmr {
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.anmr .antag {
+  margin-left: auto;
+}
+.anms {
+  margin: 2px 0 4px;
+}
+.ans details summary {
+  cursor: pointer;
+  color: var(--mute);
+}
+.ans details[open] summary {
+  margin-bottom: 4px;
+}
+.ans:last-child {
+  margin-bottom: 0;
+}
+.anfoot {
+  margin: 12px 0 0;
+}
+.anclose {
+  margin-top: 8px;
+}
+html:not([data-lay='phone']) .anclose {
+  display: none;
+}
 .lnk {
   background: none;
   border: 0;

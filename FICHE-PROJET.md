@@ -119,11 +119,16 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - portées : clavier, texte ABC, écoute, liaisons, triolets ;
   - minutage avec la vidéo ;
   - historique des versions.
-- **Analyse** (menu ⋯ › Analyser) :
+- **Analyse** (menu ⋯ › Analyser), en tableau de bord :
+  - grande fenêtre (90 % de l'écran) sur tablette et ordinateur, en cartes : 3 colonnes sur ordinateur
+    (Tonalité + Modulations | Degrés | Suggestions), 2 sur tablette, une seule sur téléphone ;
+  - toutes les cartes se replient, état retenu (`S.prefs.anFold`) ; Suggestions avec compteur dans l'en-tête,
+    repliée par défaut au-delà de 3 suggestions (téléphone compris) ;
+  - carte Tonalité : indiquée, détectée, confiance, bouton Appliquer, bouton Comparer côte à côte quand les
+    deux diffèrent (degrés dans les deux tonalités) ;
   - tonalité calculée parmi les 24, sans les parties modulées ;
-  - comparaison côte à côte quand la tonalité indiquée diffère de celle détectée ;
-  - degrés et progressions connues, alignés en colonnes ;
-  - étude des parties modulées (relation, préparation, cohérence) ;
+  - degrés et progressions connues (en étiquettes), alignés en colonnes, par partie ;
+  - carte Modulations : une ligne par partie modulée (relation, préparation, cohérence), détails dépliables ;
   - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, découpage, répétitions d'affilée.
 - **Sauvegardes :**
   - export d'un fichier horodaté ;
