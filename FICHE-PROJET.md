@@ -1,6 +1,6 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.46** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.0** (16 décembre 2026).
 
 ## 1. Contexte
 
