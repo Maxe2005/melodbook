@@ -2,7 +2,7 @@
    Mélod’Book — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV = '3.46';
+const APPV = '3.54';
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
@@ -233,7 +233,9 @@ const S = {
     rpNext: true,
     disp: 'auto',
     cols: 'auto',
-    pane: true,
+    sidePane: 'right',
+    sideOpen: true,
+    tabletTools: 'auto',
     favArt: [],
     recArt: []
   },

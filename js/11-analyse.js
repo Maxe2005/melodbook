@@ -427,6 +427,7 @@ function anRelation(a, b, pf) {
   const d = (((b.t - a.t) % 12) + 12) % 12;
   if (a.mi === b.mi) {
     const T = {
+      0: ['même tonalité que la tonalité principale détectée', '', 1],
       1: ['un demi-ton au-dessus', 'la montée « camionneur », très courante pour un dernier refrain', 1],
       2: ['un ton au-dessus', 'la montée classique d’un dernier refrain', 1],
       11: ['un demi-ton en dessous', '', 0],
@@ -486,26 +487,33 @@ function anSections(s, W, ref, all, pf) {
     if (ref) {
       const rel = anRelation(ref, k, pf);
       S2.notes.push(`Relation avec ${anKeyName(ref.t, ref.mi, pf)} : ${rel.txt}.`);
+      /* résumé court pour la ligne du tableau de bord */
+      S2.rel = rel.txt.split(' : ')[0];
+      S2.prep = '';
       /* préparation */
       const before = all.filter(e => e.x && e.pi < S2.pis[0]),
         prev = before[before.length - 1],
         first = es[0];
       if (prev) {
         const dv = (((prev.x.r - k.t) % 12) + 12) % 12;
-        if (dv === 7 && (prev.x.q === 'M' || prev.x.sev === '7'))
+        if (dv === 7 && (prev.x.q === 'M' || prev.x.sev === '7')) {
           S2.notes.push(`Préparée par ${prev.c}, la dominante de ${S2.key} : enchaînement très naturel.`);
-        else if (
+          S2.prep = `préparée par ${prev.c} (dominante)`;
+        } else if (
           prev.x.sev !== '7' &&
           anFit(prev.x, ref.t, ref.mi)[0] === 'dia' &&
           anFit(prev.x, k.t, k.mi)[0] === 'dia'
-        )
+        ) {
           S2.notes.push(
             `Accord pivot : ${prev.c} appartient aux deux tonalités (${anRoman(prev.x, ref.t, ref.mi)} → ${anRoman(prev.x, k.t, k.mi)}).`
           );
-        else
+          S2.prep = `accord pivot ${prev.c}`;
+        } else {
           S2.notes.push(
             `Modulation directe, sans préparation (${prev.c} → ${first ? first.c : '…'}) : fréquent en pop, plus abrupt à l’oreille.`
           );
+          S2.prep = 'directe, sans préparation';
+        }
       }
       if (first && anTonic(first.x, k.t, k.mi))
         S2.notes.push(
@@ -555,6 +563,7 @@ function anSections(s, W, ref, all, pf) {
         );
       else S2.notes.push('Le morceau se termine dans cette tonalité.');
       S2.ok = ok;
+      S2.coh = `${S2.fitNew} % dans la gamme`;
     }
   }
   return secs;
@@ -1096,6 +1105,12 @@ const anLegend = list =>
         `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${l}</span>`
     )
     .join('')}</p>`;
+/* Carte repliable du tableau de bord ; l'état replié est retenu dans S.prefs.anFold */
+function anCard(id, title, body, def) {
+  const F = S.prefs.anFold || {},
+    f = id in F ? !!F[id] : !!def;
+  return `<section class="ancard${f ? ' fold' : ''}" data-f="${id}"><button class="anhd" data-a="anfold" data-f="${id}" aria-expanded="${!f}"><span>${title}</span>${ic('down')}</button><div class="anbody">${body}</div></section>`;
+}
 function anModal() {
   const s = cur();
   if (!s) return;
@@ -1112,90 +1127,112 @@ function anModal() {
     s.shift ? t.replace(/\b[A-G][#b♯♭]?[^\s,:»«()….]*/g, m => (CH.test(m) ? showChord(m, s) : m)) : t;
   const conf = A.conf > 0.6 ? 'élevée' : A.conf > 0.25 ? 'moyenne' : 'faible',
     same = s.key && anSame(anParseKey(s.key), A.cands[0]);
-  let h = `<h2>Analyse du morceau</h2>`;
+  const head = `<div class="mhd"><div class="mht"><h2>Analyse du morceau</h2><p class="sm">${esc(s.title || '')}</p></div><button class="ib" data-a="mclose" aria-label="Fermer">${ic('x')}</button></div>`;
   if (!A.chords.length && !(A.secs || []).length) {
-    modal(h + `<p>Aucun accord à analyser.</p><button class="big w" data-a="mclose">Fermer</button>`);
+    modal(head + `<p>Aucun accord à analyser.</p><button class="big w" data-a="mclose">Fermer</button>`);
     return;
   }
-  h += `<div class="anb"><p class="sm" style="margin:0">Tonalité principale détectée · confiance ${conf}</p><p style="margin:2px 0 6px;font-size:20px;font-weight:700"><span style="color:var(--ch)">${esc(kd(A.key))}</span> <span class="sm" style="font-weight:400">${esc(anFr(kd(A.key)))}</span></p>
-    ${A.excl ? `<p class="sm" style="margin:0 0 6px">Calculée sans les parties modulées (${A.secs.map(x => esc(x.name)).join(', ')}).</p>` : ''}
-    ${A.alts.length ? `<p class="sm" style="margin:0 0 6px">Autre${A.alts.length > 1 ? 's' : ''} possibilité${A.alts.length > 1 ? 's' : ''} : ${A.alts.map(o => `<button class="lnk" data-a="ankey" data-k="${esc(o.name)}">${esc(kd(o.name))}</button>`).join(', ')}</p>` : ''}
-    ${same ? `<p class="sm" style="margin:0">C’est bien la tonalité de base indiquée.</p>` : `<p class="sm" style="margin:0 0 6px">${s.key ? `Tonalité de base indiquée : <b>${esc(kd(s.key))}</b>.` : 'Aucune tonalité de base indiquée.'}</p><button class="btn acc" data-a="ankey" data-k="${esc(A.key)}">${s.key ? 'Remplacer par ' : 'Enregistrer '}${esc(kd(A.key))}</button>`}</div>`;
-  const iss = A.issues;
-  h += `<h3 class="anh">Suggestions${iss.length ? ` (${iss.length})` : ''}</h3>`;
-  if (!iss.length)
-    h += `<p class="sm">Rien à signaler : pas de faute de frappe probable, pas d’incohérence entre les parties répétées.</p>`;
-  const ico = { typo: '⚠︎', inc: '≠', enh: '♯♭', mod: '↗', cut: '✂︎', name: '✎', rep: '×' };
-  h += iss
-    .map((x, i) => {
-      let act = '';
-      if ((x.k === 'typo' || x.k === 'inc') && x.to && x.occ.length)
-        act = `<button class="btn acc" data-a="anfix" data-i="${i}">Remplacer par ${sh(x.to)}</button>`;
-      else if (x.k === 'enh')
-        act = `<button class="btn acc" data-a="anfix" data-i="${i}">Tout écrire en ${esc(x.toRoot)}</button>`;
-      else if (x.k === 'mod')
-        act = `<button class="btn acc" data-a="anfix" data-i="${i}">Ajouter le repère ${esc(kd(x.toKey))}${x.back ? ` (et retour en ${esc(kd(x.back.key))})` : ''}</button>`;
-      else if (x.k === 'cut')
-        act = `<button class="btn acc" data-a="anfix" data-i="${i}">Découper ici</button>`;
-      else if (x.k === 'rep')
-        act = `<button class="btn acc" data-a="anfix" data-i="${i}">${x.mode === 'grpx' ? 'Passer à ×' + x.nb : 'Regrouper en ×' + (x.mode === 'grp' ? x.n : x.tot)}</button>`;
-      else if (x.k === 'name')
-        act = `<button class="btn acc" data-a="anfix" data-i="${i}">Renommer en ${esc(x.nm)}</button>`;
-      const T = x.k === 'typo' || x.k === 'inc' ? trT(x.title) : x.title;
-      return `<div class="ani sev${x.sev}"><div class="row" style="gap:8px;align-items:flex-start"><span class="anic">${ico[x.k] || '•'}</span><div style="flex:1;min-width:0"><b>${esc(T)}</b><p class="sm" style="margin:2px 0 0">${esc(x.txt)}</p>${act ? `<div class="row" style="margin-top:8px;gap:6px">${act}<button class="btn" data-a="anskip" data-i="${i}">Ignorer</button></div>` : ''}</div></div></div>`;
-    })
-    .join('');
   const k1 = A.ref ? kd(anKeyName(A.ref.t, A.ref.mi, anFlat(s))) : '',
     k2 = A.ref2 ? kd(anKeyName(A.ref2.t, A.ref2.mi, anFlat(s))) : '',
-    two = !!A.ref2;
-  h += `<h3 class="anh" id="an-chords">Accords et degrés${two ? '' : k1 ? ` en ${esc(k1)}` : ''}${A.secs.length ? ' <span class="sm" style="font-weight:400">(hors parties modulées)</span>' : ''}</h3>`;
+    two = !!A.ref2 && !!S.anCmp;
+  /* --- Tonalité --- */
+  let kh = `<div class="ankeys"><div><p class="sm">Indiquée</p><p class="ankv">${s.key ? esc(kd(s.key)) : '—'}</p><p class="sm">${s.key ? esc(anFr(kd(s.key))) : 'aucune'}</p></div><div><p class="sm">Détectée</p><p class="ankv" style="color:var(--ch)">${esc(kd(A.key))}</p><p class="sm">${esc(anFr(kd(A.key)))}</p></div><div><p class="sm">Confiance</p><p class="ankv anconf c${conf === 'élevée' ? 3 : conf === 'moyenne' ? 2 : 1}"><i></i><i></i><i></i></p><p class="sm">${conf}</p></div></div>`;
+  if (A.excl)
+    kh += `<p class="sm">Calculée sans les parties modulées (${A.secs.map(x => esc(x.name)).join(', ')}).</p>`;
+  if (A.alts.length)
+    kh += `<p class="sm">Autre${A.alts.length > 1 ? 's' : ''} possibilité${A.alts.length > 1 ? 's' : ''} : ${A.alts.map(o => `<button class="lnk" data-a="ankey" data-k="${esc(o.name)}">${esc(kd(o.name))}</button>`).join(', ')}</p>`;
+  if (same) kh += `<p class="sm">C’est bien la tonalité de base indiquée.</p>`;
+  else {
+    if (two)
+      kh += `<p class="sm">Accords dans la gamme : <b>${A.fit1} %</b> en ${esc(k1)}, <b>${A.fit2} %</b> en ${esc(k2)}.</p>`;
+    kh += `<div class="row ankbt"><button class="btn acc" data-a="ankey" data-k="${esc(A.key)}">Appliquer ${esc(kd(A.key))}</button>${A.ref2 ? `<button class="btn${two ? ' on' : ''}" data-a="ancmp" aria-pressed="${two}">${two ? 'Arrêter la comparaison' : 'Comparer côte à côte'}</button>` : ''}</div>`;
+  }
+  const cKey = anCard('key', 'Tonalité', kh);
+  /* --- Degrés et progressions --- */
+  let dh = '';
   if (two)
-    h += `<p class="sm" style="margin:-2px 0 8px">À gauche, la tonalité indiquée <b>${esc(k1)}</b> ; à droite, la tonalité détectée <b style="color:var(--ch)">${esc(k2)}</b>. La barre de couleur suit le même ordre. Accords dans la gamme : <b>${A.fit1} %</b> en ${esc(k1)}, <b>${A.fit2} %</b> en ${esc(k2)}.</p>`;
+    dh += `<p class="sm" style="margin:0 0 8px">À gauche, la tonalité indiquée <b>${esc(k1)}</b> ; à droite, la tonalité détectée <b style="color:var(--ch)">${esc(k2)}</b>. La barre de couleur suit le même ordre.</p>`;
   if (A.chords.length)
-    h +=
-      anTiles(A.chords, s, two) +
+    dh +=
+      `<div id="an-chords">${anTiles(A.chords, s, two)}</div>` +
       anLegend(A.chords) +
-      `<p class="sm" style="margin:4px 0 0">Touche un accord pour le voir au piano.</p>`;
-  /* parties modulées */
-  if (A.secs.length) {
-    h += `<h3 class="anh">Parties modulées</h3>`;
-    h += A.secs
-      .map(
-        (
-          x,
-          i
-        ) => `<div class="ans ${x.ok ? 'ok' : 'chk'}" id="an-sec${i}"><div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><b>${esc(x.name)}</b><span><b style="color:var(--ch)">${esc(kd(x.key))}</b> <span class="sm">${esc(anFr(kd(x.key)))}</span></span></div>
-      <p class="sm" style="margin:2px 0 6px">${x.explicit ? 'Repère de modulation présent' : 'Modulation détectée (pas encore de repère)'} · ${x.ok ? '<b style="color:var(--ok,#2f9a72)">cohérente</b>' : '<b style="color:#e0822b">à vérifier</b>'}</p>
-      <ul class="anl">${x.notes.map(n => `<li>${esc(trT(n))}</li>`).join('')}</ul>${anTiles(x.chords, s, false, i)}</div>`
-      )
-      .join('');
-  }
-  /* progressions */
+      `<p class="sm" style="margin:4px 0 0">Touche un accord pour le voir au piano.${A.secs.length ? ' Parties modulées à part.' : ''}</p>`;
   const parts = A.parts.filter(P => P.n);
-  if (parts.length) {
-    h +=
-      `<h3 class="anh">Progressions par partie</h3>` +
-      parts
-        .map(P => {
-          const two2 = two && P.inMain;
-          const cols =
-            (P.rn || [])
-              .map(
-                (r, i) =>
-                  `<span class="col"><i>${sh(P.dd[i].c)}</i><b>${esc(r)}</b>${two2 ? `<b class="k2">${esc((P.rn2 || [])[i] || '')}</b>` : ''}</span>`
-              )
-              .join('') + ((P.rn || []).length >= 16 ? '<span class="col"><i>&nbsp;</i><b>…</b></span>' : '');
-          const tags = `<span class="col ktag"><i>&nbsp;</i><b><span class="ank">${esc(kd(P.key))}</span></b>${two2 ? `<b><span class="ank k2">${esc(kd(P.key2))}</span></b>` : ''}</span>`;
-          const pr = [
-            ...(P.prog || []).map(x => (two2 ? k1 + ' : ' : '') + x),
-            ...(two2 ? (P.prog2 || []).map(x => k2 + ' : ' + x) : [])
-          ];
-          return `<div class="anp" style="border-left:3px solid ${pcol(s.parts[P.pi])}"><div class="row" style="justify-content:space-between"><b>${esc(P.name)}</b>${!P.inMain ? '<span class="sm">modulée ↗</span>' : ''}</div>${P.rn ? `<div class="angrid">${tags}${cols}</div>` : ''}${pr.length ? `<p class="sm" style="margin:2px 0 0">On y reconnaît ${esc(pr.join(' ; '))}.</p>` : ''}</div>`;
+  if (parts.length)
+    dh += `<div class="antab">${parts
+      .map(P => {
+        const two2 = two && P.inMain;
+        const cols =
+          (P.rn || [])
+            .map(
+              (r, i) =>
+                `<span class="col"><i>${sh(P.dd[i].c)}</i><b>${esc(r)}</b>${two2 ? `<b class="k2">${esc((P.rn2 || [])[i] || '')}</b>` : ''}</span>`
+            )
+            .join('') + ((P.rn || []).length >= 16 ? '<span class="col"><i>&nbsp;</i><b>…</b></span>' : '');
+        const tags = `<span class="col ktag"><i>&nbsp;</i><b><span class="ank">${esc(kd(P.key))}</span></b>${two2 ? `<b><span class="ank k2">${esc(kd(P.key2))}</span></b>` : ''}</span>`;
+        const pr = [
+          ...(P.prog || []).map(x => [x, two2 ? k1 : '']),
+          ...(two2 ? (P.prog2 || []).map(x => [x, k2, 1]) : [])
+        ];
+        return `<div class="anp" style="border-left:3px solid ${pcol(s.parts[P.pi])}"><div class="row" style="justify-content:space-between"><b>${esc(P.name)}</b>${!P.inMain ? '<span class="sm">modulée ↗</span>' : ''}</div>${P.rn ? `<div class="angrid">${tags}${cols}</div>` : ''}${pr.length ? `<div class="antags">${pr.map(([x, k, b]) => `<span class="antag${b ? ' k2' : ''}">${k ? `<b>${esc(k)}</b> ` : ''}${esc(x)}</span>`).join('')}</div>` : ''}</div>`;
+      })
+      .join('')}</div>`;
+  const cDeg = anCard('deg', `Degrés et progressions${two ? '' : k1 ? ` en ${esc(k1)}` : ''}`, dh);
+  /* --- Modulations : une ligne par partie modulée --- */
+  const cMod = A.secs.length
+    ? anCard(
+        'mod',
+        `Modulations <span class="anct">${A.secs.length}</span>`,
+        A.secs
+          .map(
+            (x, i) =>
+              `<div class="ans ${x.ok === false ? 'chk' : 'ok'}" id="an-sec${i}"><div class="row anmr"><b>${esc(x.name)}</b><span>→ <b style="color:var(--ch)">${esc(kd(x.key))}</b></span><span class="antag ${x.ok === false ? 'chk' : 'ok'}">${x.ok === false ? 'à vérifier' : 'cohérente'}</span></div>
+      <p class="sm anms">${[x.rel, x.prep, x.coh].filter(Boolean).map(esc).join(' · ') || esc(anFr(kd(x.key)))}${x.explicit ? '' : ' · <i>pas encore de repère</i>'}</p>
+      <details${S.anBackTo === '#an-sec' + i ? ' open' : ''}><summary class="sm">Détails</summary><ul class="anl">${x.notes.map(n => `<li>${esc(trT(n))}</li>`).join('')}</ul>${anTiles(x.chords, s, false, i)}</details></div>`
+          )
+          .join('')
+      )
+    : '';
+  /* --- Suggestions : repliées par défaut au-delà de 3 --- */
+  const iss = A.issues;
+  const ico = { typo: '⚠︎', inc: '≠', enh: '♯♭', mod: '↗', cut: '✂︎', name: '✎', rep: '×' };
+  const sgh = iss.length
+    ? iss
+        .map((x, i) => {
+          let act = '';
+          if ((x.k === 'typo' || x.k === 'inc') && x.to && x.occ.length)
+            act = `<button class="btn acc" data-a="anfix" data-i="${i}">Remplacer par ${sh(x.to)}</button>`;
+          else if (x.k === 'enh')
+            act = `<button class="btn acc" data-a="anfix" data-i="${i}">Tout écrire en ${esc(x.toRoot)}</button>`;
+          else if (x.k === 'mod')
+            act = `<button class="btn acc" data-a="anfix" data-i="${i}">Ajouter le repère ${esc(kd(x.toKey))}${x.back ? ` (et retour en ${esc(kd(x.back.key))})` : ''}</button>`;
+          else if (x.k === 'cut')
+            act = `<button class="btn acc" data-a="anfix" data-i="${i}">Découper ici</button>`;
+          else if (x.k === 'rep')
+            act = `<button class="btn acc" data-a="anfix" data-i="${i}">${x.mode === 'grpx' ? 'Passer à ×' + x.nb : 'Regrouper en ×' + (x.mode === 'grp' ? x.n : x.tot)}</button>`;
+          else if (x.k === 'name')
+            act = `<button class="btn acc" data-a="anfix" data-i="${i}">Renommer en ${esc(x.nm)}</button>`;
+          const T = x.k === 'typo' || x.k === 'inc' ? trT(x.title) : x.title;
+          return `<div class="ani sev${x.sev}"><div class="row" style="gap:8px;align-items:flex-start"><span class="anic">${ico[x.k] || '•'}</span><div style="flex:1;min-width:0"><b>${esc(T)}</b><p class="sm" style="margin:2px 0 0">${esc(x.txt)}</p>${act ? `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${act}<button class="btn" data-a="anskip" data-i="${i}">Ignorer</button></div>` : ''}</div></div></div>`;
         })
-        .join('');
-  }
-  h += `<p class="sm" style="margin-top:12px">L’analyse est une aide : elle se base sur les règles habituelles de l’harmonie et peut se tromper sur les morceaux très chromatiques ou modaux. Chaque correction peut être annulée depuis l’historique des versions.</p><button class="big w" style="margin-top:8px" data-a="mclose">Fermer</button>`;
+        .join('')
+    : `<p class="sm" style="margin:0">Rien à signaler : pas de faute de frappe probable, pas d’incohérence entre les parties répétées.</p>`;
+  const cSug = anCard(
+    'sug',
+    `Suggestions <span class="anct${iss.some(x => x.sev >= 2) ? ' hi' : ''}">${iss.length}</span>`,
+    sgh,
+    iss.length > 3
+  );
+  const h =
+    head +
+    `<div class="anboard"><div class="ancol c1">${cKey}${cMod}</div><div class="ancol c2">${cDeg}</div><div class="ancol c3">${cSug}</div></div>` +
+    `<p class="sm anfoot">L’analyse est une aide : elle se base sur les règles habituelles de l’harmonie et peut se tromper sur les morceaux très chromatiques ou modaux. Chaque correction peut être annulée depuis l’historique des versions.</p><button class="big w anclose" data-a="mclose">Fermer</button>`;
+  /* on garde la position de lecture quand le tableau de bord est redessiné (correction, comparaison) */
+  const m = $('#modal'),
+    old = !m.hidden && m.querySelector('.anboard') ? m.querySelector('.card').scrollTop : null;
   modal(h);
+  m.classList.add('anw');
+  if (old != null) m.querySelector('.card').scrollTop = old;
 }
 async function anApply(i) {
   const s = cur(),

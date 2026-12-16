@@ -16,6 +16,7 @@
     for (const l of lists)
       if (l && l.id) S.lists.set(l.id, { ...l, songIds: Array.isArray(l.songIds) ? l.songIds : [] });
     if (prefs) Object.assign(S.prefs, prefs);
+    delete S.prefs.pane; // ancien volet de gauche (supprimé en 4.0)
     if (Array.isArray(hist)) S.hist = hist.filter(h => S.songs.has(h.id));
     if (tabs && Array.isArray(tabs.tabs)) {
       S.tabs = tabs.tabs.filter(t => S.songs.has(t.id)).map(t => ({ id: t.id, pin: !!t.pin, y: 0 }));
@@ -48,7 +49,11 @@
       sessionStorage.removeItem('sb.resume');
     } catch (e) {}
     if (rv === 'more') show('more');
-    else render();
+    else if (rv && rv.startsWith('more:')) {
+      show('more');
+      S.moreSec = rv.slice(5);
+      show('mset');
+    } else render();
   }
   if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href))
     navigator.serviceWorker.register('sw.js').catch(() => {});

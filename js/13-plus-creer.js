@@ -14,7 +14,7 @@ function rHistory() {
   const v = $('#v-history');
   if (!v.dataset.built) {
     v.dataset.built = 1;
-    v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Historique</h1>
+    v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Bibliothèque</button><h1>Historique</h1>
   <div class="srch" style="margin-top:14px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="hq" placeholder="Chercher dans l'historique" autocomplete="off" aria-label="Chercher dans l'historique"></div>
   <p class="sm" id="hcount" style="margin-top:12px"></p><ul class="hl" id="hres"></ul><div id="hfoot"></div>`;
     $('#hq').addEventListener('input', rHistory);
@@ -197,116 +197,224 @@ function createToSong() {
 }
 let ctT = 0;
 
-async function rMore() {
-  const n = S.songs.size;
-  let est = '';
-  try {
-    if (navigator.storage && navigator.storage.estimate) {
-      const e = await navigator.storage.estimate();
-      est = ' · ' + (e.usage / 1048576).toFixed(1) + ' Mo utilisés';
-    }
-  } catch (e) {}
-  try {
-    if (navigator.storage && navigator.storage.persisted) S.persisted = await navigator.storage.persisted();
-  } catch (e) {}
-  const url = location.href.replace(/[?#].*$/, '');
+/* ---------- PAGE PLUS : sections, chacune dans sa sous-page ---------- */
+Object.assign(ICONS, {
+  user: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5',
+  book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
+  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v6M12 7.5v.01'
+});
+/* ordre des specs 4.0 (8.1) ; les tâches suivantes ajoutent leurs réglages dans la sous-page voulue */
+const MORE_SECS = [
+  ['compte', 'Compte et groupe', 'user'],
+  ['biblio', 'Bibliothèque', 'book'],
+  ['sauve', 'Sauvegardes', 'download'],
+  ['affich', 'Affichage', 'eye'],
+  ['lecture', 'Lecture et scène', 'play'],
+  ['sons', 'Sons', 'sound'],
+  ['apropos', 'À propos', 'info']
+];
+const THEMES = [
+  ['auto', 'Auto'],
+  ['light', 'Clair'],
+  ['dark', 'Sombre']
+];
+const TIMBRES = [
+  ['doux', 'Piano doux'],
+  ['epiano', 'Piano électrique'],
+  ['feutre', 'Feutré']
+];
+const optLabel = (opts, k) => (opts.find(o => o[0] === k) || opts[0])[1];
+/* boutons segmentés d'un réglage (action « pref ») */
+function prefSegm(k, opts, cur) {
+  return `<div class="segm">${opts.map(([v, l]) => `<button data-a="pref" data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+/* réglage numérique − valeur + (action « pstep ») */
+function prefStep(k, label, val) {
+  return `<div class="pstep"><button class="ib" data-a="pstep" data-k="${k}" data-d="-1" aria-label="${label} : moins">${ic('minus')}</button><span>${val}</span><button class="ib" data-a="pstep" data-k="${k}" data-d="1" aria-label="${label} : plus">${ic('plus')}</button></div>`;
+}
+const PSTEP = { font: [12, 30], speed: [1, 10] };
+/* résumé affiché sous le nom de chaque section */
+function moreSub(k) {
   const P = S.prefs;
-  $('#v-more').innerHTML = `<div class="top"><h1>Plus</h1></div>
-  <div class="card2"><h2><button class="hlink" data-a="gohist">Historique ${ic('right')}</button></h2>${S.hist.length ? `<ul class="hl">${histRows(S.hist.filter(h => S.songs.has(h.id)).slice(0, 3))}</ul>${S.hist.length > 3 ? `<button class="btn" style="margin-top:8px" data-a="gohist">Tout l'historique (${S.hist.filter(h => S.songs.has(h.id)).length})</button>` : ''}` : '<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
+  if (k === 'compte') {
+    if (!CLOUD_ON) return 'Synchronisation non disponible';
+    if (!CL.user) return 'Non connecté';
+    const cf = [...CL.cfl.values()].filter(c => S.songs.has(c.id)).length;
+    return (
+      (CL.user.email || CL.meta.email || 'Connecté') +
+      (cf ? ' · ' + plural(cf, 'chanson') + ' à fusionner' : '')
+    );
+  }
+  if (k === 'biblio') return 'Historique, importer mes favoris UG';
+  if (k === 'sauve')
+    return (
+      plural(S.songs.size, 'chanson') +
+      ', ' +
+      plural(S.lists.size, 'liste') +
+      ' · exporter, importer, examiner'
+    );
+  if (k === 'affich')
+    return (
+      'Thème ' +
+      optLabel(THEMES, P.theme).toLowerCase() +
+      ' · affichage ' +
+      optLabel(DISP, P.disp || 'auto').toLowerCase() +
+      ' · texte ' +
+      P.font +
+      ' px'
+    );
+  if (k === 'lecture') return 'Défilement, bandeau Reprendre, vidéo';
+  if (k === 'sons')
+    return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
+  if (k === 'apropos') return 'Mélod’Book ' + APPV + ' · partager, recharger l’app';
+  return '';
+}
+/* page Plus : la liste des sections. rMore() redessine aussi la sous-page ouverte */
+function rMore() {
+  if (S.view === 'mset') return rMoreSec();
+  $('#v-more').innerHTML = `<div class="top"><h1>Plus</h1></div><div class="plist">${MORE_SECS.map(
+    ([k, l, i]) =>
+      `<button class="prow" data-a="msec" data-k="${k}">${ic(i)}<span class="pt"><b>${l}</b><small>${esc(moreSub(k))}</small></span>${ic('right')}</button>`
+  ).join('')}</div>
+  <p class="sm" style="text-align:center;margin:20px 0">${aboutLine()}</p>`;
+}
+function aboutLine() {
+  return `Mélod’Book ${APPV} · hors ligne · ${CL.user ? 'tes données sont sur ' + DEVICE + ' et synchronisées' : 'tes données restent sur ' + DEVICE}`;
+}
+/* sous-page d'une section */
+async function rMoreSec() {
+  const k = S.moreSec || 'compte',
+    sec = MORE_SECS.find(x => x[0] === k) || MORE_SECS[0];
+  const P = S.prefs,
+    url = location.href.replace(/[?#].*$/, '');
+  let est = '';
+  if (k === 'sauve') {
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        const e = await navigator.storage.estimate();
+        est = ' · ' + (e.usage / 1048576).toFixed(1) + ' Mo utilisés';
+      }
+    } catch (e) {}
+    try {
+      if (navigator.storage && navigator.storage.persisted) S.persisted = await navigator.storage.persisted();
+    } catch (e) {}
+    if (S.view !== 'mset' || S.moreSec !== k) return;
+  }
+  let h = '';
+  if (k === 'compte') {
+    h =
+      cloudCardHTML() ||
+      `<div class="card2"><p class="sm">La synchronisation en ligne n’est pas configurée dans cette version de l’app : tes données restent sur ${DEVICE}.</p></div>`;
+  } else if (k === 'biblio') {
+    const hl = S.hist.filter(x => S.songs.has(x.id));
+    h = `<div class="card2"><h2><button class="hlink" data-a="gohist">Historique de consultation ${ic('right')}</button></h2>${hl.length ? `<ul class="hl">${histRows(hl.slice(0, 3))}</ul>${hl.length > 3 ? `<button class="btn" style="margin-top:8px" data-a="gohist">Tout l'historique (${hl.length})</button>` : ''}` : '<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
   <details class="card2 fold"><summary><h2>Importer mes favoris UG</h2>${ic('down')}</summary><ol class="steps" style="margin:4px 0 10px">
    <li>Copie le code ci-dessous et crée un favori Chrome nommé <b>liensug</b> dont l'adresse est ce code.</li>
    <li>Sur ultimate-guitar.com, connecté, ouvre « My tabs », choisis « All » et fais défiler jusqu'en bas.</li>
    <li>Tape <b>liensug</b> dans la barre d'adresse et touche le favori : tous les liens sont copiés.</li>
    <li>Ici : Ajouter, colle les liens, puis « Créer les chansons ».</li></ol>
-   <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></details>
-  <div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone, leur tablette ou leur ordinateur et ont leur propre Mélod’Book. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
-  <div class="card2"><h2>Sauvegarde</h2><p class="sm">${plural(n, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ${DEVICE}${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
-   <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer</button></div>
-   <button class="btn w" style="margin-top:8px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button>
-   <p class="sm" style="margin-top:10px">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>
-  ${cloudCardHTML()}
+   <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></details>`;
+  } else if (k === 'sauve') {
+    h = `<div class="card2"><h2>Fichier de sauvegarde</h2><p class="sm">${plural(S.songs.size, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ${DEVICE}${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
+   <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer un fichier</button></div></div>
+  <div class="card2"><h2>Examiner</h2><p class="sm">Compare une ou plusieurs sauvegardes avec l’app et récupère une chanson ou une liste précise.</p><button class="btn w" style="margin-top:10px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button></div>
   ${bkdCardHTML()}
-  <div class="card2"><h2>Réglages</h2>
-   <label class="f">Thème</label><div class="segm">${[
-     ['auto', 'Auto'],
-     ['light', 'Clair'],
-     ['dark', 'Sombre']
-   ]
-     .map(
-       ([k, l]) =>
-         `<button data-a="pref" data-k="theme" data-v="${k}" class="${P.theme === k ? 'on' : ''}">${l}</button>`
-     )
-     .join('')}</div>
-   <label class="f">Affichage</label><div class="segm">${DISP.map(
-     ([k, l]) =>
-       `<button data-a="pref" data-k="disp" data-v="${k}" class="${(P.disp || 'auto') === k ? 'on' : ''}">${l}</button>`
-   ).join('')}</div><p class="sm" style="margin-top:-4px">${
-     (P.disp || 'auto') === 'auto'
+  <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
+  } else if (k === 'affich') {
+    const d = P.disp || 'auto';
+    h = `<div class="card2"><label class="f">Thème</label>${prefSegm('theme', THEMES, P.theme)}
+   <label class="f">Type d’affichage</label>${prefSegm('disp', DISP, d)}<p class="sm" style="margin-top:-4px">${
+     d === 'auto'
        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
-       : `Affichage ${DISPFR[P.disp]} imposé, quelle que soit la taille de l’écran.`
+       : `Affichage ${DISPFR[d]} imposé, quelle que soit la taille de l’écran.`
    }</p>
-   <label class="f">Lecture sur 2 colonnes</label><div class="segm">${[
-     ['auto', 'Auto'],
-     ['1', '1 colonne'],
-     ['2', '2 colonnes']
+   <label class="f">Volet Plan et outils</label>${prefSegm(
+     'sidePane',
+     [
+       ['right', 'À droite'],
+       ['left', 'À gauche']
+     ],
+     P.sidePane || 'right'
+   )}<p class="sm" style="margin-top:-4px">Sur ordinateur, et sur tablette quand le volet est choisi. Touche \\ pour le masquer ou le rouvrir.</p>
+   <label class="f">Outils sur tablette</label>${prefSegm(
+     'tabletTools',
+     [
+       ['auto', 'Auto'],
+       ['pane', 'Volet'],
+       ['bottom', 'Barre en bas']
+     ],
+     P.tabletTools || 'auto'
+   )}<p class="sm" style="margin-top:-4px">Auto : volet en paysage, barre du plan en bas en portrait. Barre en bas : touche la chanson pour ouvrir les outils.</p>
+   <label class="f">Lecture sur 2 colonnes</label>${prefSegm(
+     'cols',
+     [
+       ['auto', 'Auto'],
+       ['1', '1 colonne'],
+       ['2', '2 colonnes']
+     ],
+     P.cols || 'auto'
+   )}<p class="sm" style="margin-top:-4px">Auto : 2 colonnes sur tablette ou ordinateur tenus en paysage, quand la place le permet.</p>
+   <label class="f">Taille du texte des chansons</label>${prefStep('font', 'Taille du texte', P.font + ' px')}
+   <p class="sm">Aussi réglable dans les outils de la chanson (A− A+).</p></div>`;
+  } else if (k === 'lecture') {
+    h = `<div class="card2"><label class="f">Vitesse de défilement</label>${prefStep('speed', 'Vitesse de défilement', 'vitesse ' + P.speed)}
+   <p class="sm">Vitesse de départ du défilement automatique, aussi réglable pendant la lecture.</p>
+   <label class="f">Bandeau « Reprendre » en fin de reprise</label>${prefSegm(
+     'rpBan',
+     [
+       ['1', 'Affiché'],
+       ['0', 'Masqué']
+     ],
+     P.rpBan !== false ? '1' : '0'
+   )}
+   ${
+     P.rpBan !== false
+       ? `<label class="f">Au dernier passage, un appui sur le bandeau</label>${prefSegm(
+           'rpNext',
+           [
+             ['1', 'Fait défiler la suite'],
+             ['0', 'Ne fait rien']
+           ],
+           P.rpNext !== false ? '1' : '0'
+         )}`
+       : ''
+   }
+   <label class="f">Voix secondaires (multi-voix)</label><div class="segm">${[
+     ['1', 'Affichées'],
+     ['0', 'Masquées']
    ]
      .map(
        ([k, l]) =>
-         `<button data-a="pref" data-k="cols" data-v="${k}" class="${(P.cols || 'auto') === k ? 'on' : ''}">${l}</button>`
+         `<button data-a="pref" data-k="vx" data-v="${k}" class="${(P.vx !== '0' ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
      )
      .join(
        ''
-     )}</div><p class="sm" style="margin-top:-4px">Auto : 2 colonnes sur tablette ou ordinateur tenus en paysage, quand la place le permet.</p>
-   <label class="f">Vidéo YouTube</label><div class="segm">${[
-     ['embed', 'Lecteur intégré'],
-     ['app', 'App YouTube']
-   ]
-     .map(
-       ([k, l]) =>
-         `<button data-a="pref" data-k="video" data-v="${k}" class="${P.video === k ? 'on' : ''}">${l}</button>`
-     )
-     .join('')}</div>
-   <label class="f">Application</label><button class="btn" data-a="reload" style="width:100%">Recharger l’app</button><p class="sm" style="margin-top:4px">Utile après une mise à jour. Tes chansons ouvertes en onglets sont conservées.</p>
-   <label class="f">Bandeau « Reprendre » en fin de reprise</label><div class="segm">${[
-     ['1', 'Affiché'],
-     ['0', 'Masqué']
-   ]
-     .map(
-       ([k, l]) =>
-         `<button data-a="pref" data-k="rpBan" data-v="${k}" class="${(P.rpBan !== false ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
-     )
-     .join('')}</div>
-   ${
-     P.rpBan !== false
-       ? `<label class="f">Au dernier passage, un appui sur le bandeau</label><div class="segm">${[
-           ['1', 'Fait défiler la suite'],
-           ['0', 'Ne fait rien']
-         ]
-           .map(
-             ([k, l]) =>
-               `<button data-a="pref" data-k="rpNext" data-v="${k}" class="${(P.rpNext !== false ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
-           )
-           .join('')}</div>`
-       : ''
-   }
-   <label class="f">Son du métronome</label><div class="segm">${[
-     ['1', 'Activé'],
-     ['0', 'Coupé']
-   ]
-     .map(
-       ([k, l]) =>
-         `<button data-a="pref" data-k="click" data-v="${k}" class="${(P.click ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
-     )
-     .join('')}</div>
-   <label class="f">Son des partitions et accords</label><div class="segm">${[
-     ['doux', 'Piano doux'],
-     ['epiano', 'Piano électrique'],
-     ['feutre', 'Feutré']
-   ]
-     .map(
-       ([k, l]) =>
-         `<button data-a="pref" data-k="timbre" data-v="${k}" class="${(P.timbre || 'doux') === k ? 'on' : ''}">${l}</button>`
-     )
-     .join('')}</div></div>
-  <p class="sm" style="text-align:center;margin:20px 0">Mélod’Book ${APPV} · hors ligne · ${CL.user ? 'tes données sont sur ' + DEVICE + ' et synchronisées' : 'tes données restent sur ' + DEVICE}</p>`;
+     )}</div><p class="sm" style="margin-top:-4px">Harmonies, échos et chœurs écrits sous les paroles, en petit et grisé, avec le nom de la voix.</p>
+   <label class="f">Vidéo YouTube</label>${prefSegm(
+     'video',
+     [
+       ['embed', 'Lecteur intégré'],
+       ['app', 'App YouTube']
+     ],
+     P.video
+   )}</div>`;
+  } else if (k === 'sons') {
+    h = `<div class="card2"><label class="f">Timbre des partitions et accords</label>${prefSegm('timbre', TIMBRES, P.timbre || 'doux')}
+   <label class="f">Métronome (clic)</label>${prefSegm(
+     'click',
+     [
+       ['1', 'Activé'],
+       ['0', 'Coupé']
+     ],
+     P.click ? '1' : '0'
+   )}</div>`;
+  } else if (k === 'apropos') {
+    h = `<div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone, leur tablette ou leur ordinateur et ont leur propre Mélod’Book. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
+  <div class="card2"><h2>Recharger l’app</h2><p class="sm">Utile après une mise à jour. Tes chansons ouvertes en onglets sont conservées.</p><button class="btn w" style="margin-top:10px" data-a="reload">${ic('refresh')}Recharger l’app</button></div>
+  <p class="sm" style="text-align:center;margin:20px 0">${aboutLine()}</p>`;
+  }
+  $('#v-mset').innerHTML =
+    `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>${sec[1]}</h1>${h}`;
 }
