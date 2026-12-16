@@ -10,6 +10,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/22-synchro.js',
   './js/23-fusion.js',
   './js/24-diff.js',
+  './js/29-guitare.js',
   './js/theme-initial.js',
   './css/01-base.css',
   './css/02-recherche.css',

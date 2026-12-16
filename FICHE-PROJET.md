@@ -59,6 +59,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion, groupe Mélod’IMT et membres (voir `FIREBASE.md`) |
   | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
   | `js/24-diff.js` | Comparateur comme git : moteur (`songDiff`, lignes puis mots, champs), fenêtre `diffModal` (une chanson) et `diffBatch` (liste maître-détail), historique des versions, sauvegardes |
+  | `js/29-guitare.js` | Guitare, moteur seul (specs 4.0, K1) : positions d'accords (dictionnaire de positions ouvertes + recherche des barrés en forme de Mi et de La et des autres positions), note de difficulté, diagrammes SVG, capo conseillé, simplification |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -150,7 +151,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 ## 6. Règles de conception déjà validées
 
-- **Pas de mention de capo ni de tablature** : l'utilisateur est pianiste. Les tablatures sont supprimées à l'import.
+- **Pas de capo hors vue Guitariste, pas de tablature** (specs 4.0, Q13) : les tablatures sont toujours supprimées à l'import ; le capo n'apparaîtra que dans la vue Guitariste (K2). `js/29-guitare.js` (K1) ne montre encore rien à l'écran.
 - **Pas de transposition automatique à l'import.** Quand on change la tonalité, une fenêtre propose de transposer.
 - **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour. Les tuiles d'une même section restent dans une seule grille `tiles()` (même espace entre rangées qu'entre colonnes) ; les lignes sous les tuiles vont dans `.mrows` (pas de trait sous la dernière) ; le titre de l'en-tête a une hauteur de ligne suffisante pour ne pas couper g, p, j.
 - **Barres de filtres :** style segmenté (classe `.chips`), défilement horizontal, pas d'écrasement.
