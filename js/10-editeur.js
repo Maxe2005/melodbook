@@ -168,7 +168,7 @@ function rEdit0() {
           return `<button class="ib" data-a="foldall" aria-label="${any ? 'Tout replier' : 'Tout déplier'}" title="${any ? 'Tout replier' : 'Tout déplier'}">${ic(any ? 'up' : 'down')}</button>`;
         })()
       : ''
-  }</div></div>
+  }</div>${grpEdScopeHTML()}</div>
   <p class="sm" id="ehint"></p>
   <details class="emeta" ${E.metaOpen ? 'open' : ''} id="emeta"><summary>Infos de la chanson</summary><div class="grid">
    <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>
@@ -869,12 +869,23 @@ async function saveEditor() {
   if (E.isNew) {
     d.fl0 = d.fl = detectFlats(d);
   }
-  const s = clone(d);
-  await saveSong(s);
+  let s = clone(d);
+  // chanson commune modifiée « seulement perso » ou « seulement groupe » : séparée en deux versions
+  const sp = await grpEdSave(s);
+  if (sp) s = sp;
+  else await saveSong(s);
   const wasNew = E.isNew;
   E.dirty = false;
   E.leaving = true;
-  toast(wasNew ? 'Chanson créée' : 'Modifications enregistrées');
+  toast(
+    wasNew
+      ? 'Chanson créée'
+      : sp
+        ? scopeOf(sp) === 'p'
+          ? 'Enregistrée dans ta version perso : le groupe ne voit rien'
+          : `Enregistrée pour ${GROUP.name} : ta version perso garde l’ancienne`
+        : 'Modifications enregistrées'
+  );
   openSong(s.id);
   E = null;
 }

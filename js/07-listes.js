@@ -10,13 +10,22 @@ function rLists() {
     v.innerHTML = `<div class="top"><h1>Mes listes</h1></div>
   <div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="lq" placeholder="Chercher une liste" autocomplete="off" aria-label="Chercher une liste"></div>
   <div class="row" style="margin-top:10px"><input type="text" id="nl" placeholder="Nouvelle liste, ex. Feu de camp" style="flex:1;min-width:160px"><button class="btn acc" data-a="newlist">${ic('plus')}Créer</button><button class="btn" data-a="newlist" data-g="1" id="nlg" hidden>${ic('plus')}Pour ${esc(GROUP.name)}</button></div>
-  <p class="sm" id="lcount" style="margin-top:12px"></p><ul class="ll" id="lres"></ul>`;
+  <div class="cntrow"><p class="sm" id="lcount"></p><button class="btn sselb" id="lselb" data-a="lsel" hidden></button></div><ul class="ll" id="lres"></ul>`;
     $('#lq').addEventListener('input', e => {
       S.lq = e.target.value;
       rLists();
     });
   }
   $('#nlg').hidden = !inGroup();
+  // sélection multiple des listes perso pour les envoyer au groupe (specs 4.0, 5.3)
+  const canSel = inGroup() && [...S.lists.values()].some(l => !isGrp(l));
+  if (!canSel) S.lsel = null;
+  const sel = S.lsel;
+  {
+    const b = $('#lselb');
+    b.hidden = !canSel;
+    b.textContent = sel ? 'Annuler' : 'Sélectionner';
+  }
   $('#lcount').textContent = S.lists.size
     ? q
       ? plural(ls.length, 'liste') + ' sur ' + S.lists.size
@@ -26,6 +35,10 @@ function rLists() {
     ls
       .map(l => {
         const n = (l.songIds || []).filter(id => S.songs.has(id)).length;
+        if (sel) {
+          const ok = !isGrp(l);
+          return `<li class="lrow sel${ok ? (sel.has(l.id) ? ' on' : '') : ' off'}"><button class="o" data-a="lseltog" data-id="${esc(l.id)}" role="checkbox" aria-checked="${sel.has(l.id)}"${ok ? '' : ' aria-disabled="true"'}><span class="gsck">${sel.has(l.id) ? ic('check') : ''}</span><span><span class="t1">${esc(l.name)}${grpTag(l)}</span><span class="a1">${plural(n, 'chanson')}</span></span></button></li>`;
+        }
         return `<li class="lrow"><button class="o" data-a="openlist" data-id="${esc(l.id)}"><span style="color:var(--ch)">${ic('list')}</span><span><span class="t1">${esc(l.name)}${grpTag(l)}</span><span class="a1">${plural(n, 'chanson')}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
       })
       .join('') +
@@ -33,7 +46,8 @@ function rLists() {
       ? '<li class="empty" style="display:block;border:0"><p class="b1">Aucune liste</p><p>Crée une liste pour une répète, un concert ou un feu de camp.</p></li>'
       : !ls.length
         ? '<li class="empty" style="display:block;border:0"><p>Aucune liste ne correspond.</p></li>'
-        : '');
+        : '') +
+    (sel ? `<li class="selli">${selBar(sel.size, 'lsend', 'lsel')}</li>` : '');
 }
 function rList() {
   const l = S.lists.get(S.curList);
@@ -44,7 +58,8 @@ function rList() {
     return rLists();
   }
   const ids = l.songIds || [],
-    has = ids.some(id => S.songs.has(id));
+    has = ids.some(id => S.songs.has(id)),
+    gOn = grpOn();
   $('#v-list').innerHTML =
     `<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn back" style="margin:0" data-a="lhome">${ic('back')}Listes</button><button class="ib" data-a="lopts" aria-label="Options de la liste">${ic('dots')}</button></div><h1>${esc(l.name)}${grpTag(l)}</h1>
   <div class="row" style="margin:14px 0 6px">${has ? `<button class="btn acc" data-a="lplay">${ic('play', 1)}Jouer la liste</button>` : ''}<button class="btn" data-a="laddsongs">${ic('plus')}Ajouter des chansons</button></div>
@@ -52,7 +67,7 @@ function rList() {
     .map((id, i) => {
       const s = S.songs.get(id);
       if (!s) return '';
-      return `<li class="lrow"><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title)}</span><span class="a1">${esc(s.artist || '')}</span></span></button><button class="ib" data-a="lup" data-i="${i}" aria-label="Monter">${ic('up')}</button><button class="ib" data-a="ldown" data-i="${i}" aria-label="Descendre">${ic('down')}</button><button class="ib" data-a="lrm" data-i="${i}" aria-label="Retirer de la liste">${ic('x')}</button></li>`;
+      return `<li class="lrow"><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title)}${gOn ? grpTag(s, { on: gOn }) : ''}</span><span class="a1">${esc(s.artist || '')}</span></span></button><button class="ib" data-a="lup" data-i="${i}" aria-label="Monter">${ic('up')}</button><button class="ib" data-a="ldown" data-i="${i}" aria-label="Descendre">${ic('down')}</button><button class="ib" data-a="lrm" data-i="${i}" aria-label="Retirer de la liste">${ic('x')}</button></li>`;
     })
     .join('')}</ul>
   ${has ? '' : '<div class="empty"><p>Liste vide. Touche « Ajouter » pour y mettre des chansons.</p></div>'}`;
@@ -65,15 +80,17 @@ function addSongsModal() {
   );
   const draw = () => {
     const q = norm($('#mq').value.trim());
+    // une seule ligne par chanson : la version du côté de la liste (groupe ou perso)
     const arr = [...S.songs.values()]
-      .filter(s => (!isGrp(l) || isGrp(s)) && (!q || ix(s).t.includes(q)))
-      .sort((a, b) => String(a.title).localeCompare(String(b.title), 'fr'))
-      .slice(0, 80);
+        .filter(s => grpSideId(s, l) === s.id && (!q || ix(s).t.includes(q)))
+        .sort((a, b) => String(a.title).localeCompare(String(b.title), 'fr'))
+        .slice(0, 80),
+      gOn = grpOn();
     $('#mres').innerHTML =
       arr
         .map(s => {
           const on = l.songIds.includes(s.id);
-          return `<button class="mi ${on ? 'on' : ''}" data-a="msong" data-id="${esc(s.id)}">${on ? ic('check') : ic('plus')}<span><span class="t1">${esc(s.title)}</span><span class="a1">${esc(s.artist || '')}</span></span></button>`;
+          return `<button class="mi ${on ? 'on' : ''}" data-a="msong" data-id="${esc(s.id)}">${on ? ic('check') : ic('plus')}<span><span class="t1">${esc(s.title)}${grpTag(s, { on: gOn })}</span><span class="a1">${esc(s.artist || '')}</span></span></button>`;
         })
         .join('') || '<p class="sm">Aucune chanson.</p>';
   };
@@ -91,10 +108,10 @@ function addtoModal(id = S.cur) {
     const q = norm(($('#mq') || {}).value || '');
     $('#mres').innerHTML =
       listsSorted()
-        .filter(l => (!isGrp(l) || isGrp(s)) && (!q || norm(l.name).includes(q)))
+        .filter(l => !q || norm(l.name).includes(q))
         .map(l => {
-          const on = (l.songIds || []).includes(s.id);
-          return `<button class="mi ${on ? 'on' : ''}" data-a="mtoggle" data-id="${esc(l.id)}">${on ? ic('check') : ic('plus')}${esc(l.name)}</button>`;
+          const on = (l.songIds || []).includes(grpSideId(s, l));
+          return `<button class="mi ${on ? 'on' : ''}" data-a="mtoggle" data-id="${esc(l.id)}">${on ? ic('check') : ic('plus')}${esc(l.name)}${grpTag(l)}</button>`;
         })
         .join('') || '<p class="sm">Pas encore de liste.</p>';
   };

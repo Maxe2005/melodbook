@@ -176,3 +176,136 @@ h1 .tag.grp {
   width: 14px;
   height: 14px;
 }
+/* groupe et perso (4.0, G2) : étiquettes « Perso » et « 2 versions » */
+.tag.ps {
+  color: var(--mute);
+  background: transparent;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tag.v2 {
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--acc);
+  font-weight: 600;
+  white-space: nowrap;
+}
+h1 .tag.ps,
+h1 .tag.v2 {
+  font-size: 13px;
+  vertical-align: middle;
+}
+/* filtre Toutes · Communes · Perso seulement · Groupe seulement · 2 versions : une barre qui défile */
+#slib {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#slib[hidden] {
+  display: none;
+}
+#slib button {
+  flex: none;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+/* sélection multiple (recherche et listes) pour envoyer au groupe */
+.sselb {
+  min-height: 34px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+#v-lists .cntrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+#v-lists .cntrow .sm {
+  margin: 0;
+}
+.gsck {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--mute);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gsck .i {
+  width: 16px;
+  height: 16px;
+}
+li.sel.on .gsck,
+.gsrow.on .gsck {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #1b1530;
+}
+li.sel.off,
+.gsrow.off {
+  opacity: 0.45;
+}
+li.sel .o {
+  gap: 12px;
+}
+.selli {
+  list-style: none;
+  border: 0;
+}
+.selbar {
+  position: sticky;
+  bottom: calc(var(--navh, 61px) + 8px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.selbar > span {
+  flex: 1;
+  font-size: 14px;
+  min-width: 0;
+}
+/* écran « Envoyer au groupe » */
+.gscard .gsall {
+  justify-content: space-between;
+  margin: 8px 0 2px;
+}
+.gsres {
+  max-height: min(52vh, 480px);
+  overflow-y: auto;
+}
+.gsrow .t1 {
+  font-size: 15px;
+}
+.gsrow .a1 {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+}
+.gsum {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 10px;
+}
+.gsum li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 15px;
+}
+.gsum .i {
+  color: var(--mute);
+  width: 18px;
+  height: 18px;
+}

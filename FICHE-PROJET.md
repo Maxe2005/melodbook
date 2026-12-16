@@ -58,7 +58,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
   | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion, groupe Mélod’IMT et membres (voir `FIREBASE.md`) |
   | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
-  | `js/25-groupe.js` | Groupe et perso (4.0) : opérations du modèle (`scope`, `twin`), migration depuis la 3.46, annonces de l'avance automatique, verrou des admins, outil « Lier au groupe » |
+  | `js/25-groupe.js` | Groupe et perso (4.0) : opérations du modèle (`scope`, `twin`), migration depuis la 3.46, annonces de l'avance automatique, verrou des admins, outil « Lier au groupe » ; écrans (G2) : étiquettes et filtres, écran « Envoyer au groupe » et sélection multiple, bascule Perso | Groupe et menu ⋯ › Perso et groupe, sélecteur « Modifier : » de l'éditeur |
   | `js/24-diff.js` | Comparateur comme git : moteur (`songDiff`, lignes puis mots, champs), fenêtre `diffModal` (une chanson) et `diffBatch` (liste maître-détail), historique des versions, sauvegardes |
   | `js/29-guitare.js` | Guitare, moteur seul (specs 4.0, K1) : positions d'accords (dictionnaire de positions ouvertes + recherche des barrés en forme de Mi et de La et des autres positions), note de difficulté, diagrammes SVG, capo conseillé, simplification |
   | `js/28-video.js` | Vidéo flottante sur tablette et ordinateur (`#vid` en lecture, `#evid` pour le minutage) : déplacement, taille 16:9, aimant, pastille, place retenue (`vidPos`) |
@@ -109,6 +109,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - les résultats qui commencent par le texte tapé passent en premier ;
   - tri (modifiée, ouverte, titre, artiste) aligné avec le nombre de chansons ;
   - filtres Toutes, Favoris, À compléter (grille, vidéo, tonalité, source), en barres qui défilent ;
+  - avec un groupe : filtre Toutes · Communes · Perso seulement · Groupe seulement · 2 versions (`S.lib`), étiquettes « Perso », groupe (jaune) et « 2 versions » ; une chanson à deux versions n'a qu'une ligne (la version consultée en dernier) ; bouton « Sélectionner » pour envoyer plusieurs chansons au groupe ;
   - mode Artistes, avec favoris et récemment consultés ;
   - boutons App UG (jaune, intent Android) et UG web.
 - **Ajout :**
@@ -217,7 +218,12 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Phase 4 — Fichiers et synchronisation :**
   - **fait en 3.42 :** sur ordinateur (Chrome, Edge), dossier de sauvegardes choisi dans Plus (API d'accès aux fichiers) : Sauvegarder maintenant, Examiner le dossier (comparateur), sauvegarde automatique facultative (un fichier `melodbook-auto-AAAA-MM-JJ.json` par jour, écrit quand on quitte l'app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive pour ordinateur, OneDrive…) suffit pour retrouver les sauvegardes ailleurs. Le lien vers le dossier est gardé dans `meta` › `bkdir` ;
   - **synchronisation en ligne : Firebase choisi le 16 décembre 2026**, en 3 PR : (1) connexion Google et synchro de « Mes chansons » et des listes, **faite en 3.43** (voir `FIREBASE.md`) ; (2) bibliothèque de groupe Mélod’IMT et membres par adresse Gmail, **faite en 3.45** ; (3) historique partagé, fusion ligne par ligne comme git et écran de conflits, **faite en 3.46** (`js/23-fusion.js`) ;
-  - **groupe et perso (specs 4.0, tâche G1) :** modèle `scope`/`twin`, couche perso en ligne (renvois), réglages du compte, migration depuis la 3.46, avance automatique annoncée, verrou des admins (`js/25-groupe.js`). Les écrans (envoi en lot, étiquettes, filtres, bascule Perso | Groupe, Différences groupe/perso) viennent avec G2 et G3 ;
+  - **groupe et perso (specs 4.0, tâche G1) :** modèle `scope`/`twin`, couche perso en ligne (renvois), réglages du compte, migration depuis la 3.46, avance automatique annoncée, verrou des admins (`js/25-groupe.js`). L'écran Différences groupe/perso vient avec G3 ;
+  - **groupe et perso, écrans (tâche G2, specs 4.0 § 5.2 à 5.5 et 5.9) :**
+    - « Envoyer au groupe » (Plus › Compte et groupe, et « Sélectionner » dans la recherche et dans Mes listes) : écran en deux onglets Chansons et Listes, cases à cocher, « Tout sélectionner », recherche, chansons déjà communes grisées, récapitulatif « 12 chansons et 2 listes vont être visibles par les 6 membres » ; une chanson envoyée devient commune, une liste est déplacée (`grpMoveList`) ;
+    - listes : une liste du groupe accepte une chanson « perso seulement » en proposant de l'envoyer ; une chanson à deux versions figure dans une liste par la version de son côté (`grpSideId`) ;
+    - chanson à deux versions : bascule Perso | Groupe sous le titre (la navigation de la liste suit), menu ⋯ › Perso et groupe : Comparer (comparateur, avec « Garder celle du groupe » et « Garder la mienne »), Fusionner… (le résultat devient la version commune), Ne garder que la version du groupe, Ne garder que ma version (pour tous, confirmation, sauf chanson verrouillée) ; remplace l'ancienne tuile « Proposer au groupe » (l'action `propose` reste) ;
+    - éditeur d'une chanson commune (membre du groupe) : « Modifier : Les deux | Seulement perso | Seulement groupe » ; les deux derniers séparent la chanson en deux versions à l'enregistrement (`grpEdSave`) ;
   - ancienne décision (avant Firebase) : dossier seulement. Google Drive est à l'étude (récapitulatif demandé avant tout développement) :
     - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
     - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.
