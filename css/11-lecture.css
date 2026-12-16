@@ -189,23 +189,6 @@ body.rl.pn main {
 .rmore .btn {
   flex: 1;
 }
-/* vidéo calée en bas de la colonne de droite, la colonne s'arrête au-dessus */
-body.rl #vid {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  width: var(--rw);
-  margin: 0;
-  border-radius: 0;
-  z-index: 5;
-}
-body.rl #vid iframe {
-  max-height: none;
-}
-body.rl:has(#vid:not([hidden])) #rail {
-  bottom: calc(var(--rw) * 9 / 16 + 34px);
-}
-
 /* deux colonnes de lecture */
 /* mise en pages : hauteur de l'écran, colonnes suivantes à droite, on tourne la page horizontalement */
 .sb.c2 {

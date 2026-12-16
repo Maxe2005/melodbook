@@ -1,0 +1,202 @@
+/* ---------- vidéo flottante (tablette et ordinateur), voir js/28-video.js ----------
+   Même HTML sur téléphone : la barre de titre, la poignée et la pastille n'y apparaissent pas.
+   La classe .vfl n'est posée que sur tablette et ordinateur. */
+.vfh,
+.vfg,
+.vfpill {
+  display: none;
+}
+html body :is(#vid, #evid).vfl {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  z-index: 4; /* au-dessus de la chanson, sous les menus et fenêtres (#modal) */
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--s1);
+  box-shadow: 0 8px 30px rgb(0 0 0/0.28);
+}
+html body :is(#vid, #evid).vfl :is(.vb, .vfno) {
+  display: none;
+}
+
+/* barre de titre : on la glisse pour déplacer la fenêtre */
+.vfl .vfh {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 2px 0 10px;
+  border-bottom: 1px solid var(--line);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vfl .vfh:focus-visible {
+  outline: 2px solid var(--ch);
+  outline-offset: -2px;
+}
+.vft {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.vft span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vfh .ib {
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+  border-radius: 8px;
+}
+@media (any-pointer: fine) {
+  .vfh .ib:hover {
+    background: var(--s2);
+    color: var(--ink);
+  }
+}
+
+/* la vidéo garde le format 16:9, quelle que soit la largeur */
+html body :is(#vid, #evid).vfl iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+#evid.vfl .evc {
+  grid-template-columns: auto 1fr auto auto;
+  margin: 8px 10px 0;
+}
+#evid.vfl .evc button {
+  min-height: 38px;
+}
+#evid.vfl .sm {
+  margin: 6px 10px 10px !important;
+}
+
+/* poignée de taille, au coin tourné vers le centre de l'écran */
+.vfl .vfg {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  touch-action: none;
+  background: linear-gradient(
+    var(--ga, 135deg),
+    transparent 45%,
+    var(--mute) 45% 52%,
+    transparent 52% 64%,
+    var(--mute) 64% 71%,
+    transparent 71%
+  );
+  opacity: 0.7;
+}
+.vfl[data-g='rb'] .vfg {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+.vfl[data-g='lb'] .vfg {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+  --ga: 225deg;
+}
+.vfl[data-g='rt'] .vfg {
+  right: 0;
+  top: 0;
+  cursor: nesw-resize;
+  --ga: 45deg;
+}
+.vfl[data-g='lt'] .vfg {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+  --ga: 315deg;
+}
+/* la poignée du haut ne cache pas les boutons de la barre de titre */
+.vfl[data-g='rt'] .vfh {
+  padding-right: 18px;
+}
+.vfl[data-g='lt'] .vfh {
+  padding-left: 22px;
+}
+/* un liseré sous la vidéo porte la poignée du bas, sans cacher les commandes de YouTube */
+#vid.vfl::after {
+  content: '';
+  display: block;
+  height: 14px;
+}
+
+/* pendant un glisser, la vidéo ne capte pas le pointeur */
+body.vfdrag {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.vfdrag iframe {
+  pointer-events: none;
+}
+
+/* pastille : la vidéo continue de jouer, invisible */
+html body :is(#vid, #evid).vfl.min {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--acc);
+}
+.vfl.min > :not(.vfpill):not(iframe) {
+  display: none !important;
+}
+html body :is(#vid, #evid).vfl.min iframe {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.vfl.min::after {
+  display: none !important;
+}
+.vfl.min .vfpill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--onacc);
+  font-size: 24px;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* le lecteur de minutage flotte : plus besoin de réserver sa place en bas de l'éditeur */
+html:not([data-lay='phone']) body.ev main {
+  padding-bottom: 110px;
+}
+html:not([data-lay='phone']) body.ev.dk main {
+  padding-bottom: calc(110px + var(--dkx, 0px));
+}
