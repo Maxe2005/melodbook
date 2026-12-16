@@ -32,6 +32,7 @@
     toast('Lecture des données impossible');
   }
   applyLayout();
+  applyView();
   bkdLoad();
   cloudBoot();
   $('#st').textContent = ok

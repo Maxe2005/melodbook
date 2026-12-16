@@ -257,7 +257,9 @@ function moreSub(k) {
     );
   if (k === 'affich')
     return (
-      'Thème ' +
+      'Vue ' +
+      optLabel(VIEWS, viewOf()) +
+      ' · thème ' +
       optLabel(THEMES, P.theme).toLowerCase() +
       ' · affichage ' +
       optLabel(DISP, P.disp || 'auto').toLowerCase() +
@@ -324,7 +326,8 @@ async function rMoreSec() {
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
   } else if (k === 'affich') {
     const d = P.disp || 'auto';
-    h = `<div class="card2"><label class="f">Thème</label>${prefSegm('theme', THEMES, P.theme)}
+    h = `<div class="card2"><label class="f">Vue</label>${prefSegm('view', VIEWS, viewOf())}<p class="sm" style="margin-top:-4px">${viewHint(viewOf())}</p>
+   <label class="f">Thème</label>${prefSegm('theme', THEMES, P.theme)}
    <label class="f">Type d’affichage</label>${prefSegm('disp', DISP, d)}<p class="sm" style="margin-top:-4px">${
      d === 'auto'
        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`

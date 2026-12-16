@@ -158,6 +158,7 @@ function rSong() {
   }
   const el = $('#songc'),
     s = cur();
+  applyView(); // la vue peut avoir changé sur un autre appareil (réglages du compte)
   rTabsBar();
   rMet();
   if (!s) {
@@ -174,7 +175,7 @@ function rSong() {
     key = songKey(s),
     yt = ytId(s.yt);
   let h = `${cfBanner(s)}<header class="sh"><h1>${esc(s.title || 'Sans titre')}${grpTag(s)}</h1>${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
-  if (key)
+  if (key && !isSinger())
     h += `<span class="pill">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</span>`;
 
   if (s.bpm) h += `<button class="pill" data-a="met">${ic('metro')}${s.bpm} BPM · ${s.sig || 4}/4</button>`;
@@ -220,7 +221,7 @@ function rSong() {
   // en horizontal, on garde la ligne en cours quand la chanson est redessinée (transposition, taille…)
   const fx = flowEl(),
     fk = fx && fx.dataset.id === s.id ? anchorKey(flowAnchor()) : null;
-  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${S.prefs.font}px">${bodyHTML(s, { edit: true })}</div></div>`;
+  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${bodyHTML(s, { edit: true, sing: isSinger() })}</div></div>`;
   el.innerHTML = h;
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);
@@ -254,10 +255,11 @@ function rTools() {
 function toolsHTML(s) {
   const k = s.shift || 0,
     key = songKey(s) || '—',
-    tab = S.tabs.find(x => x.id === s.id);
-  return `<div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>
+    tab = S.tabs.find(x => x.id === s.id),
+    sing = isSinger();
+  return `${sing ? '' : `<div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>`}
   <div class="seg"><button data-a="sdown" aria-label="Défiler moins vite">${ic('minus')}</button><button class="mid" data-a="scroll">${S.scroll ? ic('pause') + 'Pause' : ic('play', 1) + 'Défiler'}<small>vitesse ${S.prefs.speed}</small></button><button data-a="sup" aria-label="Défiler plus vite">${ic('plus')}</button></div>
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') : ic('metro')}♩ ${s.bpm || '—'}<small>${s.sig || 4}/4 · métronome</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
   <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('addl')}Ajouter à…</button></div>
-  <div class="g6"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="acc" aria-label="Afficher en ${s.fl ? 'dièses' : 'bémols'}">${s.fl ? '♭' : '♯'}</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`;
+  <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button>${sing ? '' : `<button data-a="acc" aria-label="Afficher en ${s.fl ? 'dièses' : 'bémols'}">${s.fl ? '♭' : '♯'}</button>`}<button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`;
 }

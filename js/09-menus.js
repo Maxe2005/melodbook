@@ -12,9 +12,10 @@ const repChips = (id, a, cur, r) =>
   `<div class="chips" id="${id}">${[0, 2, 3, 4].map(n => `<button data-a="${a}" data-n="${n}" class="${(cur || 0) === n || (n === 0 && !(cur > 1)) ? 'on' : ''}">${n ? '×' + n : 'Non'}</button>`).join('')}<input type="number" class="repin${cur > 4 ? ' on' : ''}" data-r="${r}" min="2" max="99" inputmode="numeric" placeholder="×…" aria-label="Autre nombre de fois" value="${cur > 4 ? cur : ''}"></div>`;
 function songMenu(pt) {
   const s = cur(),
-    moved = (s.shift || 0) !== 0 || !!s.fl !== !!s.fl0;
+    sing = isSinger(),
+    moved = !sing && ((s.shift || 0) !== 0 || !!s.fl !== !!s.fl0);
   (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(s.title), esc(s.artist || ''))}
-  <p class="msec">Travailler le morceau</p>${tiles([tile('learn', 'music', 'Apprendre'), tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('versions', 'clock', 'Versions')])}
+  <p class="msec">Travailler le morceau</p>${tiles([!sing && tile('learn', 'music', 'Apprendre'), !sing && tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('versions', 'clock', 'Versions')])}
   <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), tile('delsong', 'trash', 'Supprimer', '', 'dan'), ...grpMenuTiles(s)])}
   <div class="mrows">${snav('stage', 'stage', 'Mode scène', 'plein écran, pédale')}${moved ? snav('reset', 'refresh', 'Revenir à la tonalité d’origine', esc(s.key || '')) : ''}</div>`);
 }
@@ -229,9 +230,11 @@ function tapTempo() {
 
 /* export PDF (impression) */
 function pdfModal() {
-  const s = cur();
+  const s = cur(),
+    sing = isSinger();
   modal(`<h2>Exporter en PDF</h2>
-  <label class="mi"><input type="checkbox" id="pt" ${respell(s) ? 'checked' : ''}> Avec la transposition actuelle${s.shift ? ` (${s.shift > 0 ? '+' : ''}${s.shift})` : ''}</label>
+  <label class="mi"${sing ? ' hidden' : ''}><input type="checkbox" id="pt" ${respell(s) ? 'checked' : ''}> Avec la transposition actuelle${s.shift ? ` (${s.shift > 0 ? '+' : ''}${s.shift})` : ''}</label>
+  <label class="mi"><input type="checkbox" id="ps" ${sing ? 'checked' : ''}> Paroles seules (sans les accords, grilles gardées)</label>
   <label class="mi"><input type="checkbox" id="pc"> Sur deux colonnes</label>
   <label class="mi"><input type="checkbox" id="pn" checked> Inclure les notes</label>
   <p class="sm" style="margin:12px 0">La fenêtre d'impression va s'ouvrir : choisis « Enregistrer au format PDF », puis partage le fichier.</p>
@@ -241,15 +244,16 @@ async function doPrint() {
   const s = cur(),
     tr = $('#pt').checked,
     cols = $('#pc').checked,
-    notes = $('#pn').checked;
+    notes = $('#pn').checked,
+    sing = $('#ps').checked;
   closeModal();
-  const key = tr ? songKey(s) : s.key || songKey({ ...s, shift: 0, fl: s.fl0 });
+  const key = sing ? '' : tr ? songKey(s) : s.key || songKey({ ...s, shift: 0, fl: s.fl0 });
   const meta = [key && 'Tonalité ' + key, s.bpm && '♩ ' + s.bpm + ' · ' + (s.sig || 4) + '/4']
     .filter(Boolean)
     .join(' · ');
   const p = $('#print');
   p.className = cols ? 'cols' : '';
-  p.innerHTML = `<h1>${esc(s.title)}</h1>${s.artist ? `<p class="pa">${esc(s.artist)}</p>` : ''}${meta ? `<p class="pm">${esc(meta)}</p>` : ''}${notes && s.notes ? `<div class="note">${esc(s.notes)}</div>` : ''}<div class="pbody">${bodyHTML(s, { print: true, tr, notes })}</div><p class="pf">Mélod’Book</p>`;
+  p.innerHTML = `<h1>${esc(s.title)}</h1>${s.artist ? `<p class="pa">${esc(s.artist)}</p>` : ''}${meta ? `<p class="pm">${esc(meta)}</p>` : ''}${notes && s.notes ? `<div class="note">${esc(s.notes)}</div>` : ''}<div class="pbody">${bodyHTML(s, { print: true, tr, notes, sing })}</div><p class="pf">Mélod’Book</p>`;
   const old = document.title;
   document.title = safeName(s.title + (s.artist ? ' - ' + s.artist : ''));
   const done = () => {
