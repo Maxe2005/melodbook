@@ -267,7 +267,7 @@ function moreSub(k) {
       P.font +
       ' px'
     );
-  if (k === 'lecture') return 'Défilement, bandeau Reprendre, vidéo';
+  if (k === 'lecture') return 'Défilement, bandeau Reprendre, scène, vidéo';
   if (k === 'sons')
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
   if (k === 'apropos') return 'Mélod’Book ' + APPV + ' · partager, recharger l’app';
@@ -405,6 +405,31 @@ async function rMoreSec() {
              ['0', 'Ne fait rien']
            ],
            P.rpNext !== false ? '1' : '0'
+         )}`
+       : ''
+   }
+   <label class="f">Mode scène : la pédale avance</label>${prefSegm(
+     'stageNav',
+     [
+       ['line', 'Ligne par ligne'],
+       ['page', 'Par page']
+     ],
+     P.stageNav === 'page' ? 'page' : 'line'
+   )}<p class="sm" style="margin-top:-4px">${
+     P.stageNav === 'page'
+       ? 'En horizontal, une colonne par appui ; en vertical, la part de l’écran choisie ci-dessous.'
+       : 'Un appui passe à la ligne suivante (paroles, grille ou portée) ; les parties et groupes ×N sont rejoués.'
+   }</p>
+   ${
+     P.stageNav === 'page'
+       ? `<label class="f">En vertical, un appui descend de</label>${prefSegm(
+           'stageStep',
+           [
+             ['0.25', '1/4'],
+             ['0.5', '1/2'],
+             ['0.75', '3/4']
+           ],
+           ['0.25', '0.75'].includes(P.stageStep) ? P.stageStep : '0.5'
          )}`
        : ''
    }

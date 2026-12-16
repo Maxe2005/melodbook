@@ -49,7 +49,7 @@ function rpEndHTML(key, n, label, words, tgt, print) {
     last = done >= n - 1;
   if (print)
     return `<div class="rpend">${RS_E}<b>×${n}</b><span>Reprendre ${esc(label)}${words ? ` : « ${esc(words)} »` : ''}</span></div>`;
-  return `<button class="rpend${last && done ? ' last' : ''}" data-a="rpgo" data-k="${esc(key)}" data-n="${n}" data-tgt="${esc(tgt)}">${RS_E}<b>${done ? `${done + 1}/${n}` : '×' + n}</b><span>${last && done ? (S.prefs.rpNext !== false ? 'Dernier passage : touche pour passer à la suite ↓' : 'Dernier passage : on continue ↓') : `↺ Reprendre ${esc(label)}${words ? ` : « ${esc(words)} »` : ''}`}</span></button>`;
+  return `<button class="rpend${last && done ? ' last' : ''}" data-a="rpgo" data-k="${esc(key)}" data-n="${n}" data-tgt="${esc(tgt)}" data-lb="${esc(`↺ Reprendre ${label}${words ? ` : « ${words} »` : ''}`)}">${RS_E}<b>${done ? `${done + 1}/${n}` : '×' + n}</b><span>${last && done ? (S.prefs.rpNext !== false ? 'Dernier passage : touche pour passer à la suite ↓' : 'Dernier passage : on continue ↓') : `↺ Reprendre ${esc(label)}${words ? ` : « ${esc(words)} »` : ''}`}</span></button>`;
 }
 /* Groupes de lignes répétés : la 1re ligne porte blk (nombre de lignes) et brep (nombre de fois) */
 function grpLines(lines, fn, rd) {
