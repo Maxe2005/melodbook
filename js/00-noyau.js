@@ -234,6 +234,8 @@ const S = {
     sort: 'recent',
     rpBan: true,
     rpNext: true,
+    stageNav: 'line',
+    stageStep: '0.5',
     disp: 'auto',
     flow: 'v',
     align: 'c',

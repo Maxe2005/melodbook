@@ -228,7 +228,7 @@ function rSong() {
   // en horizontal, on garde la ligne en cours quand la chanson est redessinée (transposition, taille…)
   const fx = flowEl(),
     fk = fx && fx.dataset.id === s.id ? anchorKey(flowAnchor()) : null;
-  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${withChordFx(s, () => bodyHTML(s, { edit: true, sing: isSinger() }))}</div></div>${annDetHTML(s)}`;
+  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${withChordFx(s, () => bodyHTML(s, { edit: true, sing: isSinger() }))}${stageEndHTML()}</div></div>${annDetHTML(s)}`;
   el.innerHTML = h;
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);
@@ -236,6 +236,7 @@ function rSong() {
   updFlow();
   updateMapActive();
   S.stfP = renderStaffs(el, s, s.shift || 0, flowBig());
+  stageSync();
   if (fk) {
     flowShow(fk);
     S.stfP.then(() => flowShow(fk));
