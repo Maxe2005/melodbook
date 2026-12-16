@@ -41,7 +41,7 @@ function show(v, fromPop) {
   }
   $$('.view').forEach(e => (e.hidden = e.id !== 'v-' + v));
   const tv =
-    { list: 'lists', import: 'search', edit: 'song', history: 'more', bk: 'more', create: 'search' }[v] || v;
+    { list: 'lists', import: 'search', edit: 'song', history: 'more', mset: 'more', bk: 'more', create: 'search' }[v] || v;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tv));
   render();
   if (v === 'song') {
@@ -71,7 +71,7 @@ function render() {
   else if (v === 'list') rList();
   else if (v === 'song') rSong();
   else if (v === 'edit') rEdit();
-  else if (v === 'more') rMore();
+  else if (v === 'more' || v === 'mset') rMore();
   else if (v === 'history') rHistory();
   else if (v === 'bk') rBk();
   else if (v === 'create') rCreate();

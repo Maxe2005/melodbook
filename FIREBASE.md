@@ -22,7 +22,7 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 
 ## Fonctionnement
 
-- Plus › Synchronisation › « Se connecter avec Google » (fenêtre Google). La session reste ouverte.
+- Plus › Compte et groupe › « Se connecter avec Google » (fenêtre Google). La session reste ouverte.
 - Deux bibliothèques :
   - **Mes chansons** : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, visibles par soi seul ;
   - **Mélod’IMT** : `groups/melodimt/songs/{id}` et `groups/melodimt/lists/{id}`, partagées par les membres.
@@ -49,7 +49,7 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   plutôt que les identifiants de lignes, car le mode Texte de l'éditeur recrée les lignes.
 - Les changements qui ne se touchent pas sont fusionnés tout seuls (message « modifications fusionnées »).
 - Les autres attendent : étiquette « à fusionner » dans la recherche, bandeau sur la chanson, liste dans
-  Plus › Synchronisation. L'écran de fusion montre chaque passage en deux colonnes (Ici / l'autre, avec
+  Plus › Compte et groupe. L'écran de fusion montre chaque passage en deux colonnes (Ici / l'autre, avec
   l'auteur pour le groupe) : choisir l'un, l'autre ou les deux. Le résultat part en ligne comme une
   modification normale ; la version de l'appareil reste dans l'historique.
 - Listes : fusion sans conflit (ajouts et retraits des deux côtés, nom le plus récent en cas de désaccord).
@@ -94,7 +94,7 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 ## Groupe Mélod’IMT
 
 - Le document `groups/melodimt` vaut `{ name, admins: [uid], members: [adresses Gmail en minuscules] }`.
-- Plus › Synchronisation › Groupe : « Créer le groupe » (une seule fois ; le créateur devient le seul admin),
+- Plus › Compte et groupe › Groupe : « Créer le groupe » (une seule fois ; le créateur devient le seul admin),
   puis l'admin ajoute ou retire les membres par leur adresse Gmail. Un membre se connecte avec ce compte.
 - Les règles vérifient l'adresse du compte connecté (`email_verified`) : seuls les membres et admins lisent
   et écrivent les chansons du groupe ; seul un admin change la liste des membres ; personne ne change

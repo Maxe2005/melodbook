@@ -81,6 +81,8 @@ function lineHTML(ln, s, opt, pi, li, mk) {
   if (ln.k === 'bars')
     h = `<div class="ln${rp || st ? ' rpl rpb' : ''}"${at}>${st}${barsHTML(ln, s, opt.tr !== false, en)}</div>`;
   else if (ln.k === 'tab') h = `<pre class="tab ln"${at}>${esc(ln.text)}</pre>`;
+  else if (vxNeeded(ln))
+    h = `<div class="cl vxl${vxOnly(ln) ? ' vxo' : ''} ln${rp ? ' rpl' : ''}"${at}>${vxUnitsHTML(ln, s, opt.tr !== false, st, en)}</div>`;
   else if (ln.k === 'cmt')
     h = `<div class="cmt ln"${at}>${st}<span class="cmk">&lt;</span> ${esc(ln.text)} <span class="cmk">&gt;</span></div>`;
   else if (!ln.text.trim() && !ln.ch.length) h = `<div class="gap ln"${at}></div>`;
@@ -299,7 +301,8 @@ function barsHTML(ln, s, tr, en) {
     })
     .join('')}</div>${en != null ? en : repHTML(ln.rep)}</div>`;
 }
-const lineEmpty = l => !l.text.trim() && !l.ch.length && !(l.cells && l.cells.length);
+const lineEmpty = l =>
+  !l.text.trim() && !l.ch.length && !(l.cells && l.cells.length) && !(l.vx && l.vx.length);
 function trimPart(p) {
   while (p.lines.length && p.lines[0].k === 'l' && lineEmpty(p.lines[0])) p.lines.shift();
   while (p.lines.length && p.lines[p.lines.length - 1].k === 'l' && lineEmpty(p.lines[p.lines.length - 1]))
@@ -377,7 +380,7 @@ function bodyHTML(s, opt = {}) {
     .map(
       (p, pi) =>
         modHTML(s, pi, opt.tr !== false) +
-        `<section class="part${!opt.print && FOLD.has(p.id) ? ' folded' : ''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print ? `${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span>` : `<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id) ? 'right' : 'down')}${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span></button>`}${repHTML(p.rep)}${!opt.print && p.kind === 'staff' && !staffEmpty(p) ? `<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>` : ''}${!opt.print && p.t != null && yt ? `<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play', 1)}${fmtT(p.t)}</button>` : ''}</h3>${!opt.print && FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? `<div class="stfv" data-pi="${pi}"></div>` : grpLines(p.lines, (ln, li, mk) => lineHTML(ln, s, opt, pi, li, mk), { pi, print: opt.print })}${p.rep > 1 && !(!opt.print && FOLD.has(p.id)) ? rpEndHTML('p' + pi, p.rep, 'au début de ' + p.name, lineWords(p.lines.find(l => !lineEmpty(l))), 'p-' + p.id, opt.print) : ''}</section>`
+        `<section class="part${!opt.print && FOLD.has(p.id) ? ' folded' : ''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print ? `${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span>` : `<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id) ? 'right' : 'down')}${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span></button>`}${vxPartChip(s, p)}${repHTML(p.rep)}${!opt.print && p.kind === 'staff' && !staffEmpty(p) ? `<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>` : ''}${!opt.print && p.t != null && yt ? `<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play', 1)}${fmtT(p.t)}</button>` : ''}</h3>${!opt.print && FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? `<div class="stfv" data-pi="${pi}"></div>` : grpLines(p.lines, (ln, li, mk) => lineHTML(ln, s, opt, pi, li, mk), { pi, print: opt.print })}${p.rep > 1 && !(!opt.print && FOLD.has(p.id)) ? rpEndHTML('p' + pi, p.rep, 'au début de ' + p.name, lineWords(p.lines.find(l => !lineEmpty(l))), 'p-' + p.id, opt.print) : ''}</section>`
     )
     .join('');
 }

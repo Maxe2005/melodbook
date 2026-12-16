@@ -377,7 +377,7 @@ function grpMenuTiles(s) {
   }
   if (sc === 'p' && t) out.push(tile('propose', 'merge', 'Proposer au groupe'));
   if (sc !== 'p' && clIsAdmin()) out.push(tile('glock', 'lock', s.lock ? 'Déverrouiller' : 'Verrouiller'));
-  return out.length ? tiles(out) : '';
+  return out;
 }
 /* outil « Lier à une chanson du groupe » (chansons que la migration n'a pas reconnues) */
 function grpLinkModal() {

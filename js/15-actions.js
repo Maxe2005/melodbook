@@ -1748,6 +1748,18 @@ const A = {
     anModal();
   },
   anfix: b => anApply(+b.dataset.i),
+  anfold: b => {
+    const c = b.closest('.ancard'),
+      f = !c.classList.contains('fold');
+    c.classList.toggle('fold', f);
+    b.setAttribute('aria-expanded', !f);
+    S.prefs.anFold = { ...(S.prefs.anFold || {}), [b.dataset.f]: f };
+    savePrefs();
+  },
+  ancmp: () => {
+    S.anCmp = !S.anCmp;
+    anModal();
+  },
   anskip: b => {
     const x = S.an && S.an.issues[+b.dataset.i];
     if (x) (S.anSkip = S.anSkip || new Set()).add(x.title + '|' + x.txt);
@@ -1822,6 +1834,17 @@ const A = {
       saveMeta('history', S.hist);
       render();
     });
+  },
+  msec: b => {
+    S.moreSec = b.dataset.k;
+    show('mset');
+  },
+  pstep: b => {
+    const k = b.dataset.k,
+      [lo, hi] = PSTEP[k];
+    S.prefs[k] = Math.max(lo, Math.min(hi, S.prefs[k] + +b.dataset.d));
+    savePrefs();
+    rMore();
   },
   gohist: () => {
     const h = $('#hq');
@@ -1919,7 +1942,7 @@ const A = {
   },
   reload: () => {
     try {
-      sessionStorage.setItem('sb.resume', 'more');
+      sessionStorage.setItem('sb.resume', S.view === 'mset' ? 'more:' + S.moreSec : 'more');
     } catch (e) {}
     location.reload();
   },
@@ -1940,7 +1963,7 @@ const A = {
     const k = b.dataset.k,
       v = b.dataset.v;
     S.prefs[k] = ['click', 'rpBan', 'rpNext'].includes(k) ? v === '1' : v;
-    if (k === 'rpBan' && S.cur && cur()) rSong();
+    if ((k === 'rpBan' || k === 'vx') && S.cur && cur()) rSong();
     savePrefs();
     if (k === 'theme') {
       if (v === 'auto') delete document.documentElement.dataset.theme;

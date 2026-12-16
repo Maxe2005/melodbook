@@ -806,7 +806,7 @@ function clApplied(k, ids) {
     CL.auto = 0;
   } else grpAnnounce();
   const v = S.view;
-  if (['search', 'lists', 'more', 'history'].includes(v)) render();
+  if (['search', 'lists', 'more', 'mset', 'history'].includes(v)) render();
   else if (v === 'list') {
     if (!S.curList || !S.lists.has(S.curList)) show('lists');
     else render();
@@ -1135,7 +1135,7 @@ Object.assign(A, {
   togrp: async () => {
     const s = cur();
     closeModal();
-    if (!inGroup()) return toast(`Connecte-toi et rejoins ${GROUP.name} d’abord (Plus › Synchronisation)`);
+    if (!inGroup()) return toast(`Connecte-toi et rejoins ${GROUP.name} d’abord (Plus › Compte et groupe)`);
     if (!(await grpShare(s))) return;
     toast(`Envoyée à ${GROUP.name} : les membres la voient maintenant`);
     rSong();

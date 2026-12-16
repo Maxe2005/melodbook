@@ -1,83 +1,66 @@
-/* ---------- lecture sur grand écran : deux volets, colonnes, colonne d'outils, mode scène ---------- */
-/* Sur ordinateur, la page chanson a trois zones : à gauche la liste (#pane), au centre la chanson,
-   à droite une colonne fixe (#rail) avec le plan des parties, la navigation de liste et les outils. */
-const railMode = () => layout() === 'pc' && S.view === 'song' && !!cur() && !S.stage;
+/* ---------- lecture sur grand écran : volet Plan et outils, colonnes, mode scène ---------- */
+/* Sur ordinateur (et sur tablette selon le réglage tabletTools), la page chanson a un volet latéral
+   fixe (#rail), à droite (défaut) ou à gauche (réglage sidePane) : en haut le plan des parties, qui
+   défile seul ; en bas, toujours visibles, la navigation de liste et les outils. Le volet se masque
+   (bouton ou touche \) ; un petit bouton au bord de l'écran (#railo) le rouvre. */
+ICONS.swap = 'M4 7h15M16 4l3 3-3 3M20 17H5M8 14l-3 3 3 3';
+/* tablette : 'auto' (volet en paysage, barre du plan en bas en portrait), 'pane' ou 'bottom' */
+const tabletPane = () => {
+  const t = S.prefs.tabletTools || 'auto';
+  return t === 'pane' || (t === 'auto' && innerWidth > innerHeight);
+};
+const sideLay = () => layout() === 'pc' || (layout() === 'tablet' && tabletPane());
+const railMode = () => sideLay() && S.view === 'song' && !!cur() && !S.stage;
+const railOpen = () => S.prefs.sideOpen !== false;
+let railWas = null; // dernier état du volet, pour repérer une tablette qui tourne
 function railSync() {
   const on = railMode(),
-    pane = on && S.prefs.pane !== false,
-    b = document.body;
-  b.classList.toggle('rl', on);
-  b.classList.toggle('pn', pane);
-  $('#rail').hidden = !on;
-  $('#pane').hidden = !pane;
-  if (on) rRail();
+    open = on && railOpen();
+  const b = document.body;
+  railWas = on;
+  b.classList.toggle('rl', open);
+  b.classList.toggle('rlh', on && !open);
+  b.classList.toggle('rleft', S.prefs.sidePane === 'left');
+  $('#rail').hidden = !open;
+  const o = $('#railo');
+  o.hidden = !on || open;
+  if (on && !open) o.innerHTML = ic(S.prefs.sidePane === 'left' ? 'right' : 'back');
+  if (open) rRail();
   else $('#rail').innerHTML = '';
-  if (pane) rPane();
-  else {
-    $('#pane').innerHTML = '';
-    delete $('#pane').dataset.built;
-  }
   updCols();
   return on;
 }
 function rRail() {
   const s = cur(),
-    lc = listCtxOk();
-  const plan =
-    s.parts.length > 1
-      ? `<div class="rhd"><p class="msec">Plan</p><button class="ib" data-a="foldall" title="Tout replier ou déplier" aria-label="Tout replier ou déplier">${ic(s.parts.some(p => !FOLD.has(p.id)) ? 'up' : 'down')}</button></div><div class="rplan">${s.parts
-          .map(
-            (p, pi) =>
-              `<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}"><span>${p.mod && pi > 0 ? '↗ ' : ''}${esc(p.name)}</span>${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`
-          )
-          .join('')}</div>`
-      : '';
+    lc = listCtxOk(),
+    left = S.prefs.sidePane === 'left',
+    multi = s.parts.length > 1,
+    old = $('#rail .rplan'),
+    st = old ? old.scrollTop : 0;
+  const plan = multi
+    ? `<div class="rplan">${s.parts
+        .map(
+          (p, pi) =>
+            `<button data-a="goto" data-pi="${pi}" style="--pc:${pcol(p)}"><span>${p.mod && pi > 0 ? '↗ ' : ''}${esc(p.name)}</span>${p.rep > 1 ? '<small>×' + p.rep + '</small>' : ''}</button>`
+        )
+        .join('')}</div>`
+    : '<div class="rplan"></div>';
   $('#rail').innerHTML =
-    `${S.prefs.pane === false ? `<button class="btn w" data-a="panetog">${ic('panel')}Afficher la liste</button>` : ''}${plan}${lc ? `<div class="rlist">${listNav()}</div>` : ''}<p class="msec">Outils</p><div class="rtools">${toolsHTML(s)}</div>${colsOn() ? `<div class="row rpg"><button class="btn" data-a="pgprev" aria-label="Page précédente">${ic('back')}</button><span class="sm" id="c2pg"></span><button class="btn" data-a="pgnext" aria-label="Page suivante">${ic('right')}</button></div>` : ''}<div class="row rmore"><button class="btn" data-a="colstog" title="${colsOn() ? 'Lire sur 1 colonne' : 'Lire sur 2 colonnes'}">${ic('cols')}${colsOn() ? '1 col.' : '2 col.'}</button><button class="btn" data-a="stage">${ic('stage')}Scène</button></div>`;
+    `<div class="rhd"><p class="msec">${multi ? 'Plan' : 'Outils'}</p>${multi ? `<button class="ib" data-a="foldall" title="Tout replier ou déplier" aria-label="Tout replier ou déplier">${ic(s.parts.some(p => !FOLD.has(p.id)) ? 'up' : 'down')}</button>` : ''}<button class="ib" data-a="sideswap" title="Passer le volet ${left ? 'à droite' : 'à gauche'}" aria-label="Passer le volet ${left ? 'à droite' : 'à gauche'}">${ic('swap')}</button><button class="ib" data-a="sidetog" title="Masquer le volet (\\)" aria-label="Masquer le volet">${ic(left ? 'back' : 'right')}</button></div>${plan}<div class="rbot">${lc ? `<div class="rlist">${listNav()}</div>` : ''}${multi ? '<p class="msec">Outils</p>' : ''}<div class="rtools">${toolsHTML(s)}</div>${colsOn() ? `<div class="row rpg"><button class="btn" data-a="pgprev" aria-label="Page précédente">${ic('back')}</button><span class="sm" id="c2pg"></span><button class="btn" data-a="pgnext" aria-label="Page suivante">${ic('right')}</button></div>` : ''}<div class="row rmore"><button class="btn" data-a="colstog" title="${colsOn() ? 'Lire sur 1 colonne' : 'Lire sur 2 colonnes'}">${ic('cols')}${colsOn() ? '1 col.' : '2 col.'}</button><button class="btn" data-a="stage">${ic('stage')}Scène</button></div></div>`;
+  const np = $('#rail .rplan');
+  if (np) np.scrollTop = st;
   updateMapActive();
 }
-/* volet de gauche : la liste en cours, sinon toutes les chansons avec un champ de recherche */
-function rPane() {
-  const p = $('#pane'),
-    lc = listCtxOk();
-  if (!p.dataset.built) {
-    p.dataset.built = 1;
-    p.innerHTML = `<div class="phd"><div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="pq" placeholder="Filtrer" autocomplete="off" aria-label="Filtrer les chansons"></div><button class="ib" data-a="panetog" title="Masquer la liste" aria-label="Masquer la liste">${ic('panel')}</button></div><p class="sm" id="ptl"></p><ul class="pres" id="pres"></ul>`;
-    $('#pq').addEventListener('input', () => rPane());
-  }
-  let rows;
-  if (lc) {
-    $('#ptl').textContent = 'Liste « ' + lc.l.name + ' »';
-    rows = (lc.l.songIds || [])
-      .map((id, i) => [S.songs.get(id), i])
-      .filter(([s]) => s)
-      .map(
-        ([s, i]) =>
-          `<li><button class="o${i === lc.c.idx ? ' on' : ''}" data-a="lgo" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title || 'Sans titre')}</span><span class="a1">${esc(s.artist || '')}</span></span></button></li>`
-      );
-  } else {
-    const q = norm($('#pq').value.trim());
-    const all = [...S.songs.values()]
-      .filter(s => {
-        if (!q) return true;
-        const x = ix(s);
-        return x.t.includes(q);
-      })
-      .sort((a, b) =>
-        String(a.title || '').localeCompare(String(b.title || ''), 'fr', { sensitivity: 'base' })
-      );
-    $('#ptl').textContent = plural(all.length, 'chanson');
-    rows = all
-      .slice(0, 400)
-      .map(
-        s =>
-          `<li><button class="o${s.id === S.cur ? ' on' : ''}" data-a="open" data-id="${esc(s.id)}"><span><span class="t1">${esc(s.title || 'Sans titre')}</span><span class="a1">${esc(s.artist || '')}</span></span></button></li>`
-      );
-  }
-  $('.srch', p).hidden = !!lc;
-  $('#pres').innerHTML = rows.join('');
-  const on = $('#pres .on');
-  if (on) on.scrollIntoView({ block: 'nearest' });
+/* garde la partie surlignée visible dans le plan, sans faire défiler la page */
+function railPlanFollow() {
+  const pl = $('#rail .rplan'),
+    b = pl && pl.querySelector('.on');
+  if (!b || pl.scrollHeight <= pl.clientHeight) return;
+  const t = b.offsetTop - pl.offsetTop,
+    pad = 30;
+  if (t < pl.scrollTop + pad) pl.scrollTop = Math.max(0, t - pad);
+  else if (t + b.offsetHeight > pl.scrollTop + pl.clientHeight - pad)
+    pl.scrollTop = t + b.offsetHeight - pl.clientHeight + pad;
 }
 
 /* colonnes : Auto (2 colonnes sur grand écran en paysage, s'il y a la place), 1 ou 2 colonnes */
@@ -154,7 +137,13 @@ function c2Goto(el) {
 }
 addEventListener('resize', () => {
   if (S.view !== 'song') return;
-  railSync();
+  // tablette qui tourne (réglage Auto) : on passe du volet à la barre du bas, ou l'inverse
+  const on = railMode();
+  if (railWas !== null && on !== railWas) {
+    S.tools = false;
+    rSong();
+    rTools();
+  } else railSync();
   updCols();
 });
 
@@ -197,11 +186,15 @@ function pageTurn(dir) {
   window.scrollBy({ top: dir * h, behavior: 'smooth' });
 }
 Object.assign(A, {
-  panetog: () => {
-    S.prefs.pane = S.prefs.pane === false;
+  sidetog: () => {
+    S.prefs.sideOpen = !railOpen();
     savePrefs();
     rTools();
-    updCols();
+  },
+  sideswap: () => {
+    S.prefs.sidePane = S.prefs.sidePane === 'left' ? 'right' : 'left';
+    savePrefs();
+    rTools();
   },
   colstog: () => {
     S.prefs.cols = colsOn() ? '1' : '2';
@@ -216,6 +209,13 @@ Object.assign(A, {
   stageoff: () => stageOn(false),
   pgprev: () => pageTurn(-1),
   pgnext: () => pageTurn(1)
+});
+/* \ masque ou rouvre le volet Plan et outils (AltGr+8 sur un clavier AZERTY : Ctrl et Alt acceptés) */
+document.addEventListener('keydown', e => {
+  if (e.key !== '\\' || e.metaKey || e.isComposing || !railMode()) return;
+  if (!$('#modal').hidden || editable(e.target)) return;
+  e.preventDefault();
+  A.sidetog();
 });
 /* hors scène, en 2 colonnes : Page suivante / précédente et flèches gauche / droite tournent les pages */
 document.addEventListener('keydown', e => {

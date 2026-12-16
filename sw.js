@@ -1,6 +1,6 @@
 // Mélod’Book — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'melodbook-3.46';
+const VERSION = 'melodbook-3.54';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './lib/abcjs-basic-min.js',
   './lib/firebase-app-compat.js',
@@ -9,6 +9,9 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/firebase-config.js',
   './js/22-synchro.js',
   './js/23-fusion.js',
+  './js/24-diff.js',
+  './js/29-guitare.js',
+  './js/26-voix.js',
   './js/25-groupe.js',
   './js/theme-initial.js',
   './css/01-base.css',
@@ -23,6 +26,9 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './css/10-grand-ecran.css',
   './css/11-lecture.css',
   './css/12-editeur-pc.css',
+  './css/13-diff.css',
+  './css/14-voix.css',
+  './css/15-video.css',
   './js/00-noyau.js',
   './js/01-accords.js',
   './js/02-modele-import-texte.js',
@@ -45,6 +51,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/19-lecture.js',
   './js/20-editeur-pc.js',
   './js/21-dossier.js',
+  './js/28-video.js',
   './js/affichage-initial.js'];
 
 self.addEventListener('install', e => {

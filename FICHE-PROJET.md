@@ -24,14 +24,14 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   2. augmenter `VERSION` dans `sw.js` (même numéro) ;
   3. faire le commit puis l'envoi.
 
-  L'utilisateur récupère la mise à jour avec **Plus › Recharger l'app**, ou en ouvrant l'app deux fois.
+  L'utilisateur récupère la mise à jour avec **Plus › À propos › Recharger l'app**, ou en ouvrant l'app deux fois.
 - **Ajouter un fichier :** le déclarer dans `index.html` et dans la liste `FILES` de `sw.js`, sinon il manquera hors ligne.
 - **Attention :** `sw.js` a déjà été vidé par erreur deux fois par un script qui écrivait le fichier en même temps qu'il le lisait. Toujours le lire d'abord, puis l'écrire.
 
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/12-editeur-pc.css`, dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran.
+- **CSS :** `css/01-base.css` à `css/13-diff.css`, `css/14-voix.css` (multi-voix), puis `css/15-video.css` (vidéo flottante), dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -46,19 +46,23 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/10-editeur.js` | Éditeur (Accords, Paroles, Texte), sélecteur d'accords, modulations, groupes |
   | `js/11-analyse.js` | Analyse harmonique |
   | `js/12-partitions.js` | Portées : format ABC, affichage abcjs, lecture audio |
-  | `js/13-plus-creer.js` | Page Plus et réglages, création d'une chanson de zéro |
+  | `js/13-plus-creer.js` | Page Plus (liste des sections `MORE_SECS`, une sous-page par section : vue `mset`, `rMoreSec`), historique, création d'une chanson de zéro |
   | `js/14-sauvegardes.js` | Page Sauvegardes (comparateur) |
   | `js/15-actions.js` | Objet `A` : une action par bouton `data-a` |
   | `js/16-evenements.js` | Écouteurs (clic, saisie, changement, clavier) |
   | `js/17-demarrage.js` | Démarrage de l'app |
   | `js/18-grand-ecran.js` | Affichage téléphone / tablette / ordinateur, menus contextuels, raccourcis clavier |
-  | `js/19-lecture.js` | Lecture grand écran : volet liste (`#pane`), colonne de droite (`#rail`), 2 colonnes en pages, mode scène |
+  | `js/19-lecture.js` | Lecture grand écran : volet Plan et outils (`#rail`, bouton de réouverture `#railo`), 2 colonnes en pages, mode scène |
   | `js/20-editeur-pc.js` | Éditeur grand écran : aperçu du mode Texte, choix d'accord près de la ligne, glisser-déposer |
   | `js/21-dossier.js` | Dossier de sauvegardes (API d'accès aux fichiers, ordinateur) |
   | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
   | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion, groupe Mélod’IMT et membres (voir `FIREBASE.md`) |
   | `js/23-fusion.js` | Fusion comme git (diff3 sur le texte de la chanson), écran de fusion |
   | `js/25-groupe.js` | Groupe et perso (4.0) : opérations du modèle (`scope`, `twin`), migration depuis la 3.46, annonces de l'avance automatique, verrou des admins, outil « Lier au groupe » |
+  | `js/24-diff.js` | Comparateur comme git : moteur (`songDiff`, lignes puis mots, champs), fenêtre `diffModal` (une chanson) et `diffBatch` (liste maître-détail), historique des versions, sauvegardes |
+  | `js/29-guitare.js` | Guitare, moteur seul (specs 4.0, K1) : positions d'accords (dictionnaire de positions ouvertes + recherche des barrés en forme de Mi et de La et des autres positions), note de difficulté, diagrammes SVG, capo conseillé, simplification |
+  | `js/28-video.js` | Vidéo flottante sur tablette et ordinateur (`#vid` en lecture, `#evid` pour le minutage) : déplacement, taille 16:9, aimant, pastille, place retenue (`vidPos`) |
+  | `js/26-voix.js` | Multi-voix : voix de la chanson, attributions, lignes de voix superposées (lecture et écriture du format texte, sécurité, rendu) |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -70,7 +74,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
 - **Réglages du compte (4.0) :** `view` et `voice` (constante `ACCT` de `js/22-synchro.js`) suivent l'utilisateur sur ses appareils (`users/{uid}/prefs/compte`). On les change avec `setAcctPref(k, v)` (ou en modifiant `S.prefs` puis `saveMeta('prefs', …)`) ; sans connexion ils restent sur l'appareil.
-- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `favArt` et `recArt` (artistes favoris et récents).
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `vx` (voix secondaires : `'0'` = masquées), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut). `vidPos` : place de la vidéo flottante par affichage (`vidPos.pc`, `vidPos.tablet` : `{x, y, w, sx, sy}`, `sx`/`sy` = bord aimanté `l`/`r`, `t`/`b`).
 
 ## 4. Modèle de données
 
@@ -81,9 +85,11 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - `lock: true` : chanson du groupe verrouillée par un admin (seuls les admins la modifient).
   - Une **liste** garde `grp: 'melodimt'` si elle est au groupe ; une liste perso ne contient que des chansons perso ou communes (une chanson « groupe seulement » ajoutée devient commune).
   - Opérations (`js/25-groupe.js`) : `grpShare` (perso → commune), `grpAddMine` (groupe → commune), `grpForget` (commune → groupe, « pour moi seulement »), `grpSplit` (commune → deux versions), `grpKeepGroup`, `grpKeepPerso` (deux versions → commune), `grpLink` (lien manuel), `grpMoveList` (liste envoyée au groupe, déplacée), `grpTwinOf`, `grpLocked`, `scopeOf`.
-- **Partie :** `{id, name, type(intro|couplet|pre|refrain|pont|solo|outro|autre), t(minutage en s), lines[], mod?(tonalité), rep?(×N), kind?:'staff', staff?}`.
+  - `voices` : `[{id, name, color}]`, les voix de la chanson par rôle (Lead, Alto, Chœurs…), absent quand il n'y en a pas. L'identifiant est tiré du nom (« Soprano 1 » → `soprano-1`) pour qu'une relecture du texte retrouve les mêmes. `*` veut dire « Tous ».
+- **Partie :** `{id, name, type(intro|couplet|pre|refrain|pont|solo|outro|autre), t(minutage en s), lines[], mod?(tonalité), rep?(×N), kind?:'staff', staff?, voice?}`.
 - **Ligne :** `{id, k:'l'|'cmt'|'bars', text, ch:[{p,c}], note, rep?, blk?, brep?, cells?:[{c,b}]}`.
   - `blk` et `brep` sont portés par la 1re ligne d'un groupe répété : `blk` est le nombre de lignes du groupe, `brep` le nombre de fois.
+  - Multi-voix (lignes `k:'l'` seulement) : `voice?` (voix qui chante la ligne), `tag?` (indication : « solo », « tutti »…), `vx?: [{v, tag?, segs: [{p, t}]}]` (lignes secondaires : chaque morceau de texte `t` est placé à la position `p` des paroles, comme les accords ; il suit le texte quand on modifie les paroles).
 - **Format texte (ChordPro adapté) :**
   - métadonnées `{title:} {artist:} {tempo:} {time:} {key:} {youtube:} {source:} {origin:} {source_note:} {modulation: X}` ;
   - partie : `## Nom xN @m:ss` ;
@@ -91,7 +97,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - commentaire : `> commentaire` ; note de ligne : `%% note` ;
   - grille : `| Am | F . G . | % | x2` ;
   - groupe répété : `{start_of_repeat: N}` … `{end_of_repeat}` ;
-  - portée : `{start_of_abc}` … `{end_of_abc}`.
+  - portée : `{start_of_abc}` … `{end_of_abc}` ;
+  - voix : `{voices: Lead #c8487e, Alto, Soprano 1}` ; partie attribuée `## Refrain &Tous x2` ; ligne attribuée et indication en fin de ligne `[G]paroles &Alto <solo>` ; ligne secondaire sous la ligne principale, alignée par des espaces sur la ligne telle qu'elle est écrite (crochets d'accords compris) : `&Alto     ouh     ouh`, ou `&Alto: texte` quand le texte commence sous le nom (colonnes comptées après « : »), avec indication `&Basse <bouche fermée>   mmm`. Les espaces d'un nom s'écrivent `_` après `&`. Une ligne `&…` sans ligne principale avant elle devient une ligne faite seulement de voix. Aussi lu dans le format UG (sans les crochets).
 - **Format UG** (accords au-dessus des paroles) : lu par `fromPlain`.
   - Les en-têtes `[Nom] (précisions)` sont lus par `secHead` : ×N, changement de tonalité (« Key Change to B »), remarque.
   - À l'import (et seulement à l'import), une ligne d'accords seuls devient une grille (`chordOnlyToBars`).
@@ -115,6 +122,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - signes de reprise ‖: :‖ ×N et bandeau « Reprendre » qui compte les passages ;
   - métronome, défilement automatique ;
   - vidéo YouTube minutée par partie ;
+  - sur tablette et ordinateur, la vidéo (et le lecteur de minutage de l'éditeur) est une fenêtre flottante : barre de titre pour la déplacer (ou flèches du clavier), coin pour la redimensionner en 16:9, aimant aux bords et aux coins, pastille, jamais sous le volet ni sous la barre du bas, place retenue par affichage ;
   - mode apprentissage (accords au piano) ;
   - export PDF, onglets de chansons ouvertes, historique, listes avec navigation.
 - **Éditeur :**
@@ -124,27 +132,41 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - modulations : clavier de notes, majeur ou mineur, transposition possible ;
   - portées : clavier, texte ABC, écoute, liaisons, triolets ;
   - minutage avec la vidéo ;
-  - historique des versions.
-- **Analyse** (menu ⋯ › Analyser) :
+  - historique des versions : « Comparer avec l’actuelle » sur chaque version, ou deux versions cochées comparées entre elles.
+- **Comparateur** (un seul composant, `js/24-diff.js`) :
+  - diff ligne par ligne sur le texte de la chanson, puis mot par mot dans les lignes changées ; champs en étiquettes « Tonalité : G → A » ;
+  - texte rendu en musique (accords au-dessus des paroles, accords changés en couleur) ou « Texte brut » ;
+  - téléphone : vue unifiée (retiré en rouge barré, ajouté en vert), passages identiques repliés, barre ↑ ↓ « 3 / 8 » ;
+  - ordinateur et tablette : deux colonnes alignées qui défilent ensemble, mini-carte cliquable dans la marge, J K pour passer d’un changement à l’autre ;
+  - liste de chansons en maître-détail (cases à cocher, ↑ ↓ pour changer de chanson) : utilisée par les sauvegardes (« Voir les différences »), prête pour la synchro en lot groupe/perso ;
+  - l’écran de fusion surligne les mots qui diffèrent entre les deux côtés.
+- **Multi-voix (V1, specs 4.0 § 7.4) :** voix de la chanson, attribution d'une partie ou d'une ligne (étiquette colorée), lignes de voix sous les paroles en petit et grisé avec le nom de la voix en couleur, indications en étiquettes ; réglage Plus › Voix secondaires (Affichées / Masquées). Saisie pour l'instant en mode Texte ; l'éditeur dédié est la tâche V2, ma voix et la vue Chanteur la tâche R2. Le texte d'une voix ne pousse pas les paroles : il déborde sur la suite de sa rangée (sauf en fin de ligne).
+- **Analyse** (menu ⋯ › Analyser), en tableau de bord :
+  - grande fenêtre (90 % de l'écran) sur tablette et ordinateur, en cartes : 3 colonnes sur ordinateur
+    (Tonalité + Modulations | Degrés | Suggestions), 2 sur tablette, une seule sur téléphone ;
+  - toutes les cartes se replient, état retenu (`S.prefs.anFold`) ; Suggestions avec compteur dans l'en-tête,
+    repliée par défaut au-delà de 3 suggestions (téléphone compris) ;
+  - carte Tonalité : indiquée, détectée, confiance, bouton Appliquer, bouton Comparer côte à côte quand les
+    deux diffèrent (degrés dans les deux tonalités) ;
   - tonalité calculée parmi les 24, sans les parties modulées ;
-  - comparaison côte à côte quand la tonalité indiquée diffère de celle détectée ;
-  - degrés et progressions connues, alignés en colonnes ;
-  - étude des parties modulées (relation, préparation, cohérence) ;
+  - degrés et progressions connues (en étiquettes), alignés en colonnes, par partie ;
+  - carte Modulations : une ligne par partie modulée (relation, préparation, cohérence), détails dépliables ;
   - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, découpage, répétitions d'affilée.
 - **Sauvegardes :**
   - export d'un fichier horodaté ;
-  - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories, « Récupérer ce qui manque » ou « Tout restaurer » ;
+  - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories (« Voir les différences » chanson par chanson pour les versions plus récentes ou modifiées), « Récupérer ce qui manque » ou « Tout restaurer » ;
   - stockage persistant demandé au navigateur.
 - **Réglages :** thème, timbre des sons (Piano doux, Piano électrique, Feutré), métronome, bandeau Reprendre, bouton Recharger l'app.
+- **Page Plus (specs 4.0, 8.1) :** une liste de sections, chacune ouvre une sous-page avec ‹ Plus pour revenir : Compte et groupe (connexion, synchro, chansons à fusionner, groupe), Bibliothèque (historique, favoris UG), Sauvegardes (exporter, partager, importer un fichier, examiner, dossier sur ordinateur, stockage persistant), Affichage (thème, type d'affichage, 2 colonnes, taille du texte), Lecture et scène (vitesse de défilement, bandeau Reprendre, vidéo), Sons (timbre, métronome), À propos (partager l'app, recharger, version). **Un nouveau réglage va dans la branche de sa section dans `rMoreSec`** ; `prefSegm` (choix) et `prefStep` (− valeur +, bornes dans `PSTEP`) évitent de répéter le HTML. `rMore()` redessine la page ou la sous-page ouverte.
 - **Comportements voulus :**
   - tirer la page vers le bas ne la recharge pas ;
   - fermer l'analyse ou le mode apprentissage referme aussi les outils.
 
 ## 6. Règles de conception déjà validées
 
-- **Pas de mention de capo ni de tablature** : l'utilisateur est pianiste. Les tablatures sont supprimées à l'import.
+- **Pas de capo hors vue Guitariste, pas de tablature** (specs 4.0, Q13) : les tablatures sont toujours supprimées à l'import ; le capo n'apparaîtra que dans la vue Guitariste (K2). `js/29-guitare.js` (K1) ne montre encore rien à l'écran.
 - **Pas de transposition automatique à l'import.** Quand on change la tonalité, une fenêtre propose de transposer.
-- **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour.
+- **Menus :** en-tête avec croix, tuiles de 4 par rangée (Supprimer en rouge), lignes de réglage, sous-pages avec ‹ retour. Les tuiles d'une même section restent dans une seule grille `tiles()` (même espace entre rangées qu'entre colonnes) ; les lignes sous les tuiles vont dans `.mrows` (pas de trait sous la dernière) ; le titre de l'en-tête a une hauteur de ligne suffisante pour ne pas couper g, p, j.
 - **Barres de filtres :** style segmenté (classe `.chips`), défilement horizontal, pas d'écrasement.
 - **Défilement de l'éditeur :** la position est gardée entre Accords et Paroles, mais pas vers le mode Texte. En mode Texte, la page ne doit jamais sauter pendant la frappe (voir `autosize`).
 - **Nom de l'appareil :** jamais « ce téléphone » en dur. Utiliser `DEVICE` (`js/00-noyau.js`) : « ce téléphone », « cette tablette » ou « cet ordinateur » selon l'appareil réel (pas selon l'affichage forcé).
@@ -182,7 +204,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - raccourcis `/`, `Échap`, `Ctrl+S`, `Ctrl+Z` (et `Ctrl+Y` ou `Ctrl+Maj+Z`).
   - Détails : la mise en page suit `html[data-lay]`, posé dans `<head>` par `js/affichage-initial.js` (fichier séparé, compatible avec la CSP) puis par `applyLayout()`. Le clic droit ne réagit qu'à la souris ou au pavé tactile, jamais à l'appui long au doigt. La fenêtre de choix d'accord reste en bas (phase 3).
 - **Phase 2 — Lecture (faite en 3.42) :**
-  - deux volets sur ordinateur : liste en cours ou toutes les chansons à gauche (masquable, réglage `pane`), chanson au centre ;
+  - ~~volet de gauche (liste en cours ou toutes les chansons, réglage `pane`)~~ : supprimé par la tâche L1 des specs 4.0 ;
   - colonnes : réglage `cols` Auto / 1 / 2. En 2 colonnes, la chanson est **mise en pages** (hauteur de l'écran, colonnes suivantes à droite) : on tourne la page avec ‹ ›, les flèches gauche/droite, Page suivante/précédente, la molette ou un balayage ;
   - colonne de droite fixe (`#rail`) : plan des parties, navigation de liste, outils toujours visibles ; la vidéo se cale en bas à droite. Sur ordinateur, toucher la grille n'ouvre plus les outils ;
   - mode scène (menu ⋯ › Mode scène) : plein écran, pédale Bluetooth (Page suivante/précédente, flèches, Espace) ou toucher les bords ; en fin de chanson, passe à la suivante de la liste.
@@ -200,6 +222,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
     - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
     - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.
   - Dans les deux cas, la fusion se ferait avec la logique du comparateur.
+- **Specs 4.0 (`SPECS-4.0.md`, tâches en parallèle) :**
+  - **L1, volet Plan et outils :** sur ordinateur, la page chanson a un seul volet latéral (`#rail`, 260 px), à droite par défaut ou à gauche (réglage `sidePane`, bouton ⇄ dans le volet). En haut le plan des parties, qui défile seul et suit la partie visible ; en bas, ancrés, la navigation de la liste en cours, les outils, 1/2 col. et Scène. Masquable par le bouton › du volet ou la touche `\` (AltGr+8 en AZERTY) ; masqué, un petit bouton au bord de l'écran (`#railo`) le rouvre (réglage `sideOpen`). Tablette : réglage `tabletTools` (Plus › Réglages) : `auto` (défaut, volet en paysage, barre du plan en bas en portrait, recalculé quand la tablette tourne), `pane` (toujours le volet), `bottom` (barre du plan en bas, outils en touchant la chanson). Téléphone inchangé. L'ancien volet de gauche (`#pane`, `rPane`, réglage `pane`) est supprimé.
 
 ## 9. Idées en attente et limites connues
 
