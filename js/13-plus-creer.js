@@ -224,6 +224,7 @@ async function rMore() {
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer</button></div>
    <button class="btn w" style="margin-top:8px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button>
    <p class="sm" style="margin-top:10px">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>
+  ${cloudCardHTML()}
   ${bkdCardHTML()}
   <div class="card2"><h2>Réglages</h2>
    <label class="f">Thème</label><div class="segm">${[
@@ -307,5 +308,5 @@ async function rMore() {
          `<button data-a="pref" data-k="timbre" data-v="${k}" class="${(P.timbre || 'doux') === k ? 'on' : ''}">${l}</button>`
      )
      .join('')}</div></div>
-  <p class="sm" style="text-align:center;margin:20px 0">Mélod’Book ${APPV} · hors ligne · tes données restent sur ce téléphone</p>`;
+  <p class="sm" style="text-align:center;margin:20px 0">Mélod’Book ${APPV} · hors ligne · ${CL.user ? 'tes données sont sur ce téléphone et synchronisées' : 'tes données restent sur ce téléphone'}</p>`;
 }

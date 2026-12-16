@@ -1,6 +1,6 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.42** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **3.43** (16 décembre 2026).
 
 ## 1. Contexte
 
@@ -55,6 +55,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/19-lecture.js` | Lecture grand écran : volet liste (`#pane`), colonne de droite (`#rail`), 2 colonnes en pages, mode scène |
   | `js/20-editeur-pc.js` | Éditeur grand écran : aperçu du mode Texte, choix d'accord près de la ligne, glisser-déposer |
   | `js/21-dossier.js` | Dossier de sauvegardes (API d'accès aux fichiers, ordinateur) |
+  | `js/firebase-config.js` | Configuration du projet Firebase (`null` = synchro désactivée) |
+  | `js/22-synchro.js` | Synchronisation en ligne : connexion Google, Firestore, comparaison et fusion (voir `FIREBASE.md`) |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
 - **Stockage :**
@@ -148,8 +150,9 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - **abcjs** 6.4.4 est hébergé dans `lib/` (pris sur npm, empreinte du paquet vérifiée), chargé avec une empreinte SRI (`ABCJS_SRI` dans `js/12-partitions.js`). Plus aucun CDN ni repli `abcjs@6` non figé.
   - **CSP** par balise meta dans `index.html` : scripts seulement depuis l'app et `www.youtube.com` (API du lecteur), cadres seulement YouTube, pas de `object`, `base` ni formulaire. Aucun script en ligne : le thème initial est dans `js/theme-initial.js`.
   - **Règle :** ne plus écrire de script en ligne ni d'attribut `onclick=` ; tout nouveau domaine externe doit être ajouté à la CSP.
+- **Fait en 3.43 :** SDK Firebase 13.5.1 hébergé dans `lib/` avec SRI, chargé seulement si la synchro sert. La CSP n'ajoute que `apis.google.com` (script de connexion), le domaine `authDomain` du projet (cadre) et `identitytoolkit`, `securetoken`, `firestore.googleapis.com` (réseau). Règles Firestore dans `firestore.rules` : chacun n'accède qu'à `users/{son uid}`, écriture refusée si la version en ligne a changé.
 - **Restent à décider ou à faire :**
-  - **Origine partagée :** `maxe2005.github.io` est commune à tous les projets Pages de ce compte. Il faut un domaine ou un compte dédié, ou ne rien publier d'autre.
+  - **Origine partagée :** `maxe2005.github.io` est commune à tous les projets Pages de ce compte. Il faut un domaine ou un compte dédié, ou ne rien publier d'autre. C'est plus important depuis la synchro : la session Google est gardée sur cette origine.
   - **Protéger le compte GitHub** (double authentification, passkey) : il contrôle toutes les mises à jour.
 
 ## 8. Feuille de route : version PC et tablette
@@ -181,7 +184,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - déposer un fichier .txt, .cho ou une sauvegarde .json sur la fenêtre pour l'importer.
 - **Phase 4 — Fichiers et synchronisation :**
   - **fait en 3.42 :** sur ordinateur (Chrome, Edge), dossier de sauvegardes choisi dans Plus (API d'accès aux fichiers) : Sauvegarder maintenant, Examiner le dossier (comparateur), sauvegarde automatique facultative (un fichier `melodbook-auto-AAAA-MM-JJ.json` par jour, écrit quand on quitte l'app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive pour ordinateur, OneDrive…) suffit pour retrouver les sauvegardes ailleurs. Le lien vers le dossier est gardé dans `meta` › `bkdir` ;
-  - synchronisation en ligne dans l'app : **décidé en décembre 2026 : dossier seulement pour l'instant**. Google Drive est à l'étude (récapitulatif demandé avant tout développement) :
+  - **synchronisation en ligne : Firebase choisi le 16 décembre 2026**, en 3 PR : (1) connexion Google et synchro de « Mes chansons » et des listes, **faite en 3.43** (voir `FIREBASE.md`) ; (2) bibliothèque de groupe Mélod’IMT et membres par adresse Gmail ; (3) historique partagé, fusion ligne par ligne comme git et écran de conflits ;
+  - ancienne décision (avant Firebase) : dossier seulement. Google Drive est à l'étude (récapitulatif demandé avant tout développement) :
     - **Google Drive**, dans un dossier caché réservé à l'app : utilisable par les amis, mais il faut configurer Google Cloud ;
     - **GitHub Gist** avec un jeton : simple, mais réservé à l'utilisateur, avec un risque si le jeton est volé.
   - Dans les deux cas, la fusion se ferait avec la logique du comparateur.
