@@ -80,9 +80,11 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 
 ## Historique partagé
 
-- Chaque version envoyée d'une chanson est gardée en ligne dans `…/songs/{id}/h/{date}` (`{ j, u, by }`),
-  jamais modifiée ensuite. Menu ⋯ › Versions affiche les 20 dernières (« En ligne », avec l'auteur) en plus
-  de celles de l'appareil, et permet d'en restaurer une.
+- Les anciennes versions d'une chanson sont gardées en ligne dans `…/songs/{id}/h/{date}` (`{ j, u, by, a? }` :
+  `by` qui l'a gardée, `a` son auteur s'il est différent), jamais modifiées ensuite. Depuis la 4.05, au début
+  d'une série d'enregistrements (rien gardé par cet appareil pour cette chanson depuis 15 min), la version
+  remplacée est gardée, seulement si le contenu change ; les 20 plus récentes restent. Menu ⋯ › Versions les
+  affiche (« En ligne », avec l'auteur) en plus de celles de l'appareil, et permet d'en restaurer une.
 
 ## Proposer ses changements au groupe
 
@@ -107,7 +109,43 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   les chansons « groupe seulement », cadenas sur les chansons verrouillées.
 - Un membre retiré garde sur son appareil les chansons déjà reçues, sans synchronisation.
 
+## Coût (4.05, specs 4.1 § 8)
+
+- **Lecture différentielle :** chaque document porte `su`, la date du serveur de sa dernière écriture (les
+  règles l'exigent). Un appareil ne relit que les documents écrits depuis la dernière `su` qu'il a vue ; une
+  ouverture coûte ainsi quelques lectures au lieu d'une par chanson. Lecture complète : premier passage sur un
+  appareil, autre compte, données locales perdues, ou Plus › À propos › Détails techniques › « Tout relire ».
+- **Écritures :** la date d'ouverture ne part plus en ligne ; favori, transposition et annotations attendent
+  3 s sans changement ; « Enregistrer » envoie tout de suite.
+- **Historique partagé :** au plus une entrée toutes les 15 min par chanson et par auteur (la version d'avant
+  la série), 20 versions au plus par chanson.
+- **Ménage :** les pierres tombales de plus de 90 jours sont effacées.
+- **Compteur :** Plus › À propos › Détails techniques donne les lectures et écritures de la session.
+
+### Mise en ligne de la 4.05 : publier les règles juste après
+
+Les nouvelles règles exigent `su` : une app 4.04 encore ouverte verra ses envois refusés jusqu'à son
+rechargement, et une app 4.05 ne peut pas écrire tant que les anciennes règles sont en place. Donc : fusionner,
+attendre que GitHub Pages ait publié, puis coller tout de suite [`firestore.rules`](firestore.rules) dans
+Firestore › Règles › Publier. Recharger ensuite l'app sur chaque appareil.
+
+### Alerte de budget et suivi de l'usage (à faire une fois, par Max)
+
+L'offre gratuite Spark ne facture rien : au-delà du quota du jour (50 000 lectures, 20 000 écritures),
+Firestore refuse les accès jusqu'au lendemain. Pour le voir venir :
+
+1. **Suivi de l'usage :** console Firebase › Firestore Database › onglet **Utilisation** : lectures, écritures
+   et suppressions par jour. À regarder après une répète.
+2. **Alerte :** les alertes de budget sont dans Google Cloud, et ne servent que sur l'offre Blaze. Si le projet
+   passe un jour en Blaze : console Google Cloud (même compte) › **Facturation** › **Budgets et alertes** ›
+   **Créer un budget**, projet `melodbook`, montant 1 €, alertes à 50 %, 90 % et 100 % envoyées par e-mail aux
+   administrateurs de la facturation. Une alerte prévient, elle ne coupe rien.
+3. **Sur Spark**, l'équivalent est une alerte de surveillance : console Google Cloud › **Monitoring** ›
+   **Alertes** › **Créer une règle**, métrique « Firestore Instance › Document Reads » (`firestore.googleapis.com/document/read_count`),
+   somme sur 24 h, seuil 35 000, notification par e-mail.
+
 ## Limites actuelles
 
 - Se connecter avec un autre compte sur le même appareil envoie les chansons de l'appareil dans ce compte.
-- L'historique en ligne grandit à chaque envoi ; rien ne l'efface pour l'instant (quelques Ko par version).
+- Un appareil resté hors ligne plus de 90 jours ne voit pas une suppression dont la pierre tombale a été
+  effacée entre-temps : il garde la chanson (« Tout relire » la renvoie en ligne).

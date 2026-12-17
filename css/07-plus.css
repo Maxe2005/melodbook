@@ -169,3 +169,14 @@ details.fold[open] summary {
 #v-mset .card2 label.f:not(:first-child) {
   margin-top: 16px;
 }
+/* Plus › À propos › Détails techniques (compteur Firestore) */
+details.tech > summary {
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+details.tech ul {
+  margin: 8px 0 0 18px;
+}

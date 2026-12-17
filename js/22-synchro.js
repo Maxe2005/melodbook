@@ -40,6 +40,8 @@ const CLOUD_ON = !!(typeof FIREBASE_CONFIG === 'object' && FIREBASE_CONFIG && FI
 const GROUP = { id: 'melodimt', name: 'Mélod’IMT' };
 /* couche personnelle d'une chanson (jamais envoyée au groupe) */
 const PERSO = ['fav', 'opened', 'shift', 'fl', 'voice', 'ann', 'gcapo'];
+/* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
+const PERSO_UP = PERSO.filter(f => f !== 'opened');
 const LIBS = ['me', 'g'];
 const scopeOf = x => (x && (x.scope === 'c' || x.scope === 'g') ? x.scope : 'p');
 /* bibliothèque d'une liste, ou celle où vit le contenu d'une chanson (et où se font ses fusions) */
@@ -50,14 +52,32 @@ const inLib = (x, lb, k) =>
 /* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils) : vue et voix par défaut */
 const ACCT = ['view', 'voice'];
 const newRS = () => ({ me: { s: new Map(), l: new Map() }, g: { s: new Map(), l: new Map() } });
+/* lecture différentielle (P1) : par collection, la plus grande date serveur su vue ([secondes, nanosecondes]),
+   et l'index des documents en ligne connus { id: { u, d?, by?, lk?, x?, n } } (x : JSON gardé à part,
+   sous « cr:lb:k:id », quand il diffère de la base ; n : longueur du JSON, pour vérifier la relecture) */
+const newSU = () => ({ me: { s: null, l: null }, g: { s: null, l: null } });
+const newRX = () => ({ me: { s: {}, l: {} }, g: { s: {}, l: {} } });
+const DAY = 86400000;
 const CL = {
   st: 'off', // off | load | sync | ok | offline | err
   init: null,
   auth: null,
   fs: null,
   user: null,
-  meta: { uid: '', email: '', on: false, b: { me: { s: {}, l: {} }, g: { s: {}, l: {} } }, acct: null },
+  meta: {
+    uid: '',
+    email: '',
+    on: false,
+    b: { me: { s: {}, l: {} }, g: { s: {}, l: {} } },
+    acct: null,
+    su: newSU(),
+    rx: newRX(),
+    hAt: {}, // dernière entrée d'historique en ligne écrite par cet appareil : 'lb:id' → date (P2)
+    purge: 0 // dernier ménage en ligne (P4)
+  },
   R: newRS(),
+  rl: { me: false, g: false }, // CL.R relu depuis l'appareil ?
+  gen: { me: 0, g: 0 },
   ready: { me: { s: false, l: false }, g: { s: false, l: false } },
   unsub: { me: [], g: [], gdoc: null, acct: null },
   grp: { st: '?', data: null }, // ? | none (pas encore créé) | out (pas membre) | in
@@ -71,8 +91,40 @@ const CL = {
   upd: new Map(), // chansons communes mises à jour par le groupe, à annoncer : id → { by, u }
   gone: 0, // chansons communes supprimées par le groupe, gardées en perso
   lockRev: 0, // modifications refusées (chanson verrouillée)
-  t: 0
+  t: 0,
+  // compteur de la session (P5) : lectures et écritures Firestore, estimées comme Firestore les facture ;
+  // open : lectures du démarrage (jusqu'à la première réponse de toutes les écoutes)
+  ops: { r: 0, w: 0, open: -1 }
 };
+/* compte r lectures et w écritures (P5), affichées dans Plus › À propos › Détails techniques */
+let clOpsT = 0;
+function clCount(r, w) {
+  CL.ops.r += r || 0;
+  CL.ops.w += w || 0;
+  clearTimeout(clOpsT);
+  clOpsT = setTimeout(() => {
+    const e = $('#clops');
+    if (e) e.innerHTML = clOpsHTML();
+  }, 300);
+}
+/* lectures facturées par une réponse du serveur à une écoute : un document par changement reçu, et au
+   moins une lecture pour une requête, même vide */
+function clCountSnap(snap, first) {
+  if (snap.metadata.fromCache) return;
+  let n = 0;
+  for (const ch of snap.docChanges()) if (ch.type !== 'removed' && !ch.doc.metadata.hasPendingWrites) n++;
+  clCount(first ? Math.max(1, n) : n, 0);
+}
+/* le démarrage est fini quand toutes les écoutes ont répondu : on note ses lectures une fois */
+function clOpenDone() {
+  if (CL.ops.open >= 0 || !CL.ready.me.s || !CL.ready.me.l || CL.grp.st === '?') return;
+  if (CL.grp.st === 'in' && !(CL.ready.g.s && CL.ready.g.l)) return;
+  CL.ops.open = CL.ops.r;
+}
+function clOpsHTML() {
+  const o = CL.ops;
+  return `<li>Lectures depuis l’ouverture de l’app : <b>${o.r}</b>${o.open >= 0 ? ` (dont ${o.open} au démarrage)` : ''}</li><li>Écritures : <b>${o.w}</b></li>`;
+}
 
 function loadScript([src, sri]) {
   return new Promise((res, rej) => {
@@ -116,7 +168,17 @@ async function cloudBoot() {
       const b = m.b || {},
         cp = x => ({ s: { ...((x && x.s) || {}) }, l: { ...((x && x.l) || {}) } });
       // avant la 3.45, la base ne connaissait que « Mes chansons » : { s, l }
-      CL.meta = { uid: '', email: '', on: false, ...m, b: { me: cp(b.me || b), g: cp(b.g) } };
+      CL.meta = { ...CL.meta, ...m, b: { me: cp(b.me || b), g: cp(b.g) } };
+      const su = m.su || {},
+        rx = m.rx || {},
+        ok = w => (Array.isArray(w) && w.length === 2 && w.every(Number.isFinite) ? w : null);
+      CL.meta.su = {};
+      CL.meta.rx = {};
+      for (const lb of LIBS) {
+        CL.meta.su[lb] = { s: ok(su[lb] && su[lb].s), l: ok(su[lb] && su[lb].l) };
+        CL.meta.rx[lb] = cp(rx[lb]);
+      }
+      if (!m.hAt || typeof m.hAt !== 'object') CL.meta.hAt = {};
     }
   } catch (e) {}
   if (CL.meta.on) {
@@ -127,7 +189,95 @@ async function cloudBoot() {
 let clMetaT = 0;
 function clSaveMeta() {
   clearTimeout(clMetaT);
-  clMetaT = setTimeout(() => saveMeta('cloud', CL.meta), 400);
+  clMetaT = setTimeout(clFlush, 400);
+}
+/* copie en ligne connue (CL.R) : chaque changement est noté, puis gardé sur l'appareil avec meta › cloud */
+const clRDirty = new Set(),
+  crKey = (lb, k, id) => 'cr:' + lb + ':' + k + ':' + id;
+function clRPut(lb, k, id, r) {
+  if (r)
+    CL.R[lb][k].set(id, {
+      j: typeof r.j === 'string' ? r.j : '',
+      u: +r.u || 0,
+      d: r.d === true,
+      by: typeof r.by === 'string' ? r.by : '',
+      ...(r.lk === true ? { lk: true } : {})
+    });
+  else CL.R[lb][k].delete(id);
+  clRDirty.add(lb + '|' + k + '|' + id);
+}
+/* enregistre meta › cloud, avec l'index des documents en ligne. Le JSON d'un document n'est gardé à part que
+   s'il diffère de la base (version reçue mais pas encore reprise, fusion en attente) : sinon la base le donne. */
+function clFlush() {
+  clearTimeout(clMetaT);
+  for (const key of clRDirty) {
+    const [lb, k, id] = key.split('|'),
+      X = CL.meta.rx[lb][k],
+      old = X[id],
+      r = CL.R[lb][k].get(id);
+    if (!r) {
+      if (old && old.x) DB.del('meta', crKey(lb, k, id)).catch(() => {});
+      delete X[id];
+      continue;
+    }
+    const o = { u: r.u, n: r.d ? 0 : r.j.length };
+    if (r.d) o.d = 1;
+    if (r.by) o.by = r.by;
+    if (r.lk) o.lk = 1;
+    if (!r.d && CL.meta.b[lb][k][id] !== r.u) {
+      o.x = 1;
+      DB.put('meta', r.j, crKey(lb, k, id)).catch(() => {});
+    } else if (old && old.x) DB.del('meta', crKey(lb, k, id)).catch(() => {});
+    X[id] = o;
+  }
+  clRDirty.clear();
+  const now = Date.now();
+  for (const [key, t] of Object.entries(CL.meta.hAt)) if (!(now - t < 15 * 60000)) delete CL.meta.hAt[key];
+  return saveMeta('cloud', CL.meta);
+}
+/* relit sur l'appareil la copie en ligne connue d'une bibliothèque. Sans date su (premier passage, ancienne
+   version, compte changé) ou si un JSON manque (base perdue), la collection sera relue en entier. */
+async function clRLoad(lb) {
+  if (CL.rl[lb]) return;
+  for (const k of ['s', 'l']) {
+    const X = CL.meta.rx[lb][k],
+      B = CL.meta.b[lb][k],
+      R = new Map(),
+      old = Date.now() - 90 * DAY;
+    if (!CL.meta.su[lb][k]) {
+      CL.R[lb][k] = R;
+      continue;
+    }
+    let ok = true;
+    await Promise.all(
+      Object.keys(X).map(async id => {
+        const o = X[id];
+        // pierre tombale de plus de 90 jours : effacée en ligne (P4), on l'oublie aussi ici
+        if (o.d && o.u < old) {
+          delete X[id];
+          if (B[id] === 0) delete B[id];
+          return;
+        }
+        let j = '';
+        if (!o.d) {
+          try {
+            j = o.x ? await DB.get('meta', crKey(lb, k, id)) : await clBaseGet(lb, k, id);
+          } catch (e) {
+            j = null;
+          }
+          if (typeof j !== 'string' || j.length !== o.n) ok = false;
+        }
+        R.set(id, { j: j || '', u: o.u, d: !!o.d, by: o.by || '', ...(o.lk ? { lk: true } : {}) });
+      })
+    );
+    if (ok) CL.R[lb][k] = R;
+    else {
+      console.warn('copie en ligne incomplète : relecture complète', lb, k);
+      CL.meta.su[lb][k] = null;
+      CL.R[lb][k] = new Map();
+    }
+  }
+  CL.rl[lb] = true;
 }
 function clState(st, err) {
   CL.st = st;
@@ -139,22 +289,38 @@ const clRoot = lb =>
 const clCol = (lb, k) => clRoot(lb).collection(k === 's' ? 'songs' : 'lists');
 
 /* ---------- connexion ---------- */
+/* arrête l'écoute (la copie en ligne connue reste en mémoire et sur l'appareil) */
 function clStop(lb) {
+  CL.gen[lb]++;
   for (const f of CL.unsub[lb]) f();
   CL.unsub[lb] = [];
-  CL.R[lb] = { s: new Map(), l: new Map() };
   CL.ready[lb] = { s: false, l: false };
 }
-function clListen(lb) {
+/* écoute une bibliothèque. Lecture différentielle (P1) : seulement les documents écrits depuis la plus grande
+   date serveur su déjà vue (>= : le dernier document vu revient, ce qui ne coûte pas plus qu'une requête vide,
+   facturée une lecture). Les documents sans su (écrits avant la 4.05) sont couverts par la lecture complète. */
+async function clListen(lb) {
   clStop(lb);
-  for (const k of ['s', 'l'])
+  const gen = CL.gen[lb];
+  await clRLoad(lb);
+  if (gen !== CL.gen[lb] || !CL.user) return;
+  for (const k of ['s', 'l']) {
+    let got = false;
+    const w = CL.meta.su[lb][k];
+    let q = clCol(lb, k);
+    if (w) q = q.where('su', '>=', new firebase.firestore.Timestamp(w[0], w[1]));
     CL.unsub[lb].push(
-      clCol(lb, k).onSnapshot(
+      q.onSnapshot(
         { includeMetadataChanges: true },
-        snap => clSnap(lb, k, snap),
+        snap => {
+          clCountSnap(snap, !got);
+          if (!snap.metadata.fromCache) got = true;
+          clSnap(lb, k, snap);
+        },
         e => (lb === 'g' && e && e.code === 'permission-denied' ? clGroupDenied(true) : clFail(e))
       )
     );
+  }
 }
 function cloudUser(u) {
   clStop('me');
@@ -174,8 +340,19 @@ function cloudUser(u) {
     return;
   }
   if (CL.meta.uid !== u.uid) {
+    // autre compte : on oublie tout ce qu'on savait de l'en-ligne
+    for (const lb of LIBS)
+      for (const k of ['s', 'l'])
+        for (const [id, o] of Object.entries(CL.meta.rx[lb][k]))
+          if (o.x) DB.del('meta', crKey(lb, k, id)).catch(() => {});
     CL.meta.b = { me: { s: {}, l: {} }, g: { s: {}, l: {} } };
     CL.meta.acct = null;
+    CL.meta.su = newSU();
+    CL.meta.rx = newRX();
+    CL.meta.hAt = {};
+    CL.R = newRS();
+    CL.rl = { me: false, g: false };
+    clRDirty.clear();
   }
   CL.meta.uid = u.uid;
   CL.meta.email = u.email || '';
@@ -194,6 +371,7 @@ function clWatchGroup() {
     .doc(GROUP.id)
     .onSnapshot(
       d => {
+        if (!d.metadata.fromCache && !d.metadata.hasPendingWrites) clCount(1, 0);
         if (d.metadata.fromCache && !d.exists) return; // pas encore de réponse du serveur
         if (!d.exists) {
           CL.grp = { st: 'none', data: null };
@@ -204,6 +382,7 @@ function clWatchGroup() {
           CL.grp = { st: 'in', data: d.data() || {} };
           if (was !== 'in') clListen('g');
         }
+        clOpenDone();
         clRefresh();
       },
       e => (e && e.code === 'permission-denied' ? clGroupDenied() : clFail(e))
@@ -220,6 +399,7 @@ function clGroupDenied(songs) {
     .get({ source: 'server' })
     .then(
       () => {
+        clCount(1, 0);
         if (++clGrpRetry > 5) return clGroupOut();
         setTimeout(() => (songs ? clListen('g') : clWatchGroup()), 1000 * clGrpRetry);
       },
@@ -227,6 +407,7 @@ function clGroupDenied(songs) {
     );
 }
 function clGroupOut() {
+  clOpenDone();
   CL.grp = { st: 'out', data: null };
   clStop('g');
   if (CL.unsub.gdoc) CL.unsub.gdoc();
@@ -248,24 +429,33 @@ function clFail(e) {
 }
 function clSnap(lb, k, snap) {
   const ids = [];
-  for (const ch of snap.docChanges({ includeMetadataChanges: true })) {
-    const d = ch.doc;
-    if (d.metadata.hasPendingWrites) continue;
-    if (ch.type === 'removed') CL.R[lb][k].delete(d.id);
-    else {
-      const x = d.data() || {};
-      CL.R[lb][k].set(d.id, {
-        j: typeof x.j === 'string' ? x.j : '',
-        u: +x.u || 0,
-        d: x.d === true,
-        by: typeof x.by === 'string' ? x.by : '',
-        ...(x.lk === true ? { lk: true } : {})
-      });
+  if (!snap.metadata.fromCache || CL.ready[lb][k]) {
+    // (pas encore de réponse du serveur : on attend avant de comparer, pour ne rien prendre pour une suppression)
+    let w = CL.meta.su[lb][k];
+    for (const ch of snap.docChanges({ includeMetadataChanges: true })) {
+      const d = ch.doc;
+      if (d.metadata.hasPendingWrites) continue;
+      if (ch.type === 'removed') {
+        clRPut(lb, k, d.id, null);
+        ids.push(d.id);
+        continue;
+      }
+      const x = d.data() || {},
+        t = x.su;
+      if (
+        t &&
+        typeof t.seconds === 'number' &&
+        (!w || t.seconds > w[0] || (t.seconds === w[0] && t.nanoseconds > w[1]))
+      )
+        w = [t.seconds, t.nanoseconds];
+      clRPut(lb, k, d.id, x);
+      ids.push(d.id);
     }
-    ids.push(d.id);
+    // après une lecture complète sans aucune date su (documents d'avant la 4.05) : [0, 0], la suite sera
+    // différentielle (toute écriture pose su)
+    if (!snap.metadata.fromCache) CL.meta.su[lb][k] = w || [0, 0];
   }
   if (snap.metadata.fromCache) {
-    // pas encore de réponse du serveur : on attend avant de comparer, pour ne rien prendre pour une suppression
     if (!CL.ready[lb][k]) return clState('offline');
   } else {
     CL.at = Date.now();
@@ -274,6 +464,8 @@ function clSnap(lb, k, snap) {
   if (lb === 'g') clGrpRetry = 0;
   const first = !CL.ready[lb][k];
   CL.ready[lb][k] = true;
+  clOpenDone();
+  if (first) setTimeout(clPurge, 20000);
   clQueue(lb, k, first ? null : ids);
 }
 
@@ -293,11 +485,60 @@ const clAll = () => {
   return CL.chain;
 };
 /* après une modification locale : on compare tout, un peu plus tard (les saisies s'enchaînent) */
+/* les envois automatiques (favori, transposition, annotation perso…) attendent 3 s sans nouveau changement (P2) */
 function clSoon() {
   if (!CL.user) return;
   clearTimeout(CL.t);
-  CL.t = setTimeout(clAll, 1500);
+  CL.t = setTimeout(clAll, 3000);
 }
+/* « Enregistrer » dans l'éditeur : envoi tout de suite, suivi par l'indicateur de l'en-tête de la chanson
+   (Envoi… / Envoyé ✓ / En attente du réseau) */
+let clSndT = 0;
+function clSendNow(id) {
+  if (!CL.user) return;
+  clearTimeout(CL.t);
+  CL.snd = { id, st: navigator.onLine ? 'go' : 'wait', t: Date.now() };
+  clSndShow();
+  clAll().then(() => clSndCheck(id));
+  clearTimeout(clSndT);
+  clSndT = setTimeout(() => {
+    if (CL.snd && CL.snd.id === id && CL.snd.st === 'go') {
+      CL.snd.st = 'wait';
+      clSndShow();
+    }
+  }, 5000);
+}
+const clFlyFor = id => LIBS.some(lb => CL.fly.has(lb + 's' + id));
+function clSndCheck(id) {
+  const x = CL.snd;
+  if (!x || x.id !== id || x.st === 'ok' || clFlyFor(id)) return;
+  const s = S.songs.get(id);
+  if (!navigator.onLine || CL.st === 'offline' || (s && !CL.ready[libOf(s)].s)) {
+    x.st = 'wait';
+    return clSndShow();
+  }
+  x.st = 'ok';
+  x.t = Date.now();
+  clSndShow();
+  setTimeout(clSndShow, 4100);
+}
+const SND = { go: 'Envoi…', ok: 'Envoyé ✓', wait: 'En attente du réseau' };
+/* indicateur d'envoi dans l'en-tête de la chanson */
+function sndHTML(s) {
+  const x = CL.snd,
+    on = !!x && !!s && x.id === s.id && !(x.st === 'ok' && Date.now() - x.t > 4000);
+  return `<span class="sndst${on ? ' ' + x.st : ''}" id="sndst" role="status"${on ? '' : ' hidden'}>${on ? esc(SND[x.st]) : ''}</span>`;
+}
+function clSndShow() {
+  const e = $('#sndst');
+  if (e) e.outerHTML = sndHTML(cur());
+}
+window.addEventListener('offline', () => {
+  if (CL.snd && CL.snd.st === 'go') {
+    CL.snd.st = 'wait';
+    clSndShow();
+  }
+});
 function normList(l0) {
   if (!l0 || typeof l0 !== 'object' || typeof l0.id !== 'string' || !/^[\w-]{1,60}$/.test(l0.id)) return null;
   return {
@@ -309,9 +550,10 @@ function normList(l0) {
     ...(l0.grp === GROUP.id ? { grp: GROUP.id } : {})
   };
 }
-/* couche personnelle d'une chanson, telle qu'elle part en ligne (clés triées) */
+/* couche personnelle d'une chanson, telle qu'elle part en ligne (clés triées). Sans la date d'ouverture :
+   ouvrir une chanson ne coûte plus d'écriture, « Récemment ouvertes » est propre à chaque appareil. */
 function clPersoOf(x) {
-  const o = { fav: !!x.fav, fl: !!x.fl, opened: +x.opened || 0, shift: x.shift || 0 };
+  const o = { fav: !!x.fav, fl: !!x.fl, shift: x.shift || 0 };
   if (x.voice) o.voice = x.voice;
   if (x.gcapo) o.gcapo = x.gcapo;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
@@ -329,7 +571,8 @@ function clPersoApply(x, p) {
   x.fav = p.fav === true;
   x.shift = Number.isFinite(sh) ? clamp(sh, -11, 11) : 0;
   x.fl = p.fl === true;
-  x.opened = +p.opened > 0 ? +p.opened : 0;
+  // date d'ouverture : celle de l'appareil (une couche écrite avant la 4.05 peut encore en porter une)
+  if (+p.opened > 0) x.opened = Math.max(+x.opened || 0, +p.opened);
   if (v) x.voice = v;
   else delete x.voice;
   if (gc > 0 && gc <= 11) x.gcapo = gc;
@@ -355,6 +598,24 @@ const clRefJSON = j => {
     return null;
   }
 };
+/* deux renvois disent-ils la même chose (sans la date d'ouverture, que la 4.04 envoyait encore) ? */
+function clRefSame(a, b) {
+  if (a === b) return true;
+  const x = clRefJSON(a),
+    y = clRefJSON(b);
+  return !!x && !!y && PERSO_UP.every(f => jeq(x[f], y[f]));
+}
+/* contenu d'une chanson, sans la couche personnelle : l'historique en ligne ne garde que ses changements */
+function clBody(j) {
+  try {
+    const o = JSON.parse(j);
+    for (const f of PERSO) delete o[f];
+    delete o.twin;
+    return JSON.stringify(o);
+  } catch (e) {
+    return j;
+  }
+}
 /* ce qui est envoyé en ligne (sans la date, portée par u). Clés triées : deux contenus identiques donnent
    le même texte, ce qui évite des écritures inutiles.
      - groupe : le contenu, sans la couche personnelle ni scope, twin, lock (grp gardé pour les appareils en 3.46) ;
@@ -371,6 +632,7 @@ function clJSON(lb, k, x) {
     delete o.lock;
     delete o.from;
     delete o.grp;
+    delete o.opened;
     if (lb === 'g') {
       for (const f of PERSO) delete o[f];
       delete o.twin;
@@ -440,6 +702,7 @@ async function clRec(lb, k, ids) {
   if (!ids) ids = new Set([...loc.keys(), ...R.keys(), ...Object.keys(B)]);
   const touched = [];
   for (const id of ids) {
+    clRDirty.add(lb + '|' + k + '|' + id);
     if (CL.fly.has(lb + k + id)) continue;
     const L = loc.get(id),
       r = R.get(id),
@@ -569,26 +832,26 @@ async function clRecRef(id, L, r, b) {
     return clTake('me', 's', id, r, L);
   }
   const lj = clJSON('me', 's', L);
-  if (lj === r.j) {
+  if (clRefSame(lj, r.j)) {
     B[id] = r.u;
     clBaseSet('me', 's', id, r.j);
     return false;
   }
   const bj = await clBaseGet('me', 's', id),
     base = bj ? clRefJSON(bj) : null;
-  if (known && (!bj || lj !== bj)) {
+  if (known && (!bj || !clRefSame(lj, bj))) {
     clPush('me', 's', id, L);
     return false;
   }
   // changée ailleurs (et peut-être ici) : champ par champ, ce qui a changé ici l'emporte
   const mine = clPersoOf(L),
     out = {};
-  for (const f of PERSO) out[f] = base && !jeq(mine[f], base[f]) ? mine[f] : ref[f];
+  for (const f of PERSO_UP) out[f] = base && !jeq(mine[f], base[f]) ? mine[f] : ref[f];
   clPersoApply(L, out);
   B[id] = r.u;
   clBaseSet('me', 's', id, r.j);
   await DB.put('songs', strip(clone(L)));
-  if (clJSON('me', 's', L) !== r.j) clPush('me', 's', id, L);
+  if (!clRefSame(clJSON('me', 's', L), r.j)) clPush('me', 's', id, L);
   return true;
 }
 /* modifiée ici et ailleurs depuis la même base : fusion comme git (js/23-fusion.js).
@@ -644,6 +907,8 @@ async function clApplyMerge(lb, id, r, L, song) {
   await addVersion(L);
   CL.meta.b[lb].s[id] = r.u;
   clBaseSet(lb, 's', id, r.j);
+  clRDirty.add(lb + '|s|' + id);
+  clSaveMeta();
   CL.cfl.delete(lb + id);
   s.updated = Date.now();
   S.songs.set(id, s);
@@ -703,12 +968,13 @@ async function clTake(lb, k, id, r, L) {
     }
     if (L) {
       if (clJSON(lb, k, L) !== r.j) {
+        if (clBody(clJSON(lb, k, L)) !== clBody(r.j)) clLive(id, L, r);
         await addVersion(L); // la version de l'appareil reste dans l'historique
         // chanson commune mise à jour par un membre : elle suit le groupe (avance automatique), on l'annonce
         if (lb === 'g' && L.scope === 'c' && r.by !== (CL.user.email || '').toLowerCase())
           CL.upd.set(id, { by: r.by, u: r.u });
       }
-      if (lb === 'me') x.opened = Math.max(+L.opened || 0, +x.opened || 0);
+      x.opened = Math.max(+L.opened || 0, +x.opened || 0);
     }
     S.songs.set(id, x);
     IX.delete(id);
@@ -731,7 +997,7 @@ function clPush(lb, k, id, L) {
     // verrou : un admin le pose ou l'enlève ; pour les autres, il ne bouge pas
     lk = lb === 'g' && k === 's' && L ? (clIsAdmin() ? !!L.lock : !!(r0 && r0.lk)) : false;
   // rien de partagé n'a changé (favori ou transposition d'une chanson du groupe) : pas d'écriture
-  if (L && r0 && !r0.d && r0.j === j && !!r0.lk === lk) {
+  if (L && r0 && !r0.d && (r0.j === j || (ref && clRefSame(r0.j, j))) && !!r0.lk === lk) {
     CL.meta.b[lb][k][id] = r0.u;
     clBaseSet(lb, k, id, r0.j);
     if (ref) return;
@@ -748,17 +1014,36 @@ function clPush(lb, k, id, L) {
     : { j: '', u: Math.max(Date.now(), p0 + 1), d: true, p: p0 };
   data.by = (CL.user.email || '').toLowerCase();
   if (lk) data.lk = true;
+  // date du serveur, exigée par les règles : la lecture différentielle (P1) repose sur elle
+  data.su = firebase.firestore.FieldValue.serverTimestamp();
   const key = lb + k + id,
     uid = CL.user.uid;
   CL.fly.add(key);
-  // historique partagé : chaque version envoyée d'une chanson est gardée en ligne (…/songs/{id}/h/{u})
-  if (k === 's' && L && !ref && !(r0 && r0.j === j))
-    clCol(lb, k)
-      .doc(id)
-      .collection('h')
-      .doc(String(data.u))
-      .set({ j, u: data.u, by: (CL.user.email || '').toLowerCase() })
-      .catch(e => console.warn('historique', e && e.code));
+  // historique partagé (…/songs/{id}/h/{u}, P2) : au début d'une série d'enregistrements (pas d'entrée écrite
+  // par cet appareil pour cette chanson depuis 15 min), la version remplacée est gardée en ligne, et seulement
+  // si le contenu change (pas pour un favori ou une transposition). Les versions intermédiaires d'une série ne
+  // sont pas gardées en ligne ; l'historique de l'appareil garde chaque enregistrement.
+  if (k === 's' && L && !ref && r0 && !r0.d && r0.j && clBody(r0.j) !== clBody(j)) {
+    const hk = lb + ':' + id,
+      now = Date.now();
+    if (!(now - (CL.meta.hAt[hk] || 0) < 15 * 60000)) {
+      CL.meta.hAt[hk] = now;
+      const me = (CL.user.email || '').toLowerCase(),
+        h = { j: r0.j, u: r0.u, by: me };
+      if (r0.by && r0.by !== me) h.a = r0.by;
+      clCount(0, 1);
+      clCol(lb, k)
+        .doc(id)
+        .collection('h')
+        .doc(String(r0.u))
+        .set(h)
+        .then(
+          () => clHistPrune(lb, id),
+          e => console.warn('historique', e && e.code)
+        );
+    }
+  }
+  clCount(0, 1);
   clCol(lb, k)
     .doc(id)
     .set(data)
@@ -766,12 +1051,13 @@ function clPush(lb, k, id, L) {
       () => {
         CL.fly.delete(key);
         if (!CL.user || CL.user.uid !== uid) return;
-        CL.R[lb][k].set(id, data);
+        clRPut(lb, k, id, data);
         CL.meta.b[lb][k][id] = data.d ? 0 : data.u;
         clBaseSet(lb, k, id, data.d ? null : data.j);
         CL.at = Date.now();
         clSaveMeta();
         if (!CL.fly.size && CL.st !== 'err') clState('ok');
+        if (k === 's') clSndCheck(id);
         // modifiée entre-temps ? on recompare
         const L2 = (k === 's' ? S.songs : S.lists).get(id);
         if (ref ? !L2 || clJSON(lb, k, L2) !== data.j : (L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id])
@@ -791,6 +1077,67 @@ function clPush(lb, k, id, L) {
       }
     );
 }
+/* ---------- ménage en ligne (P4) ---------- */
+/* historique d'une chanson limité aux 20 versions les plus récentes : les plus anciennes sont effacées */
+async function clHistPrune(lb, id) {
+  try {
+    const h = clCol(lb, 's').doc(id).collection('h'),
+      q = await h.orderBy('u', 'desc').limit(21).get();
+    clCount(Math.max(1, q.size), 0);
+    if (q.size < 21) return;
+    const old = await h.where('u', '<=', +q.docs[20].get('u')).limit(20).get();
+    clCount(Math.max(1, old.size), 0);
+    for (const d of old.docs) {
+      clCount(0, 1);
+      d.ref.delete().catch(e => console.warn('historique', e && e.code));
+    }
+  } catch (e) {
+    console.warn('historique', e && e.code);
+  }
+}
+/* pierres tombales de plus de 90 jours effacées (au plus une fois par jour et par appareil, 30 à la fois),
+   avec l'historique en ligne de la chanson. Un appareil qui ne les a pas vues n'en a plus besoin : il n'a
+   pas la chanson, ou la reprend à sa prochaine lecture complète. */
+async function clPurge() {
+  if (!CL.user || Date.now() - (CL.meta.purge || 0) < DAY) return;
+  const libs = LIBS.filter(lb => CL.ready[lb].s && CL.ready[lb].l);
+  if (!libs.includes('me')) return;
+  CL.meta.purge = Date.now();
+  clSaveMeta();
+  const cut = Date.now() - 90 * DAY - DAY; // un jour de marge pour l'horloge de l'appareil
+  let n = 0;
+  for (const lb of libs)
+    for (const k of ['s', 'l'])
+      for (const [id, r] of [...CL.R[lb][k]]) {
+        if (!r.d || !(r.u < cut) || n >= 30 || CL.fly.has(lb + k + id)) continue;
+        n++;
+        try {
+          if (k === 's') {
+            const h = await clCol(lb, k).doc(id).collection('h').limit(25).get();
+            clCount(Math.max(1, h.size), h.size);
+            await Promise.all(h.docs.map(d => d.ref.delete()));
+          }
+          clCount(0, 1);
+          await clCol(lb, k).doc(id).delete();
+          clRPut(lb, k, id, null);
+          if (CL.meta.b[lb][k][id] === 0) delete CL.meta.b[lb][k][id];
+        } catch (e) {
+          console.warn('ménage', e && e.code);
+        }
+      }
+  if (n) clSaveMeta();
+}
+
+/* ---------- répète en direct (§ 8.4) ----------
+   Une chanson ouverte change en ligne : en lecture, elle est mise à jour sur place et l'app l'annonce ;
+   dans l'éditeur, un bandeau propose d'intégrer la modification au brouillon (js/10-editeur.js). */
+function clLive(id, L, r) {
+  const me = ((CL.user && CL.user.email) || '').toLowerCase(),
+    who = r.by && r.by !== me ? r.by.split('@')[0] : '';
+  if (typeof E !== 'undefined' && E && E.draft && E.draft.id === id && !E.isNew) E.ext = { who, u: r.u };
+  else if (S.cur === id) CL.live = { id, prev: clone(L), who };
+}
+
 /* met l'écran à jour après des changements venus d'ailleurs */
 function clApplied(k, ids) {
   if (CL.newcf) {
@@ -809,14 +1156,29 @@ function clApplied(k, ids) {
     );
     CL.auto = 0;
   } else grpAnnounce();
-  const v = S.view;
+  const v = S.view,
+    lv = CL.live;
+  CL.live = null;
+  if (lv && v === 'song' && S.cur === lv.id && S.songs.has(lv.id)) {
+    CL.lastLive = lv;
+    toastAct(
+      lv.who ? lv.who + ' a modifié cette chanson' : 'Chanson modifiée sur un autre appareil',
+      'Voir les changements',
+      'cllive'
+    );
+  }
+  if (v === 'edit') edExtRefresh();
   if (['search', 'lists', 'more', 'mset', 'history'].includes(v)) render();
   else if (v === 'list') {
     if (!S.curList || !S.lists.has(S.curList)) show('lists');
     else render();
   } else if (v === 'song' && k === 's' && ids.includes(S.cur)) {
-    if (S.songs.has(S.cur)) render();
-    else show(S.cur ? 'song' : 'search');
+    // sur place : la position dans la chanson est gardée
+    if (S.songs.has(S.cur)) {
+      const y = window.scrollY;
+      render();
+      window.scrollTo(0, y);
+    } else show(S.cur ? 'song' : 'search');
   }
 }
 
@@ -866,6 +1228,7 @@ function acctListen() {
   CL.acctR = null;
   CL.unsub.acct = acctDoc().onSnapshot(
     d => {
+      if (!d.metadata.fromCache && !d.metadata.hasPendingWrites) clCount(1, 0);
       if (d.metadata.hasPendingWrites || (d.metadata.fromCache && !d.exists)) return;
       const x = d.exists ? d.data() || {} : null;
       CL.acctR = x && typeof x.j === 'string' ? { j: x.j, u: +x.u || 0 } : { j: '', u: 0 };
@@ -916,6 +1279,7 @@ function acctPush(j) {
   const r = CL.acctR,
     u = Math.max(Date.now(), ((r && r.u) || 0) + 1),
     uid = CL.user.uid;
+  clCount(0, 1);
   acctDoc()
     .set({ j, u })
     .then(
@@ -956,10 +1320,18 @@ async function onlineVersions(s) {
   const lb = libOf(s);
   try {
     const q = await clCol(lb, 's').doc(s.id).collection('h').orderBy('u', 'desc').limit(20).get();
-    return q.docs
-      .map(d => d.data() || {})
-      .filter(x => typeof x.j === 'string' && +x.u > 0)
-      .map(x => ({ j: x.j, u: +x.u, by: typeof x.by === 'string' ? x.by : '' }));
+    clCount(Math.max(1, q.size), 0);
+    return (
+      q.docs
+        .map(d => d.data() || {})
+        .filter(x => typeof x.j === 'string' && +x.u > 0)
+        // a : l'auteur de la version, quand un autre membre l'a gardée (4.05)
+        .map(x => ({
+          j: x.j,
+          u: +x.u,
+          by: typeof x.a === 'string' && x.a ? x.a : typeof x.by === 'string' ? x.by : ''
+        }))
+    );
   } catch (e) {
     return null;
   }
@@ -1046,6 +1418,7 @@ function clRefresh() {
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,}$/i;
 async function gSetMembers(list) {
   try {
+    clCount(0, 1);
     await CL.fs.collection('groups').doc(GROUP.id).update({ members: list });
     return true;
   } catch (e) {
@@ -1113,6 +1486,7 @@ Object.assign(A, {
       'Créer',
       async () => {
         try {
+          clCount(0, 1);
           await CL.fs
             .collection('groups')
             .doc(GROUP.id)
@@ -1253,5 +1627,43 @@ Object.assign(A, {
   slib: b => {
     S.lib = b.dataset.l;
     rSearch();
+  },
+  edint: () => edIntegrate(false),
+  cllive: () => {
+    const lv = CL.lastLive,
+      s = lv && S.songs.get(lv.id);
+    $('#toast').hidden = true;
+    if (!s) return;
+    diffModal({
+      title: s.title,
+      a: lv.prev,
+      b: s,
+      la: 'Avant',
+      lb: lv.who ? 'Par ' + lv.who : 'Maintenant',
+      actions: []
+    });
+  },
+  /* relecture complète (Détails techniques) : utile seulement si quelque chose semble manquer */
+  clfull: () => {
+    if (!CL.user) return;
+    const n = LIBS.reduce((t, lb) => t + CL.R[lb].s.size + CL.R[lb].l.size, 0);
+    ask(
+      `Tout relire depuis le serveur ? Cela coûte environ ${n} lectures. À faire seulement si une modification semble manquer.`,
+      'Tout relire',
+      () => {
+        CL.meta.su = newSU();
+        CL.rl = { me: false, g: false };
+        clState('sync');
+        clListen('me');
+        if (inGroup()) clListen('g');
+      },
+      false
+    );
   }
 });
+
+/* ---------- Plus › À propos › Détails techniques (P5) ---------- */
+function techHTML() {
+  if (!CLOUD_ON) return '';
+  return `<details class="card2 tech"><summary>Détails techniques</summary><p class="sm">Accès à la base en ligne (Firestore) depuis l’ouverture de l’app, pour suivre son coût. L’offre gratuite permet 50 000 lectures et 20 000 écritures par jour, pour tous les membres ensemble.</p><ul class="sm" id="clops">${clOpsHTML()}</ul>${CL.user ? `<p class="sm" style="margin-top:8px">À l’ouverture, l’app ne relit que ce qui a changé depuis sa dernière visite.</p><button class="btn" style="margin-top:8px" data-a="clfull">${ic('refresh')}Tout relire depuis le serveur</button>` : ''}</details>`;
+}

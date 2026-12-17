@@ -627,3 +627,13 @@
 .gedsc .sm {
   margin-top: 4px;
 }
+/* répète en direct : modification arrivée pendant l'édition */
+.banner.live {
+  background: var(--s1);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.banner.live > span {
+  flex: 1;
+  min-width: 12em;
+}
