@@ -1,8 +1,8 @@
 # Specs 4.1 : finitions, aide, mode en ligne, voix rapides, nouvelle recherche
 
-Specs du 17 décembre 2026, à partir de la 4.04 (vague 3 de la 4.0 fusionnée). Les questions ouvertes sont
-dans la section 7, chacune avec une option recommandée. **Rien n'est développé tant que Max n'a pas validé
-ce document.**
+Specs du 17 décembre 2026, à partir de la 4.04 (vague 3 de la 4.0 fusionnée). Max a validé les
+recommandations Q1 à Q11 le 17 décembre, avec ses ajustements (section 9). Les nouvelles questions
+(Q12 à Q15) attendent sa réponse. **Rien n'est développé tant que Max n'a pas validé ce document.**
 
 Sommaire :
 
@@ -12,8 +12,10 @@ Sommaire :
 4. Voix : saisie rapide et fenêtre « Voix de la ligne »
 5. Refonte de l'onglet Recherche
 6. Fenêtre « Envoyer à Mélod'IMT »
-7. Questions ouvertes
-8. Découpage en tâches et planning parallèle
+7. Export PDF
+8. Coût Firestore : mesurer et réduire
+9. Décisions et questions ouvertes
+10. Découpage en tâches et planning parallèle
 
 ---
 
@@ -49,7 +51,7 @@ Nouveau bloc, une information par ligne, en petit et centré :
 |---|---|
 | Version | `Mélod'Book 4.1` |
 | État | voir le tableau ci-dessous |
-| Dernière sauvegarde | voir Q1 (recommandé : dernière synchro réussie, sinon dernier fichier exporté) |
+| Dernière sauvegarde | dernière synchro réussie, sinon dernier fichier exporté (Q1) |
 | Stockage | `Données complètes sur cet appareil · 12,4 Mo` ou `En ligne seulement : rien de gardé sur cet appareil` (avec la section 3) |
 
 États possibles, sans répétition inutile :
@@ -158,12 +160,14 @@ Nouveau fonctionnement :
 - Lecture, éditeur et horizontal. En mode scène, le focus ligne suffit.
 - Si l'utilisateur a demandé moins d'animations (`prefers-reduced-motion`), le fond reste 1 s puis
   disparaît sans transition.
+- **Désactivable** : réglage « Mettre en évidence la partie atteinte » (Activé par défaut | Désactivé),
+  dans Plus › Lecture et scène, `S.prefs.partFlash`.
 
 ### 1.11 Analyse : plus de suggestions de découpage
 
 - Les suggestions de découpage (`k: 'cut'`, `js/11-analyse.js`) ne sont pas pertinentes. Exemple :
   « Découper Couplet avant « Ooh, I gave you my key » : la grille du début de la partie recommence ici ».
-- Recommandation (Q2) : retirer **tous** les types de découpage :
+- Décision (Q2) : retirer **tous** les types de découpage :
   - « refrain probable » ;
   - « fin d'un bloc de paroles répétées » ;
   - « la grille recommence ».
@@ -212,7 +216,7 @@ Nouveau fonctionnement :
     boutons d'action `[[Ouvrir les réglages d'affichage|msec:affich]]`.
   - Le rendu passe par `esc()`, sans HTML libre : on garde la règle « tout texte affiché passe par `esc()` ».
 - Petites illustrations en SVG (comme les glyphes musicaux) plutôt que des captures d'écran : plus légères,
-  et elles suivent le thème clair ou sombre. Pas de captures (Q3).
+  et elles suivent le thème clair ou sombre. Pas de captures.
 - La recherche porte sur les titres, les mots-clés et le texte. Elle utilise le même moteur que la recherche
   des chansons (section 5.5).
 
@@ -229,9 +233,26 @@ Petits boutons `?` qui ouvrent la bonne page du guide, seulement aux endroits o�
 - mode scène.
 
 Premier lancement, bibliothèque vide : la carte « Ton Mélod'Book est vide » gagne un lien « Lire les premiers
-pas ». Pas de visite guidée qui bloque l'écran (Q3).
+pas ».
 
-### 2.5 Maintenance
+### 2.5 Visite guidée facultative (Q3 : C)
+
+- **Proposée, jamais imposée** : au premier lancement, une carte discrète en haut de la recherche :
+  « Nouveau ? Faire le tour de l'app (1 min) · Plus tard · Ne plus proposer ». Elle ne bloque rien.
+- Relançable à tout moment : Plus › Aide et guide › « Faire le tour de l'app ».
+- **Six étapes** en bulles pointées sur l'élément, avec Suivant, Précédent et Passer :
+  1. la recherche et le bouton + (importer ou créer) ;
+  2. une chanson : plan, outils, transposition (sur l'exemple, ouvert pour l'occasion) ;
+  3. le menu ⋯ (Apprendre, Analyser, Versions, PDF) ;
+  4. Modifier : les modes Accords, Paroles, Texte ;
+  5. les listes et le mode scène ;
+  6. Plus : compte, sauvegardes, affichage, et le guide.
+- Les étapes s'adaptent à l'affichage : volet sur grand écran, barre du bas sur téléphone.
+- Échap ou un toucher hors de la bulle met la visite en pause ; elle reprend à la même étape.
+- État retenu sur l'appareil : `S.prefs.tour` (`'new'`, `'later'`, `'done'`, `'never'`).
+- Aucune donnée n'est créée : l'exemple ouvert pendant la visite n'est pas enregistré.
+
+### 2.6 Maintenance
 
 - Une PR qui change un comportement décrit dans le guide met à jour la page concernée. Cette règle s'ajoute
   à la section 10 des conventions.
@@ -273,7 +294,7 @@ Seuls quelques éléments restent sur le disque (3.2).
   connectée, avec les règles de fusion habituelles.
 - Rien d'autre : pas de chansons, pas de listes, pas d'historique local des versions. L'historique en ligne
   (20 versions) reste disponible.
-- Hors ligne, que reste-t-il ? C'est la question Q4. Recommandation : rien, sauf la file d'attente. L'app
+- Hors ligne, que reste-t-il ? Décision Q4 : rien, sauf la file d'attente. L'app
   affiche « Hors ligne : en mode en ligne seulement, tes chansons ne sont pas sur cet appareil » avec un
   bouton « Réessayer ».
 
@@ -284,9 +305,10 @@ Seuls quelques éléments restent sur le disque (3.2).
   - l'app attend la connexion Google puis le premier `onSnapshot` de chaque collection (perso, groupe,
     listes) avant d'afficher la recherche ;
   - la dernière vue ouverte est rétablie ensuite.
-- **Coût Firestore** : une lecture par chanson et par liste à chaque ouverture. Pour 400 chansons, cela fait
-  environ 800 lectures, très loin du quota gratuit (50 000 lectures par jour). Le cache persistant de
-  Firestore n'est **pas** activé : ce serait de nouveau du stockage local.
+- **Coût Firestore** : sans copie locale, l'app n'a pas de « base » pour lire seulement les changements.
+  Elle relit donc toute la bibliothèque à chaque ouverture, sauf si les paquets de la section 8.3 (P3)
+  sont faits. Le cache persistant de Firestore n'est **pas** activé : ce serait de nouveau du stockage
+  local.
 - **Écriture** : chaque enregistrement est envoyé tout de suite. L'indicateur de synchro passe à « Envoyé »
   ou reste « En attente » tant que ce n'est pas confirmé.
 - **Fermeture avec des envois en attente** : `beforeunload` prévient « Des modifications ne sont pas encore
@@ -306,8 +328,12 @@ Plus › Compte et groupe › **Données sur cet appareil** (visible seulement q
      en mode en ligne seulement.
 - **En ligne seulement → Complètes** : téléchargement de toute la bibliothèque dans IndexedDB, avec une
   barre de progression, puis redémarrage en mode normal.
-- **Déconnexion en mode en ligne seulement** : tout disparaît de l'appareil. L'app revient en mode
-  Complètes, vide, avec l'écran de bienvenue.
+- **Déconnexion en mode en ligne seulement** : tout disparaît de l'appareil, mais l'app **reste en mode
+  en ligne seulement**. L'écran de bienvenue le dit (« Mode en ligne seulement : rien n'est gardé sur cet
+  appareil ») et propose deux boutons :
+  - **Se connecter avec Google** pour commencer ;
+  - **Passer en mode Complètes** pour utiliser l'app sans compte, avec les données sur l'appareil.
+- Au démarrage en mode en ligne seulement sans session Google, c'est le même écran.
 - **Première connexion sur un ordinateur** (bibliothèque locale vide, `DEVICE` = ordinateur), Q5 : une
   carte propose « Garder une copie de tes chansons sur cet ordinateur ? Oui, pour travailler hors ligne ·
   Non, en ligne seulement ».
@@ -343,7 +369,7 @@ par ligne.
 But : attribuer une voix à beaucoup de lignes sans ouvrir une fenêtre par ligne.
 
 - **Entrée** : dans l'éditeur, modes Accords et Paroles, un bouton **« Voix »** (icône pinceau) dans les
-  outils. Sur téléphone, il est dans le menu ⋯ de l'éditeur. Recommandation Q7 : éditeur seulement.
+  outils. Sur téléphone, il est dans le menu ⋯ de l'éditeur. Décision Q7 : éditeur seulement.
 - **Barre de voix** (en bas sur téléphone, en haut du volet sur grand écran) :
   - une pastille par voix de la chanson, avec sa couleur ;
   - puis « Tous », « Effacer » (retire l'attribution) et « + Nouvelle voix » ;
@@ -426,7 +452,7 @@ Retirés :
     d'import actuel) ;
   - **Créer de zéro** : ouvre la création.
 - Une ligne plus discrète en dessous : « Importer mes favoris UG ».
-- L'écran d'import garde son propre bouton « Créer de zéro » (pour qui arrive par le partage Android).
+- L'écran d'import **perd** son bouton « Créer de zéro » : le choix se fait uniquement dans le menu +.
 
 ### 5.4 Chercher sur UG en fin de liste
 
@@ -461,7 +487,11 @@ Envoyer) :
 
 - Dans un même palier, les mots trouvés **dans l'ordre et proches** passent avant. Ensuite, l'ordre est
   celui de la liste sans recherche (Q9).
-- Les étiquettes « dans les paroles » restent. Une recherche qui trouve dans les paroles montre en plus un
+- Les étiquettes « dans les paroles » restent, avec une **nouvelle couleur** pour ne plus les confondre
+  avec « grille à compléter » :
+  - « dans les paroles » : couleur d'information (bleu, `--info`), avec une petite loupe ;
+  - « grille à compléter » : couleur d'alerte (orange, `--warn`) ;
+  - les deux couleurs sont vérifiées en thème clair et sombre (contraste 4,5:1). Une recherche qui trouve dans les paroles montre en plus un
   **extrait** de la ligne trouvée, sous l'artiste, avec les mots trouvés en gras.
 - **Chercher dans** : trois cases **Titre**, **Artiste** et **Paroles**, toutes cochées par défaut, dans le
   panneau de filtres (état retenu). Décocher Paroles retire les paliers 3 et 5 et la partie paroles des
@@ -550,28 +580,174 @@ Ouverte depuis Plus › Compte et groupe › Envoyer au groupe, et depuis une li
 
 ---
 
-## 7. Questions ouvertes
+## 7. Export PDF
 
-Chaque question a une option recommandée (★). Les autres choix de ce document sont des propositions que tu
-peux aussi modifier.
+### 7.1 Constat
 
-| # | Question | Options | Recommandation |
-|---|---|---|---|
-| Q1 | « Dernière sauvegarde » en bas de Plus | A. dernière synchro en ligne réussie, sinon dernier fichier exporté · B. toujours le dernier fichier exporté · C. les deux sur deux lignes | ★ A |
-| Q2 | Suggestions de découpage de l'analyse | A. retirer tous les types · B. retirer seulement « la grille recommence » | ★ A |
-| Q3 | Forme de l'aide | A. guide intégré hors ligne + boutons `?` aux endroits clés · B. guide seul · C. A + visite guidée au premier lancement | ★ A |
-| Q4 | En ligne seulement, sans réseau | A. rien, sauf les modifications en attente · B. garder les 30 dernières chansons ouvertes · C. garder les listes « épinglées » | ★ A |
-| Q5 | Choisir le mode | A. réglage par appareil + proposition à la première connexion sur un ordinateur · B. réglage seulement | ★ A |
-| Q6 | Indications existantes (solo, tutti…) | A. les supprimer, données comprises (le format texte `<…>` est encore lu sans erreur, puis ignoré) · B. les garder dans les données sans les afficher | ★ A |
-| Q7 | Où attribuer les voix rapidement | A. dans l'éditeur · B. aussi depuis la lecture, sans ouvrir l'éditeur | ★ A |
-| Q8 | Place du bouton d'ajout | A. bouton + dans l'en-tête de la recherche, menu Importer / Créer de zéro · B. bouton rond flottant en bas à droite | ★ A |
-| Q9 | Ordre sans recherche, une fois le tri retiré | A. par titre · B. dernière modification en premier | ★ A |
-| Q10 | Inclure ou exclure dans les filtres | A. pastilles à trois états (indifférent, avec, sans) · B. deux groupes « Avec » et « Sans » | ★ A |
-| Q11 | Chansons déjà communes dans Envoyer | A. section séparée en bas, repliée · B. masquées, avec un filtre pour les montrer | ★ A |
+- Aujourd'hui, « Exporter en PDF » met la chanson dans une zone d'impression puis appelle
+  `window.print()`.
+- Conséquences :
+  - on passe par la fenêtre d'impression du navigateur, puis par « Enregistrer au format PDF » ;
+  - l'alignement dépend du navigateur : les accords sont placés au-dessus des paroles par le CSS, et
+    l'impression d'Android ne respecte pas toujours les largeurs ;
+  - les coupures de page sont laissées au navigateur, d'où des parties coupées au mauvais endroit et des
+    grilles ou des portées à cheval sur deux pages.
+
+### 7.2 Proposition : un vrai fichier PDF, fait dans l'app
+
+- L'app **fabrique le fichier PDF elle-même** et le **télécharge directement** (« Titre - Artiste.pdf »).
+  Plus de fenêtre d'impression.
+- **Bibliothèques** (Q12) : jsPDF et svg2pdf.js, toutes deux sous licence MIT.
+  - Elles sont hébergées dans `lib/` avec une empreinte SRI, comme abcjs et Firebase.
+  - Elles sont chargées seulement au moment d'un export (environ 400 Ko). La CSP ne change pas.
+  - Les versions exactes seront choisies et vérifiées au moment du développement.
+- **Mise en page faite par l'app**, en millimètres (`js/33-pdf.js`) :
+  - chaque accord est placé en mesurant la largeur exacte du début de la ligne de paroles dans la police
+    du PDF : l'alignement est donc parfait, quel que soit l'appareil ;
+  - grilles dessinées en tableau à cases égales, avec les signes de reprise ;
+  - portées : le SVG d'abcjs est converti en dessin vectoriel (svg2pdf), net à toutes les tailles ;
+  - lignes de voix placées comme les accords ;
+  - glyphes ♯, ♭ et signes de reprise dessinés en vectoriel (la police standard ne les a pas), comme
+    dans l'app ;
+  - police Helvetica standard du PDF (accents français compris), pour garder un fichier léger.
+- **Pagination** : A4 portrait.
+  - On ne coupe pas une partie si elle tient sur une page.
+  - Sinon on coupe entre deux lignes, jamais entre une ligne d'accords et ses paroles, jamais dans une
+    grille ou une portée. Ce sont les mêmes règles que les colonnes du mode horizontal.
+- **En-tête et pied de page** :
+  - en-tête de la première page : titre, artiste, tonalité, tempo et mesure ;
+  - pied de chaque page : « Titre · 1/2 » et « Mélod'Book ».
+
+### 7.3 Fenêtre d'export
+
+- Options gardées :
+  - avec la transposition ;
+  - paroles seules ;
+  - deux colonnes ;
+  - notes.
+- Options ajoutées :
+  - **taille du texte** (Petite, Normale, Grande) ;
+  - **« Tenir sur une page »** : réduit la taille jusqu'à 9 pt au minimum ;
+  - **voix secondaires** ;
+  - **annotations perso** ;
+  - **diagrammes d'accords** (en vue Guitariste).
+- **Aperçu** de la première page dans la fenêtre, mis à jour à chaque option.
+  - Le moteur de mise en page produit une liste d'ordres de dessin. Cette liste est dessinée en SVG pour
+    l'aperçu et par jsPDF pour le fichier : l'aperçu est donc fidèle.
+  - Flèches pour voir les autres pages.
+- **Boutons** :
+  - **Télécharger** ;
+  - **Partager** sur téléphone, avec la feuille de partage d'Android (`navigator.share` avec le fichier),
+    par exemple vers WhatsApp. Ce bouton apparaît seulement si le navigateur sait partager un fichier.
+  - Pour imprimer, on ouvre le fichier téléchargé.
+
+### 7.4 PDF d'une liste entière (Q13)
+
+- Menu ⋯ d'une liste › Exporter en PDF : un seul fichier.
+- Une page de garde avec le nom de la liste et un sommaire (titres, numéros de page, cliquables dans le
+  PDF).
+- Chaque chanson commence sur une nouvelle page. L'option « Compact » enchaîne les chansons pour
+  économiser le papier.
+- Mêmes options que pour une chanson, appliquées à toutes, avec la transposition de chaque chanson.
 
 ---
 
-## 8. Découpage en tâches et planning parallèle
+## 8. Coût Firestore : mesurer et réduire
+
+### 8.1 État actuel (lu dans `js/22-synchro.js`)
+
+- **Lectures** : à chaque ouverture, l'app écoute les collections entières (`clCol(lb, k).onSnapshot`).
+  - Elle relit donc **tous** les documents : mes chansons (renvois compris), mes listes, les chansons et
+    les listes du groupe, plus les « pierres tombales » des suppressions, qui ne sont jamais effacées.
+  - Firestore relit aussi tout quand l'écoute reprend après plus de 30 minutes de coupure, par exemple
+    un téléphone en veille.
+- **Écritures** :
+  - chaque envoi d'une chanson écrit son document **et** une entrée d'historique (`…/songs/{id}/h/{u}`) ;
+  - ouvrir une chanson change la date d'ouverture (`opened`, couche perso) et provoque donc une écriture,
+    même sans modification ;
+  - les entrées d'historique ne sont jamais effacées : le stockage grossit sans fin, même si l'app n'en
+    lit que 20.
+- **Estimation** (à confirmer par la mesure, 8.4) :
+  - avec 400 chansons perso, 300 chansons du groupe et 30 listes, une ouverture coûte environ
+    **750 lectures** ;
+  - avec 10 ouvertures par jour (téléphone et ordinateur), cela fait environ **7 500 lectures par jour
+    pour une personne** ;
+  - pour 6 membres actifs, cela fait environ **45 000 lectures par jour**, à peine sous le quota gratuit de
+    Firestore (50 000 lectures par jour, 20 000 écritures par jour). Un groupe un peu plus grand le
+    dépasserait.
+
+### 8.2 Propositions, par ordre d'intérêt
+
+| # | Mesure | Gain estimé | Effort |
+|---|---|---|---|
+| **P1** | **Lecture différentielle.** Chaque document reçoit une date serveur `su` (`serverTimestamp`). L'appareil retient la plus grande `su` vue par collection. À l'ouverture, il n'écoute que `where('su', '>', dernière)`. La relecture complète n'a lieu qu'une fois : premier appareil, base perdue, ou migration. Les documents sans `su` (écrits avant) sont couverts par cette première relecture. | une ouverture passe de ~750 lectures à **~5** (Firestore compte au moins une lecture par requête, même vide) | M |
+| **P2** | **Moins d'écritures.** (a) `opened` n'est plus envoyé seul : il part avec la prochaine vraie modification, ou au plus une fois par jour (Q15). (b) Les envois attendent 3 s sans frappe (regroupement). (c) Une entrée d'historique en ligne au plus toutes les 15 min par chanson et par auteur, et seulement pour un changement de contenu. | écritures divisées par 3 à 5 | S |
+| **P3** | **Paquets pour le démarrage complet.** Un document « paquet » contient jusqu'à ~150 chansons compressées en JSON. Un appareil connecté les reconstruit au plus une fois par jour s'ils sont trop anciens. Un démarrage complet lit les paquets, puis le différentiel depuis leur date. Utile pour le mode en ligne seulement (section 3) et pour un nouvel appareil. | démarrage complet : ~750 lectures → **~10** | L |
+| **P4** | **Ménage en ligne.** Les pierres tombales de plus de 90 jours sont effacées (un appareil n'a plus besoin de les voir après la lecture complète suivante). L'historique en ligne est limité à 20 versions par chanson : la plus ancienne est effacée à chaque ajout. | stockage stable, lectures complètes plus courtes | S |
+| **P5** | **Mesure et alertes.** Un compteur de lectures et d'écritures de la session, dans Plus › À propos › Détails techniques, pour vérifier les gains. Côté console Firebase, une **alerte de budget** et un suivi de l'usage (étape manuelle pour Max, décrite dans `FIREBASE.md`). | contrôle | S |
+| **P6** | **Protection contre les abus** (plus tard) : App Check limite l'accès aux appels qui viennent de l'app. Cela demande reCAPTCHA, donc un script externe et une CSP élargie. | sécurité, pas de gain de coût | M |
+
+- **Recommandation (Q14)** : P1, P2, P4 et P5 maintenant (tâche C1). P3 avec le mode en ligne seulement
+  (O1), car c'est lui qui en a besoin. P6 seulement si l'app est ouverte à plus de monde.
+- Après P1, P2 et P4, l'estimation passe à environ **10 lectures par ouverture**, soit environ 600 lectures
+  par jour pour 6 membres actifs, au lieu de 45 000.
+
+### 8.3 Détails à respecter
+
+- **Règles Firestore** : `su` doit valoir `request.time` à chaque écriture. La règle actuelle sur `p` (pas
+  d'écriture si la version en ligne a changé) reste.
+- **Horloges** : la date `u`, écrite par l'appareil, garde son rôle de comparaison des versions. Le
+  différentiel repose sur `su`, la date du serveur : l'horloge d'un téléphone mal réglé ne fait pas
+  manquer de changements.
+- **Index** : la requête sur un seul champ (`su`) n'a pas besoin d'index composite.
+- **Groupe** : chaque membre retient sa propre `su` pour les collections du groupe.
+- **Écoute** : on garde `onSnapshot` sur la requête différentielle, pour recevoir en direct les
+  modifications des autres membres.
+
+### 8.4 Mesure avant et après
+
+- C1 commence par poser le compteur (P5) et mesurer une ouverture réelle avec la bibliothèque de Max. La
+  PR donne les chiffres avant et après.
+
+---
+
+## 9. Décisions et questions ouvertes
+
+### 9.1 Décisions de Max (17 décembre 2026)
+
+Toutes les recommandations sont validées, avec ces ajustements :
+
+| # | Question | Décision |
+|---|---|---|
+| Q1 | « Dernière sauvegarde » en bas de Plus | dernière synchro réussie, sinon dernier fichier exporté |
+| Q2 | Suggestions de découpage | toutes retirées |
+| Q3 | Forme de l'aide | **C** : guide intégré, boutons `?` et **visite guidée facultative** (2.5) |
+| Q4 | En ligne seulement, sans réseau | rien, sauf les modifications en attente |
+| Q5 | Choisir le mode | réglage par appareil + proposition à la première connexion sur un ordinateur |
+| Q6 | Indications existantes | supprimées, données comprises |
+| Q7 | Attribuer les voix rapidement | dans l'éditeur |
+| Q8 | Bouton d'ajout | bouton + dans l'en-tête, menu Importer / Créer de zéro ; **plus de bouton Créer de zéro dans l'écran d'import** |
+| Q9 | Ordre sans recherche | par titre |
+| Q10 | Inclure ou exclure | pastilles à trois états |
+| Q11 | Chansons déjà communes dans Envoyer | section séparée en bas, repliée |
+| — | Surlignage de la partie atteinte | désactivable dans les réglages (1.10) |
+| — | Déconnexion en mode en ligne seulement | l'app reste en ligne seulement, et l'écran de bienvenue propose « Se connecter » ou « Passer en mode Complètes » (3.4) |
+| — | Étiquette « dans les paroles » | nouvelle couleur, distincte de « grille à compléter » (5.5) |
+| — | Export PDF | à retravailler : section 7 |
+| — | Coût Firestore | à réévaluer et réduire : section 8 |
+
+### 9.2 Nouvelles questions
+
+| # | Question | Options | Recommandation |
+|---|---|---|---|
+| Q12 | Comment faire le PDF | A. vrai fichier PDF fait dans l'app (jsPDF + svg2pdf hébergés), téléchargé directement · B. garder l'impression du navigateur, avec une mise en page d'impression plus propre · C. PDF écrit sans bibliothèque (plus long à faire, portées difficiles) | ★ A |
+| Q13 | PDF d'une liste entière | A. oui, un fichier avec un sommaire · B. non, chanson par chanson | ★ A |
+| Q14 | Mesures Firestore | A. P1, P2, P4 et P5 maintenant, P3 avec le mode en ligne seulement · B. tout maintenant, P6 compris · C. seulement P1 | ★ A |
+| Q15 | Date d'ouverture d'une chanson | A. envoyée avec la prochaine modification, ou au plus une fois par jour · B. jamais envoyée (« Récemment ouvertes » propre à chaque appareil) | ★ A |
+
+---
+
+## 10. Découpage en tâches et planning parallèle
 
 ### Conventions (inchangées, rappel)
 
@@ -579,7 +755,8 @@ peux aussi modifier.
 - Tout nouveau fichier est déclaré dans `index.html` et dans `FILES` de `sw.js`. Numéros réservés :
   - `js/30-aide.js` et `css/17-aide.css` (H1) ;
   - `js/31-filtres.js` et `css/18-filtres.css` (F1) ;
-  - `js/32-stockage.js` (O1).
+  - `js/32-stockage.js` (O1) ;
+  - `js/33-pdf.js` et `css/19-pdf.css` (X1), plus `lib/jspdf…` et `lib/svg2pdf…` avec leurs licences.
 - Chaque PR :
   - `node --check` ;
   - test Playwright téléphone 390 × 844, tablette 1024 × 768 et ordinateur 1440 × 900 ;
@@ -592,29 +769,34 @@ peux aussi modifier.
 |---|---|---|---|---|---|
 | **S1** | Page Plus : ordre du volet, lisibilité des réglages (`prefBlock`), informations en bas de page, dates `cloud.at` et `bkAt` | 1.1, 1.2, 1.3 | `13-plus-creer.js`, `07-plus.css`, `22-synchro.js` (date), `21-dossier.js` / export (date) | — | M |
 | **S2** | Historique des versions en une liste | 1.4 | `09-menus.js`, `24-diff.js` | — | S |
-| **S3** | Lecture : volet redimensionnable, titre aligné en vertical, surlignage de la partie atteinte, espace paroles/grilles | 1.5, 1.6, 1.9, 1.10 | `19-lecture.js`, `11-lecture.css`, `12-editeur-pc.css`, `05-chanson.css`, `03-rendu.js`, `15-actions.js` (`goto`) | — | M |
+| **S3** | Lecture : volet redimensionnable, titre aligné en vertical, surlignage de la partie atteinte (désactivable), espace paroles/grilles | 1.5, 1.6, 1.9, 1.10 | `19-lecture.js`, `11-lecture.css`, `12-editeur-pc.css`, `05-chanson.css`, `03-rendu.js`, `15-actions.js` (`goto`) | — | M |
 | **S4** | Éditeur téléphone et choix d'accord : flèche en bas, étiquette Basse | 1.7, 1.8 | `08-chanson.js`, `10-editeur.js`, `09-composants.css` | — | S |
 | **S5** | Analyse sans découpage | 1.11 | `11-analyse.js` | — | S |
-| **H1** | Aide et guide : moteur, rendu, recherche, 13 chapitres, boutons `?` | 2 | `30-aide.js`, `17-aide.css`, `13-plus-creer.js` (section), petits ajouts d'un bouton `?` dans quelques écrans | — | L |
-| **O1** | En ligne seulement : stockage mémoire, file d'attente, démarrage, bascule, nettoyage, ligne Stockage du bas de Plus | 3 | `32-stockage.js`, `00-noyau.js` (`DB`), `22-synchro.js`, `17-demarrage.js`, `13-plus-creer.js` | S1 pour la ligne Stockage (sinon, la laisser à la fusion) | XL |
+| **H1** | Aide et guide : moteur, rendu, recherche, 13 chapitres, boutons `?`, visite guidée facultative | 2 | `30-aide.js`, `17-aide.css`, `13-plus-creer.js` (section), petits ajouts d'un bouton `?` dans quelques écrans | — | L |
+| **C1** | Coût Firestore : compteur, lecture différentielle (`su`), moins d'écritures, ménage en ligne, alerte de budget documentée | 8 (P1, P2, P4, P5) | `22-synchro.js`, `firestore.rules`, `FIREBASE.md`, `13-plus-creer.js` (compteur) | — | L |
+| **O1** | En ligne seulement : stockage mémoire, file d'attente, démarrage, bascule, écran de bienvenue, nettoyage, ligne Stockage du bas de Plus, paquets de démarrage (P3) | 3, 8 (P3) | `32-stockage.js`, `00-noyau.js` (`DB`), `22-synchro.js`, `17-demarrage.js`, `13-plus-creer.js` | C1 (même fichier de synchro, et P3 s'appuie sur `su`) ; S1 pour la ligne Stockage | XL |
+| **X1** | Export PDF : moteur de mise en page, aperçu, téléchargement et partage, PDF d'une liste | 7 | `33-pdf.js`, `19-pdf.css`, `lib/`, `09-menus.js` (`pdfModal`), `07-listes.js` | — | L |
 | **V3** | Voix : mode Attribuer, fenêtre Voix de la ligne, retrait des indications | 4 | `26-voix.js`, `10-editeur.js`, `20-editeur-pc.js`, `14-voix.css`, `02` (`normalizeSong`, format) | — | L |
-| **F1** | Recherche : composant `songPicker`, moteur par mots, panneau de filtres, nouvelle disposition, menu +, UG en fin de liste, retrait du tri et de la sélection | 5 | `31-filtres.js`, `18-filtres.css`, `05-recherche-artistes.js`, `02-recherche.css`, `index.html`, `25-groupe.js` (retrait `ssel` de la recherche) | — | L |
+| **F1** | Recherche : composant `songPicker`, moteur par mots, panneau de filtres, nouvelle disposition, menu + (et retrait de « Créer de zéro » de l'import), UG en fin de liste, couleurs des étiquettes, retrait du tri et de la sélection | 5 | `31-filtres.js`, `18-filtres.css`, `05-recherche-artistes.js`, `02-recherche.css`, `index.html`, `25-groupe.js` (retrait `ssel` de la recherche) | — | L |
 | **F2** | Envoyer à Mélod'IMT avec le composant, pré-tri, pastilles | 6 | `25-groupe.js` | F1 | M |
 
 ### Vagues
 
 ```
-Vague 1 (en parallèle, jusqu'à 9 fils) : S1  S2  S3  S4  S5  H1  O1  V3  F1
+Vague 1 (en parallèle, jusqu'à 10 fils) : S1  S2  S3  S4  S5  H1  C1  V3  F1  X1
 Vague 2 : F1 → F2
+          C1 → O1
           (H1 fusionnée → chaque PR suivante met le guide à jour ;
            la recherche dans l'aide passe sur le moteur de F1 dès qu'il est fusionné)
 ```
 
-- **Chemin le plus long** : O1. C'est la tâche la plus risquée, parce qu'elle touche le stockage. À démarrer
-  en premier et à tester avec une vraie bibliothèque, perso et groupe, connexion coupée en pleine édition.
+- **Chemin le plus long** : C1 → O1. Les deux touchent la synchro et le stockage : ce sont les tâches les
+  plus risquées. C1 est à démarrer en premier. Toutes deux sont à tester avec une vraie bibliothèque, perso
+  et groupe, et une connexion coupée en pleine édition.
 - **Conflits attendus, tous légers** :
   - `13-plus-creer.js` : S1, H1, O1. Fusionner S1 en premier, car elle pose `prefBlock`.
   - `10-editeur.js` : S4, V3. S4 est petite, la fusionner d'abord.
-  - `index.html` et `sw.js` : H1, F1, O1 déclarent leurs fichiers.
+  - `index.html` et `sw.js` : H1, F1, O1 et X1 déclarent leurs fichiers.
+  - `13-plus-creer.js` : C1 ajoute aussi une ligne (compteur), sans conflit sérieux.
 - **Rapides à livrer d'abord** : S5, S4, S2, puis S1 et S3.
 - Pour H1, le texte des 13 chapitres est rédigé par le fil H1 et relu par Max avant la fusion.
