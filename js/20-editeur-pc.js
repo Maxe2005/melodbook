@@ -461,7 +461,9 @@ function edFlowSet(v) {
         saveFold();
         rEditBody();
       }
-      edColGoto($(`#ebody .ep[data-pi="${pi}"]`));
+      const el = $(`#ebody .ep[data-pi="${pi}"]`);
+      edColGoto(el);
+      partFlash(el);
     },
     // le volet ouvert ou masqué change l'en-tête de l'éditeur (Annuler, Rétablir, modes)
     sidetog: () => {

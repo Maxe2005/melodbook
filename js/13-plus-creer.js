@@ -408,6 +408,14 @@ async function rMoreSec() {
          )}`
        : ''
    }
+   <label class="f">Mettre en évidence la partie atteinte</label>${prefSegm(
+     'partFlash',
+     [
+       ['1', 'Activé'],
+       ['0', 'Désactivé']
+     ],
+     P.partFlash !== false ? '1' : '0'
+   )}<p class="sm" style="margin-top:-4px">Après un toucher dans le plan, la partie s’éclaire brièvement de sa couleur.</p>
    <label class="f">Mode scène : la pédale avance</label>${prefSegm(
      'stageNav',
      [

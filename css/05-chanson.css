@@ -257,6 +257,17 @@
 .gap {
   height: 0.8em;
 }
+/* plus d'air entre une grille (.bl) et une ligne de paroles ou d'accords seuls (specs 4.1, 1.9) :
+   0,6 em au-dessus et au-dessous ; entre deux grilles, rien ne change. Les marges se fondent avec
+   celles de .barsw : l'écart vaut 0,6 em. Aussi en vue Chanteur, en impression et en horizontal. */
+:is(.cl, .ly).ln + .ln.bl,
+.ln.bl + :is(.cl, .ly).ln,
+:is(.cl, .ly).ln + .lgrp > .ln.bl:first-child,
+.ln.bl + .lgrp > :is(.cl, .ly).ln:first-child,
+.lgrp:has(> .ln.bl:last-of-type) + :is(.cl, .ly).ln,
+.lgrp:has(> :is(.cl, .ly).ln:last-of-type) + .ln.bl {
+  margin-top: 0.6em;
+}
 .tab {
   font-family: var(--mono);
   font-size: 0.82em;

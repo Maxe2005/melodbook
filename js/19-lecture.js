@@ -28,9 +28,99 @@ function railSync() {
   if (on && !open) o.innerHTML = ic(S.prefs.sidePane === 'left' ? 'right' : 'back');
   if (open) rRail();
   else $('#rail').innerHTML = '';
+  railWSync(open);
   updFlow();
   return on;
 }
+
+/* ---------- largeur du volet (specs 4.1, 1.5) ----------
+   Le bord intérieur du volet (#railr, poignée de 8 px visible au survol) se tire à la souris ou au doigt,
+   entre 220 et 480 px ; un double-clic revient à 260 px ; Alt+← / Alt+→ déplacent le bord de 20 px.
+   Largeur retenue sur l'appareil, une par affichage : S.prefs.railW = {pc, tablet} (pas dans le compte). */
+const RW_MIN = 220,
+  RW_MAX = 480,
+  RW_DEF = 260,
+  RW_STEP = 20;
+const railLay = () => (layout() === 'pc' ? 'pc' : 'tablet');
+const rwClamp = v => Math.round(Math.max(RW_MIN, Math.min(RW_MAX, v)));
+function railW() {
+  const all = S.prefs.railW && typeof S.prefs.railW === 'object' ? S.prefs.railW : {},
+    v = +all[railLay()];
+  return isFinite(v) && v > 0 ? rwClamp(v) : RW_DEF;
+}
+let railWNow = 0;
+/* pose la largeur (variable --rw) et place la poignée ; open = volet ouvert */
+function railWSync(open, w) {
+  const r = $('#railr');
+  if (r) r.hidden = !open;
+  if (!open) return;
+  w = w || railW();
+  railWNow = w;
+  document.body.style.setProperty('--rw', w + 'px');
+  if (r) {
+    r.setAttribute('aria-valuenow', w);
+    r.setAttribute('aria-valuetext', w + ' pixels');
+  }
+}
+/* nouvelle largeur : colonnes recalculées (comme une tablette qui tourne), vidéo recalée ; save = retenue */
+let railWRaf = 0;
+function railWSet(w, save) {
+  w = rwClamp(w);
+  if (w !== railWNow) {
+    railWSync(true, w);
+    cancelAnimationFrame(railWRaf);
+    railWRaf = requestAnimationFrame(() => {
+      updFlow();
+      if (typeof vfLater === 'function') vfLater();
+    });
+  }
+  if (save) {
+    const all = S.prefs.railW && typeof S.prefs.railW === 'object' ? S.prefs.railW : {};
+    if (all[railLay()] !== w) {
+      S.prefs.railW = { ...all, [railLay()]: w };
+      savePrefs();
+    }
+  }
+}
+/* signe du déplacement : volet à droite, tirer vers la gauche l'élargit */
+const rwDir = () => (S.prefs.sidePane === 'left' ? 1 : -1);
+let RWD = null;
+document.addEventListener('pointerdown', e => {
+  const r = e.target.closest && e.target.closest('#railr');
+  if (!r || e.button > 0) return;
+  e.preventDefault();
+  RWD = { x: e.clientX, w: railWNow || railW(), id: e.pointerId };
+  try {
+    r.setPointerCapture(e.pointerId);
+  } catch (er) {}
+  document.body.classList.add('rwdrag');
+});
+document.addEventListener('pointermove', e => {
+  if (!RWD || e.pointerId !== RWD.id) return;
+  railWSet(RWD.w + rwDir() * (e.clientX - RWD.x), false);
+});
+const rwEnd = () => {
+  if (!RWD) return;
+  RWD = null;
+  document.body.classList.remove('rwdrag');
+  railWSet(railWNow, true);
+};
+document.addEventListener('pointerup', rwEnd);
+document.addEventListener('pointercancel', rwEnd);
+document.addEventListener('dblclick', e => {
+  if (e.target.closest && e.target.closest('#railr')) railWSet(RW_DEF, true);
+});
+/* Alt+← / Alt+→ partout (le bord du volet suit la flèche) ; ← → seules quand la poignée a le focus */
+document.addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const onGrip = e.target.id === 'railr';
+  if (!e.altKey && !onGrip) return;
+  if (!railMode() || !railOpen() || !$('#modal').hidden || (!onGrip && editable(e.target))) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const mv = e.key === 'ArrowLeft' ? -RW_STEP : RW_STEP;
+  railWSet((railWNow || railW()) + rwDir() * mv, true);
+});
 function rRail() {
   if (S.view === 'edit') return rEdRail();
   const s = cur(),
@@ -135,6 +225,7 @@ function updFlow() {
   sb.dataset.al = S.prefs.align || 'c';
   if (!big) {
     sb.style.width = sb.style.height = '';
+    shAlign(0);
     return;
   }
   if (!sb.dataset.lw) flowMeasure(sb);
@@ -143,9 +234,11 @@ function updFlow() {
   if (!h) {
     sb.style.height = '';
     sb.style.width = lw + 'px';
+    shAlign(lw);
     staffRefit(sb);
     return;
   }
+  shAlign(0);
   const avail = bx.clientWidth,
     cw = Math.floor(Math.min(avail, Math.max(28 * ch, Math.min(lw, 60 * ch)))),
     moved = bx.dataset.aw && +bx.dataset.aw !== avail;
@@ -183,6 +276,15 @@ function updFlow() {
       flowSnapLater();
     });
   }
+}
+/* vertical (specs 4.1, 1.6) : l'en-tête (titre, artiste, pastilles) prend la largeur du bloc de la
+   chanson et son alignement ; w = 0 rend l'en-tête normal (horizontal, téléphone) */
+function shAlign(w) {
+  const sh = $('#songc .sh');
+  if (!sh) return;
+  sh.classList.toggle('fv', !!w);
+  sh.dataset.al = S.prefs.align || 'c';
+  sh.style.width = w ? w + 'px' : '';
 }
 /* portées : redessinées si leur place a changé de largeur (volet ouvert ou fermé, tablette qui tourne) */
 function staffRefit(sb) {
@@ -294,6 +396,43 @@ addEventListener('resize', () => {
   if (k) Promise.resolve(S.stfP).then(() => requestAnimationFrame(() => flowShow(k)));
 });
 flowDim = innerWidth + 'x' + innerHeight;
+
+/* ---------- partie atteinte depuis le plan (specs 4.1, 1.10) ----------
+   Une fois le défilement arrêté, la partie s'éclaire : fond de sa couleur (--pc) à 18 %, qui s'efface
+   en 1,2 s (CSS .pflash ; moins d'animations : fond fixe 1 s, puis plus rien). Pas en mode scène. Réglage partFlash. */
+let pflT = 0,
+  pflEnd = 0;
+function partFlash(el) {
+  cancelAnimationFrame(pflT);
+  if (!el || S.stage || S.prefs.partFlash === false) return;
+  const box = () => el.closest('.fh') || null,
+    pos = () => {
+      const b = box();
+      return (b ? b.scrollLeft : 0) + ',' + scrollY;
+    };
+  let last = pos(),
+    still = 0,
+    n = 0;
+  const go = () => {
+    clearTimeout(pflEnd);
+    $$('.pflash').forEach(x => x.classList.remove('pflash', 'pfs'));
+    if (!el.isConnected) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    void el.offsetWidth; // relance l'animation sur une partie déjà éclairée
+    el.classList.add('pflash');
+    el.classList.toggle('pfs', calm);
+    pflEnd = setTimeout(() => el.classList.remove('pflash', 'pfs'), calm ? 1000 : 1250);
+  };
+  // le défilement doux est fini quand la position ne bouge plus pendant 6 images (au plus 1,5 s)
+  const tick = () => {
+    const p = pos();
+    still = p === last ? still + 1 : 0;
+    last = p;
+    if (still >= 6 || ++n > 90) return go();
+    pflT = requestAnimationFrame(tick);
+  };
+  pflT = requestAnimationFrame(tick);
+}
 
 /* ---------- mode scène (specs 4.0, section 2) ----------
    Plein écran, sans menus ; il suit l'affichage vertical ou horizontal. La pédale (ou flèches, Espace,
