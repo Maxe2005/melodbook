@@ -1,0 +1,326 @@
+/* ---------- onglet Recherche et composant songPicker (specs 4.1, section 5) ---------- */
+:root {
+  /* information (bleu) et alerte (orange) : contraste d'au moins 4,5:1 sur leur fond teinté, clair et sombre */
+  --info: light-dark(#1559b0, #8ec1ff);
+  --warn: light-dark(#9a4600, #ffad5c);
+}
+/* en-tête : titre et bouton + */
+.shead {
+  align-items: center;
+  flex-wrap: nowrap;
+  margin-bottom: 6px;
+}
+.addb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--onacc);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+.addb .i {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4;
+}
+#v-search #smode {
+  margin: 4px 0 10px;
+}
+/* bibliothèque vide : seulement la carte d'accueil */
+.spk.none .sprow,
+.spk.none .spcount,
+.spk.none .sppanel {
+  display: none;
+}
+/* champ et bouton Filtres */
+.sprow {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.sprow .srch {
+  flex: 1;
+}
+.spfb {
+  flex: none;
+  min-height: 50px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.spfb.on {
+  border-color: var(--ink);
+}
+.spfb .i {
+  width: 18px;
+  height: 18px;
+}
+/* pastilles des filtres actifs, panneau replié */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 2px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--ink);
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 100%;
+}
+.pills .pfav {
+  width: 32px;
+  height: 32px;
+}
+.pills .pfav .i {
+  width: 20px;
+  height: 20px;
+}
+.pill.no {
+  background: none;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.pill .i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+/* panneau de filtres */
+.sppanel {
+  margin: 10px 0 4px;
+  padding: 4px 12px 12px;
+  background: var(--s1);
+  border-radius: 14px;
+}
+.sppanel[hidden] {
+  display: none;
+}
+.spl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+  margin: 10px 0 6px;
+}
+.tris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* pastilles à trois états : indifférent, avec (plein), sans (barré, contour rouge) */
+.tri {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+.tri small {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.tri.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.tri.on small {
+  color: inherit;
+  opacity: 0.75;
+}
+.tri.no {
+  border: 2px solid var(--danger);
+  padding: 0 11px;
+  color: var(--danger);
+}
+.tri.no span {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.splib {
+  margin: 0;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.splib button {
+  flex: none;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.splib button.on {
+  background: var(--bg);
+}
+.spin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.spck {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+}
+.spck.on .gsck {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #1b1530;
+}
+.spck[aria-disabled='true'] {
+  opacity: 0.6;
+}
+.spclr {
+  display: block;
+  margin: 12px 0 0;
+}
+.spcount {
+  margin: 10px 0 0;
+}
+/* étiquettes des lignes : « dans les paroles » (information) et « grille à compléter » (alerte) */
+.tag.ly {
+  color: var(--info);
+  background: color-mix(in srgb, var(--info) 12%, var(--bg));
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.tag.ly .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+}
+.tag.gc {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+  white-space: nowrap;
+}
+/* extrait de la ligne de paroles trouvée */
+.exc {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exc b {
+  color: var(--ink);
+  font-weight: 700;
+}
+/* sections (pré-tri) */
+.sphd {
+  border-bottom: 0 !important;
+}
+.sphd button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+}
+.sphd small {
+  color: var(--mute);
+  font-weight: 400;
+}
+.spempty {
+  display: block !important;
+  border: 0 !important;
+}
+.spempty .btn {
+  margin-top: 8px;
+}
+/* carte « Chercher sur UG » en fin de liste */
+.ugcard {
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+}
+.ugcard > p:first-child {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.ugcard .row .btn {
+  flex: 1;
+}
+.ugcard .sm {
+  margin-top: 8px;
+}
+/* menu + : Importer | Créer de zéro */
+.addt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.addtile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 120px;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--s1);
+  color: var(--ink);
+  text-align: left;
+}
+.addtile .i {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+}
+.addtile b {
+  font-size: 17px;
+}
+.addtile small {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mute);
+}
+.addfav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 2px;
+}
+.addfav .i {
+  width: 16px;
+  height: 16px;
+}

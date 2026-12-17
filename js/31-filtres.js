@@ -1,0 +1,558 @@
+/* ---------- recherche par mots, filtres et composant songPicker (specs 4.1, section 5) ----------
+   - searchRank(q, s, inF) : palier de pertinence d'une chanson (1 à 6, 0 = aucune correspondance), partagé
+     avec l'aide et la fenêtre Envoyer ; rankFields fait le même travail sur des champs quelconques.
+   - Filtres à trois états (indifférent, avec, sans), Bibliothèque (avec un groupe) et « Chercher dans » :
+     un objet sf (S.prefs.sf pour l'onglet Recherche).
+   - songPicker(opts) : champ de recherche, panneau de filtres, moteur, lignes avec pastilles et étiquettes,
+     « Afficher plus ». Mode 'open' (ouvrir la chanson) ou 'check' (cases à cocher). */
+
+ICONS.filter = 'M3 5h18l-7 8v6l-4 2v-8z';
+
+/* ---------- moteur ---------- */
+const SR_SPLIT = /[^a-z0-9]+/;
+/* texte normalisé réduit à ses mots, séparés par une espace : un mot cherché (sans espace) est « contenu
+   dans un mot du champ » exactement quand il est contenu dans ce texte */
+const srWords = t => norm(t).split(SR_SPLIT).filter(Boolean).join(' ');
+let srLast = null;
+/* recherche découpée en mots ; les mots d'une seule lettre sont ignorés, sauf s'ils sont seuls */
+function srParse(q) {
+  if (q && typeof q === 'object') return q;
+  q = String(q || '');
+  if (srLast && srLast.raw === q) return srLast;
+  const all = norm(q).split(SR_SPLIT).filter(Boolean);
+  let w = all.filter(x => x.length > 1);
+  if (!w.length) w = all.slice(0, 1);
+  w = [...new Set(w)];
+  srLast = { raw: q, ph: all.join(' '), w, long: w.some(x => x.length >= 3) };
+  return srLast;
+}
+/* mots du titre, de l'artiste et des paroles, ajoutés à l'index ix(s) (invalidé à l'enregistrement) */
+function srIx(s) {
+  const x = ix(s);
+  if (x.wt === undefined) {
+    x.wt = srWords(s.title);
+    x.wa = srWords(s.artist);
+    x.wl = x.l.split(SR_SPLIT).filter(Boolean).join(' ');
+  }
+  return x;
+}
+const SR_ALL = { t: 1, a: 1, l: 1 };
+/* ordre alphabétique français, sans tenir compte des accents ni des majuscules (un seul Intl.Collator : rapide) */
+const SR_COLL = new Intl.Collator('fr', { sensitivity: 'base' }).compare;
+/* ordre et proximité des mots dans un texte : 0 si dans l'ordre et collés, plus grand sinon */
+function srNear(Q, str) {
+  let last = -1,
+    first = -1,
+    ord = 0;
+  for (const w of Q.w) {
+    const p = str.indexOf(w);
+    if (p < 0) continue;
+    if (first < 0) first = p;
+    if (p < last) ord = 1;
+    last = Math.max(last, p);
+  }
+  return first < 0 ? 1e6 : ord * 1e5 + (last - first);
+}
+/* T, A, L : titre, artiste, paroles déjà réduits à leurs mots ('' = champ exclu).
+   Renvoie {r, sub, p} : palier (0 = rien), sous-ordre dans le palier, trouvé dans les paroles. */
+function rankFields(q, T, A, L) {
+  const Q = srParse(q),
+    ph = Q.ph,
+    n = Q.w.length;
+  if (!n) return { r: 0, sub: 0, p: false };
+  if (T && T.startsWith(ph)) return { r: 1, sub: 0, p: false };
+  if ((T && T.includes(ph)) || (A && A.includes(ph))) return { r: 2, sub: 0, p: false };
+  if (L && L.includes(ph)) return { r: 3, sub: 0, p: true };
+  if (n < 2) return { r: 0, sub: 0, p: false };
+  const TA = T && A ? T + ' ' + A : T || A;
+  let nTA = 0,
+    nAny = 0,
+    inL = false,
+    long = false;
+  for (const w of Q.w) {
+    const a = !!TA && TA.includes(w),
+      l = !a && !!L && L.includes(w);
+    if (a) nTA++;
+    if (a || l) {
+      nAny++;
+      if (w.length >= 3) long = true;
+    }
+    if (l) inL = true;
+  }
+  if (nTA === n) return { r: 4, sub: srNear(Q, TA), p: false };
+  if (nAny === n) return { r: 5, sub: srNear(Q, L), p: true };
+  if (nAny * 2 >= n && long) return { r: 6, sub: srNear(Q, TA + ' ' + L), p: inL };
+  return { r: 0, sub: 0, p: false };
+}
+/* palier d'une chanson pour une recherche ; inF : champs où chercher ({t, a, l}, tous par défaut) */
+function searchRank(q, s, inF = SR_ALL) {
+  const x = srIx(s);
+  return rankFields(q, inF.t ? x.wt : '', inF.a ? x.wa : '', inF.l ? x.wl : '');
+}
+/* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
+function srMap(text) {
+  let s = '',
+    sp = true;
+  const m = [];
+  for (let i = 0; i < text.length; i++)
+    for (const c of norm(text[i])) {
+      if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+        s += c;
+        m.push(i);
+        sp = false;
+      } else if (!sp) {
+        s += ' ';
+        m.push(i);
+        sp = true;
+      }
+    }
+  return { s, m };
+}
+/* extrait d'une ligne de paroles où la recherche est trouvée, mots trouvés en gras (HTML échappé) */
+function srExcerpt(q, s) {
+  const Q = srParse(q);
+  let best = null,
+    bn = 0;
+  scan: for (const p of s.parts || [])
+    for (const l of p.lines || []) {
+      const t = l.text || '';
+      if (!t.trim()) continue;
+      const w = srWords(t);
+      if (w.includes(Q.ph)) {
+        best = t;
+        break scan;
+      }
+      const k = Q.w.filter(x => w.includes(x)).length;
+      if (k > bn) {
+        bn = k;
+        best = t;
+      }
+    }
+  if (!best) return '';
+  const { s: ns, m } = srMap(best),
+    rg = [];
+  for (const w of Q.w.length > 1 ? [Q.ph, ...Q.w] : Q.w) {
+    let i = ns.indexOf(w);
+    while (i >= 0) {
+      rg.push([m[i], m[i + w.length - 1] + 1]);
+      i = ns.indexOf(w, i + w.length);
+    }
+  }
+  rg.sort((a, b) => a[0] - b[0]);
+  const mg = [];
+  for (const r of rg) {
+    const l = mg[mg.length - 1];
+    if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]);
+    else mg.push(r.slice());
+  }
+  let a = 0,
+    b = best.length;
+  if (b > 90 && mg.length) {
+    a = Math.max(0, mg[0][0] - 30);
+    b = Math.min(best.length, a + 90);
+  }
+  let h = a > 0 ? '…' : '',
+    i = a;
+  for (const [x, y] of mg) {
+    if (y <= a || x >= b) continue;
+    const x1 = Math.max(x, a),
+      y1 = Math.min(y, b);
+    h += esc(best.slice(i, x1)) + '<b>' + esc(best.slice(x1, y1)) + '</b>';
+    i = y1;
+  }
+  return h + esc(best.slice(i, b)) + (b < best.length ? '…' : '');
+}
+
+/* ---------- filtres ---------- */
+/* [clé, nom de la pastille, avec, sans] ; SF_HAS[clé](s) : la chanson a-t-elle la propriété ? */
+const SF_CHIPS = [
+  ['fav', 'Favoris', 'Favoris', 'Sans les favoris'],
+  ['grid', 'Grille à compléter', 'Grille à compléter', 'Grille remplie'],
+  ['video', 'Vidéo', 'Avec vidéo', 'Sans vidéo'],
+  ['key', 'Tonalité', 'Avec tonalité', 'Sans tonalité'],
+  ['src', 'Source', 'Avec source', 'Sans source'],
+  ['staff', 'Partition', 'Avec partition', 'Sans partition'],
+  ['vx', 'Voix', 'Multi-voix', 'Sans voix']
+];
+const SF_KEYS = SF_CHIPS.map(c => c[0]);
+const SF_HAS = {
+  fav: s => !!s.fav,
+  grid: s => isEmptySong(s),
+  video: s => !!ytId(s.yt),
+  key: s => !!String(s.key || '').trim(),
+  src: s => !!srcTypeOf(s),
+  staff: s => (s.parts || []).some(p => p.kind === 'staff' && !staffEmpty(p)),
+  vx: s => !!(s.voices && s.voices.length)
+};
+/* propriétés d'une chanson pour les pastilles (un bit par clé de SF_KEYS), gardées dans l'index ix(s) */
+function srFlags(s) {
+  const x = ix(s);
+  if (x.fl === undefined) {
+    x.fl = 0;
+    SF_KEYS.forEach((k, i) => {
+      if (SF_HAS[k](s)) x.fl |= 1 << i;
+    });
+  }
+  return x.fl;
+}
+const SF_IN = [
+  ['t', 'Titre'],
+  ['a', 'Artiste'],
+  ['l', 'Paroles']
+];
+/* remet un objet de filtres en forme (anciennes valeurs, valeurs inconnues) */
+function sfFix(sf) {
+  sf = sf && typeof sf === 'object' ? sf : {};
+  for (const k of SF_KEYS) if (![1, -1].includes(sf[k])) sf[k] = 0;
+  if (!GRP_FILTERS.some(f => f[0] === sf.lib)) sf.lib = 'all';
+  const i = sf.in && typeof sf.in === 'object' ? sf.in : {};
+  sf.in = { t: i.t !== 0 ? 1 : 0, a: i.a !== 0 ? 1 : 0, l: i.l !== 0 ? 1 : 0 };
+  if (!sf.in.t && !sf.in.a && !sf.in.l) sf.in = { t: 1, a: 1, l: 1 };
+  return sf;
+}
+/* filtres de l'onglet Recherche, retenus sur l'appareil */
+function sfSearch() {
+  return (S.prefs.sf = sfFix(S.prefs.sf));
+}
+const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
+
+/* ---------- composant songPicker ----------
+   opts :
+   - key : nom unique (actions des boutons) ; root : élément où dessiner ;
+   - mode : 'open' (ouvrir la chanson, étoile des favoris) ou 'check' (cases à cocher, opts.sel : Set d'ids) ;
+   - filters : pastilles proposées (toutes par défaut) ; lib : false pour cacher le filtre Bibliothèque ;
+   - state : {sf, open} où retenir les filtres et l'ouverture du panneau ; save() : après un changement ;
+   - q : recherche de départ ; onQ(q) : à chaque frappe ; inputId, placeholder, label ;
+   - keep(s) : filtre supplémentaire (doublons, artiste…) ; pills() : pastilles retirables en plus (HTML) ;
+     extra() : nombre de filtres en plus pour « Filtres · N » ;
+   - pre(s) : index de section (opts.sections : [{label, fold}]), pré-tri en sections ;
+   - sendable(s) : la chanson peut-elle être cochée ; onSel() : après un changement de la sélection ;
+   - head() : HTML entre le champ et le panneau ; tail(P) : HTML après la liste ; empty(P) : liste vide ;
+   - onOpen(id) : ouvrir une chanson (mode 'open', openSong par défaut).
+   Après un rendu, P.rows : lignes visibles avec les filtres en cours ({s, r, sub, p}). */
+const PICKERS = {};
+function songPicker(o) {
+  const P = {
+    o,
+    q: o.q || '',
+    limit: o.limit || 200,
+    rows: [],
+    fold: new Set((o.sections || []).map((x, i) => (x.fold ? i : -1)).filter(i => i >= 0)),
+    render: () => spRender(P),
+    update: () => spUpdate(P)
+  };
+  o.state = o.state || {};
+  o.state.sf = sfFix(o.state.sf);
+  PICKERS[o.key] = P;
+  return P;
+}
+const spSf = P => P.o.state.sf;
+const spChips = P => (P.o.filters || SF_KEYS).filter(k => SF_HAS[k]);
+const spLibOn = P => P.o.lib !== false && grpOn();
+/* nombre de filtres actifs (« Filtres · N ») */
+function spActive(P) {
+  const sf = spSf(P);
+  let n = spChips(P).filter(k => sf[k]).length;
+  if (spLibOn(P) && sf.lib !== 'all') n++;
+  if (SF_IN.some(([k]) => !sf.in[k])) n++;
+  return n + ((P.o.extra && P.o.extra()) || 0);
+}
+/* dessine tout le composant (le champ de recherche n'est dessiné qu'une fois, pour garder le focus) */
+function spRender(P) {
+  const o = P.o,
+    r = o.root;
+  if (!r) return;
+  if (!r.querySelector(':scope > .spk') || r.querySelector(':scope > .spk').dataset.pk !== o.key) {
+    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button></div><div class="sphead"></div><div class="sppills"></div><div class="sppanel"></div><p class="sm spcount"></p><ul class="res spres"></ul><div class="spmore"></div></div>`;
+    $('input', r).value = P.q;
+  }
+  spUpdate(P);
+}
+/* lignes filtrées et comptes des pastilles */
+function spCompute(P) {
+  const o = P.o,
+    sf = spSf(P),
+    q = P.q.trim(),
+    Q = q ? srParse(q) : null,
+    chips = spChips(P),
+    ci = chips.map(k => SF_KEYS.indexOf(k)),
+    lib = spLibOn(P) ? sf.lib : 'all',
+    base = [];
+  if (o.begin) o.begin(P);
+  if (Q && !Q.w.length) return { rows: [], cnt: {} };
+  for (const s of S.songs.values()) {
+    if (o.keep && !o.keep(s)) continue;
+    if (lib !== 'all' && grpState(s) !== lib) continue;
+    let rk = null;
+    if (Q) {
+      rk = searchRank(Q, s, sf.in);
+      if (!rk.r) continue;
+    }
+    const fl = srFlags(s);
+    let f = 0;
+    for (let i = 0; i < ci.length; i++) if (fl & (1 << ci[i])) f |= 1 << i;
+    base.push({ s, f, r: rk ? rk.r : 0, sub: rk ? rk.sub : 0, p: !!(rk && rk.p) });
+  }
+  const st = chips.map(k => sf[k]),
+    ok = (f, i, v) => !v || !!(f & (1 << i)) === (v === 1),
+    rows = [],
+    cnt = {};
+  chips.forEach(k => (cnt[k] = 0));
+  for (const x of base) {
+    let bad = -1,
+      nb = 0;
+    for (let i = 0; i < chips.length; i++)
+      if (!ok(x.f, i, st[i])) {
+        bad = i;
+        nb++;
+      }
+    if (!nb) rows.push(x);
+    // nombre pour l'état que prendrait la pastille au prochain toucher
+    for (let i = 0; i < chips.length; i++)
+      if ((!nb || (nb === 1 && bad === i)) && ok(x.f, i, sfNext(st[i]))) cnt[chips[i]]++;
+  }
+  const cmp = (a, b) =>
+    SR_COLL(a.s.title || '', b.s.title || '') || SR_COLL(a.s.artist || '', b.s.artist || '');
+  rows.sort(Q ? (a, b) => a.r - b.r || a.sub - b.sub || cmp(a, b) : cmp);
+  return { rows, cnt };
+}
+function spUpdate(P) {
+  const o = P.o,
+    r = o.root;
+  if (!r || !r.querySelector('.spk')) return;
+  const sf = spSf(P),
+    k = esc(o.key),
+    q = P.q.trim(),
+    { rows, cnt } = spCompute(P),
+    chips = spChips(P),
+    nAct = spActive(P),
+    open = !!o.state.open;
+  P.rows = rows;
+  r.querySelector('.spk').classList.toggle('none', !S.songs.size);
+  const fb = $('.spfb', r);
+  fb.innerHTML = ic('filter') + '<span>Filtres' + (nAct ? ' · ' + nAct : '') + '</span>';
+  fb.classList.toggle('on', open || nAct > 0);
+  fb.setAttribute('aria-expanded', open);
+  $('.sphead', r).innerHTML = (o.head && o.head(P)) || '';
+  // pastilles des filtres actifs, panneau replié
+  {
+    const ps = [];
+    if (!open) {
+      for (const c of SF_CHIPS)
+        if (chips.includes(c[0]) && sf[c[0]])
+          ps.push(
+            `<button class="pill${sf[c[0]] < 0 ? ' no' : ''}" data-a="sprm" data-pk="${k}" data-k="${c[0]}" aria-label="Retirer le filtre ${esc(sf[c[0]] > 0 ? c[2] : c[3])}">${esc(sf[c[0]] > 0 ? c[2] : c[3])}${ic('x')}</button>`
+          );
+      if (spLibOn(P) && sf.lib !== 'all')
+        ps.push(
+          `<button class="pill" data-a="sprm" data-pk="${k}" data-k="lib" aria-label="Retirer le filtre Bibliothèque">${esc(GRP_FILTERS.find(f => f[0] === sf.lib)[1])}${ic('x')}</button>`
+        );
+      if (SF_IN.some(([x]) => !sf.in[x]))
+        ps.push(
+          `<button class="pill" data-a="sprm" data-pk="${k}" data-k="in" aria-label="Chercher partout">Dans : ${esc(
+            SF_IN.filter(([x]) => sf.in[x])
+              .map(x => x[1])
+              .join(', ')
+          )}${ic('x')}</button>`
+        );
+    }
+    const ex = (o.pills && o.pills()) || '';
+    $('.sppills', r).innerHTML = ps.length || ex ? `<div class="pills">${ex}${ps.join('')}</div>` : '';
+  }
+  // panneau
+  {
+    const pn = $('.sppanel', r);
+    pn.hidden = !open;
+    pn.innerHTML = open
+      ? `<p class="spl">Afficher</p><div class="tris">${SF_CHIPS.filter(c => chips.includes(c[0]))
+          .map(([x, l, w, wo]) => {
+            const v = sf[x],
+              nx = sfNext(v),
+              now = v > 0 ? 'avec' : v < 0 ? 'sans' : 'indifférent',
+              then = nx > 0 ? w : nx < 0 ? wo : 'indifférent';
+            return `<button class="tri${v > 0 ? ' on' : v < 0 ? ' no' : ''}" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)} : ${now}. Toucher pour ${esc(then.toLowerCase())}, ${plural(cnt[x], 'chanson')}" title="Toucher : ${esc(then)} (${plural(cnt[x], 'chanson')})"><span>${esc(l)}</span><small>${cnt[x]}</small></button>`;
+          })
+          .join('')}</div>${
+          spLibOn(P)
+            ? `<p class="spl">Bibliothèque</p><div class="segm splib">${GRP_FILTERS.map(
+                ([x, l]) =>
+                  `<button data-a="splib" data-pk="${k}" data-l="${x}" class="${sf.lib === x ? 'on' : ''}" aria-pressed="${sf.lib === x}">${l}</button>`
+              ).join('')}</div>`
+            : ''
+        }<p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
+          const on = !!sf.in[x],
+            last = on && SF_IN.filter(([y]) => sf.in[y]).length === 1;
+          return `<button class="spck${on ? ' on' : ''}" data-a="spin" data-pk="${k}" data-k="${x}" role="checkbox" aria-checked="${on}"${last ? ' aria-disabled="true" title="Il faut chercher dans au moins un champ"' : ''}><span class="gsck">${on ? ic('check') : ''}</span>${l}</button>`;
+        }).join(
+          ''
+        )}</div>${nAct ? `<button class="lnk spclr" data-a="spclr" data-pk="${k}">Tout effacer</button>` : ''}`
+      : '';
+  }
+  // liste
+  $('.spcount', r).textContent =
+    plural(rows.length, 'chanson') + (q ? (rows.length > 1 ? ' trouvées' : ' trouvée') : '');
+  const check = o.mode === 'check',
+    gOn = grpOn(),
+    row = x => {
+      const s = x.s,
+        can = !check || !o.sendable || o.sendable(s),
+        on = check && o.sel && o.sel.has(s.id),
+        exc = q && x.p ? srExcerpt(q, s) : '';
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s, { on: gOn })}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+    };
+  let h = '',
+    shown = 0;
+  if (o.pre && o.sections) {
+    const sec = o.sections.map(() => []);
+    for (const x of rows) {
+      const i = o.pre(x.s);
+      if (sec[i]) sec[i].push(x);
+    }
+    sec.forEach((L, i) => {
+      if (!L.length) return;
+      const f = P.fold.has(i);
+      h += `<li class="sphd"><button data-a="spfold" data-pk="${k}" data-i="${i}" aria-expanded="${!f}">${ic(f ? 'right' : 'down')}${esc(o.sections[i].label)} <small>${L.length}</small></button></li>`;
+      if (f) return;
+      for (const x of L) {
+        if (shown >= P.limit) break;
+        h += row(x);
+        shown++;
+      }
+    });
+  } else
+    for (const x of rows.slice(0, P.limit)) {
+      h += row(x);
+      shown++;
+    }
+  const total = o.pre ? rows.filter((x, i) => !P.fold.has(o.pre(x.s))).length : rows.length;
+  $('.spres', r).innerHTML =
+    h ||
+    (o.empty && o.empty(P)) ||
+    `<li class="empty spempty"><p>Aucune chanson ne correspond${nAct ? ' à ces filtres' : ''}.</p>${nAct ? `<button class="btn" data-a="spclr" data-pk="${k}">Effacer les filtres</button>` : ''}</li>`;
+  $('.spmore', r).innerHTML =
+    (total > shown
+      ? `<button class="btn w" style="margin-top:12px" data-a="spmore" data-pk="${k}">Afficher plus (${total - shown})</button>`
+      : '') + ((o.tail && o.tail(P)) || '');
+}
+/* une frappe dans le champ d'un songPicker */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t.dataset || !t.dataset.sp) return;
+  const P = PICKERS[t.dataset.sp];
+  if (!P) return;
+  P.q = t.value;
+  P.limit = P.o.limit || 200;
+  if (P.o.onQ) P.o.onQ(P.q);
+  P.update();
+});
+const spOf = b => PICKERS[b.dataset.pk];
+const spSave = P => {
+  if (P.o.save) P.o.save();
+  P.limit = P.o.limit || 200;
+  P.update();
+};
+Object.assign(A, {
+  spopen: b => {
+    const P = spOf(b);
+    if (!P) return;
+    P.o.state.open = !P.o.state.open;
+    spSave(P);
+  },
+  sptri: b => {
+    const P = spOf(b);
+    if (!P) return;
+    const sf = spSf(P);
+    sf[b.dataset.k] = sfNext(sf[b.dataset.k]);
+    spSave(P);
+  },
+  splib: b => {
+    const P = spOf(b);
+    if (!P) return;
+    spSf(P).lib = b.dataset.l;
+    spSave(P);
+  },
+  spin: b => {
+    const P = spOf(b);
+    if (!P) return;
+    const i = spSf(P).in,
+      k = b.dataset.k;
+    if (i[k] && SF_IN.filter(([y]) => i[y]).length === 1) {
+      toast('Il faut chercher dans au moins un champ');
+      return;
+    }
+    i[k] = i[k] ? 0 : 1;
+    spSave(P);
+  },
+  sprm: b => {
+    const P = spOf(b);
+    if (!P) return;
+    const sf = spSf(P),
+      k = b.dataset.k;
+    if (k === 'lib') sf.lib = 'all';
+    else if (k === 'in') sf.in = { t: 1, a: 1, l: 1 };
+    else sf[k] = 0;
+    spSave(P);
+  },
+  spclr: b => {
+    const P = spOf(b);
+    if (!P) return;
+    const sf = spSf(P);
+    for (const k of SF_KEYS) sf[k] = 0;
+    sf.lib = 'all';
+    sf.in = { t: 1, a: 1, l: 1 };
+    if (P.o.onClear) P.o.onClear();
+    spSave(P);
+  },
+  spmore: b => {
+    const P = spOf(b);
+    if (!P) return;
+    P.limit += 200;
+    P.update();
+  },
+  spfold: b => {
+    const P = spOf(b);
+    if (!P) return;
+    const i = +b.dataset.i;
+    if (P.fold.has(i)) P.fold.delete(i);
+    else P.fold.add(i);
+    P.update();
+  },
+  spgo: b => {
+    const P = spOf(b);
+    if (P && P.o.onOpen) P.o.onOpen(b.dataset.id);
+    else openSong(b.dataset.id);
+  },
+  spsel: b => {
+    const P = spOf(b);
+    if (!P || !P.o.sel) return;
+    const s = S.songs.get(b.dataset.id);
+    if (!s || (P.o.sendable && !P.o.sendable(s))) return;
+    if (P.o.sel.has(s.id)) P.o.sel.delete(s.id);
+    else P.o.sel.add(s.id);
+    if (P.o.onSel) P.o.onSel();
+    P.update();
+  },
+  /* bouton + de l'onglet Recherche : Importer | Créer de zéro, et les favoris UG */
+  addmenu: () =>
+    modal(
+      `${mhead('Ajouter une chanson')}<div class="addt"><button class="addtile" data-a="addimp">${ic('download')}<b>Importer</b><small>Coller un texte UG ou ChordPro, un lien UG, ou ouvrir un fichier</small></button><button class="addtile" data-a="addnew">${ic('edit')}<b>Créer de zéro</b><small>Écrire une chanson pas à pas</small></button></div><button class="lnk addfav" data-a="addugfav">${ic('star')}Importer mes favoris UG</button>`
+    ),
+  addimp: () => {
+    closeModal();
+    A.goimp();
+  },
+  addnew: () => {
+    closeModal();
+    A.gocreate();
+  },
+  addugfav: () => {
+    closeModal();
+    S.moreSec = 'biblio';
+    show('mset');
+    const d = $('#bmk') && $('#bmk').closest('details');
+    if (d) {
+      d.open = true;
+      d.scrollIntoView({ block: 'start' });
+    }
+  }
+});
