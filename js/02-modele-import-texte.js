@@ -619,7 +619,7 @@ function toChordPro(s, opt = {}) {
         }
         const main = only ? t.replace(/\]\s+\[/g, '] [').trim() : t.replace(/\s+$/, '');
         o.push(
-          main + (main ? vxRefSuffix(s, l.voice) + vxTagSuffix(l.tag) : '') + (l.rep > 1 ? ' x' + l.rep : '')
+          main + (main ? vxRefSuffix(s, l.voice) : '') + (l.rep > 1 ? ' x' + l.rep : '')
         );
         if (l.vx) o.push(...vxLinesText(s, l, only ? p => p : vxColOf(l.ch, lbl)));
       }
