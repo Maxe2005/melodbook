@@ -508,6 +508,7 @@ const A = {
           ($('.ehead') || { offsetHeight: 0 }).offsetHeight -
           6;
         window.scrollTo({ top: y, behavior: 'smooth' });
+        partFlash(el);
       }
       return;
     }
@@ -520,11 +521,12 @@ const A = {
       rSong();
     }
     const el = document.getElementById('p-' + p.id);
-    if (el && flowGoto(el)) return;
-    if (el) {
+    if (!el) return;
+    if (!flowGoto(el)) {
       const y = el.getBoundingClientRect().top + window.scrollY - $('#stk').offsetHeight - 6;
       window.scrollTo({ top: y, behavior: 'smooth' });
     }
+    partFlash(el);
   },
   play: b => playAt(b.dataset.t),
   vclose: () => closeVideo(),
@@ -1982,7 +1984,7 @@ const A = {
   pref: b => {
     const k = b.dataset.k,
       v = b.dataset.v;
-    S.prefs[k] = ['click', 'rpBan', 'rpNext'].includes(k) ? v === '1' : v;
+    S.prefs[k] = ['click', 'rpBan', 'rpNext', 'partFlash'].includes(k) ? v === '1' : v;
     if (k === 'gtLvl') S.gtFold = null;
     if (['rpBan', 'vx', 'gtLvl', 'vxOnly', 'voice'].includes(k) && S.cur && cur()) rSong();
     savePrefs();

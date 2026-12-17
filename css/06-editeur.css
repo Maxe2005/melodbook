@@ -306,6 +306,20 @@
 .el:last-child {
   border-bottom: 0;
 }
+/* plus d'air entre une grille et une ligne de paroles ou d'accords (specs 4.1, 1.9), modes Accords et
+   Paroles : 0,3 em de chaque côté du trait pointillé, soit 0,6 em de plus entre les deux */
+.el:has(.ebars):has(+ .el > div > .ecl:not(.tabv, .cmtv)),
+.el:has(.ebars):has(+ .el > .lw > .lc),
+.el:has(> div > .ecl:not(.tabv, .cmtv)):has(+ .el .ebars),
+.el:has(> .lw > .lc):has(+ .el .ebars) {
+  padding-bottom: calc(4px + 0.3em);
+}
+.el:has(.ebars) + .el:has(> div > .ecl:not(.tabv, .cmtv)),
+.el:has(.ebars) + .el:has(> .lw > .lc),
+.el:has(> div > .ecl:not(.tabv, .cmtv)) + .el:has(.ebars),
+.el:has(> .lw > .lc) + .el:has(.ebars) {
+  padding-top: calc(4px + 0.3em);
+}
 .el .lm {
   width: 36px;
   height: 40px;
