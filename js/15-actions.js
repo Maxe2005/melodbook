@@ -724,7 +724,9 @@ const A = {
     const v = (S.vlist || []).find(x => x.vid === b.dataset.id);
     if (!v) return;
     ask(
-      'Restaurer la version du ' + dateLong(v.at) + ' ? La version actuelle sera gardée dans l’historique.',
+      'Restaurer la version du ' +
+        dateLong(dfVerAt('l:' + v.vid, v.at)) +
+        ' ? La version actuelle sera gardée dans l’historique.',
       'Restaurer',
       async () => {
         const curS = cur();
