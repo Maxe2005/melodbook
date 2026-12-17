@@ -490,7 +490,7 @@ async function shareFile(name, text, title) {
       return true;
     }
   } catch (e) {
-    if (e && e.name === 'AbortError') return true;
+    if (e && e.name === 'AbortError') return 'abort'; // annulé : rien n'est partagé, mais pas de repli
   }
   return false;
 }
