@@ -213,6 +213,7 @@ const MORE_SECS = [
   ['affich', 'Affichage', 'eye'],
   ['lecture', 'Lecture et scène', 'play'],
   ['sons', 'Sons', 'sound'],
+  ['aide', 'Aide et guide', 'help'], // js/30-aide.js (specs 4.1, § 2)
   ['apropos', 'À propos', 'info']
 ];
 const THEMES = [
@@ -270,6 +271,7 @@ function moreSub(k) {
   if (k === 'lecture') return 'Défilement, bandeau Reprendre, scène, vidéo';
   if (k === 'sons')
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
+  if (k === 'aide') return 'Guide en ' + AIDE.length + ' chapitres, recherche, visite guidée';
   if (k === 'apropos') return 'Mélod’Book ' + APPV + ' · partager, recharger l’app';
   return '';
 }
@@ -289,6 +291,7 @@ function aboutLine() {
 async function rMoreSec() {
   const k = S.moreSec || 'compte',
     sec = MORE_SECS.find(x => x[0] === k) || MORE_SECS[0];
+  if (k === 'aide') return rAide(); // sous-page du guide : js/30-aide.js
   const P = S.prefs,
     url = location.href.replace(/[?#].*$/, '');
   let est = '';

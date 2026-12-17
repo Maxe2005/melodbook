@@ -1,0 +1,1162 @@
+/* ---------- AIDE ET GUIDE (specs 4.1, § 2) ----------
+   Le guide est dans l'app (hors ligne, mis en cache comme le reste). Chaque page est un objet
+   {id, titre, mots, corps} ; corps est écrit dans un mini-format rendu par aideHTML(), qui passe tout le
+   texte par esc() :
+     ## Titre de section          - élément de liste          1. étape numérotée
+     **gras**   `touche`           [texte](#aide/id) : lien vers une autre page du guide
+     [[Libellé|action]] : bouton d'action (liste blanche AIDE_ACTS : tour, goimp, isample, gocreate, msec:<section>)
+     > astuce                      | cellule | cellule | : tableau (1re rangée = en-tête)
+     !!nom : illustration SVG de AIDE_SVG (seule sur sa ligne)
+   Lien direct vers une page : #aide/<id>. Boutons « ? » en contexte : aideBtn(id). Visite guidée facultative
+   en 6 étapes : TOUR (état retenu dans S.prefs.tour : 'new', 'later', 'done', 'never').
+   Règle (specs 4.1, 2.6) : une PR qui change un comportement décrit ici met à jour la page concernée. */
+ICONS.help =
+  'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.8M12 17v.01';
+
+const AIDE = [
+  {
+    id: 'bienvenue',
+    titre: 'Bienvenue',
+    mots: 'accueil présentation but principes données hors ligne ultimate guitar ug gratuit',
+    corps: `Mélod’Book est ton carnet de chansons : grilles d’accords, paroles, partitions, et listes pour les répètes et la scène. Il apporte ce qui manque à la version gratuite d’Ultimate Guitar (UG) : transposer, ranger en favoris et en listes, annoter, retrouver une chanson par ses paroles.
+
+## Ce que tu peux faire
+- **Ajouter** une chanson en collant le texte d’une grille UG, ou la créer de zéro.
+- **Lire** : transposer, replier les parties, faire défiler, lancer le métronome ou la vidéo.
+- **Modifier** : accords sur la bonne syllabe, grilles, reprises, portées.
+- **Jouer** : listes pour une répète ou un concert, mode scène avec une pédale.
+- Choisir ta **vue** : Pianiste, Guitariste ou Chanteur.
+
+## Les principes
+- **Tes données t’appartiennent.** Tes chansons sont rangées sur ton appareil, et tu peux les exporter dans un fichier à tout moment.
+- **Hors ligne.** Une fois installée, l’app marche sans réseau, en répète comme sur scène.
+- **Pas de récupération automatique d’UG.** Par respect de leurs conditions d’utilisation, l’app ne va jamais lire les pages d’UG : tu copies le texte et tu le colles ici.
+- **Synchro facultative.** Avec un compte Google, tu retrouves tes chansons sur tous tes appareils et tu partages celles du groupe Mélod’IMT.
+
+## Par où commencer
+- [Installer l’app](#aide/installer) sur ton téléphone, ta tablette ou ton ordinateur.
+- Lire les [premiers pas](#aide/premiers-pas) pour ajouter ta première chanson.
+- Faire le tour de l’app en une minute :
+
+[[Faire le tour de l’app|tour]]`
+  },
+  {
+    id: 'installer',
+    titre: 'Installer l’app',
+    mots: 'installation installer android iphone ipad safari chrome edge ordinateur écran d’accueil mise à jour recharger version application pwa partager',
+    corps: `Mélod’Book s’ouvre dans le navigateur, mais il est plus pratique de l’installer : il a alors son icône, s’ouvre en plein écran et marche sans réseau.
+
+!!install
+
+## Sur Android
+1. Ouvre l’adresse de l’app dans **Chrome**.
+2. Touche le menu ⋮ en haut à droite, puis **Installer l’application** (ou « Ajouter à l’écran d’accueil »).
+3. L’icône Mélod’Book rejoint tes autres applications.
+
+> Une fois installée, l’app apparaît dans le menu Partager d’Android : tu peux lui envoyer le texte d’une grille ou un lien UG.
+
+## Sur iPhone et iPad
+1. Ouvre l’adresse dans **Safari**.
+2. Touche le bouton Partager (le carré avec une flèche vers le haut).
+3. Choisis **Sur l’écran d’accueil**, puis Ajouter.
+
+## Sur ordinateur
+1. Ouvre l’adresse dans **Chrome** ou **Edge**.
+2. Clique sur l’icône d’installation au bout de la barre d’adresse.
+3. L’app s’ouvre dans sa propre fenêtre, comme un logiciel.
+
+## Mettre à jour
+L’app se met à jour toute seule quand tu as du réseau. Pour prendre tout de suite la dernière version : Plus › À propos › **Recharger l’app**. Tes chansons et tes onglets ouverts sont gardés. Sinon, ferme l’app et rouvre-la deux fois.
+
+[[Ouvrir À propos|msec:apropos]]
+
+## Partager l’app avec un ami
+Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre Mélod’Book, avec ses propres chansons.`
+  },
+  {
+    id: 'premiers-pas',
+    titre: 'Premiers pas',
+    mots: 'ajouter importer coller lien ug app ug créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
+    corps: `## Ajouter une chanson depuis UG
+1. Sur UG (le site ou l’app), ouvre la version qui te plaît.
+2. Copie tout le texte de la grille.
+3. Dans Mélod’Book : Recherche › **Ajouter**, puis **Coller**.
+4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
+
+> Les versions « Official » et « Pro » d’UG ne se copient pas en texte : choisis une version « Chords ».
+
+[[Ajouter une chanson|goimp]]
+
+## Avec un lien UG
+Colle le lien d’une page UG : le titre et l’artiste se remplissent tout seuls, il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les dans le filtre « À compléter » de la recherche, et la page de chaque chanson t’aide à coller sa grille.
+
+## Les boutons UG
+Sous la recherche, **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
+
+## Créer de zéro
+Ajouter › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
+
+## Essayer l’exemple
+Ajouter › **Essayer avec un exemple** remplit l’import avec une petite chanson. Rien n’est gardé tant que tu ne touches pas Enregistrer.
+
+[[Essayer l’exemple|isample]]
+
+## Importer tes favoris UG
+Plus › Bibliothèque › **Importer mes favoris UG** explique comment copier d’un coup les liens de tous tes favoris UG (« My tabs ») avec un favori du navigateur, puis les coller dans Ajouter.
+
+[[Ouvrir Bibliothèque|msec:biblio]]
+
+## Recevoir une chanson d’un ami
+Un ami t’envoie une chanson avec menu ⋯ › **Envoyer** (un fichier .cho). Ouvre-la avec Ajouter › **Ouvrir un fichier**, ou colle son texte.`
+  },
+  {
+    id: 'lire',
+    titre: 'Lire une chanson',
+    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler métronome tempo tap vidéo youtube minutage apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
+    corps: `!!ecran
+
+## Les outils
+Sur téléphone, **touche la grille** pour ouvrir les outils en bas de l’écran, et touche-la encore pour les masquer. Sur ordinateur et sur tablette en paysage, ils sont toujours visibles dans le volet (voir [Grand écran](#aide/grand-ecran)).
+
+## Transposer
+- Les boutons − et + de **Tonalité** baissent ou montent d’un demi-ton. La chanson garde ta transposition.
+- L’app choisit ♯ ou ♭ selon la tonalité obtenue ; le bouton ♯/♭ force l’autre écriture.
+- Menu ⋯ › **Revenir à la tonalité d’origine** annule tout.
+
+## Le plan et les parties
+- La barre du bas montre les parties (In, C1, R…) : touche-en une pour y aller.
+- Touche le nom d’une partie pour la replier ou la déplier. La flèche au bout de la barre replie ou déplie tout.
+
+## Reprises
+Une partie ou un groupe de lignes à jouer plusieurs fois porte des signes de reprise et un ×N. En fin de reprise, le bandeau **Reprendre** compte les passages (1/3, 2/3…) : touche-le pour remonter au début de la reprise. Au dernier passage, il fait défiler la suite (réglable dans Plus › Lecture et scène).
+
+!!reprise
+
+## Défilement et métronome
+- **Défiler** fait descendre la chanson toute seule ; − et + changent la vitesse.
+- Le bouton ♩ lance le métronome au tempo de la chanson ; − et + l’ajustent, et **Tap** le mesure quand tu tapes le rythme.
+
+## Vidéo
+Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie minutée a un bouton ▶ 0:42 qui démarre la vidéo à cet endroit. Sur tablette et ordinateur, la vidéo flotte : déplace-la par sa barre de titre et agrandis-la par son coin.
+
+## Le menu ⋯
+- **Apprendre** : touche un accord pour voir ses notes au piano.
+- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction.
+- **Annoter** : touche une ligne pour y ajouter une note.
+- **Versions** : l’historique des modifications (voir [Modifier une chanson](#aide/modifier)).
+- **PDF** : la fenêtre d’impression s’ouvre, choisis « Enregistrer au format PDF ».
+- **Envoyer** : partage la chanson en fichier à un ami.
+- **Mode scène** : plein écran pour jouer (voir [Listes et mode scène](#aide/listes)).
+
+## Favoris et onglets
+- L’étoile des outils met la chanson en favori : retrouve-la avec le filtre Favoris de la recherche.
+- Une chanson ouverte remplace l’onglet en cours. L’épingle **garde de côté** une chanson : son onglet reste en haut de la page pendant que tu en ouvres d’autres.`
+  },
+  {
+    id: 'vues',
+    titre: 'Vues : Pianiste, Guitariste, Chanteur',
+    mots: 'vue vues pianiste piano guitariste guitare diagrammes diagramme capo niveau débutant confirmé simplifier formes son réel conseil chanteur chant paroles ma voix note de départ',
+    corps: `Plus › Affichage › **Vue** change la façon d’afficher toutes les chansons. Une fois connecté, ta vue te suit sur tous tes appareils.
+
+[[Choisir ma vue|msec:affich]]
+
+## Pianiste
+La vue par défaut : accords au-dessus des paroles, grilles, portées et transposition. Le mode Apprendre montre les accords sur un clavier.
+
+## Guitariste
+- En haut de la chanson, un bandeau montre le **diagramme** de chaque accord, dans l’ordre où ils arrivent. Touche-en un pour voir d’autres positions, l’écouter ou l’arpéger.
+- **Capo** : − et + posent un capo sur cette chanson, pour toi seul. Les accords affichés deviennent les formes à jouer ; **Son réel** montre ceux qui sonnent.
+- **Niveau** (Plus › Affichage) : en Débutant, les diagrammes restent visibles, un capo conseillé est proposé (il ne s’applique que si tu touches le conseil) et **Simplifier** allège les accords enrichis (Cadd9 devient C). En Confirmé, les diagrammes sont repliés et il n’y a pas de conseil.
+
+> Le capo n’existe que dans la vue Guitariste : le PDF et l’éditeur gardent les accords réels. Pas de tablature.
+
+## Chanteur
+- Les paroles sans les accords, en plus grand. Les grilles restent : elles signalent les passages instrumentaux.
+- **Ma voix** : dans une chanson à plusieurs voix, la pastille sous le titre choisit la tienne. Tes lignes sont en couleur et en gras, les autres plus petites. Le réglage « Seulement ma voix » (Plus › Affichage) masque celles des autres.
+- **Note de départ** : un bouton dans l’en-tête de chaque partie joue la première note à chanter.`
+  },
+  {
+    id: 'modifier',
+    titre: 'Modifier une chanson',
+    mots: 'éditeur modifier accords paroles texte chordpro choix d’accord basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo historique versions restaurer comparer annuler rétablir enregistrer',
+    corps: `Dans la chanson : outils › **Modifier**. Rien n’est gardé tant que tu ne touches pas **Enregistrer**, et les flèches annulent ou rétablissent.
+
+## Trois modes
+- **Accords** : touche une lettre (ou un « · » pour un espace) pour poser un accord pile sur la syllabe. Touche un accord pour le changer, le déplacer ou le retirer.
+- **Paroles** : corrige le texte, les accords suivent. Entrée crée une ligne ; retour arrière en début de ligne la fusionne avec la précédente.
+- **Texte** : toute la chanson en texte, au format ChordPro : \`[Am]\` juste avant la syllabe, \`## Refrain\` pour une partie. L’aide du format est sous la zone de texte.
+
+!!accord
+
+## Le choix d’accord
+Choisis la note, puis la couleur de l’accord (m, 7, maj7, sus4…), et si besoin une basse différente (C/E). Sur ordinateur, le choix s’ouvre près de la ligne : tape l’accord au clavier et valide avec \`Entrée\` ; \`Alt+←\` et \`Alt+→\` le décalent d’une lettre.
+
+## Parties et lignes
+- Le bouton ⋯ d’une partie : ajouter, dupliquer, déplacer, fusionner, copier les accords d’une autre partie, modulation, minutage.
+- Le bouton ⋯ d’une ligne : type (paroles, grille ou commentaire), répéter ×N, groupe de lignes, note.
+- Sur ordinateur, glisse une partie ou une ligne par son bouton ⋯ pour la déplacer.
+
+## Grilles
+Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée.
+
+## Reprises et groupes répétés
+Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour répéter plusieurs lignes à la suite : ⋯ de la première ligne › **Groupe de lignes**.
+
+## Modulations
+⋯ d’une partie › **Modulation** : choisis la nouvelle tonalité, majeure ou mineure. Elle est marquée ↗ dans le plan.
+
+## Portées
+⋯ d’une partie › **Partition en dessous** ajoute une portée de piano. Écris les notes au clavier ou en texte ABC, et écoute le résultat.
+
+## Minutage avec la vidéo
+**Minuter les parties avec la vidéo** ouvre la vidéo dans l’éditeur : mets en pause au début d’une partie, puis touche **Prendre** sur cette partie. En lecture, chaque partie minutée a son bouton ▶.
+
+## Historique des versions
+Chaque enregistrement garde la version précédente (les 30 dernières). Menu ⋯ › **Versions** : compare une version avec l’actuelle, ou deux versions cochées entre elles, et restaure celle que tu veux.`
+  },
+  {
+    id: 'multi-voix',
+    titre: 'Multi-voix',
+    mots: 'voix multi-voix chœur choeur chœurs harmonie écho lead alto soprano basse tous attribution attribuer ligne de voix indication solo tutti bouche fermée',
+    corps: `Pour une chanson à plusieurs chanteurs : qui chante quoi, et les harmonies écrites sous les paroles.
+
+## Les voix de la chanson
+Éditeur › Infos de la chanson › **Voix de la chanson** : ajoute des voix (Lead, Alto, Chœurs…), renomme-les et choisis leur couleur.
+
+## Qui chante quoi
+- ⋯ d’une partie › **Voix de la partie** : toute la partie pour une voix, ou pour Tous.
+- ⋯ d’une ligne › **Voix et indication** : la voix de cette ligne, et une indication (solo, tutti, bouche fermée…).
+
+## Lignes de voix
+Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix**. En mode Paroles, touche sous les paroles, à l’endroit voulu, pour écrire les mots. Ils s’affichent en petit et en gris sous les paroles, avec le nom de la voix.
+
+## À l’affichage
+- Plus › Lecture et scène › **Voix secondaires** : affichées ou masquées.
+- En vue Chanteur, choisis **ma voix** : voir [Vues](#aide/vues).`
+  },
+  {
+    id: 'listes',
+    titre: 'Listes et mode scène',
+    mots: 'liste listes setlist concert répète feu de camp ordre jouer la liste scène mode scène plein écran pédale bluetooth clavier ligne par ligne page suivante',
+    corps: `## Créer une liste
+Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Ajouter à…**.
+
+## Jouer une liste
+- **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
+- Dans la liste, les flèches changent l’ordre des chansons.
+
+## Mode scène
+Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans les outils.
+- **Pédale Bluetooth** ou clavier : Page suivante, \`→\`, \`↓\`, \`Espace\` ou \`Entrée\` avancent ; Page précédente, \`←\` ou \`↑\` reculent.
+- Au doigt : touche le tiers gauche de l’écran pour reculer, le reste pour avancer.
+- **Ligne par ligne** (par défaut) : la ligne à jouer est surlignée, et les reprises sont rejouées. **Par page** : chaque appui avance d’une colonne, ou d’une part de l’écran en vertical.
+- En fin de chanson, **Suivante** ouvre la chanson suivante de la liste, sans quitter la scène.
+- \`Échap\` ou **Quitter la scène** pour sortir.
+
+[[Réglages de la scène|msec:lecture]]`
+  },
+  {
+    id: 'compte',
+    titre: 'Compte et synchro',
+    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne',
+    corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
+
+## Se connecter
+Plus › Compte et groupe › **Se connecter avec Google**.
+
+[[Ouvrir Compte et groupe|msec:compte]]
+
+## Ce qui est synchronisé
+- Tes chansons et tes listes.
+- Ce qui t’est propre dans chaque chanson : favori, transposition, capo, ma voix, annotations perso.
+- Ta vue et ta voix par défaut, qui te suivent sur tous tes appareils.
+
+Les autres réglages (thème, affichage, taille du texte…) restent propres à chaque appareil.
+
+## Plusieurs appareils
+Connecte-toi avec le même compte : chaque modification part en ligne et arrive sur tes autres appareils. Tes chansons restent aussi sur chaque appareil et l’app marche toujours sans réseau : hors ligne, tes modifications partent au retour du réseau.
+
+## Chanson modifiée à deux endroits
+Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson apparaît dans « Chansons à fusionner » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
+
+## État de la synchro
+La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors ligne ». **Synchroniser** relance une comparaison complète.`
+  },
+  {
+    id: 'groupe',
+    titre: 'Groupe Mélod’IMT',
+    mots: 'groupe melodimt mélod’imt membre membres admin rejoindre commune communes perso deux versions 2 versions envoyer au groupe différences verrou verrouillée annotations pour moi pour le groupe',
+    corps: `Le groupe Mélod’IMT partage une bibliothèque de chansons et de listes entre ses membres.
+
+## Rejoindre
+1. Connecte-toi : Plus › Compte et groupe.
+2. Donne ton adresse Gmail à un admin du groupe : il t’ajoute comme membre.
+3. Touche **Vérifier à nouveau** : les chansons du groupe arrivent.
+
+## Perso, commune ou groupe
+!!groupe
+- **Commune** : une seule version, la même pour toi et pour le groupe.
+- **Perso seulement** : visible par toi seul.
+- **Groupe seulement** : une chanson du groupe que tu n’as pas prise dans ta bibliothèque.
+- **2 versions** : ta version et celle du groupe diffèrent. La bascule Perso | Groupe sous le titre passe de l’une à l’autre.
+
+Les filtres en haut de la recherche trient tout cela.
+
+## Ce qui reste à toi
+Favori, transposition, capo, ma voix et annotations perso ne partent jamais au groupe. En mode Annoter, choisis **Pour moi** ou **Pour le groupe**.
+
+## Envoyer au groupe
+Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans la recherche ou dans Mes listes, fait la même chose.
+
+## Modifier une chanson commune
+Dans l’éditeur, choisis **Modifier : Les deux**, **Seulement perso** ou **Seulement groupe**. Les deux derniers créent deux versions à l’enregistrement.
+
+## Deux versions : comparer et choisir
+- Menu ⋯ › **Perso et groupe** : comparer, fusionner, ou ne garder qu’une des deux versions.
+- Plus › Compte et groupe › **Différences groupe/perso** : toutes les chansons à deux versions d’un coup. Prends la version du groupe ou envoie la tienne.
+
+## Verrou
+Un admin peut **verrouiller** une chanson : seuls les admins la modifient. Tu peux toujours y ajouter tes annotations perso.`
+  },
+  {
+    id: 'sauvegardes',
+    titre: 'Sauvegardes',
+    mots: 'sauvegarde sauvegardes exporter export fichier json importer restaurer examiner comparer récupérer dossier ordinateur automatique stockage persistant protéger',
+    corps: `Même avec la synchro, garde un fichier de sauvegarde de temps en temps.
+
+## Exporter
+Plus › Sauvegardes › **Exporter** télécharge un fichier daté qui contient toutes tes chansons et toutes tes listes. **Partager la sauvegarde** l’envoie directement (Drive, mail…).
+
+[[Ouvrir Sauvegardes|msec:sauve]]
+
+## Restaurer
+**Importer un fichier** ouvre une sauvegarde .json : l’app demande confirmation, puis remplace les chansons qui ont le même identifiant. Sur ordinateur, tu peux aussi déposer le fichier sur la fenêtre.
+
+## Examiner
+**Examiner des sauvegardes** compare un ou plusieurs fichiers avec l’app : ce qui manque, ce qui est plus récent, ce qui a changé. **Voir les différences** montre le détail chanson par chanson. Récupère ce qui manque, une chanson précise, ou tout.
+
+## Dossier sur ordinateur
+Sur ordinateur (Chrome, Edge), choisis un dossier de sauvegardes : **Sauvegarder maintenant**, et une sauvegarde automatique facultative (un fichier par jour, écrit quand tu quittes l’app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive, OneDrive…) les met à l’abri.
+
+## Stockage persistant
+**Protéger mes données** demande au navigateur de ne jamais vider l’espace de l’app, même s’il manque de place.`
+  },
+  {
+    id: 'grand-ecran',
+    titre: 'Grand écran',
+    mots: 'ordinateur tablette pc grand écran volet plan outils vertical horizontal colonnes raccourcis clavier touches souris clic droit affichage',
+    corps: `## Le volet Plan et outils
+Sur ordinateur, et sur tablette en paysage, un volet sur le côté montre le plan en haut et les outils en bas, en lecture comme dans l’éditeur. Le bouton ⇄ le passe de l’autre côté ; › le masque, et un petit bouton au bord de l’écran le rouvre.
+
+Plus › Affichage › **Outils sur tablette** : Auto (volet en paysage, barre du plan en bas en portrait), Volet, ou Barre en bas.
+
+## Vertical ou horizontal
+- **Vertical** : la chanson est un bloc, à gauche, au milieu ou à droite.
+- **Horizontal** : des colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. À l’arrêt, une colonne se cale sur le bord gauche.
+
+Les deux marchent aussi dans l’éditeur (modes Accords et Paroles). Sur téléphone, c’est toujours vertical.
+
+## Type d’affichage
+Plus › Affichage › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
+
+[[Réglages d’affichage|msec:affich]]
+
+## Raccourcis clavier
+| Touche | Effet |
+| \`/\` | Aller à la recherche |
+| \`Échap\` | Fermer une fenêtre, les outils ou le mode scène |
+| \`\\\` | Masquer ou rouvrir le volet (AltGr+8 en AZERTY) |
+| \`C\` | Vertical ou horizontal |
+| \`←\` \`→\` | Colonne précédente ou suivante, en horizontal |
+| Page précédente, Page suivante | Colonne précédente ou suivante, en horizontal |
+| \`Ctrl+S\` | Enregistrer, dans l’éditeur |
+| \`Ctrl+Z\` | Annuler, dans l’éditeur |
+| \`Ctrl+Y\` ou \`Ctrl+Maj+Z\` | Rétablir, dans l’éditeur |
+| \`Entrée\` | Placer l’accord tapé, dans le choix d’accord |
+| \`Alt+←\` \`Alt+→\` | Décaler l’accord d’une lettre |
+| \`J\` \`K\` | Changement suivant ou précédent, dans le comparateur |
+| \`↑\` \`↓\` | Chanson suivante ou précédente, dans la liste du comparateur |
+| \`→\` \`↓\` \`Espace\` \`Entrée\` | Avancer, en mode scène |
+| \`←\` \`↑\` | Reculer, en mode scène |
+| Flèches | Déplacer la vidéo par sa barre de titre (\`Maj\` : plus vite) |
+
+## À la souris
+- Clic droit sur une chanson, dans une liste ou sur sa page : menu rapide.
+- Dépose un fichier .txt, .cho ou une sauvegarde .json sur la fenêtre pour l’importer.`
+  },
+  {
+    id: 'depannage',
+    titre: 'Dépannage',
+    mots: 'dépannage problème bug aide mise à jour se met pas à jour version chanson disparue perdue supprimée retrouver fusion conflit stockage plein espace indisponible navigation privée visite',
+    corps: `## L’app ne se met pas à jour
+1. Plus › À propos › **Recharger l’app**.
+2. Sinon, ferme complètement l’app et rouvre-la deux fois : la nouvelle version s’installe à la première ouverture et s’affiche à la seconde.
+
+Le numéro de version est écrit en bas de la page Plus.
+
+## Une chanson a disparu
+- Vérifie les filtres de la recherche (Favoris, À compléter, filtres du groupe) : choisis **Toutes**.
+- Plus › Bibliothèque › **Historique** liste les chansons ouvertes récemment.
+- Modifiée par erreur : menu ⋯ › **Versions** pour revenir à une version précédente.
+- Supprimée : Plus › Sauvegardes › **Examiner des sauvegardes** avec ton dernier fichier, puis récupère-la.
+
+## Conflit de fusion
+Quand une chanson a été modifiée ici et sur un autre appareil (ou par le groupe), aux mêmes lignes, un bandeau en haut de la chanson propose **Fusionner**. Les changements qui ne se touchent pas sont déjà fusionnés : pour chaque passage restant, choisis un côté, ou les deux. **Plus tard** garde la question pour plus tard.
+
+## Stockage plein
+- Plus › Sauvegardes affiche la place utilisée par l’app.
+- **Protéger mes données** empêche le navigateur de vider l’app.
+- Exporte une sauvegarde, puis libère de la place sur l’appareil.
+
+## Rien ne s’enregistre
+Si la recherche affiche « Stockage indisponible », le navigateur bloque le stockage (en navigation privée, par exemple). Ouvre l’app normalement, ou installe-la.
+
+## Revoir la visite guidée
+[[Faire le tour de l’app|tour]]`
+  }
+];
+
+/* ---------- illustrations (SVG, elles suivent le thème clair ou sombre) ---------- */
+const AIDE_SVG = {
+  install: `<svg viewBox="0 0 390 150" role="img" aria-label="Installer sur Android, iPhone et ordinateur">
+<g transform="translate(12 6)"><rect class="f1 st" x="22" y="0" width="76" height="118" rx="10"/><rect class="f2" x="30" y="10" width="60" height="9" rx="3"/><circle class="fc" cx="84" cy="14.5" r="1.6"/><circle class="fc" cx="84" cy="10.5" r="1.6"/><circle class="fc" cx="84" cy="18.5" r="1.6"/><rect class="fa" x="34" y="26" width="54" height="16" rx="4"/><text class="tx ts" x="61" y="37" text-anchor="middle">Installer</text><rect class="f2" x="30" y="50" width="60" height="5" rx="2"/><rect class="f2" x="30" y="60" width="46" height="5" rx="2"/><text class="tx" x="60" y="138" text-anchor="middle">Android · Chrome</text></g>
+<g transform="translate(135 6)"><rect class="f1 st" x="22" y="0" width="76" height="118" rx="12"/><rect class="f2" x="30" y="16" width="60" height="5" rx="2"/><rect class="f2" x="30" y="26" width="46" height="5" rx="2"/><rect class="fa" x="30" y="70" width="60" height="16" rx="4"/><text class="tx ts" x="60" y="81" text-anchor="middle">Sur l’écran</text><rect class="f2" x="30" y="96" width="60" height="14" rx="4"/><path class="sc" d="M54 107h12v-6M54 107v-6M60 98v8M57 100l3-3 3 3"/><text class="tx" x="60" y="138" text-anchor="middle">iPhone · Safari</text></g>
+<g transform="translate(258 6)"><rect class="f1 st" x="0" y="8" width="120" height="84" rx="6"/><rect class="f2" x="8" y="16" width="104" height="12" rx="6"/><path class="sc" d="M94 19h10v7H94zM99 20.5v4M97 23l2 2 2-2"/><rect class="f2" x="10" y="38" width="70" height="5" rx="2"/><rect class="f2" x="10" y="48" width="56" height="5" rx="2"/><path class="st" d="M50 92v12M34 106h52"/><text class="tx" x="60" y="138" text-anchor="middle">Ordinateur · Chrome, Edge</text></g>
+</svg>`,
+  ecran: `<svg viewBox="0 0 390 170" role="img" aria-label="Téléphone : plan en bas. Ordinateur : volet Plan et outils">
+<g transform="translate(14 4)"><rect class="f1 st" x="0" y="0" width="92" height="150" rx="12"/><rect class="tch" x="10" y="12" width="44" height="7" rx="2"/><text class="tc" x="10" y="34">Am</text><text class="tc" x="50" y="34">F</text><rect class="f2" x="10" y="38" width="70" height="5" rx="2"/><text class="tc" x="10" y="56">C</text><text class="tc" x="44" y="56">G</text><rect class="f2" x="10" y="60" width="62" height="5" rx="2"/><rect class="f2" x="10" y="76" width="70" height="5" rx="2"/><rect class="fa" x="6" y="112" width="20" height="13" rx="6"/><rect class="f2" x="30" y="112" width="20" height="13" rx="6"/><rect class="f2" x="54" y="112" width="20" height="13" rx="6"/><rect class="f2" x="0" y="130" width="92" height="20" rx="0"/><text class="tx" x="46" y="166" text-anchor="middle">Téléphone</text></g>
+<g transform="translate(124 4)"><rect class="f1 st" x="0" y="0" width="252" height="150" rx="8"/><rect class="f2" x="0" y="0" width="38" height="150" rx="0"/><rect class="tch" x="60" y="14" width="70" height="8" rx="2"/><text class="tc" x="60" y="40">Am</text><text class="tc" x="110" y="40">F</text><rect class="f2" x="60" y="44" width="100" height="5" rx="2"/><text class="tc" x="60" y="62">C</text><text class="tc" x="100" y="62">G</text><rect class="f2" x="60" y="66" width="90" height="5" rx="2"/><rect class="f2" x="60" y="82" width="100" height="5" rx="2"/><rect class="f2" x="180" y="0" width="72" height="150" rx="0"/><text class="tx ts" x="188" y="16">Plan</text><rect class="fa" x="188" y="24" width="56" height="12" rx="4"/><rect class="f1" x="188" y="40" width="56" height="12" rx="4"/><rect class="f1" x="188" y="56" width="56" height="12" rx="4"/><text class="tx ts" x="188" y="96">Outils</text><rect class="f1" x="188" y="104" width="56" height="12" rx="4"/><rect class="f1" x="188" y="122" width="56" height="12" rx="4"/><text class="tx" x="126" y="166" text-anchor="middle">Ordinateur : volet Plan et outils</text></g>
+</svg>`,
+  accord: `<svg viewBox="0 0 330 96" role="img" aria-label="Un accord posé sur une syllabe">
+<text class="tc tl" x="20" y="30">Am</text><text class="tc tl" x="155" y="30">F</text>
+<text class="tx tl" x="20" y="56">Le matin se lè<tspan class="hl">v</tspan>e sur le quai</text>
+<path class="sa" d="M160 62v14M154 70l6 7 6-7"/><text class="tx" x="176" y="86">touche la lettre où tombe l’accord</text>
+</svg>`,
+  reprise: `<svg viewBox="0 0 330 112" role="img" aria-label="Signes de reprise et bandeau Reprendre">
+<rect class="f2" x="14" y="10" width="5" height="40"/><rect class="fi" x="23" y="10" width="1.6" height="40"/><circle class="fi" cx="30" cy="24" r="2.6"/><circle class="fi" cx="30" cy="36" r="2.6"/>
+<rect class="f2" x="42" y="16" width="200" height="6" rx="2"/><rect class="f2" x="42" y="32" width="170" height="6" rx="2"/>
+<circle class="fi" cx="252" cy="24" r="2.6"/><circle class="fi" cx="252" cy="36" r="2.6"/><rect class="fi" x="258" y="10" width="1.6" height="40"/><rect class="f2" x="263" y="10" width="5" height="40"/><text class="tc" x="276" y="35">×3</text>
+<rect class="fa" x="14" y="66" width="250" height="30" rx="15"/><path class="sk" d="M34 76a7 7 0 1 0 6 3M40 73v6h-6"/><text class="tk" x="52" y="86">2/3 · Reprendre Refrain</text>
+</svg>`,
+  groupe: `<svg viewBox="0 0 330 128" role="img" aria-label="Chansons perso, communes et du groupe">
+<circle class="cm" cx="120" cy="62" r="54"/><circle class="cg" cx="210" cy="62" r="54"/>
+<text class="tx ts" x="92" y="58" text-anchor="middle">Perso</text><text class="tx ts" x="92" y="72" text-anchor="middle">seulement</text>
+<text class="tx ts" x="165" y="66" text-anchor="middle">Commune</text>
+<text class="tx ts" x="238" y="58" text-anchor="middle">Groupe</text><text class="tx ts" x="238" y="72" text-anchor="middle">seulement</text>
+<text class="tx tm" x="120" y="126" text-anchor="middle">Moi</text><text class="tx tm" x="210" y="126" text-anchor="middle">Mélod’IMT</text>
+</svg>`
+};
+
+/* ---------- rendu du mini-format ---------- */
+/* actions autorisées dans les boutons [[Libellé|action]] */
+const AIDE_ACTS = {
+  tour: () => tourStart(),
+  goimp: () => A.goimp(),
+  isample: () => A.isample(),
+  gocreate: () => A.gocreate()
+};
+const aideActOk = x => !!AIDE_ACTS[x] || (/^msec:/.test(x) && MORE_SECS.some(m => 'msec:' + m[0] === x));
+function aideInline(t) {
+  const re = /\*\*(.+?)\*\*|\[\[([^|\]]+)\|([\w:-]+)\]\]|\[([^\]]+)\]\(#aide\/([\w-]+)\)|`([^`]+)`/g;
+  let out = '',
+    i = 0,
+    m;
+  while ((m = re.exec(t))) {
+    out += esc(t.slice(i, m.index));
+    if (m[1] != null) out += '<b>' + esc(m[1]) + '</b>';
+    else if (m[2] != null)
+      out += aideActOk(m[3])
+        ? `<button class="btn aidact" data-a="aideact" data-x="${esc(m[3])}">${m[3] === 'tour' ? ic('play', 1) : ic('right')}${esc(m[2])}</button>`
+        : esc(m[2]);
+    else if (m[4] != null)
+      out += `<a href="#aide/${esc(m[5])}" data-a="aidego" data-p="${esc(m[5])}">${esc(m[4])}</a>`;
+    else out += '<kbd>' + esc(m[6]) + '</kbd>';
+    i = re.lastIndex;
+  }
+  return out + esc(t.slice(i));
+}
+function aideHTML(corps) {
+  let h = '',
+    para = [],
+    list = null,
+    tbl = null;
+  const flush = () => {
+    if (para.length) h += '<p>' + aideInline(para.join(' ')) + '</p>';
+    para = [];
+    if (list) h += `</${list}>`;
+    list = null;
+    if (tbl)
+      h += `<div class="aidtbl"><table>${tbl
+        .map(
+          (r, i) =>
+            `<tr>${r.map(c => (i ? `<td>${aideInline(c)}</td>` : `<th>${aideInline(c)}</th>`)).join('')}</tr>`
+        )
+        .join('')}</table></div>`;
+    tbl = null;
+  };
+  for (const raw of String(corps).split('\n')) {
+    const l = raw.trim();
+    let m;
+    if (!l) flush();
+    else if ((m = l.match(/^##\s+(.*)$/))) {
+      flush();
+      h += `<h3>${aideInline(m[1])}</h3>`;
+    } else if ((m = l.match(/^!!([\w-]+)$/))) {
+      flush();
+      if (AIDE_SVG[m[1]]) h += `<figure class="aidfig">${AIDE_SVG[m[1]]}</figure>`;
+    } else if (l[0] === '|') {
+      if (!tbl) {
+        flush();
+        tbl = [];
+      }
+      tbl.push(
+        l
+          .replace(/^\||\|$/g, '')
+          .split(/(?<!\\)\|/)
+          .map(c => c.trim())
+      );
+    } else if ((m = l.match(/^(-|\d+\.)\s+(.*)$/))) {
+      const k = m[1] === '-' ? 'ul' : 'ol';
+      if (para.length || tbl || (list && list !== k)) flush();
+      if (!list) {
+        h += `<${k}>`;
+        list = k;
+      }
+      h += `<li>${aideInline(m[2])}</li>`;
+    } else if ((m = l.match(/^>\s*(.*)$/))) {
+      flush();
+      h += `<p class="aidtip">${aideInline(m[1])}</p>`;
+    } else {
+      if (list || tbl) flush();
+      para.push(l);
+    }
+  }
+  flush();
+  return h;
+}
+/* texte brut d'une page, ligne par ligne (recherche, extraits) */
+const aidePlain = corps =>
+  String(corps)
+    .split('\n')
+    .map(l =>
+      l
+        .trim()
+        .replace(/^!!.*$/, '')
+        .replace(/^(##|-|\d+\.|>)\s+/, '')
+        .replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, '$1')
+        .replace(/\[([^\]]+)\]\(#aide\/[\w-]+\)/g, '$1')
+        .replace(/\*\*|`/g, '')
+        .replace(/\s*\|\s*/g, ' ')
+        .trim()
+    )
+    .filter(Boolean);
+const aidePage = id => AIDE.find(p => p.id === id);
+
+/* ---------- recherche dans le guide (titres, mots-clés, texte) ---------- */
+const AIX = new Map();
+function aideIx(p) {
+  let x = AIX.get(p.id);
+  if (!x) {
+    const lines = aidePlain(p.corps);
+    x = { t: norm(p.titre), m: norm(p.mots), lines, nl: lines.map(norm) };
+    x.c = x.nl.join(' ');
+    AIX.set(p.id, x);
+  }
+  return x;
+}
+const aideWords = q =>
+  norm(q)
+    .split(/[^a-z0-9]+/)
+    .filter(w => w.length > 1 || /\d/.test(w));
+/* une ligne de texte avec les mots cherchés en gras (correspondance sur le texte sans accents) */
+function aideMark(line, ws) {
+  let n = '';
+  const at = [];
+  for (let i = 0; i < line.length; i++) {
+    const c = norm(line[i]);
+    for (let j = 0; j < c.length; j++) at.push(i);
+    n += c;
+  }
+  const on = new Array(line.length).fill(false);
+  for (const w of ws) {
+    let k = n.indexOf(w);
+    while (k >= 0) {
+      for (let j = k; j < k + w.length; j++) on[at[j]] = true;
+      k = n.indexOf(w, k + w.length);
+    }
+  }
+  let first = on.indexOf(true),
+    a = 0,
+    b = line.length;
+  if (line.length > 150) {
+    a = Math.max(0, (first < 0 ? 0 : first) - 50);
+    b = Math.min(line.length, a + 150);
+  }
+  let h = a ? '…' : '',
+    bold = false;
+  for (let i = a; i < b; i++) {
+    if (on[i] !== bold) {
+      h += on[i] ? '<b>' : '</b>';
+      bold = on[i];
+    }
+    h += esc(line[i]);
+  }
+  return h + (bold ? '</b>' : '') + (b < line.length ? '…' : '');
+}
+function aideFind(q) {
+  const ws = aideWords(q);
+  if (!ws.length) return null;
+  const out = [];
+  for (const p of AIDE) {
+    const x = aideIx(p);
+    let sc = 0;
+    for (const w of ws) {
+      const s = x.t.includes(w) ? 6 : x.m.includes(w) ? 3 : x.c.includes(w) ? 1 : 0;
+      if (!s) {
+        sc = 0;
+        break;
+      }
+      sc += s;
+    }
+    if (!sc) continue;
+    let best = -1,
+      bn = 0;
+    x.nl.forEach((l, i) => {
+      const n = ws.filter(w => l.includes(w)).length;
+      if (n > bn) {
+        bn = n;
+        best = i;
+      }
+    });
+    out.push({ p, sc, snip: best >= 0 ? aideMark(x.lines[best], ws) : esc(x.lines[0] || '') });
+  }
+  return out.sort((a, b) => b.sc - a.sc || AIDE.indexOf(a.p) - AIDE.indexOf(b.p));
+}
+
+/* ---------- page d'un chapitre (sous-page de Plus, ou fenêtre d'aide en contexte) ---------- */
+function aideArticleHTML(p) {
+  const i = AIDE.indexOf(p),
+    nx = AIDE[i + 1];
+  return `<article class="aid">${aideHTML(p.corps)}</article>
+  <div class="aidfoot">${nx ? `<button class="btn acc" data-a="aidego" data-p="${esc(nx.id)}">Page suivante : ${esc(nx.titre)}${ic('right')}</button>` : `<button class="btn" data-a="aidego" data-p="">${ic('book')}Tous les chapitres</button>`}<button class="btn" data-a="aidelink" data-p="${esc(p.id)}">${ic('link')}Lien vers cette page</button></div>`;
+}
+const aideSub = p => {
+  const l = aidePlain(p.corps)[0] || '';
+  return l.length > 96 ? l.slice(0, 95).replace(/\s+\S*$/, '') + '…' : l;
+};
+function aideListHTML() {
+  return `<ol class="aidlist">${AIDE.map(
+    (p, i) =>
+      `<li><button class="prow" data-a="aidego" data-p="${esc(p.id)}"><span class="aidn">${i + 1}</span><span class="pt"><b>${esc(p.titre)}</b><small>${esc(aideSub(p))}</small></span>${ic('right')}</button></li>`
+  ).join('')}</ol>`;
+}
+function aideResHTML(q) {
+  const r = aideFind(q);
+  if (!r) return aideListHTML();
+  if (!r.length)
+    return `<p class="sm aidnone">Rien ne correspond à « ${esc(q.trim())} ». Essaie un autre mot, ou parcours les chapitres.</p>${aideListHTML()}`;
+  return `<p class="sm" style="margin:12px 0 4px">${plural(r.length, 'page')}</p><ul class="aidlist">${r
+    .map(
+      x =>
+        `<li><button class="prow" data-a="aidego" data-p="${esc(x.p.id)}"><span class="pt"><b>${esc(x.p.titre)}</b><small>${x.snip}</small></span>${ic('right')}</button></li>`
+    )
+    .join('')}</ul>`;
+}
+S.aide = { p: null, q: '' };
+/* sous-page Plus › Aide et guide : la liste des chapitres avec la recherche, ou un chapitre */
+function rAide() {
+  const v = $('#v-mset'),
+    p = S.aide.p && aidePage(S.aide.p);
+  if (p) {
+    v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Aide et guide</button><h1 class="aidh">${esc(p.titre)}</h1>${aideArticleHTML(p)}`;
+    return;
+  }
+  v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Aide et guide</h1>
+  <div class="srch" style="margin-top:14px">${ic('search')}<input type="search" id="aidq" placeholder="Chercher dans le guide" autocomplete="off" aria-label="Chercher dans le guide" value="${esc(S.aide.q)}"></div>
+  <div class="card2 aidtour"><span>${ic('help')}</span><span class="pt"><b>Faire le tour de l’app</b><small>Six étapes, une minute, rien n’est enregistré.</small></span><button class="btn acc" data-a="tourgo">${ic('play', 1)}Commencer</button></div>
+  <div id="aidres">${aideResHTML(S.aide.q)}</div>`;
+  $('#aidq').addEventListener('input', e => {
+    S.aide.q = e.target.value;
+    $('#aidres').innerHTML = aideResHTML(S.aide.q);
+  });
+}
+/* ouvre un chapitre (id vide : la liste) : dans la fenêtre d'aide si elle est ouverte, sinon dans la
+   sous-page Plus › Aide et guide. Chaque page a son entrée d'historique : le retour revient à la précédente. */
+function aideGo(id) {
+  const p = (id && aidePage(id)) || null;
+  if (aideOn()) {
+    if (p) return aideShow(p.id);
+    aideClose();
+  }
+  if (S.view !== 'mset' || S.moreSec !== 'aide') {
+    S.moreSec = 'aide';
+    S.aide = { p: p && p.id, q: '' };
+    return show('mset');
+  }
+  if (!p && !S.aide.p) return;
+  history.pushState({ v: 'mset', sec: 'aide', aide: p && p.id }, '');
+  S.aide.p = p && p.id;
+  rAide();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- fenêtre d'aide en contexte (boutons « ? ») ----------
+   Une couche à part (#hlp), au-dessus des fenêtres de l'app : elle ne ferme ni l'éditeur, ni une fenêtre
+   ouverte, ni le mode scène. Échap, ✕ ou un toucher à côté la ferment. */
+const aideBtn = (id, label) =>
+  `<button class="ib hlpb" data-a="aide" data-p="${esc(id)}" title="Aide" aria-label="Aide${label ? ' : ' + esc(label) : ''}">${ic('help')}</button>`;
+document.body.insertAdjacentHTML('beforeend', '<div id="hlp" hidden></div>');
+const aideOn = () => !$('#hlp').hidden;
+let aideFocus = null;
+function aideShow(id) {
+  const p = aidePage(id) || AIDE[0],
+    h = $('#hlp');
+  if (h.hidden) aideFocus = document.activeElement;
+  h.innerHTML = `<div class="hlpc" role="dialog" aria-modal="true" aria-label="Aide : ${esc(p.titre)}"><div class="hlph"><span class="hlpi">${ic('help')}</span><div class="hlpt"><p class="sm">Aide</p><h2>${esc(p.titre)}</h2></div><button class="ib" data-a="aidex" aria-label="Fermer l’aide">${ic('x')}</button></div><div class="hlpb2">${aideArticleHTML(p)}<button class="btn w aidall" data-a="aidall">${ic('book')}Tout le guide</button></div></div>`;
+  h.hidden = false;
+  const b = $('.hlpb2', h);
+  if (b) b.scrollTop = 0;
+  const x = $('[data-a=aidex]', h);
+  if (x) x.focus({ preventScroll: true });
+}
+function aideClose() {
+  const h = $('#hlp');
+  if (h.hidden) return;
+  h.hidden = true;
+  h.innerHTML = '';
+  if (aideFocus && aideFocus.focus && document.contains(aideFocus)) aideFocus.focus({ preventScroll: true });
+  aideFocus = null;
+}
+
+/* ---------- lien direct : #aide/<id> ---------- */
+function aideFromHash() {
+  const m = /^#aide(?:\/([\w-]*))?$/.exec(location.hash);
+  if (!m) return false;
+  history.replaceState(history.state || { v: S.view || 'search' }, '', location.pathname + location.search);
+  aideGo(m[1] || '');
+  return true;
+}
+addEventListener('hashchange', aideFromHash);
+
+Object.assign(A, {
+  aide: (b, e) => {
+    if (e) e.preventDefault();
+    aideShow(b.dataset.p);
+  },
+  aidego: (b, e) => {
+    if (e) e.preventDefault();
+    aideGo(b.dataset.p);
+  },
+  aidex: () => aideClose(),
+  aidall: () => {
+    aideClose();
+    aideGo('');
+  },
+  aideact: (b, e) => {
+    if (e) e.preventDefault();
+    const x = b.dataset.x;
+    if (!aideActOk(x)) return;
+    aideClose();
+    if (AIDE_ACTS[x]) return AIDE_ACTS[x]();
+    const k = x.slice(5);
+    if (S.view === 'mset') history.pushState({ v: 'mset', sec: k }, '');
+    S.moreSec = k;
+    show('mset');
+  },
+  aidelink: async b => {
+    const url = location.href.replace(/[?#].*$/, '') + '#aide/' + b.dataset.p,
+      p = aidePage(b.dataset.p);
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: 'Mélod’Book · ' + (p ? p.titre : 'Aide'), url });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Lien copié : ' + url);
+    } catch (e) {
+      toast(url);
+    }
+  }
+});
+/* Plus › Aide et guide repart de la liste des chapitres */
+{
+  const msec0 = A.msec;
+  A.msec = b => {
+    if (b.dataset.k === 'aide') S.aide = { p: null, q: '' };
+    msec0(b);
+  };
+}
+
+/* ---------- visite guidée facultative (specs 4.1, 2.5) ----------
+   Six étapes en bulles pointées sur l'élément. La chanson d'exemple est ouverte pour l'occasion, sans être
+   enregistrée (_demo : jamais écrite, ni synchronisée, ni sauvegardée), et retirée dès que la visite est en
+   pause ou finie. Échap ou un toucher hors de la bulle met la visite en pause ; elle reprend à la même
+   étape. Rien d'autre n'est enregistré que l'état de la visite (S.prefs.tour). */
+const TOUR = { on: false, i: 0, paused: false, demo: null, keep: null, from: 'search' };
+const tourSongLay = () => railMode(); // volet sur grand écran, barre du bas sinon
+const TOUR_STEPS = [
+  {
+    t: 'Chercher et ajouter',
+    x: () =>
+      'Tape un titre, un artiste ou quelques mots des paroles pour retrouver une chanson. Le bouton **Ajouter** importe une grille copiée sur UG, ou crée une chanson de zéro.',
+    at: ['#v-search .srch'],
+    prep: () => {
+      tourDemo(false);
+      if (S.view !== 'search') show('search');
+      window.scrollTo(0, 0);
+    }
+  },
+  {
+    t: 'Une chanson',
+    x: () =>
+      tourSongLay()
+        ? 'Voici l’exemple, ouvert juste pour la visite. Le volet montre le **plan** : touche une partie pour y aller. En bas du volet, les **outils** : − et + de Tonalité transposent d’un demi-ton.'
+        : 'Voici l’exemple, ouvert juste pour la visite. La barre du bas est le **plan** : touche une partie pour y aller. **Touche la grille** pour ouvrir les outils : transposition, défilement, métronome.',
+    at: ['#rail', '#dock .drow', '#songc .sh'],
+    prep: () => {
+      tourDemo(true);
+      S.tools = false;
+      rTools();
+      window.scrollTo(0, 0);
+    }
+  },
+  {
+    t: 'Le menu ⋯',
+    x: () =>
+      'Le bouton ⋯ ouvre le reste : **Apprendre** les accords, **Analyser** l’harmonie, l’historique des **Versions**, le **PDF** et le **mode scène**.',
+    at: ['#rail [data-a=smenu]', '#tools [data-a=smenu]'],
+    prep: () => tourTools()
+  },
+  {
+    t: 'Modifier',
+    x: () =>
+      '**Modifier** ouvre l’éditeur, en trois modes : **Accords** (touche une syllabe pour poser un accord), **Paroles** (le texte, les accords suivent) et **Texte** (toute la chanson au format ChordPro).',
+    at: ['#rail [data-a=edit]', '#tools [data-a=edit]'],
+    prep: () => tourTools()
+  },
+  {
+    t: 'Listes et mode scène',
+    x: () =>
+      'Range tes chansons en **listes** pour une répète ou un concert. En **mode scène** (menu ⋯), la chanson passe en plein écran et une pédale Bluetooth avance ligne par ligne.',
+    at: ['#nav [data-v=lists]'],
+    prep: () => {
+      tourDemo(false);
+      S.curList = null;
+      show('lists');
+    }
+  },
+  {
+    t: 'Plus',
+    x: () =>
+      'Ici : ton **compte** et la synchro, les **sauvegardes**, l’**affichage** (vue Pianiste, Guitariste ou Chanteur, thème…) et ce **guide**, pour tout retrouver.',
+    at: ['#nav [data-v=more]'],
+    prep: () => {
+      tourDemo(false);
+      show('more');
+    }
+  }
+];
+function tourTools() {
+  tourDemo(true);
+  if (!railMode()) {
+    S.tools = true;
+    rTools();
+  }
+}
+/* ouvre (on) ou retire la chanson d'exemple, sans rien enregistrer */
+function tourDemo(on) {
+  if (on) {
+    if (!TOUR.demo) {
+      const s = buildSong(parseAny(SAMPLE), {});
+      s.id = 'demo-visite';
+      s._demo = true;
+      TOUR.demo = s;
+      TOUR.keep = { cur: S.cur, tabs: S.tabs, listCtx: S.listCtx };
+      S.songs.set(s.id, s);
+      S.tabs = [{ id: s.id, pin: false, y: 0 }];
+      S.cur = s.id;
+      S.listCtx = null;
+    }
+    if (S.view !== 'song') show('song');
+    return;
+  }
+  if (!TOUR.demo) return;
+  const id = TOUR.demo.id,
+    k = TOUR.keep || {};
+  S.songs.delete(id);
+  IX.delete(id);
+  S.tabs = k.tabs || [];
+  S.cur = k.cur || null;
+  S.listCtx = k.listCtx || null;
+  S.tools = false;
+  TOUR.demo = TOUR.keep = null;
+  if (S.view === 'song') rSong();
+  rTools();
+}
+function tourStart() {
+  if (TOUR.on) return tourResume();
+  if (S.view === 'edit' && E) return toast('Enregistre ou ferme l’éditeur avant la visite');
+  aideClose();
+  closeModal();
+  if (S.stage) stageOn(false);
+  TOUR.on = true;
+  TOUR.paused = false;
+  TOUR.i = 0;
+  TOUR.from = ['search', 'lists', 'more', 'mset'].includes(S.view) ? S.view : 'search';
+  if (TOUR.from === 'mset') TOUR.from = 'more';
+  tourDraw();
+}
+function tourEnd(st) {
+  const last = TOUR.i === TOUR_STEPS.length - 1;
+  TOUR.on = false;
+  TOUR.paused = false;
+  const had = !!TOUR.demo;
+  tourDemo(false);
+  $('#tour').hidden = true;
+  $('#tour').innerHTML = '';
+  S.prefs.tour = st;
+  savePrefs();
+  if (had || !last) show(TOUR.from);
+  else render();
+  if (st === 'done' && last) toast('Bonne musique ! Le guide est dans Plus › Aide et guide');
+}
+function tourPause() {
+  TOUR.paused = true;
+  const had = !!TOUR.demo;
+  tourDemo(false);
+  if (had) show(TOUR.from);
+  const t = $('#tour');
+  t.className = 'paused';
+  t.innerHTML = `<div class="tourp" role="status"><span>Visite en pause</span><button class="btn acc" data-a="tourres">Reprendre</button><button class="btn" data-a="tourskip">Quitter</button></div>`;
+}
+function tourResume() {
+  if (!TOUR.on) return tourStart();
+  TOUR.paused = false;
+  tourDraw();
+}
+function tourGo(d) {
+  const i = TOUR.i + d;
+  if (i < 0) return;
+  if (i >= TOUR_STEPS.length) return tourEnd('done');
+  TOUR.i = i;
+  tourDraw();
+}
+const tourVis = el => !!el && el.getClientRects().length > 0 && el.getBoundingClientRect().width > 0;
+function tourTarget() {
+  for (const sel of TOUR_STEPS[TOUR.i].at) {
+    const el = $(sel);
+    if (tourVis(el)) return el;
+  }
+  return null;
+}
+function tourDraw() {
+  const st = TOUR_STEPS[TOUR.i],
+    n = TOUR_STEPS.length,
+    t = $('#tour');
+  st.prep();
+  t.className = '';
+  t.hidden = false;
+  t.innerHTML = `<div class="tours" id="tours"></div><div class="tourb" id="tourb" role="dialog" aria-modal="true" aria-labelledby="tourbt"><span class="tourar" id="tourar"></span><p class="sm">Visite · ${TOUR.i + 1} / ${n}</p><h2 id="tourbt">${esc(st.t)}</h2><p>${aideInline(st.x())}</p><div class="tourbb"><button class="linkb" data-a="tourskip">Passer</button><span></span>${TOUR.i ? `<button class="btn" data-a="tourprev">${ic('back')}Précédent</button>` : ''}<button class="btn acc" data-a="tournext">${TOUR.i === n - 1 ? 'Terminer' : 'Suivant'}${TOUR.i === n - 1 ? '' : ic('right')}</button></div></div>`;
+  requestAnimationFrame(() => {
+    tourPlace(true);
+    const b = $('#tourb [data-a=tournext]');
+    if (b) b.focus({ preventScroll: true });
+  });
+}
+/* bulle placée sous l'élément, au-dessus, ou à côté s'il est trop haut ; le reste de l'écran est assombri */
+function tourPlace(scroll) {
+  if (!TOUR.on || TOUR.paused) return;
+  const sp = $('#tours'),
+    b = $('#tourb'),
+    ar = $('#tourar');
+  if (!sp || !b) return;
+  const el = tourTarget(),
+    M = 10,
+    pad = 6;
+  const bw = b.offsetWidth,
+    bh = b.offsetHeight;
+  if (!el) {
+    sp.hidden = true;
+    ar.className = 'tourar';
+    b.style.left = Math.max(M, (innerWidth - bw) / 2) + 'px';
+    b.style.top = Math.max(M, (innerHeight - bh) / 2) + 'px';
+    return;
+  }
+  if (scroll) {
+    const r0 = el.getBoundingClientRect();
+    if (r0.top < 0 || r0.bottom > innerHeight) el.scrollIntoView({ block: 'center' });
+  }
+  const r = el.getBoundingClientRect(),
+    x0 = Math.max(2, r.left - pad),
+    y0 = Math.max(2, r.top - pad),
+    x1 = Math.min(innerWidth - 2, r.right + pad),
+    y1 = Math.min(innerHeight - 2, r.bottom + pad);
+  sp.hidden = false;
+  Object.assign(sp.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
+  let top,
+    left,
+    side = '';
+  if (y1 + M + bh < innerHeight - M) {
+    top = y1 + M;
+    side = 'up';
+  } else if (y0 - M - bh > M) {
+    top = y0 - M - bh;
+    side = 'down';
+  } else {
+    top = clamp((y0 + y1) / 2 - bh / 2, M, innerHeight - bh - M);
+    if (x1 + M + bw < innerWidth - M) {
+      left = x1 + M;
+      side = 'left';
+    } else if (x0 - M - bw > M) {
+      left = x0 - M - bw;
+      side = 'right';
+    }
+  }
+  if (left == null) left = clamp((x0 + x1) / 2 - bw / 2, M, innerWidth - bw - M);
+  b.style.left = left + 'px';
+  b.style.top = top + 'px';
+  ar.className = 'tourar' + (side ? ' ' + side : '');
+  if (side === 'up' || side === 'down') {
+    ar.style.left = clamp((x0 + x1) / 2 - left, 18, bw - 18) + 'px';
+    ar.style.top = '';
+  } else if (side) {
+    ar.style.top = clamp((y0 + y1) / 2 - top, 18, bh - 18) + 'px';
+    ar.style.left = '';
+  }
+}
+document.body.insertAdjacentHTML('beforeend', '<div id="tour" hidden></div>');
+let tourRz = 0;
+addEventListener('resize', () => {
+  if (!TOUR.on || TOUR.paused) return;
+  clearTimeout(tourRz);
+  tourRz = setTimeout(tourDraw, 150);
+});
+addEventListener('scroll', () => tourPlace(false), { passive: true });
+Object.assign(A, {
+  tourgo: () => tourStart(),
+  tournext: () => tourGo(1),
+  tourprev: () => tourGo(-1),
+  tourres: () => tourResume(),
+  tourskip: () => tourEnd('done'),
+  tourlater: () => {
+    S.prefs.tour = 'later';
+    S.tourHide = true;
+    savePrefs();
+    aideTourCard();
+  },
+  tournever: () => {
+    S.prefs.tour = 'never';
+    savePrefs();
+    aideTourCard();
+    toast('C’est noté. La visite reste dans Plus › Aide et guide');
+  }
+});
+/* carte discrète en haut de la recherche, au premier lancement (« Plus tard » : à la prochaine ouverture) */
+function aideTourCard() {
+  let c = $('#tourc');
+  if (!c) {
+    const top = $('#v-search .top');
+    if (!top) return;
+    top.insertAdjacentHTML('afterend', '<div id="tourc"></div>');
+    c = $('#tourc');
+  }
+  const st = S.prefs.tour || 'new',
+    on = (st === 'new' || st === 'later') && !S.tourHide && !TOUR.on;
+  c.innerHTML = on
+    ? `<div class="tourc"><span class="tourci">${ic('help')}</span><p><b>Nouveau ?</b> Faire le tour de l’app (1 min)</p><div class="tourcb"><button class="btn acc" data-a="tourgo">${ic('play', 1)}Faire le tour</button><button class="linkb" data-a="tourlater">Plus tard</button><button class="linkb" data-a="tournever">Ne plus proposer</button></div></div>`
+    : '';
+}
+
+/* ---------- la fenêtre d'aide et la visite passent avant le reste de l'app ----------
+   Écouteurs en phase de capture sur window : ils passent avant ceux de document (mode scène, raccourcis,
+   menus) et les arrêtent quand l'aide ou la visite est ouverte. */
+addEventListener(
+  'click',
+  e => {
+    const t = e.target;
+    if (TOUR.on && !TOUR.paused) {
+      e.stopPropagation();
+      e.preventDefault();
+      const b = t.closest && t.closest('#tourb [data-a]');
+      if (b) A[b.dataset.a](b, e);
+      else if (!(t.closest && t.closest('#tourb'))) tourPause();
+      return;
+    }
+    if (TOUR.on && t.closest && t.closest('#tour [data-a]')) {
+      e.stopPropagation();
+      const b = t.closest('#tour [data-a]');
+      A[b.dataset.a](b, e);
+      return;
+    }
+    const h = $('#hlp');
+    if (h.hidden || !h.contains(t)) return;
+    e.stopPropagation();
+    if (t === h) return aideClose();
+    const b = t.closest('[data-a]');
+    if (b && A[b.dataset.a]) A[b.dataset.a](b, e);
+  },
+  true
+);
+addEventListener(
+  'keydown',
+  e => {
+    if (TOUR.on && !TOUR.paused) {
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        tourPause();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        tourGo(e.key === 'ArrowRight' ? 1 : -1);
+      } else if (e.key === 'Tab') {
+        // le focus reste dans la bulle
+        const f = $$('#tourb button');
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey ? i <= 0 : i === f.length - 1) {
+          e.preventDefault();
+          f[e.shiftKey ? f.length - 1 : 0].focus();
+        }
+      }
+      return;
+    }
+    if (!aideOn()) return;
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      aideClose();
+    }
+  },
+  true
+);
+/* retour du téléphone : ferme l'aide ou met la visite en pause, sans changer d'écran ; dans le guide,
+   revient au chapitre précédent ou à la liste */
+addEventListener(
+  'popstate',
+  e => {
+    if ((TOUR.on && !TOUR.paused) || aideOn()) {
+      e.stopImmediatePropagation();
+      history.pushState({ v: S.view }, '');
+      if (aideOn()) aideClose();
+      else tourPause();
+      return;
+    }
+    const st = e.state;
+    if (!st || st.v !== 'mset') return;
+    if (st.sec) S.moreSec = st.sec;
+    if (S.moreSec === 'aide') S.aide.p = st.aide || null;
+  },
+  true
+);
+
+/* ---------- boutons « ? » posés dans le HTML fixe de la page ---------- */
+{
+  const h = $('#v-import h1');
+  if (h) h.insertAdjacentHTML('beforeend', aideBtn('premiers-pas', 'ajouter une chanson'));
+  const sb = $('#stagebar');
+  if (sb) sb.insertAdjacentHTML('afterbegin', aideBtn('listes', 'mode scène'));
+}

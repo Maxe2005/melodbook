@@ -421,6 +421,7 @@ function grpDiffModal() {
     return toast('Aucune chanson à deux versions : tes chansons et celles du groupe sont communes');
   diffBatch({
     title: 'Différences groupe/perso',
+    help: 'groupe',
     items,
     la: 'Ma version',
     lb: GROUP.name,
@@ -789,7 +790,7 @@ function rGrpSend() {
         .filter(Boolean)
         .join(' et ');
     modal(
-      `${mhead('Envoyer à ' + esc(GROUP.name), '', 'mclose', g.pre ? '' : 'gsback')}<p class="mq gsrecap"><b>${esc(what)}</b> ${songs.length + lists.length > 1 ? 'vont être visibles' : 'va être visible'} par ${n > 1 ? 'les ' + n + ' membres' : 'les membres'} de ${esc(GROUP.name)}.</p>
+      `${mhead('Envoyer à ' + esc(GROUP.name) + aideBtn('groupe', 'envoyer au groupe'), '', 'mclose', g.pre ? '' : 'gsback')}<p class="mq gsrecap"><b>${esc(what)}</b> ${songs.length + lists.length > 1 ? 'vont être visibles' : 'va être visible'} par ${n > 1 ? 'les ' + n + ' membres' : 'les membres'} de ${esc(GROUP.name)}.</p>
       <ul class="gsum">${lists.map(l => `<li>${ic('list')}<span>${esc(l.name)}</span></li>`).join('')}${songs
         .slice(0, 8)
         .map(s => `<li>${ic('music')}<span>${esc(s.title)}</span></li>`)
@@ -804,7 +805,7 @@ function rGrpSend() {
   const ns = [...g.s].filter(id => grpSendable(S.songs.get(id))).length,
     nl = [...g.l].filter(id => S.lists.has(id)).length;
   modal(
-    `${mhead('Envoyer à ' + esc(GROUP.name), 'Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe.')}
+    `${mhead('Envoyer à ' + esc(GROUP.name) + aideBtn('groupe', 'envoyer au groupe'), 'Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe.')}
     <div class="segm" id="gstabs"><button data-a="gstab" data-t="s" class="${g.tab === 's' ? 'on' : ''}">Chansons${ns ? ' (' + ns + ')' : ''}</button><button data-a="gstab" data-t="l" class="${g.tab === 'l' ? 'on' : ''}">Listes${nl ? ' (' + nl + ')' : ''}</button></div>
     <input type="search" id="gsq" placeholder="${g.tab === 'l' ? 'Chercher une liste' : 'Chercher une chanson'}" autocomplete="off" value="${esc(g.q)}">
     <div class="row gsall"><button class="linkb" data-a="gsckall" id="gsckall"></button><span class="sm" id="gscnt"></span></div>
