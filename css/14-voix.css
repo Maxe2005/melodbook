@@ -64,11 +64,6 @@
   margin-left: 0.35em;
   vertical-align: 0.2em;
 }
-@media print {
-  #print .vxl .u > .vr {
-    color: #666;
-  }
-}
 
 /* ---------- éditeur multi-voix (V2) ---------- */
 .vdot {

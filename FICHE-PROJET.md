@@ -31,7 +31,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/13-diff.css`, `css/14-voix.css` (multi-voix), `css/15-video.css` (vidéo flottante), puis `css/16-vues.css` (styles par vue, `html[data-view]`), dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
+- **CSS :** `css/01-base.css` à `css/13-diff.css`, `css/14-voix.css` (multi-voix), `css/15-video.css` (vidéo flottante), puis `css/16-vues.css` (styles par vue, `html[data-view]`) et `css/19-pdf.css` (fenêtre d'export PDF), dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -63,6 +63,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/29-guitare.js` | Guitare, moteur seul (specs 4.0, K1) : positions d'accords (dictionnaire de positions ouvertes + recherche des barrés en forme de Mi et de La et des autres positions), note de difficulté, diagrammes SVG, capo conseillé, simplification |
   | `js/28-video.js` | Vidéo flottante sur tablette et ordinateur (`#vid` en lecture, `#evid` pour le minutage) : déplacement, taille 16:9, aimant, pastille, place retenue (`vidPos`) |
   | `js/27-vues.js` | Vues (specs 4.0, R1) : réglage `view` (`VIEWS`, `viewOf`, `isSinger`, `applyView` qui pose `html[data-view]`), taille du texte en vue Chanteur (`songFont`), actions réservées aux instrumentistes ; vue Guitariste (K2) : bandeau de diagrammes (`gtBannerHTML`), fenêtre d'un accord et mode Apprendre à la guitare (`gtModal`), capo perso (`gcapo`), formes ou son réel, capo conseillé, niveau, simplification (`gtFx` posé sur `CHORD_FX` pendant le rendu) ; ma voix (R2 : `myVoice`, `vxRole`, « Seulement ma voix », fenêtre Ma voix, réglages de Plus › Affichage) et éditeur de la note de départ et des partitions chantées |
+  | `js/33-pdf.js` | Export PDF (specs 4.1 § 7, X1) : chargement de jsPDF et svg2pdf.js (`loadPdfLibs`), moteur de mise en page en millimètres (ordres de dessin par page : `pdfLayout`, blocs `pdfLyItem`, `pdfGridItem`, `pdfPartItems`, pagination `pdfFlow`), aperçu SVG (`pdfPageSVG`), fichier jsPDF (`pdfMake`), fenêtre `pdfModal(listId)` et PDF d'une liste (sommaire `pdfToc`) |
   | `js/26-voix.js` | Multi-voix : voix de la chanson, attributions, lignes de voix superposées (lecture et écriture du format texte, sécurité, rendu) et éditeur multi-voix (V2 : voix de la chanson, attributions, rangées de voix du mode Paroles) |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
@@ -74,6 +75,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - réseau d'abord pour la page ;
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
+  - jsPDF 4.2.1 et svg2pdf.js 2.9.0 (MIT) sont hébergés de la même façon (`lib/jspdf.umd.min.js`, `lib/svg2pdf.umd.min.js`, empreintes dans `PDF_LIBS` de `js/33-pdf.js`, licences à côté) et chargés seulement à l'ouverture de la fenêtre d'export.
 - **Réglages du compte (4.0) :** `view` et `voice` (constante `ACCT` de `js/22-synchro.js`) suivent l'utilisateur sur ses appareils (`users/{uid}/prefs/compte`). On les change avec `setAcctPref(k, v)` (ou en modifiant `S.prefs` puis `saveMeta('prefs', …)`) ; sans connexion ils restent sur l'appareil.
 - **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `flow` (affichage des chansons sur tablette et ordinateur : `v` vertical, `h` horizontal ; remplace `cols`, migré au démarrage : `2` → `h`), `align` (bloc vertical : `l`, `c`, `r`), `vx` (voix secondaires : `'0'` = masquées), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut), `view` (vue : `piano` par défaut, `guitare`, `chant` ; réglage du compte, voir ci-dessus), `gtLvl` (niveau à la guitare : `deb` Débutant par défaut, `conf` Confirmé), `gtSimple` (simplification des accords enrichis, Débutant seulement). `vidPos` : place de la vidéo flottante par affichage (`vidPos.pc`, `vidPos.tablet` : `{x, y, w, sx, sy}`, `sx`/`sy` = bord aimanté `l`/`r`, `t`/`b`).
 
@@ -128,6 +130,12 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - sur tablette et ordinateur, la vidéo (et le lecteur de minutage de l'éditeur) est une fenêtre flottante : barre de titre pour la déplacer (ou flèches du clavier), coin pour la redimensionner en 16:9, aimant aux bords et aux coins, pastille, jamais sous le volet ni sous la barre du bas, place retenue par affichage ;
   - mode apprentissage (accords au piano) ;
   - export PDF, onglets de chansons ouvertes, historique, listes avec navigation.
+- **Export PDF (4.1, X1) :** menu ⋯ › PDF (une chanson) ou menu ⋯ d'une liste › Exporter en PDF. L'app fabrique le fichier elle-même (jsPDF, A4 portrait, police Helvetica) et le télécharge (« Titre - Artiste.pdf ») ; plus de fenêtre d'impression ni de zone `#print`.
+  - Mise en page en millimètres : chaque accord est placé à la largeur mesurée du début des paroles ; lignes de voix placées de la même façon ; grilles en tableau à cases égales ; ♯, ♭, signes de reprise et noire du tempo dessinés ; portées abcjs converties par svg2pdf ; diagrammes de guitare dessinés.
+  - Pagination : une partie qui tient sur une page (ou une colonne) n'est pas coupée ; sinon coupure entre deux lignes, jamais entre des accords et leurs paroles, ni dans une grille ou une portée. En-tête (titre, artiste, tonalité, tempo, mesure) sur la première page ; pied « Titre · 1/2 » et « Mélod’Book ».
+  - Options : taille du texte (Petite 9,5 pt, Normale 11 pt, Grande 13 pt), Tenir sur une page (jusqu'à 9 pt), transposition, paroles seules, deux colonnes, notes, voix secondaires, annotations perso, diagrammes (vue Guitariste). Retenues pour la séance (`S.pdfo`).
+  - Aperçu fidèle (les mêmes ordres de dessin en SVG), avec flèches de page. Boutons Télécharger et, si le navigateur sait partager un fichier, Partager (`navigator.share`).
+  - Liste : page de garde avec le nom et un sommaire cliquable (numéros de page du fichier, signets du lecteur PDF), une nouvelle page par chanson ou les chansons à la suite (Compact).
 - **Éditeur :**
   - trois modes (Accords, Paroles, Texte), annuler et rétablir ;
   - menus en tuiles et lignes de réglage ;
