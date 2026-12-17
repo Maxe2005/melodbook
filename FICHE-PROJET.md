@@ -158,7 +158,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - tonalité calculée parmi les 24, sans les parties modulées ;
   - degrés et progressions connues (en étiquettes), alignés en colonnes, par partie ;
   - carte Modulations : une ligne par partie modulée (relation, préparation, cohérence), détails dépliables ;
-  - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, découpage, répétitions d'affilée.
+  - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, répétitions d’affilée, partie générique qui ressemble à un refrain (plus de suggestion de découpage depuis 4.1).
 - **Sauvegardes :**
   - export d'un fichier horodaté ;
   - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories (« Voir les différences » chanson par chanson pour les versions plus récentes ou modifiées), « Récupérer ce qui manque » ou « Tout restaurer » ;
