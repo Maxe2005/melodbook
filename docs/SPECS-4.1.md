@@ -667,7 +667,7 @@ Ouverte depuis Plus › Compte et groupe › Envoyer au groupe, et depuis une li
     même sans modification ;
   - les entrées d'historique ne sont jamais effacées : le stockage grossit sans fin, même si l'app n'en
     lit que 20.
-- **Estimation** (à confirmer par la mesure, 8.4) :
+- **Estimation** (à confirmer par la mesure, 8.5) :
   - avec 400 chansons perso, 300 chansons du groupe et 30 listes, une ouverture coûte environ
     **750 lectures** ;
   - avec 10 ouvertures par jour (téléphone et ordinateur), cela fait environ **7 500 lectures par jour
@@ -801,7 +801,7 @@ Toutes les recommandations sont validées, avec ces ajustements :
 | **S4** | Éditeur téléphone et choix d'accord : flèche en bas, étiquette Basse | 1.7, 1.8 | `08-chanson.js`, `10-editeur.js`, `09-composants.css` | — | S |
 | **S5** | Analyse sans découpage | 1.11 | `11-analyse.js` | — | S |
 | **H1** | Aide et guide : moteur, rendu, recherche, 13 chapitres, boutons `?`, visite guidée facultative | 2 | `30-aide.js`, `17-aide.css`, `13-plus-creer.js` (section), petits ajouts d'un bouton `?` dans quelques écrans | — | L |
-| **C1** | Coût Firestore : compteur, lecture différentielle (`su`), moins d'écritures, ménage en ligne, alerte de budget documentée ; répète en direct (mise à jour en lecture, bandeau Intégrer dans l'éditeur, indicateur d'envoi) | 8 (P1, P2, P4, P5, 8.4) | `22-synchro.js`, `firestore.rules`, `FIREBASE.md`, `13-plus-creer.js` (compteur) | — | L |
+| **C1** | Coût Firestore : compteur, lecture différentielle (`su`), moins d'écritures, ménage en ligne, alerte de budget documentée ; répète en direct (mise à jour en lecture, bandeau Intégrer dans l'éditeur, indicateur d'envoi) | 8 (P1, P2, P4, P5, 8.4) | `22-synchro.js`, `firestore.rules`, `FIREBASE.md`, `13-plus-creer.js` (compteur), `10-editeur.js` et `08-chanson.js` (bandeau, indicateur) | — | L |
 | **O1** | En ligne seulement : stockage mémoire, file d'attente, démarrage, bascule, écran de bienvenue, nettoyage, ligne Stockage du bas de Plus, paquets de démarrage (P3) | 3, 8 (P3) | `32-stockage.js`, `00-noyau.js` (`DB`), `22-synchro.js`, `17-demarrage.js`, `13-plus-creer.js` | C1 (même fichier de synchro, et P3 s'appuie sur `su`) ; S1 pour la ligne Stockage | XL |
 | **X1** | Export PDF : moteur de mise en page, aperçu, téléchargement et partage, PDF d'une liste | 7 | `33-pdf.js`, `19-pdf.css`, `lib/`, `09-menus.js` (`pdfModal`), `07-listes.js` | — | L |
 | **V3** | Voix : mode Attribuer, fenêtre Voix de la ligne, retrait des indications | 4 | `26-voix.js`, `10-editeur.js`, `20-editeur-pc.js`, `14-voix.css`, `02` (`normalizeSong`, format) | — | L |
