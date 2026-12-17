@@ -1249,9 +1249,5 @@ Object.assign(A, {
       intro: `Le groupe et toi avez modifié les mêmes passages depuis ta copie.`,
       done: apply
     });
-  },
-  slib: b => {
-    S.lib = b.dataset.l;
-    rSearch();
   }
 });

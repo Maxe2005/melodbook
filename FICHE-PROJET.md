@@ -31,7 +31,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 ## 3. Architecture
 
 - **Type d'app :** une application web installable (PWA), **sans outil de compilation**. `index.html` charge les CSS et les JS dans l'ordre, comme des scripts classiques qui partagent leurs variables globales.
-- **CSS :** `css/01-base.css` à `css/13-diff.css`, `css/14-voix.css` (multi-voix), `css/15-video.css` (vidéo flottante), puis `css/16-vues.css` (styles par vue, `html[data-view]`), dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
+- **CSS :** `css/01-base.css` à `css/13-diff.css`, `css/14-voix.css` (multi-voix), `css/15-video.css` (vidéo flottante), `css/16-vues.css` (styles par vue, `html[data-view]`), puis `css/18-filtres.css` (onglet Recherche et composant `songPicker`), dans l'ordre de la cascade. `10-grand-ecran.css` contient tout ce qui dépend de `html[data-lay]`, `11-lecture.css` la lecture grand écran et le mode scène, `12-editeur-pc.css` l'éditeur grand écran, `13-diff.css` le comparateur.
 - **JS :** un fichier par domaine.
 
   | Fichier | Contenu |
@@ -63,6 +63,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   | `js/29-guitare.js` | Guitare, moteur seul (specs 4.0, K1) : positions d'accords (dictionnaire de positions ouvertes + recherche des barrés en forme de Mi et de La et des autres positions), note de difficulté, diagrammes SVG, capo conseillé, simplification |
   | `js/28-video.js` | Vidéo flottante sur tablette et ordinateur (`#vid` en lecture, `#evid` pour le minutage) : déplacement, taille 16:9, aimant, pastille, place retenue (`vidPos`) |
   | `js/27-vues.js` | Vues (specs 4.0, R1) : réglage `view` (`VIEWS`, `viewOf`, `isSinger`, `applyView` qui pose `html[data-view]`), taille du texte en vue Chanteur (`songFont`), actions réservées aux instrumentistes ; vue Guitariste (K2) : bandeau de diagrammes (`gtBannerHTML`), fenêtre d'un accord et mode Apprendre à la guitare (`gtModal`), capo perso (`gcapo`), formes ou son réel, capo conseillé, niveau, simplification (`gtFx` posé sur `CHORD_FX` pendant le rendu) ; ma voix (R2 : `myVoice`, `vxRole`, « Seulement ma voix », fenêtre Ma voix, réglages de Plus › Affichage) et éditeur de la note de départ et des partitions chantées |
+  | `js/31-filtres.js` | Recherche (specs 4.1, F1) : moteur par mots `searchRank` / `rankFields` (6 paliers, mot contenu dans un mot du champ, mots ajoutés à l'index `ix(s)`), extrait de paroles en gras (`srExcerpt`), filtres à trois états (`SF_CHIPS`, `sfFix`, `sfSearch`), composant `songPicker(opts)` (champ, panneau de filtres, lignes, « Afficher plus », modes `open` et `check`, sections `pre`), menu + (Importer, Créer de zéro, favoris UG) |
   | `js/26-voix.js` | Multi-voix : voix de la chanson, attributions, lignes de voix superposées (lecture et écriture du format texte, sécurité, rendu) et éditeur multi-voix (V2 : voix de la chanson, attributions, rangées de voix du mode Paroles) |
 
 - **Mise en forme :** Prettier (`.prettierrc.json` : largeur 110, apostrophes simples).
@@ -75,7 +76,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - cache d'abord pour les autres fichiers de l'app ;
   - abcjs 6.4.4 est hébergé dans le dépôt (`lib/abcjs-basic-min.js`), vérifié par une empreinte SRI et mis en cache avec le reste de l'app.
 - **Réglages du compte (4.0) :** `view` et `voice` (constante `ACCT` de `js/22-synchro.js`) suivent l'utilisateur sur ses appareils (`users/{uid}/prefs/compte`). On les change avec `setAcctPref(k, v)` (ou en modifiant `S.prefs` puis `saveMeta('prefs', …)`) ; sans connexion ils restent sur l'appareil.
-- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `sort`, `timbre`, `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `flow` (affichage des chansons sur tablette et ordinateur : `v` vertical, `h` horizontal ; remplace `cols`, migré au démarrage : `2` → `h`), `align` (bloc vertical : `l`, `c`, `r`), `vx` (voix secondaires : `'0'` = masquées), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut), `view` (vue : `piano` par défaut, `guitare`, `chant` ; réglage du compte, voir ci-dessus), `gtLvl` (niveau à la guitare : `deb` Débutant par défaut, `conf` Confirmé), `gtSimple` (simplification des accords enrichis, Débutant seulement). `vidPos` : place de la vidéo flottante par affichage (`vidPos.pc`, `vidPos.tablet` : `{x, y, w, sx, sy}`, `sx`/`sy` = bord aimanté `l`/`r`, `t`/`b`).
+- **Réglages (`S.prefs`) :** `theme`, `video`, `click`, `font`, `speed`, `timbre`, `sf` (filtres de la recherche : pastilles `fav`, `grid`, `video`, `key`, `src`, `staff`, `vx` à `0` indifférent, `1` avec, `-1` sans ; `lib` Bibliothèque ; `in` = `{t, a, l}` Chercher dans), `sfOpen` (panneau de filtres ouvert), `rpBan` (bandeau Reprendre), `rpNext` (passer à la suite), `disp` (affichage : `auto`, `phone`, `tablet`, `pc`, recopié dans `localStorage` `sb.disp`), `sidePane` (volet Plan et outils : `right` ou `left`), `sideOpen` (volet affiché ou masqué), `tabletTools` (tablette : `auto`, `pane`, `bottom`), `flow` (affichage des chansons sur tablette et ordinateur : `v` vertical, `h` horizontal ; remplace `cols`, migré au démarrage : `2` → `h`), `align` (bloc vertical : `l`, `c`, `r`), `vx` (voix secondaires : `'0'` = masquées), `favArt` et `recArt` (artistes favoris et récents), `dfRaw` (comparateur en texte brut), `view` (vue : `piano` par défaut, `guitare`, `chant` ; réglage du compte, voir ci-dessus), `gtLvl` (niveau à la guitare : `deb` Débutant par défaut, `conf` Confirmé), `gtSimple` (simplification des accords enrichis, Débutant seulement). `vidPos` : place de la vidéo flottante par affichage (`vidPos.pc`, `vidPos.tablet` : `{x, y, w, sx, sy}`, `sx`/`sy` = bord aimanté `l`/`r`, `t`/`b`).
 
 ## 4. Modèle de données
 
@@ -107,17 +108,20 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 ## 5. Fonctionnalités (vue d'ensemble)
 
-- **Recherche :**
-  - les résultats qui commencent par le texte tapé passent en premier ;
-  - tri (modifiée, ouverte, titre, artiste) aligné avec le nombre de chansons ;
-  - filtres Toutes, Favoris, À compléter (grille, vidéo, tonalité, source), en barres qui défilent ;
-  - avec un groupe : filtre Toutes · Communes · Perso seulement · Groupe seulement · 2 versions (`S.lib`), étiquettes « Perso », groupe (jaune) et « 2 versions » ; une chanson à deux versions n'a qu'une ligne (la version consultée en dernier) ; bouton « Sélectionner » pour envoyer plusieurs chansons au groupe ;
-  - mode Artistes, avec favoris et récemment consultés ;
-  - boutons App UG (jaune, intent Android) et UG web.
-- **Ajout :**
+- **Recherche (specs 4.1, F1) :**
+  - de haut en bas : en-tête avec le bouton **+**, Chansons | Artistes, champ de recherche et bouton « Filtres · N », Récemment ouvertes (sans recherche), panneau de filtres repliable (replié : pastilles des filtres actifs, retirables), nombre de résultats, liste ;
+  - recherche par mots (`searchRank`) : un mot correspond s'il est contenu dans un mot du champ ; 6 paliers (titre qui commence par la phrase, phrase dans le titre ou l'artiste, phrase dans les paroles, tous les mots dans le titre et l'artiste, tous les mots dont un dans les paroles, la moitié des mots) ; dans un palier, mots dans l'ordre et proches d'abord, puis par titre ; extrait de la ligne de paroles trouvée, mots en gras ; moins de 5 ms pour 1 000 chansons une fois l'index fait ;
+  - sans recherche, liste par titre (plus de menu de tri) ;
+  - filtres à trois états (indifférent, avec, sans barré en rouge) : Favoris, Grille à compléter, Vidéo, Tonalité, Source, Partition, Voix, chacun avec le nombre de chansons qu'il donnerait au prochain toucher ; Bibliothèque (Toutes · Communes · Perso seulement · Groupe seulement · 2 versions) avec un groupe ; Chercher dans Titre, Artiste, Paroles ; « Tout effacer » ; filtres retenus (`S.prefs.sf`), sauf l'artiste, qui apparaît en pastille retirable ;
+  - étiquettes « dans les paroles » (bleu `--info`, loupe) et « grille à compléter » (orange `--warn`) ;
+  - en fin de liste, quand une recherche donne moins de 5 résultats : carte « Chercher sur Ultimate Guitar » avec App UG (jaune, Android, copie la recherche) et UG web ;
+  - avec un groupe : étiquettes « Perso », groupe (jaune) et « 2 versions » ; une chanson à deux versions n'a qu'une ligne (la version consultée en dernier) ; plus de sélection multiple dans la recherche (envoi depuis Plus › Groupe et Mes listes) ;
+  - mode Artistes, avec favoris et récemment consultés, même recherche par mots sur le nom ;
+  - composant `songPicker(opts)` réutilisable (fenêtre Envoyer de F2).
+- **Ajout :** par le bouton **+** de la recherche, menu Importer | Créer de zéro, et « Importer mes favoris UG » (Plus › Bibliothèque) ;
   - coller un texte UG ou ChordPro, ou un lien UG ;
   - import groupé des favoris UG ;
-  - création d'une chanson de zéro ;
+  - création d'une chanson de zéro (seulement depuis le menu + : l'écran d'import n'a plus ce bouton) ;
   - partage vers l'app depuis Android (`share_target`).
 - **Lecture :**
   - transposition, avec ♯ ou ♭ choisi automatiquement selon la tonalité obtenue ; le bouton force l'autre écriture ;
@@ -225,7 +229,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - **synchronisation en ligne : Firebase choisi le 16 décembre 2026**, en 3 PR : (1) connexion Google et synchro de « Mes chansons » et des listes, **faite en 3.43** (voir `FIREBASE.md`) ; (2) bibliothèque de groupe Mélod’IMT et membres par adresse Gmail, **faite en 3.45** ; (3) historique partagé, fusion ligne par ligne comme git et écran de conflits, **faite en 3.46** (`js/23-fusion.js`) ;
   - **groupe et perso (specs 4.0, tâche G1) :** modèle `scope`/`twin`, couche perso en ligne (renvois), réglages du compte, migration depuis la 3.46, avance automatique annoncée, verrou des admins (`js/25-groupe.js`). ;
   - **groupe et perso, écrans (tâche G2, specs 4.0 § 5.2 à 5.5 et 5.9) :**
-    - « Envoyer au groupe » (Plus › Compte et groupe, et « Sélectionner » dans la recherche et dans Mes listes) : écran en deux onglets Chansons et Listes, cases à cocher, « Tout sélectionner », recherche, chansons déjà communes grisées, récapitulatif « 12 chansons et 2 listes vont être visibles par les 6 membres » ; une chanson envoyée devient commune, une liste est déplacée (`grpMoveList`) ;
+    - « Envoyer au groupe » (Plus › Compte et groupe, et « Sélectionner » dans Mes listes ; plus depuis la recherche depuis la 4.1) : écran en deux onglets Chansons et Listes, cases à cocher, « Tout sélectionner », recherche, chansons déjà communes grisées, récapitulatif « 12 chansons et 2 listes vont être visibles par les 6 membres » ; une chanson envoyée devient commune, une liste est déplacée (`grpMoveList`) ;
     - listes : une liste du groupe accepte une chanson « perso seulement » en proposant de l'envoyer ; une chanson à deux versions figure dans une liste par la version de son côté (`grpSideId`) ;
     - chanson à deux versions : bascule Perso | Groupe sous le titre (la navigation de la liste suit), menu ⋯ › Perso et groupe : Comparer (comparateur, avec « Garder celle du groupe » et « Garder la mienne »), Fusionner… (le résultat devient la version commune), Ne garder que la version du groupe, Ne garder que ma version (pour tous, confirmation, sauf chanson verrouillée) ; remplace l'ancienne tuile « Proposer au groupe » (l'action `propose` reste) ;
     - éditeur d'une chanson commune (membre du groupe) : « Modifier : Les deux | Seulement perso | Seulement groupe » ; les deux derniers séparent la chanson en deux versions à l'enregistrement (`grpEdSave`) ;
