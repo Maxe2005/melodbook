@@ -1,8 +1,7 @@
 # Specs 4.1 : finitions, aide, mode en ligne, voix rapides, nouvelle recherche
 
-Specs du 17 décembre 2026, à partir de la 4.04 (vague 3 de la 4.0 fusionnée). Max a validé les
-recommandations Q1 à Q11 le 17 décembre, avec ses ajustements (section 9). Les nouvelles questions
-(Q12 à Q14) attendent sa réponse ; Q15 est tranchée (B). **Rien n'est développé tant que Max n'a pas validé ce document.**
+Specs du 17 décembre 2026, à partir de la 4.04 (vague 3 de la 4.0 fusionnée). Toutes les questions ont
+été tranchées par Max le 17 décembre (section 9). **Document validé : le développement peut démarrer.**
 
 Sommaire :
 
@@ -764,13 +763,13 @@ Toutes les recommandations sont validées, avec ces ajustements :
 | — | Export PDF | à retravailler : section 7 |
 | — | Coût Firestore | à réévaluer et réduire : section 8 |
 
-### 9.2 Nouvelles questions
+### 9.2 Questions du PDF et de Firestore (toutes tranchées)
 
 | # | Question | Options | Recommandation |
 |---|---|---|---|
-| Q12 | Comment faire le PDF | A. vrai fichier PDF fait dans l'app (jsPDF + svg2pdf hébergés), téléchargé directement · B. garder l'impression du navigateur, avec une mise en page d'impression plus propre · C. PDF écrit sans bibliothèque (plus long à faire, portées difficiles) | ★ A |
-| Q13 | PDF d'une liste entière | A. oui, un fichier avec un sommaire · B. non, chanson par chanson | ★ A |
-| Q14 | Mesures Firestore | A. P1, P2, P4 et P5 maintenant, P3 avec le mode en ligne seulement · B. tout maintenant, P6 compris · C. seulement P1 | ★ A |
+| Q12 | Comment faire le PDF | A. vrai fichier PDF fait dans l'app (jsPDF + svg2pdf hébergés), téléchargé directement · B. garder l'impression du navigateur, avec une mise en page d'impression plus propre · C. PDF écrit sans bibliothèque (plus long à faire, portées difficiles) | **Décidé par Max le 17 décembre : A** |
+| Q13 | PDF d'une liste entière | A. oui, un fichier avec un sommaire · B. non, chanson par chanson | **Décidé par Max le 17 décembre : A** |
+| Q14 | Mesures Firestore | A. P1, P2, P4 et P5 maintenant, P3 avec le mode en ligne seulement · B. tout maintenant, P6 compris · C. seulement P1 | **Décidé par Max le 17 décembre : A** |
 | Q15 | Date d'ouverture d'une chanson | **Décidé par Max le 17 décembre : B**, jamais envoyée. « Récemment ouvertes » est propre à chaque appareil. | B |
 
 ---
