@@ -61,6 +61,12 @@ window.addEventListener('popstate', e => {
     history.pushState({ v: S.view }, '');
     return;
   }
+  // éditeur en mode « Attribuer les voix » : retour quitte le mode (js/26-voix.js)
+  if (S.view === 'edit' && E && E.vxa) {
+    vxaClose();
+    history.pushState({ v: S.view }, '');
+    return;
+  }
   show((e.state && e.state.v) || 'search', true);
 });
 function render() {

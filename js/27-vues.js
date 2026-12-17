@@ -276,11 +276,8 @@ function myVoicePage() {
     def = S.prefs.voice || '';
   modal(`${mhead('Ma voix', esc(s.title || ''))}
   <p class="sm" style="margin:0 0 10px">Pour toi seulement : ce choix n’est jamais envoyé au groupe. En vue Chanteur, ta voix est en couleur et en gras, les autres plus petites et grisées.</p>
+  <p class="msec">Je chante</p>${vxPickList({ a: 'myvset', cur: me, voices: s.voices, none: 'Aucune' })}
   <div class="sgrp">${srow(
-    'Je chante',
-    vxChips('myvset', me || '-', [['-', 'Aucune'], ...(s.voices || []).map(x => [x.id, x.name, x.color])])
-  )}
-  ${srow(
     'Afficher',
     `<div class="chips vxchips">${[
       ['0', 'Toutes les voix'],
