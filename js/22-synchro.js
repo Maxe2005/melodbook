@@ -71,8 +71,40 @@ const CL = {
   upd: new Map(), // chansons communes mises à jour par le groupe, à annoncer : id → { by, u }
   gone: 0, // chansons communes supprimées par le groupe, gardées en perso
   lockRev: 0, // modifications refusées (chanson verrouillée)
-  t: 0
+  t: 0,
+  // compteur de la session (P5) : lectures et écritures Firestore, estimées comme Firestore les facture ;
+  // open : lectures du démarrage (jusqu'à la première réponse de toutes les écoutes)
+  ops: { r: 0, w: 0, open: -1 }
 };
+/* compte r lectures et w écritures (P5), affichées dans Plus › À propos › Détails techniques */
+let clOpsT = 0;
+function clCount(r, w) {
+  CL.ops.r += r || 0;
+  CL.ops.w += w || 0;
+  clearTimeout(clOpsT);
+  clOpsT = setTimeout(() => {
+    const e = $('#clops');
+    if (e) e.innerHTML = clOpsHTML();
+  }, 300);
+}
+/* lectures facturées par une réponse du serveur à une écoute : un document par changement reçu, et au
+   moins une lecture pour une requête, même vide */
+function clCountSnap(snap, first) {
+  if (snap.metadata.fromCache) return;
+  let n = 0;
+  for (const ch of snap.docChanges()) if (ch.type !== 'removed' && !ch.doc.metadata.hasPendingWrites) n++;
+  clCount(first ? Math.max(1, n) : n, 0);
+}
+/* le démarrage est fini quand toutes les écoutes ont répondu : on note ses lectures une fois */
+function clOpenDone() {
+  if (CL.ops.open >= 0 || !CL.ready.me.s || !CL.ready.me.l || CL.grp.st === '?') return;
+  if (CL.grp.st === 'in' && !(CL.ready.g.s && CL.ready.g.l)) return;
+  CL.ops.open = CL.ops.r;
+}
+function clOpsHTML() {
+  const o = CL.ops;
+  return `<li>Lectures depuis l’ouverture de l’app : <b>${o.r}</b>${o.open >= 0 ? ` (dont ${o.open} au démarrage)` : ''}</li><li>Écritures : <b>${o.w}</b></li>`;
+}
 
 function loadScript([src, sri]) {
   return new Promise((res, rej) => {
@@ -147,14 +179,20 @@ function clStop(lb) {
 }
 function clListen(lb) {
   clStop(lb);
-  for (const k of ['s', 'l'])
+  for (const k of ['s', 'l']) {
+    let got = false;
     CL.unsub[lb].push(
       clCol(lb, k).onSnapshot(
         { includeMetadataChanges: true },
-        snap => clSnap(lb, k, snap),
+        snap => {
+          clCountSnap(snap, !got);
+          if (!snap.metadata.fromCache) got = true;
+          clSnap(lb, k, snap);
+        },
         e => (lb === 'g' && e && e.code === 'permission-denied' ? clGroupDenied(true) : clFail(e))
       )
     );
+  }
 }
 function cloudUser(u) {
   clStop('me');
@@ -194,6 +232,7 @@ function clWatchGroup() {
     .doc(GROUP.id)
     .onSnapshot(
       d => {
+        if (!d.metadata.fromCache && !d.metadata.hasPendingWrites) clCount(1, 0);
         if (d.metadata.fromCache && !d.exists) return; // pas encore de réponse du serveur
         if (!d.exists) {
           CL.grp = { st: 'none', data: null };
@@ -204,6 +243,7 @@ function clWatchGroup() {
           CL.grp = { st: 'in', data: d.data() || {} };
           if (was !== 'in') clListen('g');
         }
+        clOpenDone();
         clRefresh();
       },
       e => (e && e.code === 'permission-denied' ? clGroupDenied() : clFail(e))
@@ -220,6 +260,7 @@ function clGroupDenied(songs) {
     .get({ source: 'server' })
     .then(
       () => {
+        clCount(1, 0);
         if (++clGrpRetry > 5) return clGroupOut();
         setTimeout(() => (songs ? clListen('g') : clWatchGroup()), 1000 * clGrpRetry);
       },
@@ -227,6 +268,7 @@ function clGroupDenied(songs) {
     );
 }
 function clGroupOut() {
+  clOpenDone();
   CL.grp = { st: 'out', data: null };
   clStop('g');
   if (CL.unsub.gdoc) CL.unsub.gdoc();
@@ -274,6 +316,7 @@ function clSnap(lb, k, snap) {
   if (lb === 'g') clGrpRetry = 0;
   const first = !CL.ready[lb][k];
   CL.ready[lb][k] = true;
+  clOpenDone();
   clQueue(lb, k, first ? null : ids);
 }
 
@@ -752,13 +795,16 @@ function clPush(lb, k, id, L) {
     uid = CL.user.uid;
   CL.fly.add(key);
   // historique partagé : chaque version envoyée d'une chanson est gardée en ligne (…/songs/{id}/h/{u})
-  if (k === 's' && L && !ref && !(r0 && r0.j === j))
+  if (k === 's' && L && !ref && !(r0 && r0.j === j)) {
+    clCount(0, 1);
     clCol(lb, k)
       .doc(id)
       .collection('h')
       .doc(String(data.u))
       .set({ j, u: data.u, by: (CL.user.email || '').toLowerCase() })
       .catch(e => console.warn('historique', e && e.code));
+  }
+  clCount(0, 1);
   clCol(lb, k)
     .doc(id)
     .set(data)
@@ -866,6 +912,7 @@ function acctListen() {
   CL.acctR = null;
   CL.unsub.acct = acctDoc().onSnapshot(
     d => {
+      if (!d.metadata.fromCache && !d.metadata.hasPendingWrites) clCount(1, 0);
       if (d.metadata.hasPendingWrites || (d.metadata.fromCache && !d.exists)) return;
       const x = d.exists ? d.data() || {} : null;
       CL.acctR = x && typeof x.j === 'string' ? { j: x.j, u: +x.u || 0 } : { j: '', u: 0 };
@@ -916,6 +963,7 @@ function acctPush(j) {
   const r = CL.acctR,
     u = Math.max(Date.now(), ((r && r.u) || 0) + 1),
     uid = CL.user.uid;
+  clCount(0, 1);
   acctDoc()
     .set({ j, u })
     .then(
@@ -956,6 +1004,7 @@ async function onlineVersions(s) {
   const lb = libOf(s);
   try {
     const q = await clCol(lb, 's').doc(s.id).collection('h').orderBy('u', 'desc').limit(20).get();
+    clCount(Math.max(1, q.size), 0);
     return q.docs
       .map(d => d.data() || {})
       .filter(x => typeof x.j === 'string' && +x.u > 0)
@@ -1046,6 +1095,7 @@ function clRefresh() {
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,}$/i;
 async function gSetMembers(list) {
   try {
+    clCount(0, 1);
     await CL.fs.collection('groups').doc(GROUP.id).update({ members: list });
     return true;
   } catch (e) {
@@ -1113,6 +1163,7 @@ Object.assign(A, {
       'Créer',
       async () => {
         try {
+          clCount(0, 1);
           await CL.fs
             .collection('groups')
             .doc(GROUP.id)
@@ -1255,3 +1306,9 @@ Object.assign(A, {
     rSearch();
   }
 });
+
+/* ---------- Plus › À propos › Détails techniques (P5) ---------- */
+function techHTML() {
+  if (!CLOUD_ON) return '';
+  return `<details class="card2 tech"><summary>Détails techniques</summary><p class="sm">Accès à la base en ligne (Firestore) depuis l’ouverture de l’app, pour suivre son coût. L’offre gratuite permet 50 000 lectures et 20 000 écritures par jour, pour tous les membres ensemble.</p><ul class="sm" id="clops">${clOpsHTML()}</ul></details>`;
+}
