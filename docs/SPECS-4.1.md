@@ -2,7 +2,7 @@
 
 Specs du 17 décembre 2026, à partir de la 4.04 (vague 3 de la 4.0 fusionnée). Max a validé les
 recommandations Q1 à Q11 le 17 décembre, avec ses ajustements (section 9). Les nouvelles questions
-(Q12 à Q15) attendent sa réponse. **Rien n'est développé tant que Max n'a pas validé ce document.**
+(Q12 à Q14) attendent sa réponse ; Q15 est tranchée (B). **Rien n'est développé tant que Max n'a pas validé ce document.**
 
 Sommaire :
 
@@ -681,7 +681,7 @@ Ouverte depuis Plus › Compte et groupe › Envoyer au groupe, et depuis une li
 | # | Mesure | Gain estimé | Effort |
 |---|---|---|---|
 | **P1** | **Lecture différentielle.** Chaque document reçoit une date serveur `su` (`serverTimestamp`). L'appareil retient la plus grande `su` vue par collection. À l'ouverture, il n'écoute que `where('su', '>', dernière)`. La relecture complète n'a lieu qu'une fois : premier appareil, base perdue, ou migration. Les documents sans `su` (écrits avant) sont couverts par cette première relecture. | une ouverture passe de ~750 lectures à **~5** (Firestore compte au moins une lecture par requête, même vide) | M |
-| **P2** | **Moins d'écritures.** (a) `opened` n'est plus envoyé seul : il part avec la prochaine vraie modification, ou au plus une fois par jour (Q15). (b) Les envois attendent 3 s sans frappe (regroupement). (c) Une entrée d'historique en ligne au plus toutes les 15 min par chanson et par auteur, et seulement pour un changement de contenu. | écritures divisées par 3 à 5 | S |
+| **P2** | **Moins d'écritures.** (a) `opened` n'est plus jamais envoyé : il reste sur l'appareil (Q15 : B). (b) Les envois automatiques (transposition, favori, annotation perso) attendent 3 s sans nouveau changement. « Enregistrer » dans l'éditeur envoie tout de suite. (c) Une entrée d'historique en ligne au plus toutes les 15 min par chanson et par auteur, et seulement pour un changement de contenu. | écritures divisées par 3 à 5 | S |
 | **P3** | **Paquets pour le démarrage complet.** Un document « paquet » contient jusqu'à ~150 chansons compressées en JSON. Un appareil connecté les reconstruit au plus une fois par jour s'ils sont trop anciens. Un démarrage complet lit les paquets, puis le différentiel depuis leur date. Utile pour le mode en ligne seulement (section 3) et pour un nouvel appareil. | démarrage complet : ~750 lectures → **~10** | L |
 | **P4** | **Ménage en ligne.** Les pierres tombales de plus de 90 jours sont effacées (un appareil n'a plus besoin de les voir après la lecture complète suivante). L'historique en ligne est limité à 20 versions par chanson : la plus ancienne est effacée à chaque ajout. | stockage stable, lectures complètes plus courtes | S |
 | **P5** | **Mesure et alertes.** Un compteur de lectures et d'écritures de la session, dans Plus › À propos › Détails techniques, pour vérifier les gains. Côté console Firebase, une **alerte de budget** et un suivi de l'usage (étape manuelle pour Max, décrite dans `FIREBASE.md`). | contrôle | S |
@@ -704,7 +704,35 @@ Ouverte depuis Plus › Compte et groupe › Envoyer au groupe, et depuis une li
 - **Écoute** : on garde `onSnapshot` sur la requête différentielle, pour recevoir en direct les
   modifications des autres membres.
 
-### 8.4 Mesure avant et après
+### 8.4 Répète en direct : ce qui change et ce qui ne change pas
+
+Cas d'usage : en répète, le groupe travaille la même chanson, chacun sur son appareil. L'un la modifie, les
+autres récupèrent la modification et font les leurs.
+
+- **P1 ne ralentit rien.** L'écoute reste en direct (`onSnapshot`). Elle porte seulement sur les documents
+  modifiés depuis la dernière visite, au lieu de toute la collection. Une modification enregistrée par un
+  membre arrive chez les autres en 1 à 2 secondes, comme aujourd'hui.
+- **P2 ne retarde pas les modifications de contenu.** « Enregistrer » dans l'éditeur envoie tout de suite.
+  Seuls les changements automatiques de la couche perso attendent 3 s, et ils ne vont de toute façon pas au
+  groupe.
+- **Historique en ligne** : pendant une répète, les enregistrements successifs d'une même personne sur une
+  même chanson dans un intervalle de 15 minutes ne donnent qu'une entrée d'historique en ligne : la
+  version d'avant la série est gardée, les versions intermédiaires ne le sont pas. L'historique sur
+  l'appareil (mode Complètes) garde toujours chaque enregistrement.
+- **Pas de bouton « Diffuser »** : enregistrer suffit déjà à diffuser. Un bouton en plus ferait croire
+  qu'un enregistrement ne part pas tout seul.
+- **À ajouter** pour que la répète soit fluide :
+  - **chanson ouverte en lecture** : la modification d'un autre membre s'affiche aussitôt, sans perdre la
+    position dans la chanson, avec une annonce « Lucie a modifié cette chanson · Voir les changements » ;
+  - **chanson ouverte dans l'éditeur** : bandeau « Lucie vient de modifier cette chanson · Intégrer ».
+    Intégrer fusionne sa version dans le brouillon (diff3, comme la fusion en ligne), sans perdre ce qui
+    est en cours. Si les mêmes passages ont été modifiés des deux côtés, l'écran de fusion s'ouvre. On
+    évite ainsi de découvrir le conflit seulement à l'enregistrement ;
+  - **indicateur d'envoi** dans l'en-tête de la chanson après un enregistrement : « Envoi… » puis
+    « Envoyé ✓ » (ou « En attente du réseau »). Chacun sait que les autres l'ont reçu.
+- Ces trois ajouts font partie de C1.
+
+### 8.5 Mesure avant et après
 
 - C1 commence par poser le compteur (P5) et mesurer une ouverture réelle avec la bibliothèque de Max. La
   PR donne les chiffres avant et après.
@@ -743,7 +771,7 @@ Toutes les recommandations sont validées, avec ces ajustements :
 | Q12 | Comment faire le PDF | A. vrai fichier PDF fait dans l'app (jsPDF + svg2pdf hébergés), téléchargé directement · B. garder l'impression du navigateur, avec une mise en page d'impression plus propre · C. PDF écrit sans bibliothèque (plus long à faire, portées difficiles) | ★ A |
 | Q13 | PDF d'une liste entière | A. oui, un fichier avec un sommaire · B. non, chanson par chanson | ★ A |
 | Q14 | Mesures Firestore | A. P1, P2, P4 et P5 maintenant, P3 avec le mode en ligne seulement · B. tout maintenant, P6 compris · C. seulement P1 | ★ A |
-| Q15 | Date d'ouverture d'une chanson | A. envoyée avec la prochaine modification, ou au plus une fois par jour · B. jamais envoyée (« Récemment ouvertes » propre à chaque appareil) | ★ A |
+| Q15 | Date d'ouverture d'une chanson | **Décidé par Max le 17 décembre : B**, jamais envoyée. « Récemment ouvertes » est propre à chaque appareil. | B |
 
 ---
 
@@ -773,7 +801,7 @@ Toutes les recommandations sont validées, avec ces ajustements :
 | **S4** | Éditeur téléphone et choix d'accord : flèche en bas, étiquette Basse | 1.7, 1.8 | `08-chanson.js`, `10-editeur.js`, `09-composants.css` | — | S |
 | **S5** | Analyse sans découpage | 1.11 | `11-analyse.js` | — | S |
 | **H1** | Aide et guide : moteur, rendu, recherche, 13 chapitres, boutons `?`, visite guidée facultative | 2 | `30-aide.js`, `17-aide.css`, `13-plus-creer.js` (section), petits ajouts d'un bouton `?` dans quelques écrans | — | L |
-| **C1** | Coût Firestore : compteur, lecture différentielle (`su`), moins d'écritures, ménage en ligne, alerte de budget documentée | 8 (P1, P2, P4, P5) | `22-synchro.js`, `firestore.rules`, `FIREBASE.md`, `13-plus-creer.js` (compteur) | — | L |
+| **C1** | Coût Firestore : compteur, lecture différentielle (`su`), moins d'écritures, ménage en ligne, alerte de budget documentée ; répète en direct (mise à jour en lecture, bandeau Intégrer dans l'éditeur, indicateur d'envoi) | 8 (P1, P2, P4, P5, 8.4) | `22-synchro.js`, `firestore.rules`, `FIREBASE.md`, `13-plus-creer.js` (compteur) | — | L |
 | **O1** | En ligne seulement : stockage mémoire, file d'attente, démarrage, bascule, écran de bienvenue, nettoyage, ligne Stockage du bas de Plus, paquets de démarrage (P3) | 3, 8 (P3) | `32-stockage.js`, `00-noyau.js` (`DB`), `22-synchro.js`, `17-demarrage.js`, `13-plus-creer.js` | C1 (même fichier de synchro, et P3 s'appuie sur `su`) ; S1 pour la ligne Stockage | XL |
 | **X1** | Export PDF : moteur de mise en page, aperçu, téléchargement et partage, PDF d'une liste | 7 | `33-pdf.js`, `19-pdf.css`, `lib/`, `09-menus.js` (`pdfModal`), `07-listes.js` | — | L |
 | **V3** | Voix : mode Attribuer, fenêtre Voix de la ligne, retrait des indications | 4 | `26-voix.js`, `10-editeur.js`, `20-editeur-pc.js`, `14-voix.css`, `02` (`normalizeSong`, format) | — | L |
