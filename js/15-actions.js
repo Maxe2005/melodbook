@@ -468,12 +468,12 @@ const A = {
       if (Math.abs(dy) > 1) window.scrollBy(0, dy);
     }
     if (S.view === 'edit') {
-      const fa = $('.erow2 [data-a=foldall]');
-      if (fa) {
-        const any = E.draft.parts.some(p => !FOLD.has(p.id));
+      const any = E.draft.parts.some(p => !FOLD.has(p.id));
+      document.querySelectorAll('.erow2 [data-a=foldall], #dock [data-a=foldall]').forEach(fa => {
         fa.innerHTML = ic(any ? 'up' : 'down');
         fa.setAttribute('aria-label', any ? 'Tout replier' : 'Tout déplier');
-      }
+        fa.title = any ? 'Tout replier' : 'Tout déplier';
+      });
     }
   },
   foldall: () => {
