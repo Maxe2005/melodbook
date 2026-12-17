@@ -13,13 +13,11 @@ html[data-view='chant'] #songc .vxl .u > b {
 }
 
 /* ---------- ma voix (R2) : en couleur et en gras, les autres voix plus petites et grisées ---------- */
-#songc .sb .vme,
-#print .vme {
+#songc .sb .vme {
   color: var(--vc);
   font-weight: 700;
 }
-#songc .sb .vot,
-#print .vot {
+#songc .sb .vot {
   color: var(--mute);
   font-size: 0.86em;
 }

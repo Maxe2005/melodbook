@@ -228,51 +228,7 @@ function tapTempo() {
   } else toast('Continue à taper en rythme');
 }
 
-/* export PDF (impression) */
-function pdfModal() {
-  const s = cur(),
-    sing = isSinger();
-  modal(`<h2>Exporter en PDF</h2>
-  <label class="mi"${sing ? ' hidden' : ''}><input type="checkbox" id="pt" ${respell(s) ? 'checked' : ''}> Avec la transposition actuelle${s.shift ? ` (${s.shift > 0 ? '+' : ''}${s.shift})` : ''}</label>
-  <label class="mi"><input type="checkbox" id="ps" ${sing ? 'checked' : ''}> Paroles seules (sans les accords, grilles gardées)</label>
-  <label class="mi"><input type="checkbox" id="pc"> Sur deux colonnes</label>
-  <label class="mi"><input type="checkbox" id="pn" checked> Inclure les notes</label>
-  <p class="sm" style="margin:12px 0">La fenêtre d'impression va s'ouvrir : choisis « Enregistrer au format PDF », puis partage le fichier.</p>
-  <div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="pdfgo">${ic('file')}Créer le PDF</button></div>`);
-}
-async function doPrint() {
-  const s = cur(),
-    tr = $('#pt').checked,
-    cols = $('#pc').checked,
-    notes = $('#pn').checked,
-    sing = $('#ps').checked;
-  closeModal();
-  const key = sing ? '' : tr ? songKey(s) : s.key || songKey({ ...s, shift: 0, fl: s.fl0 });
-  const meta = [key && 'Tonalité ' + key, s.bpm && '♩ ' + s.bpm + ' · ' + (s.sig || 4) + '/4']
-    .filter(Boolean)
-    .join(' · ');
-  const p = $('#print');
-  p.className = cols ? 'cols' : '';
-  p.innerHTML = `<h1>${esc(s.title)}</h1>${s.artist ? `<p class="pa">${esc(s.artist)}</p>` : ''}${meta ? `<p class="pm">${esc(meta)}</p>` : ''}${notes && s.notes ? `<div class="note">${esc(s.notes)}</div>` : ''}<div class="pbody">${bodyHTML(s, { print: true, tr, notes, sing })}</div><p class="pf">Mélod’Book</p>`;
-  const old = document.title;
-  document.title = safeName(s.title + (s.artist ? ' - ' + s.artist : ''));
-  const done = () => {
-    document.title = old;
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
-  try {
-    await renderStaffs(p, s, tr ? s.shift || 0 : 0);
-  } catch (e) {}
-  setTimeout(() => {
-    try {
-      window.print();
-    } catch (e) {
-      toast('Impression indisponible sur cet appareil');
-    }
-  }, 60);
-}
-
+/* export PDF : js/33-pdf.js (pdfModal) */
 /* historique des versions */
 /* historique des versions : une ligne par version (case à cocher pour en comparer deux, Comparer, Restaurer) */
 const verRow = (k, date, sub, rest) =>
