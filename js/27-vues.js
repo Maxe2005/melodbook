@@ -119,7 +119,7 @@ function gtBannerHTML(s) {
   let h = `<div class="gtb"><div class="gtbar"><div class="seg gtcap"><button data-a="gtcap" data-d="-1" aria-label="Descendre le capo"${k ? '' : ' aria-disabled="true"'}>${ic('minus')}</button><div><small>Capo</small>${k ? 'Case ' + k : 'Sans'}</div><button data-a="gtcap" data-d="1" aria-label="Monter le capo"${k >= 11 ? ' aria-disabled="true"' : ''}>${ic('plus')}</button></div>`;
   if (k)
     h += `<div class="segm gtsw" role="group" aria-label="Noms des accords"><button data-a="gtreal" data-v="0" class="${S.gtReal ? '' : 'on'}">Formes</button><button data-a="gtreal" data-v="1" class="${S.gtReal ? 'on' : ''}">Son réel</button></div>`;
-  h += `<div class="chips gtopt">${deb ? `<button data-a="gtsimple" class="${gtSimpleOn() ? 'on' : ''}" aria-pressed="${gtSimpleOn()}">Simplifier</button>` : ''}<button data-a="gtfold" aria-expanded="${open}">Diagrammes ${ic(open ? 'up' : 'down')}</button></div></div>`;
+  h += `<div class="chips gtopt">${deb ? `<button data-a="gtsimple" class="${gtSimpleOn() ? 'on' : ''}" aria-pressed="${gtSimpleOn()}">Simplifier</button>` : ''}<button data-a="gtfold" aria-expanded="${open}">Diagrammes ${ic(open ? 'up' : 'down')}</button></div>${aideBtn('vues', 'vue Guitariste et capo')}</div>`;
   if (k) {
     const x = list[0];
     h += `<p class="sm gtinfo">Capo ${k} : ${S.gtReal ? 'les accords affichés sont ceux qui sonnent' : 'les accords affichés sont les formes à jouer'} (forme ${esc(x.shape)} = son ${esc(x.real)})</p>`;

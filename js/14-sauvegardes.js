@@ -315,7 +315,7 @@ function backupJSON() {
     app: 'songbook',
     v: 2,
     at: new Date().toISOString(),
-    songs: [...S.songs.values()].map(s => strip(s)),
+    songs: [...S.songs.values()].filter(s => !s._demo).map(s => strip(s)),
     lists: [...S.lists.values()]
   });
 }

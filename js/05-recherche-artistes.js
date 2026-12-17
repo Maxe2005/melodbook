@@ -95,6 +95,7 @@ function rSearch() {
       ? `« UG web » cherche « ${raw} » sur le site · « App UG » ouvre l\u2019app et copie « ${raw} » pour le coller dans sa recherche.`
       : '';
   }
+  aideTourCard(); // visite guidée proposée au premier lancement (js/30-aide.js)
   $$('[data-a=filt]').forEach(b => b.classList.toggle('on', b.dataset.f === S.filter));
   $('#sort').value = S.prefs.sort;
   const all = [...S.songs.values()];
@@ -205,7 +206,7 @@ function rSearch() {
     $('#count').textContent = '';
     $('#more').innerHTML = '';
     $('#res').innerHTML =
-      `<li class="empty" style="display:block;border:0"><p class="b1">Ton Mélod’Book est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="goimp">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div></li>`;
+      `<li class="empty" style="display:block;border:0"><p class="b1">Ton Mélod’Book est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="goimp">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div><button class="linkb" style="margin-top:12px" data-a="aide" data-p="premiers-pas">Lire les premiers pas</button></li>`;
     return;
   }
   let rows = [];

@@ -48,6 +48,8 @@
     $('#imp').value = txt;
     impPreview();
     if (!impEd.t && qp.get('title')) $('#it').value = qp.get('title');
+  } else if (aideFromHash()) {
+    // lien direct vers une page du guide : #aide/<id> (js/30-aide.js)
   } else {
     let rv = null;
     try {
