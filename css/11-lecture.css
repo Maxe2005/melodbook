@@ -104,6 +104,53 @@ body.rleft #railo {
 #railo[hidden] {
   display: none;
 }
+/* bord intérieur du volet, à tirer (specs 4.1, 1.5) : 16 px de prise, 8 px visibles au survol */
+#railr {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--rw) - 8px);
+  z-index: 5;
+  width: 16px;
+  cursor: col-resize;
+  touch-action: none;
+}
+body.rleft #railr {
+  right: auto;
+  left: calc(var(--sbw) + var(--rw) - 8px);
+}
+#railr::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 8px;
+  border-radius: 4px;
+  background: var(--acc);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+#railr:hover::after,
+#railr:focus-visible::after,
+body.rwdrag #railr::after {
+  opacity: 0.35;
+}
+#railr:focus-visible {
+  outline: none;
+}
+#railr[hidden] {
+  display: none;
+}
+/* pendant le glisser : pas de sélection de texte, curseur partout, la vidéo ne capte pas la souris */
+body.rwdrag {
+  cursor: col-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.rwdrag iframe {
+  pointer-events: none;
+}
 .rhd {
   flex: none;
   display: flex;
@@ -203,6 +250,26 @@ body.rleft #railo {
 .sb.fv[data-al='r'] {
   margin-left: auto;
 }
+/* l'en-tête suit le bloc (specs 4.1, 1.6) : même largeur (posée en JS), même alignement */
+.sh.fv {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.sh.fv[data-al='c'] {
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+.sh.fv[data-al='r'] {
+  margin-left: auto;
+  text-align: right;
+}
+.sh.fv[data-al='c'] .meta {
+  justify-content: center;
+}
+.sh.fv[data-al='r'] .meta {
+  justify-content: flex-end;
+}
 /* affichage horizontal : colonnes de la hauteur de l'écran, côte à côte, défilement horizontal continu */
 body.fh main {
   max-width: none;
@@ -273,6 +340,28 @@ body.fh main {
   font-size: 14px;
 }
 
+/* partie atteinte depuis le plan (specs 4.1, 1.10) : fond de sa couleur à 18 %, effacé en 1,2 s ;
+   le bord gauche coloré reste. Moins d'animations : le fond reste 1 s, puis disparaît d'un coup. */
+@keyframes pflash {
+  from {
+    background-color: color-mix(in srgb, var(--pc) 18%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.pflash {
+  animation: pflash 1.2s ease-out;
+}
+/* moins d'animations (toutes coupées dans 01-base.css) : fond fixe, retiré par le JS après 1 s */
+.pflash.pfs {
+  background-color: color-mix(in srgb, var(--pc) 18%, transparent);
+}
+body.stage .pflash {
+  animation: none;
+  background-color: transparent;
+}
+
 /* mode scène : plein écran, rien que la chanson */
 body.stage nav.tabs,
 body.stage #stk,
@@ -280,6 +369,7 @@ body.stage #dock,
 body.stage #tools,
 body.stage #rail,
 body.stage #railo,
+body.stage #railr,
 body.stage .sh .meta,
 body.stage .sh .ar {
   display: none !important;
