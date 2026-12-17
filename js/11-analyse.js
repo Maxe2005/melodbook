@@ -2,7 +2,7 @@
    - détection de tonalité (24 tonalités, appartenance à la gamme, accords de début/fin, cadences)
    - degrés en chiffres romains, progressions connues
    - fautes de frappe probables, incohérences entre parties répétées, écriture mixte ♯/♭
-   - modulations probables, découpage en parties plus fin */
+   - modulations probables, répétitions d’affilée, parties qui ressemblent à un refrain */
 const AN_MAJ = { 0: 'M', 2: 'm', 4: 'm', 5: 'M', 7: 'M', 9: 'm', 11: 'd' },
   AN_MIN = { 0: 'm', 2: 'd', 3: 'M', 5: 'm', 7: 'm', 8: 'M', 10: 'M' };
 const AN_RN = ['I', '♭II', 'II', '♭III', 'III', 'IV', '♯IV', 'V', '♭VI', 'VI', '♭VII', 'VII'];
@@ -967,7 +967,7 @@ function analyse(s) {
   A.secs = ref ? anSections(s, W, best ? { t: best.t, mi: best.mi } : ref, all, pf) : [];
   /* répétitions d'affilée */
   A.issues.push(...anRepeats(s));
-  /* 6. découpage plus fin */
+  /* 6. partie générique qui ressemble à un refrain */
   const normT = x =>
     norm(String(x || ''))
       .replace(/[^a-z0-9]+/g, ' ')
@@ -986,63 +986,10 @@ function analyse(s) {
     if (p.kind === 'staff') return;
     const L = p.lines;
     if (L.filter(l => l.k !== 'cmt').length < 6) return;
-    const sig = L.map(l =>
-      l.k === 'l'
-        ? l.ch.map(c => c.c).join(' ')
-        : l.k === 'bars'
-          ? (l.cells || []).map(c => c.c).join(' ')
-          : ''
-    );
     const rep = L.map((l, li) => {
       const t = normT(l.text);
       return t.length >= 12 && (lyr.get(t) || []).some(x => x !== pi + ':' + li);
     });
-    const cuts = new Map();
-    /* bloc de paroles qui reviennent (refrain probable) */
-    for (let li = 1; li < L.length; li++) {
-      if (rep[li] && !rep[li - 1] && rep[li + 1] && li >= 2)
-        cuts.set(li, {
-          name: 'Refrain',
-          type: 'refrain',
-          why: 'les paroles qui suivent reviennent ailleurs dans le morceau (refrain probable)'
-        });
-      if (!rep[li] && rep[li - 1] && rep[li - 2] && L[li].text.trim() && li <= L.length - 2 && !rep[li + 1])
-        cuts.set(li, { name: 'Couplet', type: 'couplet', why: 'fin d’un bloc de paroles répétées' });
-    }
-    /* la grille du début de la partie recommence */
-    const s0 = sig.findIndex(x => x),
-      s1 = s0 >= 0 ? sig.findIndex((x, i) => i > s0 && x) : -1;
-    if (s0 >= 0 && s1 > 0)
-      for (let li = s1 + 1; li < L.length - 1; li++) {
-        if (li - s0 < 4) continue;
-        const n2 = sig.findIndex((x, i) => i > li && x);
-        if (
-          sig[li] &&
-          sig[li] === sig[s0] &&
-          n2 > 0 &&
-          sig[n2] === sig[s1] &&
-          ![...cuts.keys()].some(k => Math.abs(k - li) < 3)
-        )
-          cuts.set(li, {
-            name: p.type === 'refrain' ? 'Refrain' : 'Couplet',
-            type: p.type === 'refrain' ? 'refrain' : 'couplet',
-            why: 'la grille du début de la partie recommence ici'
-          });
-      }
-    for (const [li, c] of [...cuts].sort((a, b) => a[0] - b[0])) {
-      if (li < 2 || li > L.length - 2) continue;
-      const t = (L[li].text || '').trim();
-      A.issues.push({
-        k: 'cut',
-        sev: 0,
-        title: `Découper ${p.name} avant « ${t.slice(0, 26) || '…'}${t.length > 26 ? '…' : ''} »`,
-        txt: `Nouvelle partie « ${c.name} » : ${c.why}.`,
-        pi,
-        li,
-        nm: c.name,
-        ty: c.type
-      });
-    }
     /* partie générique qui ressemble à un refrain */
     if (p.type === 'autre') {
       const r = rep.filter(Boolean).length / Math.max(1, L.filter(l => l.text.trim()).length);
@@ -1195,7 +1142,7 @@ function anModal() {
     : '';
   /* --- Suggestions : repliées par défaut au-delà de 3 --- */
   const iss = A.issues;
-  const ico = { typo: '⚠︎', inc: '≠', enh: '♯♭', mod: '↗', cut: '✂︎', name: '✎', rep: '×' };
+  const ico = { typo: '⚠︎', inc: '≠', enh: '♯♭', mod: '↗', name: '✎', rep: '×' };
   const sgh = iss.length
     ? iss
         .map((x, i) => {
@@ -1206,8 +1153,6 @@ function anModal() {
             act = `<button class="btn acc" data-a="anfix" data-i="${i}">Tout écrire en ${esc(x.toRoot)}</button>`;
           else if (x.k === 'mod')
             act = `<button class="btn acc" data-a="anfix" data-i="${i}">Ajouter le repère ${esc(kd(x.toKey))}${x.back ? ` (et retour en ${esc(kd(x.back.key))})` : ''}</button>`;
-          else if (x.k === 'cut')
-            act = `<button class="btn acc" data-a="anfix" data-i="${i}">Découper ici</button>`;
           else if (x.k === 'rep')
             act = `<button class="btn acc" data-a="anfix" data-i="${i}">${x.mode === 'grpx' ? 'Passer à ×' + x.nb : 'Regrouper en ×' + (x.mode === 'grp' ? x.n : x.tot)}</button>`;
           else if (x.k === 'name')
@@ -1257,14 +1202,6 @@ async function anApply(i) {
     s.parts[x.pi].mod = x.toKey;
     if (x.back) s.parts[x.back.pi].mod = x.back.key;
     msg = 'Repère de modulation ajouté';
-  } else if (x.k === 'cut') {
-    const p = s.parts[x.pi];
-    const np = newPart(x.nm, x.ty);
-    np.lines = p.lines.splice(x.li);
-    trimPart(p);
-    trimPart(np);
-    s.parts.splice(x.pi + 1, 0, np);
-    msg = 'Partie découpée';
   } else if (x.k === 'rep') {
     if (x.mode === 'part') {
       s.parts[x.pi].rep = x.tot;
