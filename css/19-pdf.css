@@ -1,0 +1,102 @@
+/* ---------- fenêtre d'export PDF (js/33-pdf.js) ---------- */
+html:not([data-lay='phone']) #modal.pdfwrap .card {
+  max-width: 920px;
+  max-height: 90vh;
+}
+.pdfsub {
+  margin: -4px 0 8px;
+}
+.pdfw {
+  display: grid;
+  gap: 14px;
+}
+html:not([data-lay='phone']) .pdfw {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: start;
+}
+.pdfl {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.pdfsz {
+  margin: 6px 0 4px;
+}
+.pdfck {
+  min-height: 46px;
+  cursor: pointer;
+}
+.pdfck input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  accent-color: var(--acc);
+}
+.pdfck .sm {
+  font-size: 13px;
+}
+/* aperçu : une page A4 sur fond gris, comme une feuille posée */
+.pdfpv {
+  background: var(--s1);
+  border-radius: 12px;
+  padding: 12px;
+}
+html:not([data-lay='phone']) .pdfpv {
+  position: sticky;
+  top: 0;
+}
+.pdfpg {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+}
+.pdfsv {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  aspect-ratio: 210 / 297;
+  background: #fff;
+  color: #000;
+  border-radius: 2px;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 0.28);
+}
+.pdfmsg {
+  text-align: center;
+  padding: 20px 8px;
+}
+.pdfnav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pdfnav .ib[disabled] {
+  opacity: 0.35;
+}
+.pdffit {
+  text-align: center;
+  margin: 6px 0 0;
+}
+.pdfbtn {
+  margin-top: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+}
+.pdfbtn button[disabled] {
+  opacity: 0.5;
+}
+.pdfhint {
+  text-align: center;
+  margin: 8px 0 0;
+}
+/* portées préparées hors écran pour le PDF (abcjs a besoin d'être dans la page pour mesurer) */
+.pdfoff {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 1200px;
+  visibility: hidden;
+  pointer-events: none;
+  color: #000;
+}

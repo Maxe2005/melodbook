@@ -47,11 +47,6 @@
   font-size: 0.62em;
   vertical-align: middle;
 }
-@media print {
-  #print .vxl .u > .vr {
-    color: #666;
-  }
-}
 
 /* ---------- éditeur multi-voix (V2) ---------- */
 .vdot {
