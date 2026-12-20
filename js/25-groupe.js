@@ -740,7 +740,8 @@ function grpSendModal(pre) {
     s,
     l,
     recap: !!pre && !!(s.size || l.size),
-    pre: !!pre
+    pre: !!pre,
+    pk: { sf: null, open: false }
   };
   rGrpSend();
 }
@@ -752,30 +753,73 @@ function grpSendSel() {
   for (const l of lists) for (const id of l.songIds) if (grpSendable(S.songs.get(id))) ids.add(id);
   return { songs: [...ids].map(id => S.songs.get(id)), lists };
 }
+/* lignes de l'onglet Listes : recherche par mots, « 8 chansons dont 3 à envoyer » */
 function grpSendRows() {
   const g = S.gs,
-    q = norm(g.q.trim());
-  if (g.tab === 'l')
-    return listsSorted()
-      .filter(l => !isGrp(l) && (!q || norm(l.name).includes(q)))
-      .map(l => ({
+    w = norm(g.q.trim()).split(/\s+/).filter(Boolean);
+  return listsSorted()
+    .filter(l => !isGrp(l) && w.every(x => norm(l.name).includes(x)))
+    .map(l => {
+      const have = (l.songIds || []).filter(id => S.songs.has(id)),
+        n = have.filter(id => grpSendable(S.songs.get(id))).length;
+      return {
         id: l.id,
         t: l.name,
-        a: plural((l.songIds || []).filter(id => S.songs.has(id)).length, 'chanson'),
+        a: plural(have.length, 'chanson') + (n ? ' dont ' + n + ' à envoyer' : ''),
         ok: true
-      }));
-  return [...S.songs.values()]
-    .filter(s => scopeOf(s) !== 'g' && (!q || ix(s).t.includes(q)))
-    .sort((a, b) => String(a.title).localeCompare(String(b.title), 'fr'))
-    .map(s => {
-      const st = grpState(s);
-      return {
-        id: s.id,
-        t: s.title || 'Sans titre',
-        a: (s.artist || '') + (st === 'c' ? ' · déjà commune' : st === '2' ? ' · 2 versions' : ''),
-        ok: st === 'p'
       };
     });
+}
+/* sélecteur de l'onglet Chansons : songPicker en mode check, deux sections (à envoyer | déjà dans la base commune) */
+function grpSendPicker() {
+  const g = S.gs;
+  return songPicker({
+    key: 'gsend',
+    root: $('#gspk'),
+    mode: 'check',
+    q: g.q,
+    label: 'Chercher une chanson',
+    placeholder: 'Titre, artiste ou paroles',
+    lib: false,
+    state: g.pk,
+    sel: g.s,
+    sections: [{ label: 'À envoyer' }, { label: 'Déjà dans la base commune', fold: true }],
+    keep: s => scopeOf(s) !== 'g',
+    pre: s => (grpSendable(s) ? 0 : 1),
+    sendable: grpSendable,
+    onQ: q => (g.q = q),
+    onSel: () => grpSendChrome(),
+    after: s =>
+      grpState(s) === '2'
+        ? `<button class="lnk gsdiff" data-a="gsdiff" data-id="${esc(s.id)}">Voir les différences</button>`
+        : '',
+    head: P => {
+      const ok = P.rows.filter(x => grpSendable(x.s)),
+        all = ok.length && ok.every(x => g.s.has(x.s.id));
+      setTimeout(grpSendChrome, 0);
+      return `<div class="row gsall"><button class="linkb" data-a="gsckall"${ok.length ? '' : ' hidden'}>${all ? 'Tout désélectionner' : 'Tout sélectionner'}</button><span class="sm" id="gscnt"></span></div>`;
+    }
+  });
+}
+/* compteur, onglets et bouton Continuer */
+function grpSendChrome() {
+  const g = S.gs;
+  if (!g || !$('#gsnext')) return;
+  const { songs, lists } = grpSendSel(),
+    ns = [...g.s].filter(id => grpSendable(S.songs.get(id))).length,
+    nl = [...g.l].filter(id => S.lists.has(id)).length,
+    c = $('#gscnt');
+  if (c)
+    c.textContent =
+      songs.length + lists.length
+        ? plural(songs.length, 'chanson') + (lists.length ? ' · ' + plural(lists.length, 'liste') : '')
+        : '';
+  $('#gsnext').disabled = !(songs.length + lists.length);
+  const tb = $$('#gstabs button');
+  if (tb.length === 2) {
+    tb[0].textContent = 'Chansons' + (ns ? ' (' + ns + ')' : '');
+    tb[1].textContent = 'Listes' + (nl ? ' (' + nl + ')' : '');
+  }
 }
 function rGrpSend() {
   const g = S.gs;
@@ -807,48 +851,48 @@ function rGrpSend() {
   modal(
     `${mhead('Envoyer à ' + esc(GROUP.name) + aideBtn('groupe', 'envoyer au groupe'), 'Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe.')}
     <div class="segm" id="gstabs"><button data-a="gstab" data-t="s" class="${g.tab === 's' ? 'on' : ''}">Chansons${ns ? ' (' + ns + ')' : ''}</button><button data-a="gstab" data-t="l" class="${g.tab === 'l' ? 'on' : ''}">Listes${nl ? ' (' + nl + ')' : ''}</button></div>
-    <input type="search" id="gsq" placeholder="${g.tab === 'l' ? 'Chercher une liste' : 'Chercher une chanson'}" autocomplete="off" value="${esc(g.q)}">
+    ${
+      g.tab === 'l'
+        ? `<input type="search" id="gsq" placeholder="Chercher une liste" autocomplete="off" value="${esc(g.q)}">
     <div class="row gsall"><button class="linkb" data-a="gsckall" id="gsckall"></button><span class="sm" id="gscnt"></span></div>
-    <div id="gsres" class="gsres"></div>
+    <div id="gsres" class="gsres"></div>`
+        : '<div id="gspk" class="gsres gspk"></div>'
+    }
     <button class="big w acc" style="margin-top:12px" data-a="gsnext" id="gsnext">Continuer</button>`
   );
   $('#modal .card').classList.add('gscard');
-  $('#gsq').addEventListener('input', e => {
-    g.q = e.target.value;
+  if (g.tab === 'l') {
+    $('#gsq').addEventListener('input', e => {
+      g.q = e.target.value;
+      grpSendDraw();
+    });
     grpSendDraw();
-  });
-  grpSendDraw();
+  } else {
+    grpSendPicker().render();
+    grpSendChrome();
+  }
 }
 function grpSendDraw() {
-  const g = S.gs,
-    rows = grpSendRows(),
-    set = g.tab === 'l' ? g.l : g.s,
-    ok = rows.filter(r => r.ok),
-    all = ok.length && ok.every(r => set.has(r.id));
+  const g = S.gs;
+  if (g.tab !== 'l') {
+    const P = PICKERS.gsend;
+    if (P && $('#gspk')) P.update();
+    return grpSendChrome();
+  }
+  const rows = grpSendRows(),
+    set = g.l,
+    all = rows.length && rows.every(r => set.has(r.id));
   $('#gsres').innerHTML =
     rows
-      .map(r =>
-        r.ok
-          ? `<button class="mi gsrow${set.has(r.id) ? ' on' : ''}" data-a="gstog" data-id="${esc(r.id)}" role="checkbox" aria-checked="${set.has(r.id)}"><span class="gsck">${set.has(r.id) ? ic('check') : ''}</span><span><span class="t1">${esc(r.t)}</span><span class="a1">${esc(r.a)}</span></span></button>`
-          : `<div class="mi gsrow off" aria-disabled="true"><span class="gsck"></span><span><span class="t1">${esc(r.t)}</span><span class="a1">${esc(r.a)}</span></span></div>`
+      .map(
+        r =>
+          `<button class="mi gsrow${set.has(r.id) ? ' on' : ''}" data-a="gstog" data-id="${esc(r.id)}" role="checkbox" aria-checked="${set.has(r.id)}"><span class="gsck">${set.has(r.id) ? ic('check') : ''}</span><span><span class="t1">${esc(r.t)}</span><span class="a1">${esc(r.a)}</span></span></button>`
       )
-      .join('') || `<p class="sm">${g.tab === 'l' ? 'Aucune liste perso.' : 'Aucune chanson.'}</p>`;
+      .join('') || '<p class="sm">Aucune liste perso.</p>';
   const b = $('#gsckall');
-  b.hidden = !ok.length;
+  b.hidden = !rows.length;
   b.textContent = all ? 'Tout désélectionner' : 'Tout sélectionner';
-  const { songs, lists } = grpSendSel();
-  $('#gscnt').textContent =
-    songs.length + lists.length
-      ? plural(songs.length, 'chanson') + (lists.length ? ' · ' + plural(lists.length, 'liste') : '')
-      : '';
-  $('#gsnext').disabled = !(songs.length + lists.length);
-  const tb = $$('#gstabs button');
-  const ns = [...g.s].filter(id => grpSendable(S.songs.get(id))).length,
-    nl = [...g.l].filter(id => S.lists.has(id)).length;
-  if (tb.length === 2) {
-    tb[0].textContent = 'Chansons' + (ns ? ' (' + ns + ')' : '');
-    tb[1].textContent = 'Listes' + (nl ? ' (' + nl + ')' : '');
-  }
+  grpSendChrome();
 }
 async function grpSendGo() {
   const { songs, lists } = grpSendSel();
@@ -1072,6 +1116,7 @@ const selBar = (n, a, cancel) =>
     gstab: b => {
       S.gs.tab = b.dataset.t;
       S.gs.q = '';
+      S.gs.pk.open = false;
       rGrpSend();
     },
     gstog: b => {
@@ -1085,10 +1130,28 @@ const selBar = (n, a, cancel) =>
     gsckall: () => {
       const g = S.gs,
         set = g.tab === 'l' ? g.l : g.s,
-        ok = grpSendRows().filter(r => r.ok),
-        all = ok.every(r => set.has(r.id));
-      ok.forEach(r => (all ? set.delete(r.id) : set.add(r.id)));
+        ok =
+          g.tab === 'l'
+            ? grpSendRows().map(r => r.id)
+            : ((PICKERS.gsend && PICKERS.gsend.rows) || []).filter(x => grpSendable(x.s)).map(x => x.s.id),
+        all = ok.every(id => set.has(id));
+      ok.forEach(id => (all ? set.delete(id) : set.add(id)));
       grpSendDraw();
+    },
+    gsdiff: b => {
+      const s = S.songs.get(b.dataset.id),
+        t = s && grpTwinOf(s);
+      if (!t) return;
+      const p = scopeOf(s) === 'p' ? s : t,
+        gr = p === s ? t : s;
+      diffModal({
+        title: p.title || gr.title,
+        a: p,
+        b: gr,
+        la: 'Ma version',
+        lb: GROUP.name,
+        back: rGrpSend
+      });
     },
     gsnext: () => {
       S.gs.recap = true;

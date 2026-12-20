@@ -227,6 +227,7 @@ const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
      extra() : nombre de filtres en plus pour « Filtres · N » ;
    - pre(s) : index de section (opts.sections : [{label, fold}]), pré-tri en sections ;
    - sendable(s) : la chanson peut-elle être cochée ; onSel() : après un changement de la sélection ;
+   - after(s) : HTML ajouté après le bouton de la ligne ;
    - head() : HTML entre le champ et le panneau ; tail(P) : HTML après la liste ; empty(P) : liste vide ;
    - onOpen(id) : ouvrir une chanson (mode 'open', openSong par défaut).
    Après un rendu, P.rows : lignes visibles avec les filtres en cours ({s, r, sub, p}). */
@@ -398,7 +399,7 @@ function spUpdate(P) {
         can = !check || !o.sendable || o.sendable(s),
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '';
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s, { on: gOn })}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s, { on: gOn })}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;
