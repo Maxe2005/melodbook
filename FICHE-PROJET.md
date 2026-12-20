@@ -1,6 +1,8 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.04** (16 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.05** (20 décembre 2026).
+
+> **Vague 1 des specs 4.1 (4.04, fusionnée) :** S1 à S5 (page Plus, éditeur, historique en une liste, lecture grand écran, éditeur téléphone), H1 (aide et guide intégrés), C1 (coût Firestore : lecture différentielle, moins d'écritures, répète en direct), V3 (voix rapides), F1 (recherche par mots), X1 (export PDF). La vague 2 (V5, A2, F2, O1, O2, P3) suit.
 
 ## 1. Contexte
 
