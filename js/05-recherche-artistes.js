@@ -154,6 +154,7 @@ function searchPicker() {
 }
 function rSearch() {
   aideTourCard(); // visite guidée proposée au premier lancement (js/30-aide.js)
+  stoSearchHead(); // icône nuage (en ligne seulement) et carte de la première connexion (js/32-stockage.js)
   $$('#smode button').forEach(b => b.classList.toggle('on', b.dataset.m === S.smode));
   $('#smode').hidden = !S.songs.size;
   if (S.smode === 'artists' && S.songs.size) return rArtists();

@@ -1,6 +1,6 @@
 // Mélod’Book — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'melodbook-4.04';
+const VERSION = 'melodbook-4.05';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './lib/abcjs-basic-min.js',
   './lib/jspdf.umd.min.js',
@@ -40,6 +40,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './css/17-aide.css',
   './css/18-filtres.css',
   './css/19-pdf.css',
+  './css/20-stockage.css',
   './js/00-noyau.js',
   './js/01-accords.js',
   './js/02-modele-import-texte.js',
