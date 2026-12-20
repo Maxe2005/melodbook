@@ -1399,3 +1399,46 @@ html:not([data-lay='phone']) .anclose {
 .mgc .linkb.on {
   font-weight: 600;
 }
+
+/* Analyse : quand les trois colonnes tiennent côte à côte (tablette en paysage, ordinateur), les volets sont
+   toujours ouverts, la fenêtre a une hauteur fixe et chaque colonne défile sur elle-même (§ 8.3) */
+#modal.anw {
+  container: anmod / inline-size;
+}
+@container anmod (min-width: 900px) {
+  html:not([data-lay='phone']) #modal.anw .card {
+    height: 90vh;
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  html:not([data-lay='phone']) #modal.anw .anboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'a b c';
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  html:not([data-lay='phone']) #modal.anw .ancol {
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  html:not([data-lay='phone']) #modal.anw .anhd {
+    pointer-events: none;
+    cursor: default;
+  }
+  html:not([data-lay='phone']) #modal.anw .anhd .i {
+    display: none;
+  }
+  html:not([data-lay='phone']) #modal.anw .ancard.fold .anbody {
+    display: block;
+  }
+  html:not([data-lay='phone']) #modal.anw .anfoot,
+  html:not([data-lay='phone']) #modal.anw .anclose {
+    flex: none;
+  }
+}

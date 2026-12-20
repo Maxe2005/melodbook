@@ -102,18 +102,38 @@ function addtoModal(id = S.cur) {
   const s = S.songs.get(id);
   if (!s) return;
   S.addId = s.id;
-  modal(`<h2>Ajouter à une liste</h2>${S.lists.size > 6 ? '<input type="search" id="mq" placeholder="Chercher une liste" autocomplete="off" style="margin-bottom:6px">' : ''}<div id="mres"></div>
-  <div class="row" style="margin-top:14px"><input type="text" id="mnl" placeholder="Nouvelle liste" style="flex:1;min-width:150px"><button class="btn acc" data-a="mnew">Créer et ajouter</button></div><button class="big w" style="margin-top:12px" data-a="mclose">Terminé</button>`);
+  if (!S.lists.size) {
+    modal(
+      `<h2>Ajouter à une liste</h2><p class="mq">Tu n’as pas encore de liste. Crée-en une depuis l’onglet Listes, puis reviens ici.</p><div class="g2"><button class="big" data-a="mclose">Fermer</button><button class="big acc" data-a="golists">${ic('list')}Aller aux listes</button></div>`
+    );
+    S.mdraw = null;
+    return;
+  }
+  modal(`<h2>Ajouter à une liste</h2><div id="mhas"></div>${S.lists.size > 6 ? '<input type="search" id="mq" placeholder="Chercher une liste" autocomplete="off" style="margin-bottom:6px">' : ''}<div id="mres"></div>
+  <button class="big w" style="margin-top:12px" data-a="mclose">Terminé</button>`);
   const draw = () => {
-    const q = norm(($('#mq') || {}).value || '');
+    const q = norm(($('#mq') || {}).value || ''),
+      inL = l => (l.songIds || []).includes(grpSideId(s, l)),
+      all = listsSorted();
+    // en haut : les listes qui contiennent déjà la chanson (la croix la retire)
+    const has = all.filter(inL);
+    $('#mhas').innerHTML = has.length
+      ? `<p class="sm" style="margin:0 0 6px">Dans ${has.length > 1 ? 'ces listes' : 'cette liste'} :</p><div class="lchips">${has
+          .map(
+            l =>
+              `<span class="lchip">${esc(l.name)}${grpTag(l)}<button data-a="mtoggle" data-id="${esc(l.id)}" aria-label="Retirer de « ${esc(l.name)} »">${ic('x')}</button></span>`
+          )
+          .join('')}</div>`
+      : '';
+    // en dessous : les autres listes, filtrées par la recherche
+    const rest = all.filter(l => !inL(l) && (!q || norm(l.name).includes(q)));
     $('#mres').innerHTML =
-      listsSorted()
-        .filter(l => !q || norm(l.name).includes(q))
-        .map(l => {
-          const on = (l.songIds || []).includes(grpSideId(s, l));
-          return `<button class="mi ${on ? 'on' : ''}" data-a="mtoggle" data-id="${esc(l.id)}">${on ? ic('check') : ic('plus')}${esc(l.name)}${grpTag(l)}</button>`;
-        })
-        .join('') || '<p class="sm">Pas encore de liste.</p>';
+      rest
+        .map(
+          l =>
+            `<button class="mi" data-a="mtoggle" data-id="${esc(l.id)}">${ic('plus')}${esc(l.name)}${grpTag(l)}</button>`
+        )
+        .join('') || (q ? '<p class="sm">Aucune liste ne correspond.</p>' : '');
   };
   if ($('#mq')) $('#mq').addEventListener('input', draw);
   draw();

@@ -22,12 +22,23 @@ const SAMPLE = `{title: Chemin du port}
 [Am]   [F]   [C]   [G]   [Am]`;
 let impEd = {};
 function rImportStatic() {}
+/* lien UG dans le champ Source : titre et artiste déduits du lien, sans réseau, seulement s'ils sont vides */
+function impSrcFill() {
+  const u = ugFromUrl($('#isrc').value.trim());
+  if (!u) return;
+  if (!$('#it').value.trim()) $('#it').value = u.title;
+  if (!$('#ia').value.trim()) {
+    $('#ia').value = u.artist;
+    updArt($('#ia'), false);
+  }
+}
 function impPreview() {
   const raw = $('#imp').value;
   $('#ierr').textContent = '';
   $('#iug').innerHTML = '';
   if (!raw.trim()) {
     $('#ipv').innerHTML = '';
+    impSrcFill();
     return;
   }
   const links = ugLinksIn(raw);
@@ -49,7 +60,12 @@ function impPreview() {
     return;
   }
   S.bulk = null;
-  const r = parseAny(raw);
+  const r = parseAny(raw),
+    us = ugFromUrl($('#isrc').value.trim());
+  if (us) {
+    r.meta.title = r.meta.title || us.title;
+    r.meta.artist = r.meta.artist || us.artist;
+  }
   if (r.ug)
     $('#iug').innerHTML =
       `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Lien Ultimate Guitar reconnu : titre et artiste remplis${r.ug.knownArtist ? ' (artiste déjà dans ton Mélod’Book)' : ''}.${r.empty ? ' Il manque encore la grille : ouvre-la sur UG, copie le texte et colle-le sous le lien.' : ''}</span>${r.empty && /^https:/.test(r.ug.url) ? `<a class="btn acc" href="${esc(r.ug.url)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>` : ''}</div>`;
@@ -65,7 +81,7 @@ function impPreview() {
 }
 function resetImport() {
   $('#imp').value = '';
-  ['it', 'ia', 'ic', 'iy'].forEach(i => ($('#' + i).value = ''));
+  ['it', 'ia', 'ic', 'iy', 'isrc'].forEach(i => ($('#' + i).value = ''));
   impEd = {};
   $('#ipv').innerHTML = '';
   $('#ierr').textContent = '';

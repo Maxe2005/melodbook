@@ -171,6 +171,24 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - **Indications retirées** (Q6 : A) : plus de `line.tag` ni de `vx[].tag`, ni de `VX_TAGS` ; les données existantes sont nettoyées par `normalizeSong`.
   - **Mode « Attribuer les voix »** (`E.vxa`), dans l'éditeur, modes Accords et Paroles : bouton « Voix » (pinceau) dans les outils du volet, ou ⋯ de l'éditeur sur téléphone et tablette sans volet. Barre de pastilles (une par voix, puis Tous, Effacer, Nouvelle voix) qui défile, en bas à la place de la barre du plan, ou en haut du volet sur grand écran ; la voix choisie au départ est la dernière utilisée. Toucher une ligne de paroles lui donne la voix, la retoucher avec la même voix la retire ; toucher l'en-tête d'une partie attribue la partie (`part.voice`) ; Maj+clic attribue toutes les lignes depuis le dernier toucher ; touches 1 à 9 pour choisir une voix. Chaque ligne porte une barre de la couleur de sa voix (pointillée si elle vient de la partie) ; les autres commandes de l'éditeur sont désactivées (replier une partie reste possible). Une étape d'annulation par toucher, regroupée si les touchers se suivent de moins d'une seconde sur la même voix. Sortie : Terminé, Échap, retour, ou le mode Texte. Sans voix, le mode s'ouvre sur « Nouvelle voix » avec les suggestions.
 - **Ma voix et vue Chanteur multi-voix (R2, specs 4.0 § 7.3 et 7.4) :** ma voix est choisie par chanson (`s.voice`, couche perso, jamais envoyée au groupe ; « - » = aucune) avec une voix par défaut par son nom (`S.prefs.voice`, réglage du compte `ACCT` : `prefs/compte` une fois connecté). En vue Chanteur, une pastille « Ma voix : … » sous le titre ouvre le choix ; les lignes chantées par ma voix (ou par Tous) sont en couleur et en gras, les autres plus petites et grisées ; les lignes de voix secondaires suivent la même règle. Réglage « Seulement ma voix » (`S.prefs.vxOnly`) : les lignes de voix et la portée des autres sont masquées. En vues Pianiste et Guitariste rien ne change (V1). Bouton « Note de départ » dans l'en-tête de chaque partie en vue Chanteur : partie de paroles, note saisie dans l'éditeur (⋯ de la partie › Note de départ, `p.n0`, format texte `{start_note: Sol3}`) ; partition chantée, sa première note (celle de ma voix si une portée y est liée) ; transposition comprise, timbre choisi. Partitions : drapeau « Mélodie chantée » (`p.sung`, vrai par défaut quand la partition a des paroles `w:`), paroles sous les notes (`staff.w.rh/lh`, champ dans l'éditeur de partition, `w:` en ABC), voix de la chanson liée à chaque portée (`p.sv`). Format texte : `{start_of_abc: chantée RH=Alto LH=Basse}`. En vue Chanteur, seules les partitions chantées s'affichent (et figurent dans le plan), sans symboles d'accords ; la portée de ma voix est en couleur, les autres grisées.
+- **Fenêtres (W1, specs 4.2 § 8) :**
+  - **Infos de la chanson** : le titre (lecture : `.sh h1 .ttl` ; éditeur : `.ebar .et`, avec un petit crayon) ouvre la
+    fenêtre (`infoShow`, `js/10-editeur.js` ; grille de champs `infoGridHTML`). Elle remplace le bloc repliable
+    `details.emeta`. Les champs gardent `data-f` et écrivent dans `E.draft` (gestionnaire de saisie existant).
+    Depuis la lecture, `A.infoopen` ouvre l'éditeur derrière (`E.infoOnly`) ; Enregistrer appelle `saveEditor`
+    (une version dans l'historique), Annuler jette le brouillon, fermer sans modification revient à la chanson.
+    `closeModal` rouvre la fenêtre quand une fenêtre qu'elle a ouverte (changement de tonalité, voix) se ferme
+    (`E.info`). Chanson commune : le choix « Modifier : » est dans la fenêtre (à transformer en flèche au § 7.1, E2).
+    Nouvelle chanson vide (`iblank`) : la fenêtre s'ouvre d'office.
+  - **Ajouter à une liste** (`addtoModal`) : plus de création de liste ; vignettes des listes de la chanson en haut
+    (croix = retirer), autres listes dessous ; recherche seulement au-delà de 6 listes ; sans liste, bouton
+    « Aller aux listes » (`A.golists`).
+  - **Analyse** : quand la fenêtre fait au moins 900 px de large (requête de conteneur `anmod` sur `#modal.anw`,
+    hors téléphone), les trois colonnes sont toujours ouvertes, la fenêtre a une hauteur fixe (90 vh) et chaque
+    `.ancol` défile seule. Sinon, comportement inchangé (cartes repliables, état dans `S.prefs.anFold`).
+  - **Import** : explication dans un `<details class="impdet">` replié ; champ Source `#isrc` (un lien https va dans
+    `s.src`, un texte libre dans `s.srcNote` avec `srcType: 'ext'`) ; un lien UG dans Source propose le titre et
+    l'artiste (`impSrcFill`), sans réseau, seulement si les champs sont vides.
 - **Analyse** (menu ⋯ › Analyser), en tableau de bord :
   - grande fenêtre (90 % de l'écran) sur tablette et ordinateur, en cartes : 3 colonnes sur ordinateur
     (Tonalité + Modulations | Degrés | Suggestions), 2 sur tablette, une seule sur téléphone ;
