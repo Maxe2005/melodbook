@@ -918,7 +918,26 @@ const A = {
       show(id && S.songs.has(id) ? 'song' : 'search');
     }
   },
-  esave: () => saveEditor(),
+  esave: () => {
+    E.gscope = null;
+    saveEditor();
+  },
+  /* bouton Enregistrer partagé (§ 7.1) : la flèche et son menu */
+  esavearr: b => {
+    const m = b.parentNode.querySelector('.splm');
+    if (!m) return;
+    m.hidden = !m.hidden;
+    b.setAttribute('aria-expanded', String(!m.hidden));
+  },
+  esavev: b => {
+    if (!E) return;
+    E.gscope = b.dataset.v;
+    if (b.dataset.src === 'infosave') {
+      E.info = false;
+      closeModal();
+    }
+    saveEditor();
+  },
   infoopen: () => {
     if (!E) {
       const s = cur();
@@ -929,6 +948,7 @@ const A = {
     infoShow();
   },
   infosave: () => {
+    E.gscope = null;
     E.info = false;
     closeModal();
     saveEditor();
@@ -973,10 +993,10 @@ const A = {
     }),
   addpart: () =>
     mut(() => {
-      const n = E.draft.parts.filter(p => p.type === 'couplet').length + 1;
-      const p = newPart('Couplet ' + n, 'couplet');
+      const p = newPart('Couplet 1', 'couplet');
       p.lines.push(newLine(''));
       E.draft.parts.push(p);
+      cplRenum(E.draft.parts);
     }),
   addline: b => {
     const pi = +b.dataset.pi;
@@ -985,6 +1005,9 @@ const A = {
     else pickerOpen(pi, E.draft.parts[pi].lines.length - 1, 0, -1);
   },
   pmenu: b => pmenu(+b.dataset.pi),
+  repmenu: b => repMenu(b.dataset.k, +b.dataset.pi, +b.dataset.li),
+  rpn: b => repSet(+b.dataset.n),
+  rpfull: () => repFull(),
   ptest: () => {
     const p = E.draft.parts[S.pm],
       id = ytId(E.draft.yt);
@@ -999,6 +1022,7 @@ const A = {
     closeModal();
     mut(() => {
       [ps[pi], ps[j]] = [ps[j], ps[pi]];
+      cplRenum(ps);
     });
   },
   pins: b => {
@@ -1025,6 +1049,7 @@ const A = {
       c.id = 'p' + gid();
       c.lines.forEach(l => (l.id = 'l' + gid()));
       E.draft.parts.splice(pi + 1, 0, c);
+      cplRenum(E.draft.parts);
     });
   },
   pmerge: () => {
@@ -1034,6 +1059,7 @@ const A = {
       const ps = E.draft.parts;
       ps[pi - 1].lines.push(...ps[pi].lines);
       ps.splice(pi, 1);
+      cplRenum(ps);
     });
   },
   pdel: () => {
@@ -1046,6 +1072,7 @@ const A = {
         p.lines.push(newLine(''));
         E.draft.parts.push(p);
       }
+      cplRenum(E.draft.parts);
     });
     toast('Partie supprimée (annulable)');
   },
@@ -1298,6 +1325,7 @@ const A = {
       if (!p.lines.length) p.lines.push(newLine(''));
       if (!np.lines.length) np.lines.push(newLine(''));
       ps.splice(pi + 1, 0, np);
+      cplRenum(ps);
     });
     toast('Nouvelle partie créée : choisis son type et son nom');
   },

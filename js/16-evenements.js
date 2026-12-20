@@ -279,10 +279,9 @@ document.addEventListener('change', e => {
       old = PT[p.type][0];
     mut(() => {
       if (!p.name.trim() || p.name.replace(/\s*\d+$/, '') === old)
-        p.name =
-          PT[t.value][0] +
-          (t.value === 'couplet' ? ' ' + E.draft.parts.filter(x => x.type === 'couplet').length + 1 : '');
+        p.name = PT[t.value][0] + (t.value === 'couplet' ? ' 1' : '');
       p.type = t.value;
+      cplRenum(E.draft.parts);
       if (t.value === 'solo' && p.kind !== 'staff') {
         const n = partToBars(p, E.draft.sig || 4);
         if (n)

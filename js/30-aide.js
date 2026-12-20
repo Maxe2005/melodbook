@@ -205,12 +205,16 @@ Sur grand écran, le choix d’accord s’ouvre dans un **volet** au lieu d’un
 - Le bouton ⋯ d’une partie : ajouter, dupliquer, déplacer, fusionner, copier les accords d’une autre partie, modulation, minutage.
 - Le bouton ⋯ d’une ligne : type (paroles, grille ou commentaire), répéter ×N, groupe de lignes, note.
 - Sur ordinateur, glisse une partie ou une ligne par son bouton ⋯ pour la déplacer.
+- **Déplacer les parties :** replie tout, puis glisse une partie par sa poignée ⋮⋮ (à la souris) ou après un appui long (au doigt) ; une ligne montre où elle va tomber. Dans le plan, ça marche aussi sans tout replier. **Annuler** revient en arrière ; Monter et Descendre restent dans le ⋯ de la partie.
+- **Couplets numérotés tout seuls :** « Couplet 1 », « Couplet 2 »… sont renumérotés dans l’ordre de la chanson quand tu ajoutes, supprimes, dupliques ou déplaces une partie. Un couplet renommé (« Couplet final », « Couplet 2 bis ») n’est plus touché et ne compte pas.
 
 ## Grilles
 Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée. Une mesure chargée prend plus de place et ses accords rétrécissent un peu au-delà de 4 ; la grille passe à la ligne entre deux mesures, jamais au milieu (en lecture, sur scène et dans le PDF).
 
 ## Reprises et groupes répétés
 Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour répéter plusieurs lignes à la suite : ⋯ de la première ligne › **Groupe de lignes**. À l’import, « x3 », « ×3 », « x 3 », « 3x », « 3× » ou « 3 x » (avec ou sans parenthèses) en fin de ligne, ou seul sur la ligne suivante, deviennent une répétition ×3.
+
+Dans l’éditeur, touche le **×2** d’une ligne, d’un groupe ou d’une partie : **Écrire en entier** la recopie à la suite autant de fois, accords compris, et le ×2 disparaît (une partie devient plusieurs parties). Tu peux aussi y changer le nombre de fois ou retirer la répétition.
 
 ## N.C. (aucun accord)
 **N.C.** (No Chord) marque un silence : on ne joue aucun accord, ou seulement la voix. Il s’écrit en gris. Dans l’éditeur, c’est le bouton **N.C.** du choix d’accord. À l’import, N.C., NC et n.c. sont reconnus. Il est ignoré par la transposition, l’analyse, le capo et la vue Guitariste. En mode apprentissage, touche-le pour lire sa définition.
@@ -347,7 +351,7 @@ Favori, transposition, capo, ma voix et annotations perso ne partent jamais au g
 Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. L’onglet Chansons a la même recherche par mots et les mêmes filtres que la recherche ; **Tout sélectionner** coche les chansons visibles avec les filtres en cours. Seules tes chansons perso sont à envoyer ; celles qui sont déjà dans la base commune sont rangées, grisées, dans une section repliée (une chanson à deux versions propose **Voir les différences**). L’onglet Listes indique « 8 chansons dont 3 à envoyer ». Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans Mes listes, envoie des listes de la même façon.
 
 ## Modifier une chanson commune
-Dans l’éditeur, choisis **Modifier : Les deux**, **Seulement perso** ou **Seulement groupe**. Les deux derniers créent deux versions à l’enregistrement.
+**Enregistrer** enregistre pour toi et pour le groupe. La flèche à côté propose **Enregistrer seulement pour moi** ou **Enregistrer seulement pour le groupe** : la chanson aura alors deux versions. Le même bouton est dans l’éditeur et dans la fenêtre Infos de la chanson.
 
 ## Deux versions : comparer et choisir
 - Menu ⋯ › **Perso et groupe** : comparer, fusionner, ou ne garder qu’une des deux versions.

@@ -60,6 +60,15 @@ function mut(fn, rerender = true) {
   fn();
   if (rerender) rEditBody();
 }
+/* couplets numérotés automatiquement (specs 4.2, § 7.2) : une partie de type couplet nommée exactement
+   « Couplet n » est renumérotée dans l'ordre de la chanson après chaque ajout, suppression, duplication,
+   déplacement ou changement de type. Les couplets renommés (« Couplet final », « Couplet 2 bis ») ne sont
+   pas touchés et ne comptent pas (Q10 : B). Sert aussi aux blocs de la création (même forme name/type). */
+const CPLRE = /^Couplet \d+$/;
+function cplRenum(ps) {
+  let n = 0;
+  for (const p of ps || []) if (p.type === 'couplet' && CPLRE.test(p.name || '')) p.name = 'Couplet ' + ++n;
+}
 function updUndo() {
   $$('[data-a=eundo]').forEach(u => u.setAttribute('aria-disabled', E.undo.length ? 'false' : 'true'));
   $$('[data-a=eredo]').forEach(r => r.setAttribute('aria-disabled', E.redo.length ? 'false' : 'true'));
@@ -186,9 +195,9 @@ function infoShow() {
   const d = E.draft;
   E.info = true;
   modal(
-    `<div class="infom"><h2>Infos de la chanson</h2>${E.infoOnly ? grpEdScopeHTML() : ''}${infoGridHTML(d)}${
+    `<div class="infom"><h2>Infos de la chanson</h2>${infoGridHTML(d)}${
       E.infoOnly
-        ? `<div class="g2" style="margin-top:14px"><button class="big" data-a="infocancel">Annuler</button><button class="big acc" data-a="infosave">${ic('check')}Enregistrer</button></div>`
+        ? `<div class="g2" style="margin-top:14px"><button class="big" data-a="infocancel">Annuler</button>${saveBtnHTML('infosave', 'big acc')}</div>`
         : `<button class="big acc w" style="margin-top:14px" data-a="mclose">${ic('check')}OK</button>`
     }</div>`
   );
@@ -239,8 +248,8 @@ function rEdit0() {
   // grand écran avec le volet ouvert : Annuler, Rétablir et les modes passent dans le volet
   const rl = edRailOn();
   $('#v-edit').innerHTML =
-    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
-  ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button>${aideBtn('modifier', 'modifier une chanson')}</div>`}${grpEdScopeHTML()}</div>
+    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}${saveBtnHTML('esave', 'btn acc')}</div>
+  ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button>${aideBtn('modifier', 'modifier une chanson')}</div>`}</div>
   <p class="sm" id="ehint"></p>
   <div id="eext"></div><div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
   edExtRefresh();
@@ -299,7 +308,8 @@ function rEditBody0() {
   edFlow();
 }
 function partEditHTML(p, pi) {
-  return `<div class="ep${FOLD.has(p.id) ? ' folded' : ''}" data-pi="${pi}" style="--pc:${pcol(p)}">${p.rep > 1 ? `<div class="eprep">Partie jouée ${repHTML(p.rep)}</div>` : ''}<div class="eph"><button class="ib efold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}" aria-label="${FOLD.has(p.id) ? 'Déplier' : 'Replier'} la partie">${ic(FOLD.has(p.id) ? 'right' : 'down')}</button><select data-pf="type" data-pi="${pi}" aria-label="Type de partie">${Object.entries(
+  const dnd = pdgFolded();
+  return `<div class="ep${FOLD.has(p.id) ? ' folded' : ''}${dnd ? ' dnd' : ''}" data-pi="${pi}" style="--pc:${pcol(p)}">${p.rep > 1 ? `<div class="eprep">Partie jouée ${edRepB('p', pi, 0, p.rep)}</div>` : ''}<div class="eph">${dnd ? pgripHTML : ''}<button class="ib efold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}" aria-label="${FOLD.has(p.id) ? 'Déplier' : 'Replier'} la partie">${ic(FOLD.has(p.id) ? 'right' : 'down')}</button><select data-pf="type" data-pi="${pi}" aria-label="Type de partie">${Object.entries(
     PT
   )
     .map(([k, [n]]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${n}</option>`)
@@ -307,7 +317,7 @@ function partEditHTML(p, pi) {
       ''
     )}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Minutage vidéo (min:s)"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>${vxEdPartChip(p, pi)}
   ${E.vt ? `<div class="takerow"><button class="btn acc takeb" data-a="vtake" data-pi="${pi}">${ic('clock')}Prendre <span>${fmtT(Math.floor(curT()))}</span></button>${p.t != null ? `<button class="btn" data-a="vseek" data-pi="${pi}">${ic('play', 1)}Écouter depuis ${fmtT(p.t)}</button>` : ''}</div>` : ''}
-  ${FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? staffCardHTML(p, pi) : `<div class="epl">${grpLines(p.lines, (ln, li) => (E.mode === 'chords' ? lineChordEdit(ln, pi, li) : lineLyricEdit(ln, pi, li)))}</div><div class="row" style="gap:4px"><button class="addl" data-a="addline" data-pi="${pi}">${ic('plus')}Ligne</button><button class="addl" data-a="addbars" data-pi="${pi}">${ic('plus')}Grille de mesures</button></div>`}</div>`;
+  ${FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? staffCardHTML(p, pi) : `<div class="epl">${grpLines(p.lines, (ln, li) => (E.mode === 'chords' ? lineChordEdit(ln, pi, li) : lineLyricEdit(ln, pi, li)), { ed: true, pi })}</div><div class="row" style="gap:4px"><button class="addl" data-a="addline" data-pi="${pi}">${ic('plus')}Ligne</button><button class="addl" data-a="addbars" data-pi="${pi}">${ic('plus')}Grille de mesures</button></div>`}</div>`;
 }
 function emodHTML(p, pi) {
   if (!p.mod || pi === 0) return '';
@@ -377,7 +387,7 @@ function modModal(pi) {
 const lmBtn = (pi, li) => {
   const l = E && lineOf(pi, li);
   return (
-    (l && l.rep > 1 && l.k !== 'bars' ? repHTML(l.rep) : '') +
+    (l && l.rep > 1 && l.k !== 'bars' ? edRepB('l', pi, li, l.rep) : '') +
     vxEdLineChip(l, pi, li) +
     `<button class="ib lm" data-a="lmenu" data-pi="${pi}" data-li="${li}" aria-label="Options de la ligne">${ic('dots')}</button>`
   );
@@ -393,7 +403,7 @@ function barsEditHTML(ln, pi, li) {
       return `<button class="ecell${eob ? ' eob' : ''}" data-a="cell" ${at} data-ci="${ci}" style="flex-grow:${c.b}"><b>${esc(c.c)}</b><small>${esc(durLbl(c.b, sig))}</small></button>`;
     })
     .join('');
-  return `<div class="el" ${at}><div style="flex:1"><div class="ebars"><span class="lk">Grille</span>${cells}<button class="ecell add" data-a="cell" ${at} data-ci="-1" aria-label="Ajouter un accord">${ic('plus')}</button>${repHTML(ln.rep)}</div>${ln.note ? `<div class="lnote">${esc(ln.note)}</div>` : ''}</div>${lmBtn(pi, li)}</div>`;
+  return `<div class="el" ${at}><div style="flex:1"><div class="ebars"><span class="lk">Grille</span>${cells}<button class="ecell add" data-a="cell" ${at} data-ci="-1" aria-label="Ajouter un accord">${ic('plus')}</button>${ln.rep > 1 ? edRepB('l', pi, li, ln.rep) : ''}</div>${ln.note ? `<div class="lnote">${esc(ln.note)}</div>` : ''}</div>${lmBtn(pi, li)}</div>`;
 }
 function lineChordEdit(ln, pi, li) {
   if (ln.k === 'bars') return barsEditHTML(ln, pi, li);
@@ -697,8 +707,119 @@ function grpOf(lines, li) {
   }
   return -1;
 }
+/* ---------- « ×n » touchable : Écrire en entier, changer le nombre, retirer (specs 4.2, § 7.3) ----------
+   k : l (ligne), g (groupe de lignes, li = sa 1re ligne), p (partie). */
+const edRepB = (k, pi, li, n) =>
+  `<button class="rep repb${k === 'g' ? ' lgr' : ''}" data-a="repmenu" data-k="${k}" data-pi="${pi}" data-li="${li}" aria-label="Répété ×${n} : écrire en entier, changer ou retirer" title="Écrire en entier, changer le nombre de fois ou retirer">×${n}</button>`;
+function repCur() {
+  const r = S.rp,
+    p = r && E && E.draft.parts[r.pi];
+  if (!p) return 0;
+  if (r.k === 'p') return p.rep > 1 ? p.rep : 0;
+  const ln = p.lines[r.li];
+  if (!ln) return 0;
+  if (r.k === 'g') return ln.blk > 1 && ln.brep > 1 ? ln.brep : 0;
+  return ln.rep > 1 ? ln.rep : 0;
+}
+function repMenu(k, pi, li) {
+  S.rp = { k, pi, li };
+  const n = repCur();
+  if (!n) return closeModal();
+  const p = E.draft.parts[pi],
+    lines = p.lines,
+    gn = k === 'g' ? Math.min(lines[li].blk, lines.length - li) : 0,
+    what =
+      k === 'p'
+        ? `la partie « ${esc(p.name)} »`
+        : k === 'g'
+          ? `les lignes ${li + 1} à ${li + gn}`
+          : `la ligne ${li + 1}`,
+    sub = k === 'p' ? 'Partie jouée' : k === 'g' ? `Groupe de ${gn} lignes · ${esc(p.name)}` : `Ligne ${li + 1} · ${esc(p.name)}`;
+  modal(`${mhead('Répétition ×' + n, sub)}
+  ${tiles([tile('rpfull', 'copy', 'Écrire en entier'), tile('rpn', 'erase', 'Retirer la répétition', 'data-n="0"', 'dan')])}
+  <p class="sm" style="margin:2px 0 10px">Écrire en entier : ${what} ${k === 'p' ? 'est recopiée' : k === 'g' ? 'sont recopiées' : 'est recopiée'} ${n} fois à la suite, accords compris, et le « ×${n} » disparaît.</p>
+  <div class="sgrp">${srow('Fois', `<div class="chips">${[2, 3, 4].map(x => `<button data-a="rpn" data-n="${x}" class="${n === x ? 'on' : ''}">×${x}</button>`).join('')}<input type="number" class="repin${n > 4 ? ' on' : ''}" data-r="rp" min="2" max="99" inputmode="numeric" placeholder="×…" aria-label="Autre nombre de fois" value="${n > 4 ? n : ''}"></div>`)}</div>`);
+}
+/* change le nombre de fois (n > 1) ou retire la répétition (n ≤ 1) */
+function repSet(n) {
+  const r = S.rp,
+    p = r && E && E.draft.parts[r.pi];
+  if (!p) return;
+  const ln = p.lines[r.li];
+  mut(() => {
+    if (r.k === 'p') {
+      if (n > 1) p.rep = n;
+      else delete p.rep;
+    } else if (r.k === 'g') {
+      if (n > 1) ln.brep = n;
+      else {
+        delete ln.blk;
+        delete ln.brep;
+      }
+    } else if (n > 1) ln.rep = n;
+    else delete ln.rep;
+  });
+  if (n > 1) repMenu(r.k, r.pi, r.li);
+  else closeModal();
+}
+/* recopie une ligne (nouvel identifiant, sans répétition de groupe) */
+const lnCopy = l => {
+  const c = clone(l);
+  c.id = 'l' + gid();
+  delete c.blk;
+  delete c.brep;
+  return c;
+};
+/* Écrire en entier : recopie n fois à la suite et retire le « ×n ». Une partie devient n parties à la suite
+   (comme Dupliquer : le minutage et la modulation restent sur la première). */
+function repFull() {
+  const r = S.rp,
+    n = repCur(),
+    ps = E && E.draft.parts,
+    p = r && ps && ps[r.pi];
+  if (!p || !n) return closeModal();
+  closeModal();
+  mut(() => {
+    if (r.k === 'p') {
+      delete p.rep;
+      const cp = [];
+      for (let i = 1; i < n; i++) {
+        const c = clone(p);
+        c.id = 'p' + gid();
+        c.lines.forEach(l => (l.id = 'l' + gid()));
+        delete c.t;
+        delete c.mod;
+        cp.push(c);
+      }
+      ps.splice(r.pi + 1, 0, ...cp);
+      cplRenum(ps);
+      return;
+    }
+    const lines = p.lines,
+      f = lines[r.li];
+    if (r.k === 'g') {
+      const gn = Math.min(f.blk, lines.length - r.li),
+        blk = lines.slice(r.li, r.li + gn);
+      delete f.blk;
+      delete f.brep;
+      const cp = [];
+      for (let i = 1; i < n; i++) cp.push(...blk.map(lnCopy));
+      lines.splice(r.li + gn, 0, ...cp);
+      return;
+    }
+    // une ligne dans un groupe répété : le groupe s'agrandit pour garder les copies
+    const g = grpOf(lines, r.li);
+    delete f.rep;
+    const cp = [];
+    for (let i = 1; i < n; i++) cp.push(lnCopy(f));
+    lines.splice(r.li + 1, 0, ...cp);
+    if (g >= 0) lines[g].blk += n - 1;
+  });
+  toast('Écrit en entier (annulable)');
+}
 function repIn(r, n) {
   if (!E) return;
+  if (r === 'rp') return repSet(n);
   if (r === 'p') {
     const pi = S.pm,
       p = E.draft.parts[pi];
@@ -1220,4 +1341,202 @@ function pianoSVG(info) {
     });
   }
   return `<svg class="pno" viewBox="0 0 ${21 * wk} ${H}" role="img" aria-label="Clavier de piano : ${esc(info.notes.map(x => x.n).join(', '))}">${w}${b}</svg>`;
+}
+
+/* ---------- déplacer les parties par glisser-déposer (specs 4.2, § 7.4) ----------
+   Trois listes, chacune dans l'éditeur seulement (hors mode Texte et attribution des voix) :
+     - les parties de #ebody, quand elles sont toutes repliées ;
+     - le plan du volet (#rail .rplan) et la barre du plan (#dock .map), même si les parties sont dépliées.
+   Poignée ≡ : le glisser part tout de suite (souris ou doigt). Ailleurs sur la partie : appui long, puis glisser.
+   Une ligne d'insertion montre la place ; la liste défile près du bord. Le déplacement passe par mut()
+   (annulable) et renumérote les couplets (§ 7.2). Monter / Descendre restent dans le menu de la partie. */
+const pgripHTML = `<span class="pgrip" aria-hidden="true" title="Glisser pour déplacer">${ic('grip')}</span>`;
+const pdgFolded = () =>
+  !!E && E.mode !== 'text' && !E.vxa && E.draft.parts.length > 1 && E.draft.parts.every(p => FOLD.has(p.id));
+let PDG = null,
+  pdgT = 0;
+const PDG_LONG = 450;
+/* la liste sous le pointeur : { box, items, axis, sc (élément qui défile, ou null pour la page) } */
+function pdgList(t) {
+  if (S.view !== 'edit' || !E || E.mode === 'text' || E.vxa || E.draft.parts.length < 2) return null;
+  let it = t.closest('#ebody > .ep.dnd');
+  if (it) {
+    const fx = $('#ebx.fh');
+    return { it, box: $('#ebody'), sel: '#ebody > .ep', axis: 'y', sc: fx, scx: !!fx };
+  }
+  it = t.closest('#rail .rplan.dnd > button[data-a=goto]');
+  if (it) return { it, box: it.parentNode, sel: '#rail .rplan > button', axis: 'y', sc: it.parentNode, scx: false };
+  it = t.closest('#dock .map > button[data-a=goto]');
+  if (it) return { it, box: it.parentNode, sel: '#dock .map > button', axis: 'x', sc: it.parentNode, scx: true };
+  return null;
+}
+const pdgScroll = g => (g.sc ? (g.scx ? g.sc.scrollLeft : g.sc.scrollTop) : window.scrollY);
+document.addEventListener('pointerdown', e => {
+  pdgT = 0;
+  if (PDG || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const t = e.target;
+  if (!t.closest || t.closest('input, select, textarea')) return;
+  const g = pdgList(t);
+  if (!g) return;
+  const grip = !!t.closest('.pgrip');
+  PDG = { ...g, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false };
+  PDG.from = +g.it.dataset.pi;
+  if (grip) {
+    e.preventDefault();
+    pdgGo();
+  } else PDG.tm = setTimeout(pdgGo, PDG_LONG);
+});
+function pdgGo() {
+  const g = PDG;
+  if (!g || g.on) return;
+  g.on = true;
+  clearTimeout(g.tm);
+  g.s0 = pdgScroll(g);
+  g.it.classList.add('pdgon');
+  document.body.classList.add('pdg');
+  const l = document.createElement('div');
+  l.id = 'pdgl';
+  l.className = g.axis;
+  document.body.appendChild(l);
+  g.line = l;
+  if (navigator.vibrate && g.x === g.x0) navigator.vibrate(12);
+  try {
+    window.getSelection().removeAllRanges();
+  } catch (_) {}
+  pdgMove();
+  g.raf = requestAnimationFrame(pdgTick);
+}
+document.addEventListener('pointermove', e => {
+  const g = PDG;
+  if (!g || e.pointerId !== g.id) return;
+  g.x = e.clientX;
+  g.y = e.clientY;
+  if (!g.on) {
+    // le doigt bouge avant la fin de l'appui long : c'est un défilement, pas un glisser
+    if (Math.hypot(g.x - g.x0, g.y - g.y0) > 8) pdgEnd(false);
+    return;
+  }
+  e.preventDefault();
+  pdgMove();
+});
+/* pendant le glisser, le doigt ne fait pas défiler la page, et l'appui long n'ouvre pas de menu */
+document.addEventListener(
+  'touchmove',
+  e => {
+    if (PDG && PDG.on) e.preventDefault();
+  },
+  { passive: false }
+);
+document.addEventListener('contextmenu', e => {
+  if (PDG) e.preventDefault();
+});
+document.addEventListener('pointerup', e => PDG && e.pointerId === PDG.id && pdgEnd(true));
+document.addEventListener('pointercancel', e => PDG && e.pointerId === PDG.id && pdgEnd(false));
+document.addEventListener('keydown', e => {
+  if (PDG && PDG.on && e.key === 'Escape') pdgEnd(false);
+});
+/* le clic qui suit un glisser (ou un appui long) ne déplie pas la partie et ne saute pas dans le plan ;
+   un nouvel appui remet pdgT à zéro, le clic suivant passe */
+document.addEventListener(
+  'click',
+  e => {
+    if (Date.now() - pdgT < 400) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  },
+  true
+);
+/* place de dépôt : la partie la plus proche du pointeur, avant ou après selon sa moitié */
+function pdgMove() {
+  const g = PDG,
+    d = pdgScroll(g) - g.s0,
+    dx = g.x - g.x0 + (g.scx ? d : 0),
+    dy = g.y - g.y0 + (g.scx ? 0 : d);
+  g.it.style.transform = g.axis === 'x' ? `translateX(${dx}px)` : `translate(${g.sc && !g.scx ? 0 : dx * 0.15}px, ${dy}px)`;
+  let best = null,
+    bd = Infinity;
+  $$(g.sel).forEach(el => {
+    if (el === g.it) return;
+    const r = el.getBoundingClientRect(),
+      ex = Math.max(r.left - g.x, 0, g.x - r.right),
+      ey = Math.max(r.top - g.y, 0, g.y - r.bottom),
+      dd = ex * ex + ey * ey * (g.axis === 'y' ? 4 : 1);
+    if (dd < bd) {
+      bd = dd;
+      best = { el, r };
+    }
+  });
+  if (!best) return;
+  const r = best.r,
+    after = g.axis === 'x' ? g.x > r.left + r.width / 2 : g.y > r.top + r.height / 2,
+    tp = +best.el.dataset.pi;
+  let to = tp + (after ? 1 : 0);
+  if (to > g.from) to--;
+  g.to = to;
+  const l = g.line,
+    gap = g.axis === 'x' ? 2 : best.el.matches('.ep') ? 6 : 1;
+  if (g.axis === 'x') {
+    Object.assign(l.style, {
+      left: (after ? r.right + gap : r.left - gap) - 1.5 + 'px',
+      top: r.top - 2 + 'px',
+      height: r.height + 4 + 'px',
+      width: ''
+    });
+  } else {
+    Object.assign(l.style, {
+      top: (after ? r.bottom + gap : r.top - gap) - 1.5 + 'px',
+      left: r.left + 'px',
+      width: r.width + 'px',
+      height: ''
+    });
+  }
+  l.hidden = to === g.from;
+}
+/* défilement près du bord de la liste */
+function pdgTick() {
+  const g = PDG;
+  if (!g || !g.on) return;
+  let a, b, p;
+  if (g.sc) {
+    const r = g.sc.getBoundingClientRect();
+    [a, b, p] = g.scx ? [r.left, r.right, g.x] : [r.top, r.bottom, g.y];
+  } else {
+    const dk = $('#dock');
+    a = edH() - 12;
+    b = dk && !dk.hidden ? dk.getBoundingClientRect().top : innerHeight;
+    p = g.y;
+  }
+  const z = Math.min(64, (b - a) / 4),
+    v = p < a + z ? -Math.ceil(((a + z - p) / z) * 14) : p > b - z ? Math.ceil(((p - (b - z)) / z) * 14) : 0;
+  if (v) {
+    if (!g.sc) window.scrollBy(0, v);
+    else if (g.scx) g.sc.scrollLeft += v;
+    else g.sc.scrollTop += v;
+    pdgMove();
+  }
+  g.raf = requestAnimationFrame(pdgTick);
+}
+function pdgEnd(ok) {
+  const g = PDG;
+  PDG = null;
+  if (!g) return;
+  clearTimeout(g.tm);
+  if (!g.on) return;
+  cancelAnimationFrame(g.raf);
+  pdgT = Date.now();
+  g.it.classList.remove('pdgon');
+  g.it.style.transform = '';
+  document.body.classList.remove('pdg');
+  if (g.line) g.line.remove();
+  if (!ok || g.to == null || g.to === g.from || !E) return;
+  const ps = E.draft.parts,
+    from = g.from,
+    to = g.to;
+  mut(() => {
+    const [p] = ps.splice(from, 1);
+    ps.splice(to, 0, p);
+    cplRenum(ps);
+  });
+  toast('Partie déplacée (annulable)');
 }

@@ -1001,25 +1001,30 @@ async function grpDoMerge(pr) {
   });
 }
 
-/* ---------- éditeur : « Modifier : les deux | seulement perso | seulement groupe » ---------- */
-const GRP_ED = [
-  ['both', 'Les deux'],
-  ['p', 'Seulement perso'],
-  ['g', 'Seulement groupe']
-];
-function grpEdScopeHTML() {
-  if (!E || E.isNew || !inGroup()) return '';
+/* ---------- éditeur : bouton Enregistrer partagé (specs 4.2, § 7.1) ----------
+   Chanson commune dans un groupe : « Enregistrer » enregistre pour les deux ; la flèche ouvre un petit menu
+   « seulement pour moi » / « seulement pour le groupe » (E.gscope, lu par grpEdSave). a : esave (barre de
+   l'éditeur) ou infosave (fenêtre Infos ouverte depuis la lecture). */
+function grpEdShared() {
+  if (!E || E.isNew || !inGroup()) return false;
   const s = S.songs.get(E.draft.id);
-  if (!s || scopeOf(s) !== 'c') return '';
-  const v = E.gscope || 'both';
-  return `<div class="gedsc"><label><span>Modifier :</span><select id="gedsc" aria-label="Version à modifier">${GRP_ED.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${
-    v === 'p'
-      ? '<p class="sm">À l’enregistrement, la chanson aura deux versions : le groupe ne verra rien.</p>'
-      : v === 'g'
-        ? `<p class="sm">À l’enregistrement, la chanson aura deux versions : ${esc(GROUP.name)} voit ta modification, ta version perso garde l’ancienne.</p>`
-        : ''
-  }</div>`;
+  return !!s && scopeOf(s) === 'c';
 }
+function saveBtnHTML(a, cls) {
+  const b = `<button class="${cls}" data-a="${a}">${ic('check')}Enregistrer</button>`;
+  if (!grpEdShared()) return b;
+  const it = (v, l, t) =>
+    `<button class="mi" role="menuitem" data-a="esavev" data-v="${v}" data-src="${a}"><span><b>${l}</b><small>${t}</small></span></button>`;
+  return `<span class="splitb${a === 'infosave' ? ' up' : ''}"><button class="${cls}" data-a="${a}" title="Enregistrer pour toi et pour ${esc(GROUP.name)}">${ic('check')}Enregistrer</button><button class="${cls} splt" data-a="esavearr" aria-haspopup="true" aria-expanded="false" aria-label="Autres façons d’enregistrer" title="Seulement pour moi ou seulement pour le groupe">${ic('down')}</button><div class="splm" role="menu" hidden>${it('p', 'Enregistrer seulement pour moi', 'La chanson aura deux versions : le groupe ne verra rien.')}${it('g', 'Enregistrer seulement pour le groupe', `La chanson aura deux versions : ${esc(GROUP.name)} voit ta modification, ta version perso garde l’ancienne.`)}</div></span>`;
+}
+/* ferme le menu de la flèche quand on touche ailleurs */
+document.addEventListener('click', e => {
+  const m = $('.splm:not([hidden])');
+  if (!m || m.parentNode.contains(e.target)) return;
+  m.hidden = true;
+  const b = m.parentNode.querySelector('.splt');
+  if (b) b.setAttribute('aria-expanded', 'false');
+});
 /* enregistrement d'une chanson commune modifiée « seulement perso » ou « seulement groupe » : elle est
    séparée en deux versions ; rend la version enregistrée (ou null : enregistrement normal) */
 async function grpEdSave(d) {
@@ -1247,15 +1252,6 @@ const selBar = (n, a, cancel) =>
     lsend: () => grpSendModal({ l: S.lsel || [] })
   });
 }
-/* le sélecteur de l'éditeur est un <select> : son changement passe par l'événement change */
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (!t || t.id !== 'gedsc' || !E) return;
-  E.gscope = t.value;
-  const w = t.closest('.gedsc');
-  if (w) w.outerHTML = grpEdScopeHTML();
-});
-
 /* ---------- annotations perso et partagées (N1) ----------
    Deux sortes d'annotations sous une ligne :
      - partagées : line.note, dans le contenu de la chanson (tout le groupe les voit) ;

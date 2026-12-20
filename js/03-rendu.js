@@ -80,7 +80,9 @@ function grpLines(lines, fn, rd) {
       const n = Math.min(l.blk, lines.length - i);
       let inner = '';
       for (let j = i; j < i + n; j++) inner += fn(lines[j], j, j === i ? 'gs' : '');
-      o += rd
+      o += rd && rd.ed
+        ? `<div class="lgrp">${inner}${edRepB('g', rd.pi, i, l.brep)}</div>`
+        : rd
         ? `<div class="lgrp rd" id="g-${rd.pi}-${i}">${inner}${rpEndHTML('g' + rd.pi + '-' + i, l.brep, 'au début du groupe', lineWords(l), 'g-' + rd.pi + '-' + i, rd.print)}</div>`
         : `<div class="lgrp">${inner}<span class="rep lgr">×${l.brep}</span></div>`;
       i += n;
