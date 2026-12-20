@@ -179,11 +179,11 @@ function rSong() {
   const k = s.shift || 0,
     key = songKey(s),
     yt = ytId(s.yt);
-  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s, { no2: true })}</h1>${sndHTML(s)}${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s, { no2: true })}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${sndHTML(s)}${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 
-  if (gtCapo(s)) h += `<span class="pill">Capo ${gtCapo(s)}</span>`;
+  if (gtCapo(s) && !S.stage) h += `<span class="pill">Capo ${gtCapo(s)}</span>`;
   if (isSinger() && (s.voices || []).length) h += myVoicePill(s);
   if (s.bpm) h += `<button class="pill" data-a="met">${ic('metro')}${s.bpm} BPM · ${s.sig || 4}/4</button>`;
   if (yt)

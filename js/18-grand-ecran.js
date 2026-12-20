@@ -20,6 +20,7 @@ function applyLayout() {
     if (typeof setStkH === 'function') setTimeout(setStkH, 0);
   }
   navH();
+  if (typeof applySbar === 'function') applySbar();
 }
 addEventListener('resize', applyLayout);
 
