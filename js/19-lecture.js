@@ -11,7 +11,7 @@ const tabletPane = () => {
 };
 const sideLay = () => layout() === 'pc' || (layout() === 'tablet' && tabletPane());
 const railMode = () =>
-  sideLay() && ((S.view === 'song' && !!cur() && !S.stage) || (S.view === 'edit' && !!E)); // éditeur : js/20
+  sideLay() && ((S.view === 'song' && !!cur() && !S.stage && !isEmptySong(cur())) || (S.view === 'edit' && !!E)); // éditeur : js/20
 const railOpen = () => S.prefs.sideOpen !== false;
 let railWas = null; // dernier état du volet, pour repérer une tablette qui tourne
 function railSync() {

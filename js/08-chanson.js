@@ -153,6 +153,7 @@ async function fillSong(txt) {
   await saveSong(s);
   S.justFilled = s.id;
   rSong();
+  rTools(); // le volet d'outils (PC, tablette) apparaît une fois la grille ajoutée
   window.scrollTo(0, 0);
   toast('Grille ajoutée');
 }
@@ -198,7 +199,7 @@ function rSong() {
   }
   h +=
     '</div>' +
-    (S.annot || S.learn || railMode() || S.stage
+    (S.annot || S.learn || railMode() || S.stage || isEmptySong(s)
       ? ''
       : `<p class="tap">${S.tools ? 'Touche la grille pour masquer les outils' : 'Touche la grille pour les outils'}</p>`) +
     '</header>';
@@ -256,7 +257,7 @@ function rTools() {
     rDock(s);
     return;
   }
-  const on = !!(S.view === 'song' && S.tools && s && !S.annot && !S.learn);
+  const on = !!(S.view === 'song' && S.tools && s && !S.annot && !S.learn && !isEmptySong(s));
   t.hidden = !on;
   document.body.classList.toggle('to', on);
   rDock(s);
