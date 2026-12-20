@@ -79,7 +79,7 @@ function lineHTML(ln, s, opt, pi, li, mk) {
   const at = ` data-pi="${pi}" data-li="${li}"${rp ? ' data-rp="1"' : ''}`;
   let h;
   if (ln.k === 'bars')
-    h = `<div class="ln${rp || st ? ' rpl rpb' : ''}"${at}>${st}${barsHTML(ln, s, opt.tr !== false, en)}</div>`;
+    h = `<div class="ln bl${rp || st ? ' rpl rpb' : ''}"${at}>${st}${barsHTML(ln, s, opt.tr !== false, en)}</div>`;
   else if (ln.k === 'tab') h = `<pre class="tab ln"${at}>${esc(ln.text)}</pre>`;
   else if (opt.sing && ln.k === 'l' && ln.ch.length && ln.text.trim() && !vxNeeded(ln, s))
     /* vue Chanteur : les paroles sans leurs accords (une ligne d'accords seuls reste, comme une grille) */
