@@ -235,6 +235,11 @@ function prefStep(k, label, val) {
   return `<div class="pstep"><button class="ib" data-a="pstep" data-k="${k}" data-d="-1" aria-label="${label} : moins">${ic('minus')}</button><span>${val}</span><button class="ib" data-a="pstep" data-k="${k}" data-d="1" aria-label="${label} : plus">${ic('plus')}</button></div>`;
 }
 const PSTEP = { font: [12, 30], speed: [1, 10] };
+/* un réglage des sous-pages de Plus : titre, choix, puis explication grise (specs 4.1, 1.2).
+   Les blocs se suivent dans un conteneur .psets (trait fin entre deux blocs). */
+function prefBlock(titre, choix, explication) {
+  return `<div class="pset"><p class="pst">${titre}</p>${choix}${explication ? `<p class="psx">${explication}</p>` : ''}</div>`;
+}
 /* résumé affiché sous le nom de chaque section */
 function moreSub(k) {
   const P = S.prefs;
@@ -270,7 +275,7 @@ function moreSub(k) {
   if (k === 'lecture') return 'Défilement, bandeau Reprendre, scène, vidéo';
   if (k === 'sons')
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
-  if (k === 'apropos') return 'Mélod’Book ' + APPV + ' · partager, recharger l’app';
+  if (k === 'apropos') return 'Mélod’Book ' + APPV;
   return '';
 }
 /* page Plus : la liste des sections. rMore() redessine aussi la sous-page ouverte */
@@ -280,11 +285,87 @@ function rMore() {
     ([k, l, i]) =>
       `<button class="prow" data-a="msec" data-k="${k}">${ic(i)}<span class="pt"><b>${l}</b><small>${esc(moreSub(k))}</small></span>${ic('right')}</button>`
   ).join('')}</div>
-  <p class="sm" style="text-align:center;margin:20px 0">${aboutLine()}</p>`;
+  ${plusFootHTML()}`;
 }
-function aboutLine() {
-  return `Mélod’Book ${APPV} · hors ligne · ${CL.user ? 'tes données sont sur ' + DEVICE + ' et synchronisées' : 'tes données restent sur ' + DEVICE}`;
+/* ---------- bas de la page Plus : une information par ligne (specs 4.1, 1.3) ---------- */
+/* date et heure courtes : « aujourd’hui 22:14 », « hier 22:14 », « 12 déc. 22:14 » */
+function dayTime(t) {
+  const d = new Date(t),
+    hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+    j = x => new Date(x).toDateString(),
+    now = Date.now();
+  if (j(t) === j(now)) return 'aujourd’hui ' + hm;
+  if (j(t) === j(now - 864e5)) return 'hier ' + hm;
+  return (
+    d.toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' })
+    }) +
+    ' ' +
+    hm
+  );
 }
+/* état de la sauvegarde : [ligne État (HTML), ligne Dernière sauvegarde] */
+function plusState() {
+  const cloudAt = (CL.meta && +CL.meta.at) || 0,
+    file = BKAT ? 'Dernier fichier exporté : ' + ago(BKAT) : 'Aucun fichier exporté',
+    known = cloudAt ? 'Dernière sauvegarde en ligne : ' + dayTime(cloudAt) : file;
+  if (!CLOUD_ON) return [esc('Sans compte : tes données restent sur ' + DEVICE), file];
+  if (!CL.user && !CL.meta.on) return [esc('Non connecté : tes données restent sur ' + DEVICE), file];
+  if (!navigator.onLine || CL.st === 'offline')
+    return [esc('Hors ligne : les modifications seront envoyées au retour du réseau'), known];
+  if (CL.st === 'err')
+    return [
+      `Synchro en erreur · <button class="hlink lnk" data-a="msec" data-k="compte">voir Compte et groupe</button>`,
+      known
+    ];
+  if (!CL.user || CL.st === 'load') return [esc('Connexion à ton compte…'), known];
+  if (CL.st === 'sync' || CL.fly.size) return [esc('Connecté · envoi en cours…'), known];
+  return [
+    esc(`Connecté (${CL.user.email || CL.meta.email}) · sauvegarde en ligne active`),
+    cloudAt ? 'Sauvegardé en ligne ' + ago(cloudAt) : file
+  ];
+}
+/* ligne Stockage : la tâche O1 (mode en ligne seulement) la complète */
+let STORE_MO = null;
+function storeLine() {
+  return STORE_MO == null
+    ? 'Données complètes sur ' + DEVICE
+    : 'Données complètes sur ' + DEVICE + ' · ' + STORE_MO.toFixed(1).replace('.', ',') + ' Mo';
+}
+function storeMeasure() {
+  try {
+    if (!(navigator.storage && navigator.storage.estimate)) return;
+    navigator.storage.estimate().then(
+      e => {
+        const mo = (e.usage || 0) / 1048576;
+        if (STORE_MO != null && Math.abs(mo - STORE_MO) < 0.05) return;
+        STORE_MO = mo;
+        plusFootRefresh();
+      },
+      () => {}
+    );
+  } catch (e) {}
+}
+function plusFootInner() {
+  const [st, last] = plusState();
+  return `<span>Mélod’Book ${esc(APPV)}</span><span>${st}</span><span>${esc(last)}</span><span class="pfstore">${esc(storeLine())}</span>`;
+}
+function plusFootHTML() {
+  storeMeasure();
+  return `<p class="pfoot sm" aria-live="polite">${plusFootInner()}</p>`;
+}
+function plusFootRefresh() {
+  const els = document.querySelectorAll('.pfoot');
+  if (!els.length) return;
+  const h = plusFootInner();
+  els.forEach(el => {
+    if (el.innerHTML !== h) el.innerHTML = h;
+  });
+}
+window.addEventListener('online', plusFootRefresh);
+window.addEventListener('offline', plusFootRefresh);
 /* sous-page d'une section */
 async function rMoreSec() {
   const k = S.moreSec || 'compte',
@@ -326,146 +407,194 @@ async function rMoreSec() {
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
   } else if (k === 'affich') {
     const d = P.disp || 'auto';
-    h = `<div class="card2"><label class="f">Vue</label>${prefSegm('view', VIEWS, viewOf())}<p class="sm" style="margin-top:-4px">${viewHint(viewOf())}</p>
+    const big = layout() !== 'phone';
+    h = `<div class="card2 psets">${prefBlock('Vue', prefSegm('view', VIEWS, viewOf()), viewHint(viewOf()))}
    ${myVoicePrefsHTML()}${
-      isGuitar()
-        ? `<label class="f">Niveau à la guitare</label>${prefSegm(
-            'gtLvl',
-            [
-              ['deb', 'Débutant'],
-              ['conf', 'Confirmé']
-            ],
-            gtLvl()
-          )}<p class="sm" style="margin-top:-4px">${gtLvl() === 'deb' ? 'Débutant : diagrammes toujours visibles, capo conseillé, accords enrichis simplifiables (Cadd9 → C).' : 'Confirmé : diagrammes repliés, pas de conseil de capo.'}</p>`
-        : ''
-    }
-   <label class="f">Thème</label>${prefSegm('theme', THEMES, P.theme)}
-   <label class="f">Type d’affichage</label>${prefSegm('disp', DISP, d)}<p class="sm" style="margin-top:-4px">${
+     isGuitar()
+       ? prefBlock(
+           'Niveau à la guitare',
+           prefSegm(
+             'gtLvl',
+             [
+               ['deb', 'Débutant'],
+               ['conf', 'Confirmé']
+             ],
+             gtLvl()
+           ),
+           gtLvl() === 'deb'
+             ? 'Débutant : diagrammes toujours visibles, capo conseillé, accords enrichis simplifiables (Cadd9 → C).'
+             : 'Confirmé : diagrammes repliés, pas de conseil de capo.'
+         )
+       : ''
+   }
+   ${prefBlock('Thème', prefSegm('theme', THEMES, P.theme))}
+   ${prefBlock(
+     'Type d’affichage',
+     prefSegm('disp', DISP, d),
      d === 'auto'
        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
        : `Affichage ${DISPFR[d]} imposé, quelle que soit la taille de l’écran.`
-   }</p>
-   <label class="f">Volet Plan et outils</label>${prefSegm(
-     'sidePane',
-     [
-       ['right', 'À droite'],
-       ['left', 'À gauche']
-     ],
-     P.sidePane || 'right'
-   )}<p class="sm" style="margin-top:-4px">Sur ordinateur, et sur tablette quand le volet est choisi, en lecture comme dans l’éditeur. Touche \\ pour le masquer ou le rouvrir.</p>
-   <label class="f">Outils sur tablette</label>${prefSegm(
-     'tabletTools',
-     [
-       ['auto', 'Auto'],
-       ['pane', 'Volet'],
-       ['bottom', 'Barre en bas']
-     ],
-     P.tabletTools || 'auto'
-   )}<p class="sm" style="margin-top:-4px">Auto : volet en paysage, barre du plan en bas en portrait. Barre en bas : touche la chanson pour ouvrir les outils.</p>
+   )}
+   ${prefBlock(
+     'Volet Plan et outils',
+     prefSegm(
+       'sidePane',
+       [
+         ['left', 'À gauche'],
+         ['right', 'À droite']
+       ],
+       P.sidePane || 'right'
+     ),
+     'Sur ordinateur, et sur tablette quand le volet est choisi, en lecture comme dans l’éditeur. Touche \\ pour le masquer ou le rouvrir.'
+   )}
+   ${prefBlock(
+     'Outils sur tablette',
+     prefSegm(
+       'tabletTools',
+       [
+         ['auto', 'Auto'],
+         ['pane', 'Volet'],
+         ['bottom', 'Barre en bas']
+       ],
+       P.tabletTools || 'auto'
+     ),
+     'Auto : volet en paysage, barre du plan en bas en portrait. Barre en bas : touche la chanson pour ouvrir les outils.'
+   )}
    ${
-     layout() === 'phone'
-       ? ''
-       : `<label class="f">Affichage des chansons</label>${prefSegm(
-           'flow',
-           [
-             ['v', 'Vertical'],
-             ['h', 'Horizontal']
-           ],
-           P.flow === 'h' ? 'h' : 'v'
-         )}<p class="sm" style="margin-top:-4px">Horizontal : la chanson en colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. Touche C pour basculer. S’applique aussi à l’éditeur (Accords et Paroles). Sur téléphone, toujours vertical.</p>
-   <label class="f">Position en vertical</label>${prefSegm(
-     'align',
-     [
-       ['l', 'À gauche'],
-       ['c', 'Au milieu'],
-       ['r', 'À droite']
-     ],
-     P.align || 'c'
-   )}`
+     big
+       ? prefBlock(
+           'Affichage des chansons',
+           prefSegm(
+             'flow',
+             [
+               ['v', 'Vertical'],
+               ['h', 'Horizontal']
+             ],
+             P.flow === 'h' ? 'h' : 'v'
+           ),
+           'Horizontal : la chanson en colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. Touche C pour basculer. S’applique aussi à l’éditeur (Accords et Paroles). Sur téléphone, toujours vertical.'
+         ) +
+         prefBlock(
+           'Position en vertical',
+           prefSegm(
+             'align',
+             [
+               ['l', 'À gauche'],
+               ['c', 'Au milieu'],
+               ['r', 'À droite']
+             ],
+             P.align || 'c'
+           )
+         )
+       : ''
    }
-   <label class="f">Taille du texte des chansons</label>${prefStep('font', 'Taille du texte', P.font + ' px')}
-   <p class="sm">Aussi réglable dans les outils de la chanson (A− A+).</p></div>`;
+   ${prefBlock(
+     'Taille du texte des chansons',
+     prefStep('font', 'Taille du texte', P.font + ' px'),
+     'Aussi réglable dans les outils de la chanson (A− A+).'
+   )}</div>`;
   } else if (k === 'lecture') {
-    h = `<div class="card2"><label class="f">Vitesse de défilement</label>${prefStep('speed', 'Vitesse de défilement', 'vitesse ' + P.speed)}
-   <p class="sm">Vitesse de départ du défilement automatique, aussi réglable pendant la lecture.</p>
-   <label class="f">Bandeau « Reprendre » en fin de reprise</label>${prefSegm(
-     'rpBan',
-     [
-       ['1', 'Affiché'],
-       ['0', 'Masqué']
-     ],
-     P.rpBan !== false ? '1' : '0'
+    h = `<div class="card2 psets">${prefBlock(
+      'Vitesse de défilement',
+      prefStep('speed', 'Vitesse de défilement', 'vitesse ' + P.speed),
+      'Vitesse de départ du défilement automatique, aussi réglable pendant la lecture.'
+    )}
+   ${prefBlock(
+     'Bandeau « Reprendre » en fin de reprise',
+     prefSegm(
+       'rpBan',
+       [
+         ['1', 'Affiché'],
+         ['0', 'Masqué']
+       ],
+       P.rpBan !== false ? '1' : '0'
+     )
    )}
    ${
      P.rpBan !== false
-       ? `<label class="f">Au dernier passage, un appui sur le bandeau</label>${prefSegm(
-           'rpNext',
-           [
-             ['1', 'Fait défiler la suite'],
-             ['0', 'Ne fait rien']
-           ],
-           P.rpNext !== false ? '1' : '0'
-         )}`
+       ? prefBlock(
+           'Au dernier passage, un appui sur le bandeau',
+           prefSegm(
+             'rpNext',
+             [
+               ['1', 'Fait défiler la suite'],
+               ['0', 'Ne fait rien']
+             ],
+             P.rpNext !== false ? '1' : '0'
+           )
+         )
        : ''
    }
-   <label class="f">Mode scène : la pédale avance</label>${prefSegm(
-     'stageNav',
-     [
-       ['line', 'Ligne par ligne'],
-       ['page', 'Par page']
-     ],
-     P.stageNav === 'page' ? 'page' : 'line'
-   )}<p class="sm" style="margin-top:-4px">${
+   ${prefBlock(
+     'Mode scène : la pédale avance',
+     prefSegm(
+       'stageNav',
+       [
+         ['line', 'Ligne par ligne'],
+         ['page', 'Par page']
+       ],
+       P.stageNav === 'page' ? 'page' : 'line'
+     ),
      P.stageNav === 'page'
        ? 'En horizontal, une colonne par appui ; en vertical, la part de l’écran choisie ci-dessous.'
        : 'Un appui passe à la ligne suivante (paroles, grille ou portée) ; les parties et groupes ×N sont rejoués.'
-   }</p>
+   )}
    ${
      P.stageNav === 'page'
-       ? `<label class="f">En vertical, un appui descend de</label>${prefSegm(
-           'stageStep',
-           [
-             ['0.25', '1/4'],
-             ['0.5', '1/2'],
-             ['0.75', '3/4']
-           ],
-           ['0.25', '0.75'].includes(P.stageStep) ? P.stageStep : '0.5'
-         )}`
+       ? prefBlock(
+           'En vertical, un appui descend de',
+           prefSegm(
+             'stageStep',
+             [
+               ['0.25', '1/4'],
+               ['0.5', '1/2'],
+               ['0.75', '3/4']
+             ],
+             ['0.25', '0.75'].includes(P.stageStep) ? P.stageStep : '0.5'
+           )
+         )
        : ''
    }
-   <label class="f">Voix secondaires (multi-voix)</label><div class="segm">${[
-     ['1', 'Affichées'],
-     ['0', 'Masquées']
-   ]
-     .map(
-       ([k, l]) =>
-         `<button data-a="pref" data-k="vx" data-v="${k}" class="${(P.vx !== '0' ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
+   ${prefBlock(
+     'Voix secondaires (multi-voix)',
+     prefSegm(
+       'vx',
+       [
+         ['1', 'Affichées'],
+         ['0', 'Masquées']
+       ],
+       P.vx !== '0' ? '1' : '0'
+     ),
+     'Harmonies, échos et chœurs écrits sous les paroles, en petit et grisé, avec le nom de la voix.'
+   )}
+   ${prefBlock(
+     'Vidéo YouTube',
+     prefSegm(
+       'video',
+       [
+         ['embed', 'Lecteur intégré'],
+         ['app', 'App YouTube']
+       ],
+       P.video
      )
-     .join(
-       ''
-     )}</div><p class="sm" style="margin-top:-4px">Harmonies, échos et chœurs écrits sous les paroles, en petit et grisé, avec le nom de la voix.</p>
-   <label class="f">Vidéo YouTube</label>${prefSegm(
-     'video',
-     [
-       ['embed', 'Lecteur intégré'],
-       ['app', 'App YouTube']
-     ],
-     P.video
    )}</div>`;
   } else if (k === 'sons') {
-    h = `<div class="card2"><label class="f">Timbre des partitions et accords</label>${prefSegm('timbre', TIMBRES, P.timbre || 'doux')}
-   <label class="f">Métronome (clic)</label>${prefSegm(
-     'click',
-     [
-       ['1', 'Activé'],
-       ['0', 'Coupé']
-     ],
-     P.click ? '1' : '0'
+    h = `<div class="card2 psets">${prefBlock('Timbre des partitions et accords', prefSegm('timbre', TIMBRES, P.timbre || 'doux'))}
+   ${prefBlock(
+     'Métronome (clic)',
+     prefSegm(
+       'click',
+       [
+         ['1', 'Activé'],
+         ['0', 'Coupé']
+       ],
+       P.click ? '1' : '0'
+     )
    )}</div>`;
   } else if (k === 'apropos') {
     h = `<div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone, leur tablette ou leur ordinateur et ont leur propre Mélod’Book. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
   <div class="card2"><h2>Recharger l’app</h2><p class="sm">Utile après une mise à jour. Tes chansons ouvertes en onglets sont conservées.</p><button class="btn w" style="margin-top:10px" data-a="reload">${ic('refresh')}Recharger l’app</button></div>
-  <p class="sm" style="text-align:center;margin:20px 0">${aboutLine()}</p>`;
+  ${plusFootHTML()}`;
   }
   $('#v-mset').innerHTML =
     `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>${sec[1]}</h1>${h}`;

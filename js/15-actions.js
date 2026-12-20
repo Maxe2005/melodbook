@@ -1953,12 +1953,14 @@ const A = {
   bexport: () => {
     const d = bkStamp();
     downloadFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'application/json');
+    bkMark();
     toast('Sauvegarde exportée dans tes téléchargements');
   },
   bshare: async () => {
     const d = bkStamp();
-    if (!(await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book')))
-      A.bexport();
+    const r = await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book');
+    if (!r) A.bexport();
+    else if (r !== 'abort') bkMark();
   },
   reload: () => {
     try {
