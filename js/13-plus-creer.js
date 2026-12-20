@@ -151,6 +151,7 @@ function rBlocks() {
   const C = S.C,
     el = $('#cblocks');
   if (!el) return;
+  cplRenum(C.blocks);
   $('#ccount').textContent = C.blocks.length ? '· ' + plural(C.blocks.length, 'partie') : '';
   el.innerHTML = C.blocks.length
     ? C.blocks
