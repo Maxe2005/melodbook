@@ -88,8 +88,7 @@ function rankFields(q, T, A, L) {
 function searchRank(q, s, inF = SR_ALL) {
   const x = srIx(s);
   return rankFields(q, inF.t ? x.wt : '', inF.a ? x.wa : '', inF.l ? x.wl : '');
-}
-/* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
+}/* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
 function srMap(text) {
   let s = '',
     sp = true;
@@ -108,26 +107,24 @@ function srMap(text) {
     }
   return { s, m };
 }
-/* extrait d'une ligne de paroles où la recherche est trouvée, mots trouvés en gras (HTML échappé) */
-function srExcerpt(q, s) {
+/* extrait d'une liste de lignes (texte brut) où la recherche est trouvée, mots trouvés en gras (HTML échappé) */
+function srExcerptLines(q, texts) {
   const Q = srParse(q);
   let best = null,
     bn = 0;
-  scan: for (const p of s.parts || [])
-    for (const l of p.lines || []) {
-      const t = l.text || '';
-      if (!t.trim()) continue;
-      const w = srWords(t);
-      if (w.includes(Q.ph)) {
-        best = t;
-        break scan;
-      }
-      const k = Q.w.filter(x => w.includes(x)).length;
-      if (k > bn) {
-        bn = k;
-        best = t;
-      }
+  for (const t of texts) {
+    if (!t.trim()) continue;
+    const w = srWords(t);
+    if (w.includes(Q.ph)) {
+      best = t;
+      break;
     }
+    const k = Q.w.filter(x => w.includes(x)).length;
+    if (k > bn) {
+      bn = k;
+      best = t;
+    }
+  }
   if (!best) return '';
   const { s: ns, m } = srMap(best),
     rg = [];
@@ -161,6 +158,12 @@ function srExcerpt(q, s) {
     i = y1;
   }
   return h + esc(best.slice(i, b)) + (b < best.length ? '…' : '');
+}
+/* extrait d'une ligne de paroles d'une chanson (même règle que srExcerptLines) */
+function srExcerpt(q, s) {
+  const texts = [];
+  for (const p of s.parts || []) for (const l of p.lines || []) texts.push(l.text || '');
+  return srExcerptLines(q, texts);
 }
 
 /* ---------- filtres ---------- */
