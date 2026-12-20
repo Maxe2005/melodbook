@@ -1261,6 +1261,12 @@ html:not([data-lay='phone']) .anclose {
   flex-wrap: wrap;
   gap: 6px;
 }
+/* petit titre au-dessus d'une rangée (Basse, Durée) : hors de .pkb, qui défile sans revenir à la ligne */
+.pkl {
+  margin: 2px 0 -4px;
+  font-size: 13px;
+  color: var(--mute);
+}
 .pkb {
   flex-wrap: nowrap;
   overflow-x: auto;

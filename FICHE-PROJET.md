@@ -130,6 +130,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - export PDF, onglets de chansons ouvertes, historique, listes avec navigation.
 - **Éditeur :**
   - trois modes (Accords, Paroles, Texte), annuler et rétablir ;
+  - Tout replier/déplier (S4, specs 4.1 § 1.7) : sur téléphone et tablette sans volet, en bas à gauche de la barre du plan comme en lecture (bouton `fall` de `rDock`) ; dans le volet sur grand écran ; dans l'en-tête seulement quand le volet est masqué ;
+  - choix d'accord (et d'une case de grille) : petit titre « Basse » au-dessus de la rangée `— /C /C# …` qui défile (`.pkl`, S4, § 1.8), comme « Durée » ;
   - menus en tuiles et lignes de réglage ;
   - grilles, groupes répétés, ×N libre jusqu'à 99 ;
   - modulations : clavier de notes, majeur ou mineur, transposition possible ;
