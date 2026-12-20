@@ -468,12 +468,12 @@ const A = {
       if (Math.abs(dy) > 1) window.scrollBy(0, dy);
     }
     if (S.view === 'edit') {
-      const fa = $('.erow2 [data-a=foldall]');
-      if (fa) {
-        const any = E.draft.parts.some(p => !FOLD.has(p.id));
+      const any = E.draft.parts.some(p => !FOLD.has(p.id));
+      document.querySelectorAll('.erow2 [data-a=foldall], #dock [data-a=foldall]').forEach(fa => {
         fa.innerHTML = ic(any ? 'up' : 'down');
         fa.setAttribute('aria-label', any ? 'Tout replier' : 'Tout déplier');
-      }
+        fa.title = any ? 'Tout replier' : 'Tout déplier';
+      });
     }
   },
   foldall: () => {
@@ -1955,12 +1955,14 @@ const A = {
   bexport: () => {
     const d = bkStamp();
     downloadFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'application/json');
+    bkMark();
     toast('Sauvegarde exportée dans tes téléchargements');
   },
   bshare: async () => {
     const d = bkStamp();
-    if (!(await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book')))
-      A.bexport();
+    const r = await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book');
+    if (!r) A.bexport();
+    else if (r !== 'abort') bkMark();
   },
   reload: () => {
     try {

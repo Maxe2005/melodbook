@@ -130,6 +130,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - export PDF, onglets de chansons ouvertes, historique, listes avec navigation.
 - **Éditeur :**
   - trois modes (Accords, Paroles, Texte), annuler et rétablir ;
+  - Tout replier/déplier (S4, specs 4.1 § 1.7) : sur téléphone et tablette sans volet, en bas à gauche de la barre du plan comme en lecture (bouton `fall` de `rDock`) ; dans le volet sur grand écran ; dans l'en-tête seulement quand le volet est masqué ;
+  - choix d'accord (et d'une case de grille) : petit titre « Basse » au-dessus de la rangée `— /C /C# …` qui défile (`.pkl`, S4, § 1.8), comme « Durée » ;
   - menus en tuiles et lignes de réglage ;
   - grilles, groupes répétés, ×N libre jusqu'à 99 ;
   - modulations : clavier de notes, majeur ou mineur, transposition possible ;
@@ -159,13 +161,14 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - tonalité calculée parmi les 24, sans les parties modulées ;
   - degrés et progressions connues (en étiquettes), alignés en colonnes, par partie ;
   - carte Modulations : une ligne par partie modulée (relation, préparation, cohérence), détails dépliables ;
-  - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, découpage, répétitions d'affilée.
+  - suggestions : fautes de frappe, incohérences entre parties répétées, écriture ♯/♭ mélangée, modulations, répétitions d’affilée, partie générique qui ressemble à un refrain (plus de suggestion de découpage depuis 4.1).
 - **Sauvegardes :**
   - export d'un fichier horodaté ;
   - page Sauvegardes : tableau comparatif de 2 à 5 fichiers, détail par catégories (« Voir les différences » chanson par chanson pour les versions plus récentes ou modifiées), « Récupérer ce qui manque » ou « Tout restaurer » ;
   - stockage persistant demandé au navigateur.
 - **Réglages :** thème, timbre des sons (Piano doux, Piano électrique, Feutré), métronome, bandeau Reprendre, bouton Recharger l'app.
-- **Page Plus (specs 4.0, 8.1) :** une liste de sections, chacune ouvre une sous-page avec ‹ Plus pour revenir : Compte et groupe (connexion, synchro, chansons à fusionner, groupe), Bibliothèque (historique, favoris UG), Sauvegardes (exporter, partager, importer un fichier, examiner, dossier sur ordinateur, stockage persistant), Affichage (thème, type d'affichage, volet, vertical ou horizontal, position en vertical, taille du texte), Lecture et scène (vitesse de défilement, bandeau Reprendre, mode scène, vidéo), Sons (timbre, métronome), À propos (partager l'app, recharger, version). **Un nouveau réglage va dans la branche de sa section dans `rMoreSec`** ; `prefSegm` (choix) et `prefStep` (− valeur +, bornes dans `PSTEP`) évitent de répéter le HTML. `rMore()` redessine la page ou la sous-page ouverte.
+- **Page Plus (specs 4.0, 8.1) :** une liste de sections, chacune ouvre une sous-page avec ‹ Plus pour revenir : Compte et groupe (connexion, synchro, chansons à fusionner, groupe), Bibliothèque (historique, favoris UG), Sauvegardes (exporter, partager, importer un fichier, examiner, dossier sur ordinateur, stockage persistant), Affichage (thème, type d'affichage, volet, vertical ou horizontal, position en vertical, taille du texte), Lecture et scène (vitesse de défilement, bandeau Reprendre, mode scène, vidéo), Sons (timbre, métronome), À propos (partager l'app, recharger, version). **Un nouveau réglage va dans la branche de sa section dans `rMoreSec`**, sous la forme d'un bloc `prefBlock(titre, choix, explication)` (specs 4.1, 1.2 : titre en gras 15 px, choix, explication grise ; 18 px et un trait fin entre deux blocs, dans un conteneur `.psets`) ; `prefSegm` (choix) et `prefStep` (− valeur +, bornes dans `PSTEP`) fournissent le choix. Les choix de position suivent l'ordre de l'écran (Volet : À gauche | À droite). `rMore()` redessine la page ou la sous-page ouverte.
+- **Bas de la page Plus (specs 4.1, 1.3) :** `plusFootHTML()`, aussi en bas de À propos, une information par ligne : version ; état (`plusState()` : sans compte, non connecté, connecté et sauvegarde active, envoi en cours, hors ligne, synchro en erreur avec un lien vers Compte et groupe) ; dernière sauvegarde (dernière synchro réussie, sinon dernier fichier exporté) ; Stockage (`storeLine()`, taille donnée par `navigator.storage.estimate()`, que O1 complète pour le mode en ligne seulement). Deux dates sont retenues sur l'appareil : `meta` › `cloud` › `at` (posée par `clState('ok')` quand tout est identique en ligne, remise à zéro au changement de compte) et `meta` › `bkAt` (`bkMark()` après Exporter, Partager la sauvegarde ou une écriture dans le dossier). Mise à jour par `plusFootRefresh()`, appelée par `clRefresh` et sur `online`/`offline`. Le résumé de À propos ne montre que la version.
 - **Comportements voulus :**
   - tirer la page vers le bas ne la recharge pas ;
   - fermer l'analyse ou le mode apprentissage referme aussi les outils.
