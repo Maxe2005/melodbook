@@ -67,7 +67,7 @@ function rList() {
     .map((id, i) => {
       const s = S.songs.get(id);
       if (!s) return '';
-      return `<li class="lrow"><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title)}${gOn ? grpTag(s, { on: gOn }) : ''}</span><span class="a1">${esc(s.artist || '')}</span></span></button><button class="ib" data-a="lup" data-i="${i}" aria-label="Monter">${ic('up')}</button><button class="ib" data-a="ldown" data-i="${i}" aria-label="Descendre">${ic('down')}</button><button class="ib" data-a="lrm" data-i="${i}" aria-label="Retirer de la liste">${ic('x')}</button></li>`;
+      return `<li class="lrow" data-i="${i}"><span class="lgrip" aria-hidden="true" title="Glisser pour changer l’ordre">${ic('grip')}</span><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title)}${gOn ? grpTag(s, { on: gOn }) : ''}</span><span class="a1">${esc(s.artist || '')}</span></span></button><button class="ib" data-a="lsmenu" data-i="${i}" aria-label="Options de la chanson">${ic('dots')}</button></li>`;
     })
     .join('')}</ul>
   ${has ? '' : '<div class="empty"><p>Liste vide. Touche « Ajouter » pour y mettre des chansons.</p></div>'}`;
@@ -150,3 +150,102 @@ function newList(name, grp) {
   S.lists.set(id, l);
   return l;
 }
+
+/* ---------- glisser-déposer des chansons d'une liste (specs 4.3, § 4) ----------
+   Poignée ⠿ seulement : le glisser part tout de suite (souris ou doigt) ; le reste de la ligne ouvre la chanson.
+   Ligne d'insertion #pdgl, la page défile près des bords, une seule écriture à la fin (saveList). */
+let LDG = null;
+function ldgMove() {
+  const g = LDG;
+  g.it.style.transform = `translateY(${g.y - g.y0 + window.scrollY - g.s0}px)`;
+  let best = null,
+    bd = Infinity;
+  $$('#v-list .ll > .lrow').forEach(el => {
+    if (el === g.it) return;
+    const r = el.getBoundingClientRect(),
+      d = Math.max(r.top - g.y, 0, g.y - r.bottom);
+    if (d < bd) {
+      bd = d;
+      best = { el, r };
+    }
+  });
+  if (!best) return;
+  const after = g.y > best.r.top + best.r.height / 2;
+  let to = +best.el.dataset.i + (after ? 1 : 0);
+  if (to > g.from) to--;
+  g.to = to;
+  Object.assign(g.line.style, {
+    top: (after ? best.r.bottom : best.r.top) - 1.5 + 'px',
+    left: best.r.left + 'px',
+    width: best.r.width + 'px'
+  });
+  g.line.hidden = to === g.from;
+}
+function ldgTick() {
+  const g = LDG;
+  if (!g) return;
+  const z = 64,
+    v = g.y < z ? -Math.ceil(((z - g.y) / z) * 14) : g.y > innerHeight - z ? Math.ceil(((g.y - (innerHeight - z)) / z) * 14) : 0;
+  if (v) {
+    window.scrollBy(0, v);
+    ldgMove();
+  }
+  g.raf = requestAnimationFrame(ldgTick);
+}
+function ldgEnd(ok) {
+  const g = LDG;
+  LDG = null;
+  if (!g) return;
+  cancelAnimationFrame(g.raf);
+  g.it.classList.remove('pdgon');
+  g.it.style.transform = '';
+  document.body.classList.remove('pdg');
+  g.line.remove();
+  const l = S.lists.get(S.curList);
+  if (!ok || !l || g.to == null || g.to === g.from) return;
+  const a = [...l.songIds],
+    [id] = a.splice(g.from, 1);
+  a.splice(g.to, 0, id);
+  l.songIds = a;
+  saveList(l);
+  rList();
+  toast('Chanson déplacée');
+}
+document.addEventListener('pointerdown', e => {
+  if (LDG || S.view !== 'list' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const t = e.target.closest && e.target.closest('#v-list .lgrip');
+  if (!t) return;
+  e.preventDefault();
+  const it = t.closest('.lrow'),
+    line = document.createElement('div');
+  line.id = 'pdgl';
+  line.className = 'y';
+  document.body.appendChild(line);
+  LDG = { it, line, id: e.pointerId, from: +it.dataset.i, x0: e.clientX, y0: e.clientY, y: e.clientY, s0: window.scrollY };
+  it.classList.add('pdgon');
+  document.body.classList.add('pdg');
+  if (navigator.vibrate) navigator.vibrate(12);
+  ldgMove();
+  LDG.raf = requestAnimationFrame(ldgTick);
+});
+document.addEventListener('pointermove', e => {
+  if (!LDG || e.pointerId !== LDG.id) return;
+  LDG.y = e.clientY;
+  e.preventDefault();
+  ldgMove();
+});
+document.addEventListener(
+  'touchmove',
+  e => {
+    if (LDG) e.preventDefault();
+  },
+  { passive: false }
+);
+document.addEventListener('contextmenu', e => {
+  if (LDG) e.preventDefault();
+});
+document.addEventListener('pointerup', e => LDG && e.pointerId === LDG.id && ldgEnd(true));
+document.addEventListener('pointercancel', e => LDG && e.pointerId === LDG.id && ldgEnd(false));
+document.addEventListener('keydown', e => {
+  if (LDG && e.key === 'Escape') ldgEnd(false);
+});
