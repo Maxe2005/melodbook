@@ -7,9 +7,9 @@ try {
 
 /* ---------- personnalisation (specs 4.2, 10.2 et 10.3) ----------
    Les tables ci-dessous servent à l'app entière (ce fichier est le premier script chargé). */
-/* surlignage : [libellé, fond clair, fond sombre, accords clair, accords sombre] ; contrastes ≥ 4,5 vérifiés */
+/* surlignage : le jaune (défaut, --acc d'origine) n'est pas dans le nuancier : c'est la pastille D (HL_DEF) ; [libellé, fond clair, fond sombre, accords clair, accords sombre] ; contrastes ≥ 4,5 vérifiés */
+const HL_DEF = '#ffc94a';
 const HL_SET = {
-  jaune: ['Jaune', '#ffc94a', '#ffc94a', '#b35c00', '#ffc94a'],
   orange: ['Orange', '#ff9a4a', '#ff9a4a', '#b3430a', '#ffa766'],
   vert: ['Vert', '#6fd08c', '#6fd08c', '#1f7a3d', '#7fdc9a'],
   bleu: ['Bleu', '#6ab7ff', '#6ab7ff', '#1a5fa8', '#8cc8ff'],
@@ -40,7 +40,7 @@ function applyPerso(p) {
     else delete r.dataset[FONT_KEYS[k]];
   }
   const h = p && HL_SET[p.hl];
-  if (h && p.hl !== 'jaune') {
+  if (h) {
     r.style.setProperty('--acc', `light-dark(${h[1]}, ${h[2]})`);
     r.style.setProperty('--ch', `light-dark(${h[3]}, ${h[4]})`);
   } else {

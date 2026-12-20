@@ -323,21 +323,68 @@ function fontSegm(k) {
 function fontPreview() {
   return `<div class="card2 fprev" aria-label="Aperçu des polices"><div class="sb"><div class="ln cl"><span class="u"><b>Am</b><span>Je marche </span></span><span class="u"><b>F</b><span>sur les </span></span><span class="u"><b>C</b><span>mots</span></span></div></div><pre class="lc" style="margin:8px 0 0">Am     F    C</pre></div>`;
 }
+/* nuancier sur une ligne (specs 4.3, § 9) : couleur choisie en premier, trait, puis les autres dans l'ordre du
+   nuancier (pastille D en tête) ; items : [id, libellé, couleur CSS], id « » = Par défaut */
+function swatchRow(label, items, cur, act, extra) {
+  const btn = ([id, l, c]) => {
+    const on = cur === id,
+      d = id === '';
+    return `<button data-a="${act}"${extra} data-v="${id}" class="${on ? 'on' : ''}${d ? ' sdef' : ''}" style="--sw:${c}" aria-label="${esc(l)}" aria-pressed="${on}" title="${esc(l)}">${on ? ic('check') : d ? 'D' : ''}</button>`;
+  };
+  const first = items.find(x => x[0] === cur) || items[0];
+  return `<div class="swat" role="group" aria-label="${esc(label)}">${btn(first)}<i class="ssep" aria-hidden="true"></i>${items
+    .filter(x => x !== first)
+    .map(btn)
+    .join('')}</div>`;
+}
 function swatchHL() {
   const cur = HL_SET[S.prefs.hl] ? S.prefs.hl : '';
-  return `<div class="swat" role="group" aria-label="Couleur de surlignage">${Object.entries(HL_SET)
-    .map(
-      ([id, h]) =>
-        `<button data-a="hl" data-v="${id}" class="${cur === id ? 'on' : ''}" style="--sw:light-dark(${h[1]}, ${h[2]})" aria-label="${h[0]}" aria-pressed="${cur === id}" title="${h[0]}">${cur === id ? ic('check') : ''}</button>`
-    )
-    .join('')}<button class="sdef${cur ? '' : ' on'}" data-a="hl" data-v="" aria-pressed="${!cur}">Par défaut</button></div>`;
+  return swatchRow(
+    'Couleur de surlignage',
+    [['', 'Par défaut', HL_DEF], ...Object.entries(HL_SET).map(([id, h]) => [id, h[0], `light-dark(${h[1]}, ${h[2]})`])],
+    cur,
+    'hl',
+    ''
+  );
 }
+/* couleur d'origine du type ; une couleur du nuancier identique à celle-ci est la pastille D (pas de doublon) */
+const pcOrig = t => PT[t][1];
+const pcIsDef = (t, id) => {
+  const c = PC_SET.find(x => x[0] === id);
+  return !c || c[2] === pcOrig(t);
+};
 function swatchPC(t) {
-  const cur = S.prefs.pc && PC_SET.some(x => x[0] === S.prefs.pc[t]) ? S.prefs.pc[t] : '';
-  return `<div class="swat" role="group" aria-label="Couleur : ${PT[t][0]}">${PC_SET.map(
-    ([id, l, c]) =>
-      `<button data-a="pcl" data-t="${t}" data-v="${id}" class="${cur === id ? 'on' : ''}" style="--sw:${c}" aria-label="${l}" aria-pressed="${cur === id}" title="${l}">${cur === id ? ic('check') : ''}</button>`
-  ).join('')}<button class="sdef${cur ? '' : ' on'}" data-a="pcl" data-t="${t}" data-v="" aria-pressed="${!cur}">Par défaut</button></div>`;
+  const v = S.prefs.pc && S.prefs.pc[t],
+    cur = v && !pcIsDef(t, v) ? v : '';
+  return swatchRow(
+    'Couleur : ' + PT[t][0],
+    [['', 'Par défaut', pcOrig(t)], ...PC_SET.filter(x => x[2] !== pcOrig(t))],
+    cur,
+    'pcl',
+    ` data-t="${t}"`
+  );
+}
+/* molette de la souris → défilement horizontal du nuancier (le doigt et le clavier défilent déjà) */
+document.addEventListener(
+  'wheel',
+  e => {
+    const w = e.target.closest && e.target.closest('.swat');
+    if (!w || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || w.scrollWidth <= w.clientWidth) return;
+    e.preventDefault();
+    w.scrollLeft += e.deltaY;
+  },
+  { passive: false }
+);
+/* fondu sur le bord droit seulement quand le nuancier déborde ; il disparaît en fin de défilement */
+function swatFade() {
+  document.querySelectorAll('#v-mset .swat').forEach(w => {
+    const upd = () => {
+      w.classList.toggle('fade', w.scrollWidth > w.clientWidth + 1);
+      w.classList.toggle('end', w.scrollLeft + w.clientWidth >= w.scrollWidth - 2);
+    };
+    upd();
+    w.addEventListener('scroll', upd, { passive: true });
+  });
 }
 /* blocs Polices et Couleurs de Plus › Apparence */
 function persoHTML() {
@@ -750,5 +797,6 @@ async function rMoreSec() {
   }
   $('#v-mset').innerHTML =
     `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>${sec[1]}</h1>${h}`;
+  if (k === 'appar') swatFade();
   if (k === 'sauve') stoLoad(); // mesure l'espace utilisé après l'affichage
 }

@@ -156,11 +156,23 @@
 /* nuanciers de couleur */
 .swat {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 8px;
   margin: 8px 0 2px;
+  padding: 6px 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.swat.fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.swat.fade.end {
+  mask-image: none;
 }
 .swat button {
+  flex: 0 0 auto;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -177,12 +189,16 @@
   outline-offset: 2px;
 }
 .swat button.sdef {
-  width: auto;
-  border-radius: 18px;
-  padding: 0 12px;
-  background: var(--s1);
-  color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c1c1c;
+}
+.swat .ssep {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 28px;
+  background: var(--line);
+  margin: 0 2px;
 }
 .swat button .i {
   width: 18px;

@@ -410,8 +410,8 @@ Chaque choix est écrit dans sa propre police, et l’aperçu montre une ligne d
 Les polices sont dans l’app et marchent hors ligne. Le PDF les charge au moment de l’export : la toute première fois, il faut du réseau (sinon le PDF garde ses polices habituelles).
 
 ## Couleurs
-- **Couleur de surlignage** : jaune (par défaut), orange, vert, bleu, rose ou violet, avec une version claire et une version sombre.
-- **Couleur des parties** : pour chaque type (intro, couplet, pré-refrain, refrain, pont, solo, outro), une couleur d’un nuancier, ou « Par défaut ». Elle sert en lecture, dans le plan, l’éditeur, le mode scène et le PDF.
+- **Couleur de surlignage** : la pastille « D » est la couleur par défaut (jaune) ; orange, vert, bleu, rose ou violet, avec une version claire et une version sombre. Chaque nuancier tient sur une ligne qui défile sur le côté ; la couleur choisie passe en premier.
+- **Couleur des parties** : pour chaque type (intro, couplet, pré-refrain, refrain, pont, solo, outro), une couleur d’un nuancier, ou la pastille « D » (par défaut, la couleur d’origine du type). Elle sert en lecture, dans le plan, l’éditeur, le mode scène et le PDF.
 
 Une fois connecté, tes couleurs te suivent sur tous tes appareils.
 

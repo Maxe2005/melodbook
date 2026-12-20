@@ -2034,7 +2034,7 @@ const A = {
       v = b.dataset.v;
     if (!PT[t]) return;
     const pc = { ...(S.prefs.pc || {}) };
-    if (PC_SET.some(x => x[0] === v)) pc[t] = v;
+    if (PC_SET.some(x => x[0] === v) && !pcIsDef(t, v)) pc[t] = v;
     else delete pc[t];
     if (Object.keys(pc).length) S.prefs.pc = pc;
     else delete S.prefs.pc;
