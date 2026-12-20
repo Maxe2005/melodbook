@@ -40,7 +40,7 @@ const instrOnly = fn =>
     if (isSinger()) return;
     return fn.apply(this, arguments);
   };
-for (const k of ['tup', 'tdown', 'acc', 'learn', 'learnall', 'anopen', 'reset'])
+for (const k of ['tup', 'tdown', 'learn', 'anopen', 'reset'])
   if (A[k]) A[k] = instrOnly(A[k]);
 
 /* ---------- vue Guitariste (specs 4.0, section 7.2, tâche K2) ----------

@@ -91,6 +91,10 @@
 .g6 button.on {
   color: var(--ch);
 }
+/* sans le bouton ♯/♭ : « Plus d'options » prend deux cases, la rangée reste pleine (5 cases en vue Chanteur, g5) */
+.g6:not(.g5) > [data-a='smenu'] {
+  grid-column: span 2;
+}
 nav.tabs {
   position: fixed;
   left: 0;
