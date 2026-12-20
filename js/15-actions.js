@@ -401,6 +401,10 @@ const A = {
     rSearch();
     window.scrollTo(0, 0);
   },
+  artfavonly: () => {
+    artFavOnly = !artFavOnly;
+    rArtists();
+  },
   artclear: () => {
     S.artist = null;
     rSearch();

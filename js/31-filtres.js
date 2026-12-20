@@ -334,7 +334,11 @@ function spUpdate(P) {
   P.rows = rows;
   r.querySelector('.spk').classList.toggle('none', !S.songs.size);
   const fb = $('.spfb', r);
-  fb.innerHTML = ic('filter') + '<span>Filtres' + (nAct ? ' · ' + nAct : '') + '</span>';
+  const fl = nAct ? `Filtres, ${nAct} ${nAct > 1 ? 'actifs' : 'actif'}` : 'Filtres';
+  fb.innerHTML = ic('filter') + (nAct ? `<span class="spn" aria-hidden="true">${nAct}</span>` : '');
+  fb.setAttribute('aria-label', fl);
+  fb.title = fl;
+  fb.classList.toggle('has', nAct > 0);
   fb.classList.toggle('on', open || nAct > 0);
   fb.setAttribute('aria-expanded', open);
   $('.sphead', r).innerHTML = (o.head && o.head(P)) || '';

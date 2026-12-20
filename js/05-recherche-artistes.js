@@ -178,16 +178,25 @@ document.addEventListener(
   { passive: false }
 );
 /* mode Artistes : même découpage en mots sur le nom de l'artiste */
+/* filtre « artistes favoris seulement » : gardé pendant la session */
+let artFavOnly = false;
 function rArtists() {
   const r = $('#spk');
   if (!r.querySelector(':scope > .spk[data-pk="artists"]'))
-    r.innerHTML = `<div class="spk" data-pk="artists"><div class="spbar"><div class="srch">${ic('search')}<input type="search" id="q" placeholder="Chercher un artiste" autocomplete="off" aria-label="Chercher un artiste"></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul></div>`;
+    r.innerHTML = `<div class="spk" data-pk="artists"><div class="spbar"><div class="sprow"><div class="srch">${ic('search')}<input type="search" id="q" placeholder="Chercher un artiste" autocomplete="off" aria-label="Chercher un artiste"></div><button class="btn spfb fav" data-a="artfavonly" title="Artistes favoris seulement" aria-label="Artistes favoris seulement"></button></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul></div>`;
   const inp = $('#q', r);
   if (inp.value !== S.q) inp.value = S.q;
   const raw = S.q.trim(),
     Q = raw ? srParse(raw) : null,
     AI = artistIndex(),
-    idx = [...AI.values()]
+    favSet = new Set(S.prefs.favArt || []),
+    fo = artFavOnly,
+    fb = $('.spfb.fav', r);
+  fb.innerHTML = ic('star', fo ? 1 : 0);
+  fb.setAttribute('aria-pressed', fo);
+  fb.classList.toggle('on', fo);
+  const idx = [...AI.values()]
+      .filter(e => !fo || favSet.has(e.k))
       .map(e => ({ e, k: Q ? rankFields(Q, srWords(e.name), '', '') : { r: 0, sub: 0 } }))
       .filter(x => !Q || x.k.r)
       .sort(
@@ -198,23 +207,19 @@ function rArtists() {
       )
       .map(x => x.e);
   const none = [...S.songs.values()].filter(s => !(s.artist || '').trim()).length;
-  const favA = (S.prefs.favArt || []).filter(k => AI.has(k)),
-    recA = (S.prefs.recArt || []).filter(k => AI.has(k)).slice(0, 6),
+  const recA = (S.prefs.recArt || []).filter(k => AI.has(k)).slice(0, 6),
     chip = k => {
       const e = AI.get(k);
       return `<button data-a="artopen" data-k="${esc(k)}"><span>${esc(e.name)}</span><small>${plural(e.count, 'chanson')}</small></button>`;
     };
-  $('.sphead', r).innerHTML = Q
+  $('.sphead', r).innerHTML = Q || fo
     ? ''
-    : (favA.length
-        ? `<p class="sm" style="margin-top:8px">Artistes favoris</p><div class="pills afavs">${favA.map(k => `<button class="pill" data-a="artopen" data-k="${esc(k)}"><span>${esc(AI.get(k).name)}</span>${ic('star', 1)}</button>`).join('')}</div>`
-        : '') +
-      (recA.length
+    : (recA.length
         ? `<p class="sm" style="margin-top:8px">Récemment consultés</p><div class="recent">${recA.map(chip).join('')}</div>`
         : '');
   sbMeasure();
   $('.spcount', r).textContent =
-    plural(idx.length, 'artiste') + (Q ? (idx.length > 1 ? ' trouvés' : ' trouvé') : '');
+    (fo ? `${idx.length} ${idx.length > 1 ? 'artistes favoris' : 'artiste favori'}` : plural(idx.length, 'artiste')) + (Q ? (idx.length > 1 ? ' trouvés' : ' trouvé') : '');
   $('.spres', r).innerHTML =
     idx
       .map(e => {
@@ -222,7 +227,9 @@ function rArtists() {
         return `<li><button class="o" data-a="artopen" data-k="${esc(e.k)}"><span class="t1">${esc(e.name)}</span><span class="a1">${plural(e.count, 'chanson')}${Object.keys(e.names).length > 1 ? ' · ' + Object.keys(e.names).length + ' orthographes' : ''}</span></button><button class="ib afav${fv ? ' on' : ''}" data-a="artfav" data-k="${esc(e.k)}" aria-label="${fv ? 'Retirer des' : 'Ajouter aux'} artistes favoris" aria-pressed="${fv}">${ic('star', fv ? 1 : 0)}</button></li>`;
       })
       .join('') +
-      (none && !Q
+      (none && !Q && !fo
         ? `<li><button class="o" data-a="artopen" data-k=""><span class="t1" style="color:var(--mute)">Sans artiste</span><span class="a1">${plural(none, 'chanson')}</span></button></li>`
-        : '') || '<li class="empty" style="display:block;border:0"><p>Aucun artiste ne correspond.</p></li>';
+        : '') || (fo && !favSet.size
+        ? '<li class="empty" style="display:block;border:0"><p>Aucun artiste favori pour l’instant. Ouvre la page d’un artiste et touche l’étoile pour l’ajouter.</p></li>'
+        : '<li class="empty" style="display:block;border:0"><p>Aucun artiste ne correspond.</p></li>');
 }
