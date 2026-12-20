@@ -239,6 +239,39 @@ function prefStep(k, label, val) {
   return `<div class="pstep"><button class="ib" data-a="pstep" data-k="${k}" data-d="-1" aria-label="${label} : moins">${ic('minus')}</button><span>${val}</span><button class="ib" data-a="pstep" data-k="${k}" data-d="1" aria-label="${label} : plus">${ic('plus')}</button></div>`;
 }
 const PSTEP = { font: [12, 30], speed: [1, 10] };
+/* réglages du mode scène (pédale, pas en vertical) : Plus › Lecture et scène et fenêtre « Réglages de la scène » */
+function stageNavBlocks(P) {
+  return `${prefBlock(
+     'Mode scène : la pédale avance',
+     prefSegm(
+       'stageNav',
+       [
+         ['line', 'Ligne par ligne'],
+         ['page', 'Par page']
+       ],
+       P.stageNav === 'page' ? 'page' : 'line'
+     ),
+     P.stageNav === 'page'
+       ? 'En horizontal, une colonne par appui ; en vertical, la part de l’écran choisie ci-dessous.'
+       : 'Un appui passe à la ligne suivante (paroles, grille ou portée) ; les parties et groupes ×N sont rejoués.'
+   )}
+   ${
+     P.stageNav === 'page'
+       ? prefBlock(
+           'En vertical, un appui descend de',
+           prefSegm(
+             'stageStep',
+             [
+               ['0.125', '1/8'],
+               ['0.25', '1/4'],
+               ['0.5', '1/2']
+             ],
+             stageStepVal()
+           )
+         )
+       : ''
+   }`;
+}
 /* un réglage des sous-pages de Plus : titre, choix, puis explication grise (specs 4.1, 1.2).
    Les blocs se suivent dans un conteneur .psets (trait fin entre deux blocs). */
 function prefBlock(titre, choix, explication) {
@@ -655,36 +688,7 @@ async function rMoreSec() {
      ),
      'Après un toucher dans le plan, la partie s’éclaire brièvement de sa couleur.'
    )}
-   ${prefBlock(
-     'Mode scène : la pédale avance',
-     prefSegm(
-       'stageNav',
-       [
-         ['line', 'Ligne par ligne'],
-         ['page', 'Par page']
-       ],
-       P.stageNav === 'page' ? 'page' : 'line'
-     ),
-     P.stageNav === 'page'
-       ? 'En horizontal, une colonne par appui ; en vertical, la part de l’écran choisie ci-dessous.'
-       : 'Un appui passe à la ligne suivante (paroles, grille ou portée) ; les parties et groupes ×N sont rejoués.'
-   )}
-   ${
-     P.stageNav === 'page'
-       ? prefBlock(
-           'En vertical, un appui descend de',
-           prefSegm(
-             'stageStep',
-             [
-               ['0.25', '1/4'],
-               ['0.5', '1/2'],
-               ['0.75', '3/4']
-             ],
-             ['0.25', '0.75'].includes(P.stageStep) ? P.stageStep : '0.5'
-           )
-         )
-       : ''
-   }
+   ${stageNavBlocks(P)}
    ${prefBlock(
      'Voix secondaires (multi-voix)',
      prefSegm(

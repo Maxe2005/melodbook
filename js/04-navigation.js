@@ -29,6 +29,7 @@ function show(v, fromPop) {
     S.stage = false;
     document.body.classList.remove('stage');
     $('#stagebar').hidden = true;
+    $('#stagegear').hidden = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   if (v !== 'edit') closeTimer(true);

@@ -36,6 +36,7 @@ const DEVICE = (() => {
 /* ---------- icônes ---------- */
 const ICONS = {
   cols: 'M4 4h7v16H4zM13 4h7v16h-7z',
+  gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 00-2-1.2L14.3 3h-4l-.4 2.6a7 7 0 00-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 000 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 002 1.2l.4 2.6h4l.4-2.6a7 7 0 002-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z',
   stage: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   panel: 'M3 4h18v16H3zM9 4v16',
   folder: 'M3 6h6l2 2h10v11H3z',
@@ -247,7 +248,7 @@ const S = {
     rpBan: true,
     rpNext: true,
     stageNav: 'line',
-    stageStep: '0.5',
+    stageStep: '0.25',
     disp: 'auto',
     flow: 'v',
     align: 'c',

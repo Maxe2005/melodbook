@@ -268,6 +268,8 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
 - Au doigt : touche le tiers gauche de l’écran pour reculer, le reste pour avancer.
 - **Ligne par ligne** (par défaut) : la ligne à jouer est surlignée, et les reprises sont rejouées. **Par page** : chaque appui avance d’une colonne, ou d’une part de l’écran en vertical.
 - En fin de chanson, **Suivante** ouvre la chanson suivante de la liste, sans quitter la scène.
+- La **roue dentée**, en haut à gauche, ouvre les **Réglages de la scène** sans quitter : pédale et pas en vertical (1/8, 1/4 ou 1/2 d’écran), métronome (marche/arrêt, tempo, mesure, son), défilement automatique (vitesse, Retenir pour cette chanson). Tant que la fenêtre est ouverte, la pédale et le clavier ne font rien.
+- Avec la vue Guitariste, la barre des boutons est masquée ; une vignette **Capo** reste à côté du titre.
 - \`Échap\` ou **Quitter la scène** pour sortir.
 
 [[Réglages de la scène|msec:lecture]]`
