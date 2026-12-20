@@ -478,3 +478,13 @@ body.an .ln:hover {
   font-size: 14px;
   padding: 0 14px;
 }
+/* indicateur d'envoi après « Enregistrer » (répète en direct) */
+.sndst {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.sndst.ok {
+  color: var(--ch);
+}

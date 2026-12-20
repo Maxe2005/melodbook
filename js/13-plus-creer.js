@@ -609,6 +609,7 @@ async function rMoreSec() {
   } else if (k === 'apropos') {
     h = `<div class="card2"><h2>Partager l'app</h2><p class="sm">Envoie ce lien à tes amis : ils installent l'app sur leur téléphone, leur tablette ou leur ordinateur et ont leur propre Mélod’Book. Pour leur envoyer une chanson, utilise « Partager la chanson » dans ses options.</p><div class="url">${esc(url)}</div><div class="row"><button class="btn acc" data-a="shareapp">${ic('share')}Partager le lien</button><button class="btn" data-a="copyapp">${ic('copy')}Copier</button></div></div>
   <div class="card2"><h2>Recharger l’app</h2><p class="sm">Utile après une mise à jour. Tes chansons ouvertes en onglets sont conservées.</p><button class="btn w" style="margin-top:10px" data-a="reload">${ic('refresh')}Recharger l’app</button></div>
+  ${techHTML()}
   ${plusFootHTML()}`;
   }
   $('#v-mset').innerHTML =

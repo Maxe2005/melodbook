@@ -175,7 +175,7 @@ function rSong() {
   const k = s.shift || 0,
     key = songKey(s),
     yt = ytId(s.yt);
-  let h = `${cfBanner(s)}<header class="sh"><h1>${esc(s.title || 'Sans titre')}${grpTag(s, { no2: true })}</h1>${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${cfBanner(s)}<header class="sh"><h1>${esc(s.title || 'Sans titre')}${grpTag(s, { no2: true })}</h1>${sndHTML(s)}${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<span class="pill">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</span>`;
 

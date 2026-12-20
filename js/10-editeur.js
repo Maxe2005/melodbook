@@ -7,6 +7,8 @@ function openEditor(s, isNew) {
   if (staffPlayStop) staffPlayStop();
   E = {
     draft: clone(strip(s)),
+    orig: clone(strip(s)), // version de départ du brouillon (base des intégrations, répète en direct)
+    ext: null, // modification arrivée d'ailleurs pendant l'édition : { who, u }
     isNew: !!isNew,
     mode: (E && E.mode) || 'chords',
     undo: [],
@@ -211,10 +213,11 @@ function rEdit0() {
    ${vxEdMetaHTML(d)}
    <div class="s2"><label class="f" for="fn">Note générale</label><textarea id="fn" data-f="notes" rows="2">${esc(d.notes)}</textarea></div>
   </div></details>
-  <div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
+  <div id="eext"></div><div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
   $('#emeta').addEventListener('toggle', e => (E.metaOpen = e.target.open));
   updArt($('#fa'), false);
   if (d.yt) updYtHint($('#fy'), $('#fyh'));
+  edExtRefresh();
   rEditBody0();
   updUndo();
 }
@@ -330,7 +333,15 @@ function modModal(pi) {
   modal(`<h2>Modulation avant « ${esc(p.name)} »</h2><p class="sm" style="margin-bottom:8px">Tonalité jusqu'ici : <b>${esc(prev || 'non définie')}</b>. Nouvelle tonalité à partir de cette partie :</p>
   <p class="sm" style="margin:0 0 4px">Choisis la note puis majeur ou mineur :</p>
   <div class="pkr modroot">${ROOTS.map(r => `<button data-a="modroot" data-r="${r}" class="${S.modR === r ? 'on' : ''}">${r}</button>`).join('')}</div>
-  <div class="segm modq" style="margin:8px 0">${[['0', 'Majeur'], ['1', 'Mineur']].map(([k, l]) => `<button data-a="modq" data-v="${k}" class="${(S.modMi ? '1' : '0') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="segm modq" style="margin:8px 0">${[
+    ['0', 'Majeur'],
+    ['1', 'Mineur']
+  ]
+    .map(
+      ([k, l]) =>
+        `<button data-a="modq" data-v="${k}" class="${(S.modMi ? '1' : '0') === k ? 'on' : ''}">${l}</button>`
+    )
+    .join('')}</div>
   <label class="f" for="modv" style="margin-top:4px">Tonalité choisie (ou à taper)</label>
   <input type="text" id="modv" value="${esc(p.mod || '')}" placeholder="Dm, E, F#m…" autocomplete="off" autocapitalize="off">
   ${sugg ? `<div class="pkc modsug" style="margin-top:10px">${sugg}</div>` : ''}
@@ -891,6 +902,8 @@ function setMode(m) {
   }
 }
 async function saveEditor() {
+  // modifiée ailleurs pendant l'édition : on intègre d'abord, pour ne rien écraser
+  if (E.ext && !E.isNew) return edIntegrate(true);
   if (E.mode === 'text' && !applyText()) return;
   const d = E.draft;
   d.title = (d.title || '').trim() || 'Sans titre';
@@ -923,6 +936,58 @@ async function saveEditor() {
   );
   openSong(s.id);
   E = null;
+  clSendNow(s.id);
+}
+
+/* ---------- répète en direct : intégrer une modification arrivée pendant l'édition (§ 8.4) ---------- */
+function edExtRefresh() {
+  const e = $('#eext');
+  if (!e) return;
+  const x = E && E.ext;
+  e.innerHTML = x
+    ? `<div class="banner live">${ic('merge')}<span>${esc(x.who ? x.who + ' vient de modifier cette chanson.' : 'Cette chanson vient d’être modifiée sur un autre appareil.')}</span><button class="btn acc" data-a="edint">Intégrer</button></div>`
+    : '';
+}
+/* fusionne (diff3) la version arrivée dans le brouillon, depuis la version de départ du brouillon. Les passages
+   modifiés des deux côtés passent par l'écran de fusion. save : enregistrer ensuite. */
+function edIntegrate(save) {
+  if (!E || !E.ext) return save ? saveEditor() : undefined;
+  if (E.mode === 'text' && E.text !== E.text0 && !applyText()) return;
+  const id = E.draft.id,
+    theirs = S.songs.get(id),
+    who = E.ext.who;
+  if (!theirs) {
+    // supprimée ailleurs : le brouillon sera enregistré (une modification l'emporte sur une suppression)
+    E.ext = null;
+    edExtRefresh();
+    return save ? saveEditor() : toast('Chanson supprimée ailleurs : enregistre pour la garder');
+  }
+  const fin = song => {
+    if (!E || E.draft.id !== id) return;
+    if (JSON.stringify(song) !== JSON.stringify(E.draft)) {
+      E.undo.push(JSON.stringify(E.draft));
+      E.redo = [];
+      E.draft = song;
+    }
+    E.orig = clone(strip(theirs));
+    E.ext = null;
+    if (E.mode === 'text') E.text0 = E.text = toChordPro(E.draft);
+    if (save) return saveEditor();
+    rEdit();
+    toast(who ? 'Modifications de ' + who + ' intégrées' : 'Modifications intégrées');
+  };
+  const res = mergeSongs(E.orig, E.draft, clone(strip(theirs)));
+  if (!res.conflicts.length) return fin(res.song);
+  mergeModal({
+    title: E.draft.title || theirs.title,
+    o: E.orig,
+    a: E.draft,
+    b: clone(strip(theirs)),
+    la: 'Ton brouillon',
+    lb: who || 'Autre appareil',
+    intro: `${who || 'Un autre appareil'} a modifié les mêmes passages que toi.`,
+    done: async song => fin(song)
+  });
 }
 
 /* mode apprentissage : notes d'un accord au piano */
