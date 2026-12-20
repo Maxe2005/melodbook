@@ -307,7 +307,7 @@ Les filtres en haut de la recherche trient tout cela.
 Favori, transposition, capo, ma voix et annotations perso ne partent jamais au groupe. En mode Annoter, choisis **Pour moi** ou **Pour le groupe**.
 
 ## Envoyer au groupe
-Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans Mes listes, envoie des listes de la même façon.
+Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. L’onglet Chansons a la même recherche par mots et les mêmes filtres que la recherche ; **Tout sélectionner** coche les chansons visibles avec les filtres en cours. Seules tes chansons perso sont à envoyer ; celles qui sont déjà dans la base commune sont rangées, grisées, dans une section repliée (une chanson à deux versions propose **Voir les différences**). L’onglet Listes indique « 8 chansons dont 3 à envoyer ». Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans Mes listes, envoie des listes de la même façon.
 
 ## Modifier une chanson commune
 Dans l’éditeur, choisis **Modifier : Les deux**, **Seulement perso** ou **Seulement groupe**. Les deux derniers créent deux versions à l’enregistrement.
