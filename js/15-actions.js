@@ -1053,7 +1053,6 @@ const A = {
       if (to !== 'l') {
         delete ln.vx;
         delete ln.voice;
-        delete ln.tag;
       }
       ln.k = to;
     }, false);

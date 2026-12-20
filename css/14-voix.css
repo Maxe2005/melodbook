@@ -1,4 +1,4 @@
-/* ---------- multi-voix : voix secondaires sous les paroles, attributions, indications ---------- */
+/* ---------- multi-voix : voix secondaires sous les paroles, attributions ---------- */
 .vxl .u > .vr {
   font-style: normal;
   font-size: 0.72em;
@@ -46,23 +46,6 @@
   margin-right: 0;
   font-size: 0.62em;
   vertical-align: middle;
-}
-.vind {
-  display: inline-block;
-  font-style: italic;
-  font-weight: 500;
-  font-size: 0.85em;
-  color: var(--mute);
-  border: 1px dashed currentColor;
-  border-radius: 4px;
-  padding: 0 0.35em;
-  margin: 0 0.35em 0 0;
-  line-height: 1.3;
-}
-.cl.vxl > .u > span > .vind {
-  font-size: 0.62em;
-  margin-left: 0.35em;
-  vertical-align: 0.2em;
 }
 
 /* ---------- éditeur multi-voix (V2) ---------- */
@@ -192,4 +175,206 @@
   font-weight: 600;
   text-align: center;
   color: var(--vc, var(--ink));
+}
+
+/* ---------- choix d'une voix en liste verticale (vxPickList, V3) ---------- */
+.vpl {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.vpl .vplq {
+  margin: 8px;
+  width: auto;
+}
+.vplr {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+  text-align: left;
+}
+.vpl > .vplr:first-child,
+.vplq + .vplr {
+  border-top: 0;
+}
+.vplr[hidden] {
+  display: none;
+}
+.vplr > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vplr.on {
+  font-weight: 700;
+  background: var(--s1);
+}
+.vplr > .i:last-child {
+  stroke-width: 2.6;
+}
+.vplr:hover {
+  background: var(--s1);
+}
+.vplr .vdot {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.6em;
+}
+.vpladd {
+  font-weight: 600;
+}
+.vpladd > .i {
+  margin-right: 0.4em;
+}
+.vplno {
+  margin: 8px 14px;
+}
+.vplft {
+  margin: 10px 0 0;
+}
+.vdot.vnone {
+  background: none;
+  border: 1.5px dashed var(--mute);
+}
+.vdot.vall {
+  background: conic-gradient(#d9480f, #2b8a3e, #1c7ed6, #ae3ec9, #d9480f);
+}
+
+/* ---------- mode « Attribuer les voix » (V3) ---------- */
+.vxas {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+  min-width: 0;
+}
+.vxas::-webkit-scrollbar {
+  display: none;
+}
+.vxap {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--vc, var(--line));
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vxap > .i {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+.vxap.on {
+  background: var(--vc, var(--ink));
+  border-color: var(--vc, var(--ink));
+  color: #fff;
+}
+.vxap.on:not([style]) {
+  color: var(--bg);
+}
+.vxap.on .vdot {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.vxap kbd {
+  font: 600 11px var(--mono);
+  opacity: 0.7;
+  margin-left: 6px;
+}
+.vxap.vxanew {
+  border-style: dashed;
+}
+#dock .vxabar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#dock .vxadone {
+  flex: none;
+}
+/* dans le volet : les pastilles passent à la ligne */
+.vxarl {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.vxarl .msec {
+  margin: 0;
+}
+.vxarl .vxas {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.vxarl > .sm {
+  margin: 0;
+}
+#rail .btn.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+/* les lignes : barre de la couleur de leur voix, le reste désactivé */
+#v-edit.vxa #ebody {
+  user-select: none;
+  -webkit-user-select: none;
+}
+#v-edit.vxa #ebody .el > *,
+#v-edit.vxa #ebody .eph > :not(.efold),
+#v-edit.vxa #ebody .evp > *,
+#v-edit.vxa #ebody .addl,
+#v-edit.vxa #ebody > .g2 {
+  pointer-events: none;
+}
+#v-edit.vxa #ebody .addl,
+#v-edit.vxa #ebody > .g2,
+#v-edit.vxa #ebody .lm,
+#v-edit.vxa #ebody .el.vxaoff {
+  opacity: 0.35;
+}
+#v-edit.vxa #ebanner {
+  display: none;
+}
+#v-edit.vxa #ebody .el.vxal {
+  cursor: pointer;
+  border-left: 4px solid var(--vc, transparent);
+  padding-left: 8px;
+  border-radius: 2px;
+}
+#v-edit.vxa #ebody .el.vxal:not([style*='--vc']) {
+  border-left: 4px dashed var(--line);
+}
+#v-edit.vxa #ebody .el.vxal.vxain {
+  border-left-style: dotted;
+}
+#v-edit.vxa #ebody .el.vxal:hover {
+  background: var(--s1);
+}
+#v-edit.vxa #ebody .eph.vxah {
+  cursor: pointer;
+  border-radius: 8px;
+  box-shadow: inset 0 -3px 0 var(--vc, var(--line));
+}
+#v-edit.vxa #ebody .eph.vxah:hover {
+  background: var(--s1);
 }

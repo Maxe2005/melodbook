@@ -183,7 +183,7 @@ function rEdit0() {
   const rl = edRailOn();
   $('#v-edit').innerHTML =
     `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><span class="et" id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
-  ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}</div>`}${grpEdScopeHTML()}</div>
+  ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button></div>`}${grpEdScopeHTML()}</div>
   <p class="sm" id="ehint"></p>
   <details class="emeta" ${E.metaOpen ? 'open' : ''} id="emeta"><summary>Infos de la chanson</summary><div class="grid">
    <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>
@@ -685,7 +685,7 @@ function lmenu(pi, li) {
       .join('')}</div>`
   )}
   ${srow('Répéter', repChips('lrepseg', 'lrep', ln.rep, 'l'))}
-  ${ln.k === 'l' ? snav('vxlpage', 'music', 'Voix et indication', vxEdLineVal(ln)) : ''}
+  ${ln.k === 'l' ? snav('vxlpage', 'music', 'Voix de la ligne', vxEdLineVal(ln)) : ''}
   ${lines.length - li >= 2 || gf ? snav('lgrpopen', 'layers', 'Groupe de lignes', gval, `data-g="${g >= 0 ? g : li}"`) : ''}
   <div class="srow note"><span class="sl">Note</span><textarea id="lnote" rows="${Math.min(4, Math.max(1, (ln.note || '').split('\n').length))}" placeholder="Ajouter une note sur cette ligne…">${esc(ln.note || '')}</textarea></div>
   </div>`);
