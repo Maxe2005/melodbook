@@ -463,6 +463,20 @@ async function rMoreSec() {
      ),
      'Auto : volet en paysage, barre du plan en bas en portrait. Barre en bas : touche la chanson pour ouvrir les outils.'
    )}
+   ${prefBlock(
+     'Volet d’accords',
+     prefSegm(
+       'cpPos',
+       [
+         ['auto', 'Auto'],
+         ['side', 'À côté du volet'],
+         ['other', 'De l’autre côté'],
+         ['bottom', 'En bas']
+       ],
+       S.prefs.cpPos || 'auto'
+     ),
+     'Sur ordinateur et tablette, en mode Accords de l’éditeur : le choix d’accord s’ouvre dans un volet au lieu d’une fenêtre. Auto : à côté du volet Plan et outils, en bas sur tablette en portrait. L’épingle le garde ouvert ; son bord se tire pour l’agrandir.'
+   )}
    ${
      big
        ? prefBlock(

@@ -28,7 +28,7 @@ const A = {
   },
   lopts: () => {
     modal(
-      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${(((S.lists.get(S.curList) || {}).songIds) || []).some(id => S.songs.has(id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Envoyer dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${((S.lists.get(S.curList) || {}).songIds || []).some(id => S.songs.has(id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Envoyer dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltog: () => {
@@ -1364,13 +1364,26 @@ const A = {
       lineOf(P.pi, P.li).ch.splice(P.idx, 1);
     }, false);
     const { pi, li } = P;
-    closeModal();
+    if (cpPane() && cpPinned()) {
+      // volet épinglé : la lettre reste sélectionnée, sans accord
+      Object.assign(P, {
+        idx: lineOf(pi, li).ch.findIndex(x => x.p === P.p),
+        val: '',
+        root: '',
+        q: '',
+        bass: ''
+      });
+      rLine(pi, li);
+      cpShow(true);
+      return;
+    }
+    pkEnd();
     rLine(pi, li);
   },
   pkmove: () => {
     const P = E.pk;
     E.moving = { pi: P.pi, li: P.li, idx: P.idx };
-    closeModal();
+    pkEnd();
     rEditBody();
   },
   mvcancel: () => {

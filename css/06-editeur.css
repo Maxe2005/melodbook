@@ -651,3 +651,30 @@
   flex: 1;
   min-width: 12em;
 }
+
+/* choix d'accord : groupes utiles au volet d'accords en bas (js/20), transparents ailleurs */
+.pkA,
+.pkB {
+  display: contents;
+}
+/* bouton Fermer des fenêtres d'accord et de case de grille (specs 4.2, § 6.3) */
+.btn.pkx {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+  gap: 4px;
+  font-weight: 600;
+}
+.pkgrab .btn.pkx {
+  margin-left: 4px;
+}
+.pkxrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+}
+.pkxrow .sm {
+  flex: 1;
+  margin: 0;
+}

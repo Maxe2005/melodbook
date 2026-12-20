@@ -242,7 +242,7 @@ function rEditBody0() {
   if (d.shift)
     b += `<div class="banner"><span>La chanson est affichée transposée (${d.shift > 0 ? '+' : ''}${d.shift}). Ici tu vois la tonalité d'origine.</span><button class="btn" data-a="bake">Appliquer la transposition</button></div>`;
   $('#ebanner').innerHTML = b;
-  setTimeout(() => (rDock(), edRailRefresh()), 0);
+  setTimeout(() => (rDock(), edRailRefresh(), cpSync()), 0);
   if (E.mode === 'text') {
     $('#ebody').innerHTML =
       `<textarea id="etx" spellcheck="false" autocapitalize="off" wrap="off">${esc(E.text)}</textarea><details class="help"><summary class="sm" style="min-height:40px;display:flex;align-items:center">Aide sur le format texte</summary><pre>{title: Titre}  {artist: Artiste}
@@ -532,8 +532,17 @@ function pickerOpen(pi, li, p, idx) {
   const ln = lineOf(pi, li);
   if (!ln) return;
   const c = idx >= 0 ? ln.ch[idx].c : '';
-  const m = c.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
+  const m = c.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/),
+    old = E.pk;
   E.pk = { pi, li, p, idx, root: m ? m[1] : '', q: m ? m[2] : '', bass: (m && m[3]) || '', val: c };
+  // volet d'accords (ordinateur, tablette : js/20) : l'ancienne lettre perd sa marque, le volet s'ouvre
+  if (cpPane()) {
+    E.cpShut = false;
+    if (old && (old.pi !== pi || old.li !== li)) rLine(old.pi, old.li);
+    rLine(pi, li);
+    cpShow();
+    return;
+  }
   rPicker(true);
   rLine(pi, li);
   requestAnimationFrame(() => {
@@ -548,15 +557,26 @@ function pickerOpen(pi, li, p, idx) {
     if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: 'smooth' });
   });
 }
-function rPicker(first) {
-  const P = E.pk,
-    ln = lineOf(P.pi, P.li),
+/* Le volet d'accords est défini dans js/20 (grand écran) ; ces valeurs par défaut servent au téléphone. */
+var cpPane = () => false,
+  cpPinned = () => false,
+  cpShow = () => {};
+/* bouton Fermer des fenêtres d'accord et de case de grille (specs 4.2, § 6.3) : ne modifie rien */
+const pkCloseBtn = (a = 'mclose') =>
+  `<button class="btn pkx" data-a="${a}" title="Fermer sans rien changer (Échap)">${ic('x')}Fermer</button>`;
+/* contenu du choix d'accord ; pane = dans le volet d'accords (sans réglage de taille, sans Annuler) */
+function pkHTML(P, pane) {
+  const ln = lineOf(P.pi, P.li),
     t = ln.text;
   const used = allChords(E.draft);
   const ctx = `${esc(t.slice(Math.max(0, P.p - 12), P.p))}<mark>${esc(t[P.p] && t[P.p] !== ' ' ? t[P.p] : '␣')}</mark>${esc(t.slice(P.p + 1, P.p + 13))}`;
   const sz = S.prefs.pkSize ?? 1,
     szl = ['Petite', 'Moyenne', 'Grande'];
-  const h = `<div class="pk"><div class="pktop"><div class="pkgrab"><button class="ib" data-a="pksize" data-d="-1" aria-label="Réduire la fenêtre" ${sz <= 0 ? 'aria-disabled="true"' : ''}>${ic('down')}</button><button class="hb" data-a="pksize" data-d="0" aria-label="Changer la taille de la fenêtre (${szl[sz]})"><span></span></button><button class="ib" data-a="pksize" data-d="1" aria-label="Agrandir la fenêtre" ${sz >= 2 ? 'aria-disabled="true"' : ''}>${ic('up')}</button></div><div class="pkh"><button class="ib" data-a="pkl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="pkr" aria-label="Une lettre à droite">${ic('right')}</button></div>
+  const grab = pane
+    ? ''
+    : `<div class="pkgrab"><button class="ib" data-a="pksize" data-d="-1" aria-label="Réduire la fenêtre" ${sz <= 0 ? 'aria-disabled="true"' : ''}>${ic('down')}</button><button class="hb" data-a="pksize" data-d="0" aria-label="Changer la taille de la fenêtre (${szl[sz]})"><span></span></button><button class="ib" data-a="pksize" data-d="1" aria-label="Agrandir la fenêtre" ${sz >= 2 ? 'aria-disabled="true"' : ''}>${ic('up')}</button>${pkCloseBtn()}</div>`;
+  const keys = pane && cpPinned() && layout() === 'pc' ? ' title="← → : lettre précédente ou suivante"' : '';
+  return `<div class="pk"><div class="pkA"><div class="pktop">${grab}<div class="pkh"${keys}><button class="ib" data-a="pkl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="pkr" aria-label="Une lettre à droite">${ic('right')}</button></div>
   <input type="text" id="pkv" value="${esc(P.val)}" placeholder="Accord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
   ${
     used.length
@@ -565,11 +585,29 @@ function rPicker(first) {
           .map(c => `<button data-a="pkuse" data-c="${esc(c)}">${esc(c)}</button>`)
           .join('')}</div>`
       : ''
-  }
-  <div class="pkr">${ROOTS.map(r => `<button data-a="pkroot" data-r="${r}" class="${P.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>
+  }</div>
+  <div class="pkB"><div class="pkr">${ROOTS.map(r => `<button data-a="pkroot" data-r="${r}" class="${P.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>
   <div class="pkq">${QUALS.map(q => `<button data-a="pkq" data-q="${q}" class="${P.q === q && P.root ? 'on' : ''}">${q || 'maj'}</button>`).join('')}</div>
-  <p class="pkl" id="pkbassl">Basse</p><div class="pkb" role="group" aria-labelledby="pkbassl">${['', ...ROOTS].map(r => `<button data-a="pkbass" data-r="${r}" class="${P.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
-  <div class="g3 pkact">${P.idx >= 0 ? `<button class="big dan" data-a="pkdel">${ic('trash')}Retirer</button><button class="big" data-a="pkmove">${ic('move')}Déplacer</button>` : `<button class="big" data-a="mclose">Annuler</button><span></span>`}<button class="big acc" data-a="pkok">${ic('check')}Placer</button></div></div>`;
+  <p class="pkl" id="pkbassl">Basse</p><div class="pkb" role="group" aria-labelledby="pkbassl">${['', ...ROOTS].map(r => `<button data-a="pkbass" data-r="${r}" class="${P.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div></div>
+  <div class="g3 pkact">${P.idx >= 0 ? `<button class="big dan" data-a="pkdel">${ic('trash')}Retirer</button><button class="big" data-a="pkmove">${ic('move')}Déplacer</button>` : pane ? '<span></span><span></span>' : `<button class="big" data-a="mclose">Annuler</button><span></span>`}<button class="big acc" data-a="pkok">${ic('check')}Placer</button></div></div>`;
+}
+/* le champ texte remplace les boutons de note, qualité et basse */
+function pkInput(P) {
+  const v = $('#pkv');
+  if (!v) return;
+  v.addEventListener('input', e => {
+    P.val = e.target.value.trim();
+    P.root = '';
+    P.q = '';
+    P.bass = '';
+    $$('.pkr button,.pkq button,.pkb button').forEach(b => b.classList.remove('on'));
+  });
+}
+function rPicker(first) {
+  if (cpPane()) return cpShow(true);
+  const P = E.pk,
+    sz = S.prefs.pkSize ?? 1,
+    h = pkHTML(P, false);
   if (first) modal(h, true);
   else {
     const c = $('#modal .card'),
@@ -582,13 +620,14 @@ function rPicker(first) {
     c.classList.add('pkcard');
     c.style.setProperty('--pkh', ['32vh', '50vh', '85vh'][sz]);
   }
-  $('#pkv').addEventListener('input', e => {
-    P.val = e.target.value.trim();
-    P.root = '';
-    P.q = '';
-    P.bass = '';
-    $$('.pkr button,.pkq button,.pkb button').forEach(b => b.classList.remove('on'));
-  });
+  pkInput(P);
+}
+/* fin du choix : la fenêtre se ferme ; le volet se replie, sauf épinglé (la sélection reste) */
+function pkEnd() {
+  if (cpPane()) {
+    E.pk = null;
+    cpShow();
+  } else closeModal();
 }
 const compose = P => (P.root ? P.root + P.q + (P.bass ? '/' + P.bass : '') : P.val);
 function placeChord(c) {
@@ -611,7 +650,21 @@ function placeChord(c) {
     ln.ch.sort((a, b) => a.p - b.p);
   }, false);
   const { pi, li } = P;
-  closeModal();
+  if (cpPane() && cpPinned()) {
+    // volet épinglé : la lettre reste sélectionnée, le volet montre l'accord posé
+    const m = c.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
+    Object.assign(P, {
+      idx: lineOf(pi, li).ch.findIndex(x => x.p === P.p),
+      val: c,
+      root: m ? m[1] : '',
+      q: m ? m[2] : '',
+      bass: (m && m[3]) || ''
+    });
+    rLine(pi, li);
+    cpShow(true);
+    return;
+  }
+  pkEnd();
   rLine(pi, li);
 }
 /* Groupe répété contenant la ligne li (index de sa 1re ligne) */
@@ -762,7 +815,7 @@ function rCell(first) {
     if (i >= 0) durs[i] = [b, l];
     else if (b < sig || b % sig === 0) durs.push([b, l]);
   });
-  const h = `<div class="pk"><div class="pktop"><p class="sm" style="margin:6px 0 0">${C.ci < 0 ? 'Nouvel accord dans la grille' : 'Accord ' + (C.ci + 1) + ' de la grille'} · mesure à ${sig} temps</p>
+  const h = `<div class="pk"><div class="pktop"><div class="pkxrow"><p class="sm">${C.ci < 0 ? 'Nouvel accord dans la grille' : 'Accord ' + (C.ci + 1) + ' de la grille'} · mesure à ${sig} temps</p>${pkCloseBtn()}</div>
   <input type="text" id="cellv" value="${esc(C.val)}" placeholder="Accord (ou N.C.)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
   ${
     used.length

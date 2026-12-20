@@ -171,3 +171,253 @@ body.efh main {
   min-width: 0;
   overflow-x: auto;
 }
+
+/* ---------- volet d'accords (specs 4.2, § 6.2) ----------
+   À côté du volet Plan et outils, de l'autre côté de la chanson, ou en bas. --rwr / --rwl : place prise
+   par le volet Plan et outils à droite ou à gauche ; --cpw / --cph : largeur ou hauteur du volet d'accords ;
+   --cpb : hauteur de la barre du plan en bas (tablette en portrait), au-dessus de laquelle il se pose. */
+body.rl {
+  --rwr: var(--rw);
+}
+body.rl.rleft {
+  --rwr: 0px;
+  --rwl: var(--rw);
+}
+#cpane {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--s1);
+  overscroll-behavior: contain;
+}
+#cpane[hidden] {
+  display: none;
+}
+body.cpr #cpane {
+  right: var(--rwr, 0px);
+  width: var(--cpw);
+  border-left: 1px solid var(--line);
+}
+body.cpl #cpane {
+  left: calc(var(--sbw, 0px) + var(--rwl, 0px));
+  width: var(--cpw);
+  border-right: 1px solid var(--line);
+}
+body.cpb #cpane {
+  top: auto;
+  bottom: var(--cpb, 0px);
+  left: calc(var(--sbw, 0px) + var(--rwl, 0px));
+  right: var(--rwr, 0px);
+  height: var(--cph);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px rgb(0 0 0/0.12);
+}
+/* la chanson garde sa place entre les volets */
+html body.cp.cpr main {
+  margin-right: calc(var(--rwr, 0px) + var(--cpw));
+  max-width: none;
+}
+html body.cp.cpl main {
+  margin-left: calc(var(--rwl, 0px) + var(--cpw));
+  max-width: none;
+}
+html body.cp.cpb main {
+  padding-bottom: calc(var(--cph) + 40px);
+}
+/* volet Plan et outils masqué : son petit bouton se pose contre le volet d'accords */
+body.rlh.cpr:not(.rleft) #railo {
+  right: var(--cpw);
+}
+body.rlh.rleft.cpl #railo {
+  left: calc(var(--sbw) + var(--cpw));
+}
+.cphd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cphd .msec {
+  flex: 1;
+  margin: 0;
+}
+.cppin.on {
+  color: var(--acc);
+  background: var(--bg);
+}
+.cpin {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+.cpempty {
+  margin: 14px 2px;
+}
+#cpane .pktop,
+#cpane .pkact {
+  background: var(--s1);
+}
+#cpane .pktop {
+  padding-top: 10px;
+}
+#cpane .pkact {
+  bottom: -12px;
+  margin-bottom: -12px;
+  padding-bottom: 12px;
+}
+#cpane .pkr {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+}
+/* sans accord sous la lettre : Placer prend toute la largeur */
+#cpane .pkact {
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+}
+#cpane .pkact > span:empty {
+  display: none;
+}
+/* en bas : saisie, boutons et accords utilisés à gauche ; notes, qualités et basse à droite */
+body.cpb #cpane .pk {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  column-gap: 16px;
+  row-gap: 8px;
+  align-items: start;
+}
+body.cpb #cpane .pktop {
+  grid-column: 1;
+  grid-row: 1;
+  position: static;
+  padding-top: 8px;
+}
+body.cpb #cpane .pkact {
+  grid-column: 1;
+  grid-row: 2;
+  position: static;
+  margin: 0;
+  padding: 0;
+}
+body.cpb #cpane .pkc {
+  grid-column: 1;
+  grid-row: 3;
+}
+body.cpb #cpane .pkB {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+}
+body.cpb #cpane .pkB .pkr {
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 4px;
+}
+body.cpb #cpane .pkr button {
+  padding: 0 2px;
+}
+body.cpb #cpane :is(.pkr, .pkq, .pkb, .pkc) button {
+  min-height: 38px;
+  min-width: 0;
+}
+body.cpb #cpane .pkq button {
+  min-width: 44px;
+}
+body.cpb #cpane #pkv {
+  font-size: 18px;
+  min-height: 44px;
+}
+body.cpb #cpane .pkact .big {
+  min-height: 42px;
+}
+/* bord intérieur à tirer : 16 px de prise, 8 px visibles au survol (comme #railr) */
+.cpgrip {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+body.cpr .cpgrip {
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 16px;
+  cursor: col-resize;
+}
+body.cpl .cpgrip {
+  top: 0;
+  bottom: 0;
+  right: -8px;
+  width: 16px;
+  cursor: col-resize;
+}
+body.cpb .cpgrip {
+  left: 0;
+  right: 0;
+  top: -8px;
+  height: 16px;
+  cursor: row-resize;
+}
+.cpgrip::after {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  border-radius: 4px;
+  background: var(--acc);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+body.cpb .cpgrip::after {
+  inset: 4px 0;
+}
+.cpgrip:hover::after,
+.cpgrip:focus-visible::after,
+body.cpdrag .cpgrip::after {
+  opacity: 0.35;
+}
+.cpgrip:focus-visible {
+  outline: none;
+}
+body.cpdrag {
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.cpdragh {
+  cursor: col-resize;
+}
+body.cpdragv {
+  cursor: row-resize;
+}
+/* petit bouton au bord pour rouvrir le volet épinglé et replié */
+#cpo {
+  position: fixed;
+  z-index: 4;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--s1);
+  color: var(--acc);
+  top: 50%;
+  width: 26px;
+  height: 72px;
+  margin-top: 40px;
+}
+#cpo[hidden] {
+  display: none;
+}
+body:not(.cpol) #cpo {
+  right: var(--rwr, 0px);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+}
+body.cpol #cpo {
+  left: calc(var(--sbw, 0px) + var(--rwl, 0px));
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}

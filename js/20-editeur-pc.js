@@ -16,7 +16,8 @@ function rEtPreview() {
     return;
   }
   const s = { ...E.draft, parts: r.parts, shift: 0 },
-    same = E.tparts && E.tparts.map(p => p.name + p.rep).join('|') === r.parts.map(p => p.name + p.rep).join('|');
+    same =
+      E.tparts && E.tparts.map(p => p.name + p.rep).join('|') === r.parts.map(p => p.name + p.rep).join('|');
   E.tparts = r.parts;
   if (!same) edRailRefresh();
   box.innerHTML = r.parts.length
@@ -102,11 +103,13 @@ function cardNear(tg) {
   pickerOpen = function (...a) {
     open0.apply(this, a);
     if (!wide()) return;
+    // volet épinglé : les flèches restent libres (← → d'une lettre à l'autre), taper un accord remplit le champ
+    if (cpPane() && cpPinned()) return;
     requestAnimationFrame(() => {
       pickerPlace();
       const v = $('#pkv');
       if (v) {
-        v.focus();
+        v.focus({ preventScroll: true });
         v.select();
       }
     });
@@ -121,9 +124,342 @@ document.addEventListener('keydown', e => {
     setTimeout(() => {
       pickerPlace();
       const v = $('#pkv');
-      if (v) v.focus();
+      if (v) v.focus({ preventScroll: true });
     }, 0);
   }
+});
+
+/* ---------- volet d'accords (specs 4.2, § 6.2) ----------
+   Sur ordinateur et tablette, en mode Accords de l'éditeur, le choix d'accord est un volet (#cpane) qui
+   s'ajoute au volet Plan et outils : à côté de lui, de l'autre côté de la chanson, ou en bas (réglage
+   cpPos : 'auto', 'side', 'other', 'bottom' ; auto = à côté, en bas sur tablette en portrait).
+   Non épinglé, il s'ouvre au toucher d'une lettre et se replie après le choix. Épinglé (cpPin), il reste
+   ouvert tout le mode Accords : toucher une lettre la sélectionne, ← → passent d'une lettre à l'autre,
+   une touche de caractère commence l'accord, Entrée le pose. Fermer, Échap ou le retour de l'appareil le
+   replient (un petit bouton au bord, #cpo, le rouvre quand il est épinglé). Son bord intérieur se tire
+   comme celui du volet Plan et outils : largeur (côtés) ou hauteur (en bas), retenue sur l'appareil,
+   une par affichage : S.prefs.cpW / cpH = {pc, tablet}. */
+const CPW_MIN = 260,
+  CPW_MAX = 560,
+  CPW_DEF = 320,
+  CPH_MIN = 170,
+  CPH_DEF = 280,
+  CP_STEP = 20;
+const cpHMax = () => Math.max(CPH_MIN, Math.round(innerHeight * 0.6));
+cpPane = () => wide() && S.view === 'edit' && !!E && E.mode === 'chords';
+cpPinned = () => !!S.prefs.cpPin;
+function cpPos() {
+  const v = S.prefs.cpPos || 'auto';
+  if (['side', 'other', 'bottom'].includes(v)) return v;
+  return layout() === 'tablet' && innerHeight > innerWidth ? 'bottom' : 'side';
+}
+/* côté du volet : 'l', 'r' ou 'b' ; « à côté » = du côté du volet Plan et outils (réglage sidePane) */
+function cpSide() {
+  const p = cpPos();
+  if (p === 'bottom') return 'b';
+  const left = S.prefs.sidePane === 'left';
+  return (p === 'side') === left ? 'l' : 'r';
+}
+const cpVis = () => cpPane() && (!!E.pk || (cpPinned() && !E.cpShut));
+const cpClamp = (v, b) =>
+  Math.round(b ? Math.max(CPH_MIN, Math.min(cpHMax(), v)) : Math.max(CPW_MIN, Math.min(CPW_MAX, v)));
+function cpSize(b) {
+  const o = S.prefs[b ? 'cpH' : 'cpW'],
+    v = o && typeof o === 'object' ? +o[railLay()] : NaN;
+  return isFinite(v) && v > 0 ? cpClamp(v, b) : b ? CPH_DEF : CPW_DEF;
+}
+let cpNow = 0,
+  cpWas = '';
+/* pose les classes du corps (place de la chanson), la taille, et dessine le volet ; draw = contenu à refaire */
+function cpSync(draw = true) {
+  const pane = $('#cpane'),
+    b = document.body,
+    on = cpVis();
+  if (on && E.pk && !lineOf(E.pk.pi, E.pk.li)) E.pk = null; // ligne disparue (Annuler, suppression…)
+  const sd = on ? cpSide() : '';
+  b.classList.toggle('cp', on);
+  ['l', 'r', 'b'].forEach(k => b.classList.toggle('cp' + k, sd === k));
+  const o = $('#cpo');
+  o.hidden = !(cpPane() && cpPinned() && !on);
+  b.classList.toggle('cpol', !o.hidden && cpSide() === 'l');
+  if (!o.hidden) o.innerHTML = ic(cpSide() === 'l' ? 'right' : 'back');
+  if (on) {
+    const d = $('#dock');
+    b.style.setProperty(
+      '--cpb',
+      (d && !d.hidden && d.offsetHeight ? Math.max(0, innerHeight - d.getBoundingClientRect().top) : 0) + 'px'
+    );
+    cpSet(cpSize(sd === 'b'), false, true);
+    if (draw || !pane.firstChild) rCpane();
+  } else if (!pane.hidden) {
+    pane.hidden = true;
+    pane.innerHTML = '';
+  }
+  const key = sd + (on ? cpNow : '');
+  if (key !== cpWas) {
+    cpWas = key;
+    updFlow();
+  }
+}
+/* nouvelle taille : variable CSS --cpw ou --cph ; save = retenue sur l'appareil */
+let cpRaf = 0;
+function cpSet(v, save, quiet) {
+  const bt = cpSide() === 'b';
+  v = cpClamp(v, bt);
+  if (v !== cpNow || quiet) {
+    cpNow = v;
+    document.body.style.setProperty(bt ? '--cph' : '--cpw', v + 'px');
+    const g = $('#cpane .cpgrip');
+    if (g) {
+      g.setAttribute('aria-valuenow', v);
+      g.setAttribute('aria-valuetext', v + ' pixels');
+    }
+    if (!quiet) {
+      cancelAnimationFrame(cpRaf);
+      cpRaf = requestAnimationFrame(() => {
+        cpWas = cpSide() + cpNow;
+        updFlow();
+      });
+    }
+  }
+  if (save) {
+    const k = bt ? 'cpH' : 'cpW',
+      all = S.prefs[k] && typeof S.prefs[k] === 'object' ? S.prefs[k] : {};
+    if (all[railLay()] !== v) {
+      S.prefs[k] = { ...all, [railLay()]: v };
+      savePrefs();
+    }
+  }
+}
+function rCpane() {
+  const pane = $('#cpane'),
+    P = E.pk,
+    pin = cpPinned(),
+    bt = cpSide() === 'b',
+    old = pane.querySelector('.cpin'),
+    st = old ? old.scrollTop : 0,
+    v0 = document.activeElement && document.activeElement.id === 'pkv' ? document.activeElement : null,
+    sel = v0 ? [v0.selectionStart, v0.selectionEnd] : null;
+  if (P) {
+    const ln = lineOf(P.pi, P.li);
+    P.p = clamp(P.p, 0, ln.text.length);
+    if (!(P.idx >= 0 && ln.ch[P.idx] && ln.ch[P.idx].p === P.p)) P.idx = ln.ch.findIndex(x => x.p === P.p);
+  }
+  const lim = bt
+    ? `aria-valuemin="${CPH_MIN}" aria-valuemax="${cpHMax()}"`
+    : `aria-valuemin="${CPW_MIN}" aria-valuemax="${CPW_MAX}"`;
+  pane.innerHTML = `<div class="cpgrip" role="separator" aria-orientation="${bt ? 'horizontal' : 'vertical'}" tabindex="0" ${lim} aria-valuenow="${cpNow}" aria-label="${bt ? 'Hauteur' : 'Largeur'} du volet d’accords (flèches, double-clic : taille par défaut)"></div><div class="cphd"><p class="msec">Accord</p><button class="ib cppin${pin ? ' on' : ''}" data-a="cppin" aria-pressed="${pin}" title="${pin ? 'Ne plus garder le volet ouvert' : 'Garder le volet ouvert (épingler)'}" aria-label="Épingler le volet">${ic('pin')}</button>${pkCloseBtn('cpclose')}</div><div class="cpin">${
+    P
+      ? pkHTML(P, true)
+      : `<p class="sm cpempty">Touche une lettre ou un « · » pour la sélectionner.${layout() === 'pc' ? ' Ensuite, ← → passent d’une lettre à l’autre ; tape un accord puis Entrée pour le poser.' : ''}</p>`
+  }</div>`;
+  pane.hidden = false;
+  pane.querySelector('.cpin').scrollTop = st;
+  if (P) pkInput(P);
+  if (v0) {
+    const v = $('#pkv');
+    v.focus({ preventScroll: true });
+    try {
+      v.setSelectionRange(sel[0], sel[1]);
+    } catch (e) {}
+  }
+}
+/* la lettre sélectionnée reste visible : ni sous l'en-tête, ni sous le volet du bas, ni hors des colonnes */
+function cpReveal() {
+  const t = $('#ebody .ec.tg');
+  if (!t) return;
+  const bx = $('#ebx.fh');
+  if (bx) {
+    const r = t.getBoundingClientRect(),
+      br = bx.getBoundingClientRect();
+    if (r.left < br.left || r.right > br.right) edColGoto(t.closest('.el') || t, false);
+  }
+  const pane = $('#cpane'),
+    r = t.getBoundingClientRect(),
+    top = edH(),
+    bot =
+      document.body.classList.contains('cpb') && !pane.hidden
+        ? pane.getBoundingClientRect().top - 12
+        : flowBottom() - 12;
+  let dy = 0;
+  if (r.bottom > bot) dy = r.bottom - bot;
+  if (r.top - dy < top) dy = r.top - top;
+  if (Math.abs(dy) > 2) window.scrollBy(0, dy);
+}
+/* volet à jour ; la place de la chanson change à l'ouverture ou au repli : la zone de travail ne bouge pas */
+cpShow = function (contentOnly) {
+  if (contentOnly && cpVis() && !$('#cpane').hidden) {
+    rCpane();
+    return;
+  }
+  keepScroll(() => cpSync());
+  cpReveal();
+};
+/* lettre suivante ou précédente, d'une ligne de paroles à l'autre */
+function cpStep(d) {
+  const P = E.pk;
+  if (!P) return;
+  let { pi, li, p } = P;
+  p += d;
+  if (p < 0 || p > lineOf(pi, li).text.length) {
+    const els = $$('#ebody .el').filter(e => e.querySelector('.ec')),
+      i = els.findIndex(e => +e.dataset.pi === pi && +e.dataset.li === li),
+      nx = els[i + d];
+    if (i < 0 || !nx) return;
+    pi = +nx.dataset.pi;
+    li = +nx.dataset.li;
+    p = d > 0 ? 0 : lineOf(pi, li).text.length;
+  }
+  pickerOpen(
+    pi,
+    li,
+    p,
+    lineOf(pi, li).ch.findIndex(x => x.p === p)
+  );
+}
+function cpClose() {
+  const P = E.pk;
+  if (cpPinned()) E.cpShut = true;
+  E.pk = null;
+  if (P) rLine(P.pi, P.li);
+  cpShow();
+}
+/* retour de l'appareil : replie le volet (js/04) */
+function cpBack() {
+  if (!cpVis()) return false;
+  cpClose();
+  return true;
+}
+Object.assign(A, {
+  cpclose: () => cpClose(),
+  cpopen: () => {
+    E.cpShut = false;
+    cpShow();
+  },
+  cppin: () => {
+    S.prefs.cpPin = !cpPinned();
+    savePrefs();
+    E.cpShut = false;
+    if (cpPinned()) cpShow(true);
+    else if (!E.pk) cpShow();
+    else rCpane();
+    toast(
+      cpPinned()
+        ? 'Volet épinglé : il reste ouvert en mode Accords'
+        : 'Le volet se repliera après chaque accord'
+    );
+  }
+});
+/* clavier du volet : Échap le replie ; épinglé, ← → changent de lettre, Entrée pose l'accord, une touche
+   de caractère commence l'accord dans le champ. Écouteur en capture : passe avant les flèches des colonnes. */
+document.addEventListener(
+  'keydown',
+  e => {
+    if (!cpVis() || !$('#modal').hidden || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      cpClose();
+      return;
+    }
+    if (!E.pk || !cpPinned()) return;
+    const inPk = e.target.id === 'pkv',
+      ed = editable(e.target);
+    if (ed && !inPk) return;
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (inPk ? e.altKey : !e.altKey && !e.shiftKey)) {
+      e.preventDefault();
+      e.stopPropagation();
+      cpStep(e.key === 'ArrowLeft' ? -1 : 1);
+      if (inPk) {
+        const v = $('#pkv');
+        if (v) v.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (ed || e.altKey) return;
+    if (e.key === 'Enter' && !e.target.closest('button, a, [role=separator]')) {
+      e.preventDefault();
+      e.stopPropagation();
+      A.pkok();
+      return;
+    }
+    if (e.key.length === 1 && /\S/.test(e.key) && !e.target.closest('[role=separator]')) {
+      const v = $('#pkv');
+      if (!v) return;
+      e.preventDefault();
+      e.stopPropagation();
+      v.focus({ preventScroll: true });
+      v.value = e.key;
+      v.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  },
+  true
+);
+/* bord intérieur du volet : souris ou doigt, flèches quand il a le focus, double-clic = taille par défaut */
+let CPD = null;
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest && e.target.closest('#cpane .cpgrip');
+  if (!g || e.button > 0) return;
+  e.preventDefault();
+  CPD = { x: e.clientX, y: e.clientY, v: cpNow || cpSize(cpSide() === 'b'), id: e.pointerId, s: cpSide() };
+  try {
+    g.setPointerCapture(e.pointerId);
+  } catch (er) {}
+  document.body.classList.add('cpdrag', CPD.s === 'b' ? 'cpdragv' : 'cpdragh');
+});
+document.addEventListener('pointermove', e => {
+  if (!CPD || e.pointerId !== CPD.id) return;
+  const d = CPD.s === 'b' ? CPD.y - e.clientY : CPD.s === 'l' ? e.clientX - CPD.x : CPD.x - e.clientX;
+  cpSet(CPD.v + d, false);
+});
+const cpDragEnd = () => {
+  if (!CPD) return;
+  CPD = null;
+  document.body.classList.remove('cpdrag', 'cpdragv', 'cpdragh');
+  cpSet(cpNow, true);
+};
+document.addEventListener('pointerup', cpDragEnd);
+document.addEventListener('pointercancel', cpDragEnd);
+document.addEventListener('dblclick', e => {
+  if (e.target.closest && e.target.closest('#cpane .cpgrip'))
+    cpSet(cpSide() === 'b' ? CPH_DEF : CPW_DEF, true);
+});
+document.addEventListener('keydown', e => {
+  if (!e.target.closest || !e.target.closest('#cpane .cpgrip')) return;
+  const sd = cpSide(),
+    k = e.key,
+    grow = sd === 'b' ? k === 'ArrowUp' : sd === 'l' ? k === 'ArrowRight' : k === 'ArrowLeft',
+    shrink = sd === 'b' ? k === 'ArrowDown' : sd === 'l' ? k === 'ArrowLeft' : k === 'ArrowRight';
+  if (!grow && !shrink) return;
+  e.preventDefault();
+  e.stopPropagation();
+  cpSet(cpNow + (grow ? CP_STEP : -CP_STEP), true);
+});
+/* le volet suit l'éditeur : changement de vue, de mode, volet Plan et outils, rotation de la tablette */
+{
+  const rs0 = railSync,
+    show0 = show,
+    fb0 = flowBottom;
+  railSync = function () {
+    const on = rs0();
+    cpSync(false);
+    return on;
+  };
+  show = function (...a) {
+    show0.apply(this, a);
+    cpSync(false);
+  };
+  // colonnes de l'éditeur en horizontal : elles s'arrêtent au-dessus du volet du bas
+  flowBottom = function () {
+    const b = fb0(),
+      p = $('#cpane');
+    return document.body.classList.contains('cpb') && p && !p.hidden
+      ? Math.min(b, p.getBoundingClientRect().top)
+      : b;
+  };
+}
+addEventListener('resize', () => {
+  if (S.view === 'edit' && E) cpSync();
 });
 
 /* glisser-déposer (souris) : la poignée est le bouton ⋯ de la partie ou de la ligne */
@@ -408,7 +744,8 @@ function edSnapLater() {
     const st = edStep(),
       max = bx.scrollWidth - bx.clientWidth,
       x = Math.min(max, Math.round(bx.scrollLeft / st) * st);
-    if (Math.abs(x - bx.scrollLeft) > 1 && bx.scrollLeft < max - 1) bx.scrollTo({ left: x, behavior: 'smooth' });
+    if (Math.abs(x - bx.scrollLeft) > 1 && bx.scrollLeft < max - 1)
+      bx.scrollTo({ left: x, behavior: 'smooth' });
   }, 200);
 }
 /* amène la colonne qui contient el sur le bord gauche, et le cadre sous l'en-tête */
@@ -419,7 +756,8 @@ function edColGoto(el, smooth = true) {
     x = el.getBoundingClientRect().left - bx.getBoundingClientRect().left + bx.scrollLeft;
   bx.scrollTo({ left: Math.floor((x + 5) / st) * st, behavior: smooth ? 'smooth' : 'instant' });
   const y = bx.getBoundingClientRect().top + scrollY - edH() + 4;
-  if (Math.abs(scrollY - y) > 2) window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'instant' });
+  if (Math.abs(scrollY - y) > 2)
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'instant' });
   return true;
 }
 /* première ligne à l'écran, gardée quand on change d'affichage */
@@ -435,14 +773,19 @@ function edFirstLine() {
 }
 function edFlowSet(v) {
   const a = edFirstLine(),
-    sel = a && (a.classList.contains('el') ? `.el[data-pi="${a.dataset.pi}"][data-li="${a.dataset.li}"]` : `.ep[data-pi="${a.dataset.pi}"]`);
+    sel =
+      a &&
+      (a.classList.contains('el')
+        ? `.el[data-pi="${a.dataset.pi}"][data-li="${a.dataset.li}"]`
+        : `.ep[data-pi="${a.dataset.pi}"]`);
   S.prefs.flow = v;
   savePrefs();
   edFlow();
   rTools();
   const el = sel && $('#ebody ' + sel);
   if (!el) return;
-  if (!edColGoto(el, false)) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - edH() - 4));
+  if (!edColGoto(el, false))
+    window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - edH() - 4));
 }
 {
   const flow0 = A.flow,
