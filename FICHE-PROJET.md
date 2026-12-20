@@ -89,7 +89,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Chanson :** `{id, title, artist, capo(0), bpm, sig, key, yt, src, srcType('ug'|'orig'|'ext'), srcNote, notes, fav, shift, fl, fl0, parts[], created, updated, opened, gcapo?}`
   - **Groupe et perso (4.0, specs section 5) :** `scope: 'c' | 'p' | 'g'` (commune, perso seulement, groupe seulement) remplace `grp` sur les chansons. Une chanson commune n'existe qu'une fois, avec l'identifiant de la chanson du groupe.
   - **Deux versions :** une chanson `scope: 'p'` et une `scope: 'g'`, liées par `twin` (l'identifiant de l'autre). `twin` remplace `from` (3.46, lu comme `twin` par `normalizeSong`). Côté groupe, `twin` est recalculé en mémoire (`grpRelink`) et n'est jamais envoyé.
-  - **Couche personnelle** (constante `PERSO`) : `fav`, `shift`, `fl`, `opened`, `voice` (ma voix), `gcapo` (capo de la vue Guitariste, 1 à 11, absent sans capo) et `ann` (annotations perso `[{lid, part, txt, note}]`). Jamais envoyée au groupe, elle ne crée jamais de deuxième version. Depuis C1, `opened` ne part plus du tout en ligne (`PERSO_UP`) : « Récemment ouvertes » est propre à chaque appareil.
+  - **Couche personnelle** (constante `PERSO`) : `fav`, `shift`, `opened`, `voice` (ma voix), `gcapo` (capo de la vue Guitariste, 1 à 11, absent sans capo) et `ann` (annotations perso `[{lid, part, txt, note}]`). Jamais envoyée au groupe, elle ne crée jamais de deuxième version. Depuis C1, `opened` ne part plus du tout en ligne (`PERSO_UP`) : « Récemment ouvertes » est propre à chaque appareil.
   - **Annotations (N1) :** `line.note` est l'annotation **partagée** (contenu de la chanson, vue par tout le groupe) ; `ann` porte les annotations **perso**. Ancrage : `lid`, sinon la ligne au texte le plus proche (Dice sur les paires de lettres, seuil 0,5) dans la partie du même nom, sinon « Annotations détachées » en bas de la chanson (Raccrocher, Supprimer). À chaque `saveSong`, les annotations raccrochées retiennent leur nouvelle ligne (`annRebase`). Mode Annoter : choix « Pour moi » (défaut) ou « Pour le groupe » (« Pour la chanson » pour une chanson perso seulement) ; sans groupe, pas de choix, la note va dans la chanson comme avant. Une chanson verrouillée accepte encore les annotations perso.
   - `lock: true` : chanson du groupe verrouillée par un admin (seuls les admins la modifient).
   - Une **liste** garde `grp: 'melodimt'` si elle est au groupe ; une liste perso ne contient que des chansons perso ou communes (une chanson « groupe seulement » ajoutée devient commune).
@@ -130,7 +130,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - création d'une chanson de zéro (seulement depuis le menu + : l'écran d'import n'a plus ce bouton) ;
   - partage vers l'app depuis Android (`share_target`).
 - **Lecture :**
-  - transposition, avec ♯ ou ♭ choisi automatiquement selon la tonalité obtenue ; le bouton force l'autre écriture ;
+  - transposition, avec ♯ ou ♭ choisi automatiquement selon la tonalité obtenue (`fl` se calcule par `autoFl`, il n'est plus synchronisé ni réglable à la main : K1, specs 4.2 § 1.3) ; l'Analyse corrige l'orthographe ;
   - parties repliables et barre des parties en bas de l'écran (aussi dans l'éditeur) ;
   - signes de reprise ‖: :‖ ×N et bandeau « Reprendre » qui compte les passages ;
   - métronome, défilement automatique ;
@@ -171,6 +171,24 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - **Indications retirées** (Q6 : A) : plus de `line.tag` ni de `vx[].tag`, ni de `VX_TAGS` ; les données existantes sont nettoyées par `normalizeSong`.
   - **Mode « Attribuer les voix »** (`E.vxa`), dans l'éditeur, modes Accords et Paroles : bouton « Voix » (pinceau) dans les outils du volet, ou ⋯ de l'éditeur sur téléphone et tablette sans volet. Barre de pastilles (une par voix, puis Tous, Effacer, Nouvelle voix) qui défile, en bas à la place de la barre du plan, ou en haut du volet sur grand écran ; la voix choisie au départ est la dernière utilisée. Toucher une ligne de paroles lui donne la voix, la retoucher avec la même voix la retire ; toucher l'en-tête d'une partie attribue la partie (`part.voice`) ; Maj+clic attribue toutes les lignes depuis le dernier toucher ; touches 1 à 9 pour choisir une voix. Chaque ligne porte une barre de la couleur de sa voix (pointillée si elle vient de la partie) ; les autres commandes de l'éditeur sont désactivées (replier une partie reste possible). Une étape d'annulation par toucher, regroupée si les touchers se suivent de moins d'une seconde sur la même voix. Sortie : Terminé, Échap, retour, ou le mode Texte. Sans voix, le mode s'ouvre sur « Nouvelle voix » avec les suggestions.
 - **Ma voix et vue Chanteur multi-voix (R2, specs 4.0 § 7.3 et 7.4) :** ma voix est choisie par chanson (`s.voice`, couche perso, jamais envoyée au groupe ; « - » = aucune) avec une voix par défaut par son nom (`S.prefs.voice`, réglage du compte `ACCT` : `prefs/compte` une fois connecté). En vue Chanteur, une pastille « Ma voix : … » sous le titre ouvre le choix ; les lignes chantées par ma voix (ou par Tous) sont en couleur et en gras, les autres plus petites et grisées ; les lignes de voix secondaires suivent la même règle. Réglage « Seulement ma voix » (`S.prefs.vxOnly`) : les lignes de voix et la portée des autres sont masquées. En vues Pianiste et Guitariste rien ne change (V1). Bouton « Note de départ » dans l'en-tête de chaque partie en vue Chanteur : partie de paroles, note saisie dans l'éditeur (⋯ de la partie › Note de départ, `p.n0`, format texte `{start_note: Sol3}`) ; partition chantée, sa première note (celle de ma voix si une portée y est liée) ; transposition comprise, timbre choisi. Partitions : drapeau « Mélodie chantée » (`p.sung`, vrai par défaut quand la partition a des paroles `w:`), paroles sous les notes (`staff.w.rh/lh`, champ dans l'éditeur de partition, `w:` en ABC), voix de la chanson liée à chaque portée (`p.sv`). Format texte : `{start_of_abc: chantée RH=Alto LH=Basse}`. En vue Chanteur, seules les partitions chantées s'affichent (et figurent dans le plan), sans symboles d'accords ; la portée de ma voix est en couleur, les autres grisées.
+- **Fenêtres (W1, specs 4.2 § 8) :**
+  - **Infos de la chanson** : le titre (lecture : `.sh h1 .ttl` ; éditeur : `.ebar .et`, avec un petit crayon) ouvre la
+    fenêtre (`infoShow`, `js/10-editeur.js` ; grille de champs `infoGridHTML`). Elle remplace le bloc repliable
+    `details.emeta`. Les champs gardent `data-f` et écrivent dans `E.draft` (gestionnaire de saisie existant).
+    Depuis la lecture, `A.infoopen` ouvre l'éditeur derrière (`E.infoOnly`) ; Enregistrer appelle `saveEditor`
+    (une version dans l'historique), Annuler jette le brouillon, fermer sans modification revient à la chanson.
+    `closeModal` rouvre la fenêtre quand une fenêtre qu'elle a ouverte (changement de tonalité, voix) se ferme
+    (`E.info`). Chanson commune : le choix « Modifier : » est dans la fenêtre (à transformer en flèche au § 7.1, E2).
+    Nouvelle chanson vide (`iblank`) : la fenêtre s'ouvre d'office.
+  - **Ajouter à une liste** (`addtoModal`) : plus de création de liste ; vignettes des listes de la chanson en haut
+    (croix = retirer), autres listes dessous ; recherche seulement au-delà de 6 listes ; sans liste, bouton
+    « Aller aux listes » (`A.golists`).
+  - **Analyse** : quand la fenêtre fait au moins 900 px de large (requête de conteneur `anmod` sur `#modal.anw`,
+    hors téléphone), les trois colonnes sont toujours ouvertes, la fenêtre a une hauteur fixe (90 vh) et chaque
+    `.ancol` défile seule. Sinon, comportement inchangé (cartes repliables, état dans `S.prefs.anFold`).
+  - **Import** : explication dans un `<details class="impdet">` replié ; champ Source `#isrc` (un lien https va dans
+    `s.src`, un texte libre dans `s.srcNote` avec `srcType: 'ext'`) ; un lien UG dans Source propose le titre et
+    l'artiste (`impSrcFill`), sans réseau, seulement si les champs sont vides.
 - **Analyse** (menu ⋯ › Analyser), en tableau de bord :
   - grande fenêtre (90 % de l'écran) sur tablette et ordinateur, en cartes : 3 colonnes sur ordinateur
     (Tonalité + Modulations | Degrés | Suggestions), 2 sur tablette, une seule sur téléphone ;
@@ -306,3 +324,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Déconnexion :** `STO.out` ; `cloudUser(null)` → `stoSignedOut` efface tout (file comprise) et recharge sur l'écran de bienvenue. Changement de compte : la file de l'autre compte est retirée (`stoDropPending`).
 - **Tests :** Firebase compat simulé (état serveur dans `localStorage`, réseau coupé), Playwright 1440×900, 1024×768 et 390×844 : bascule aller-retour sans perte, coupure réseau en pleine édition puis fermeture de l'onglet, réouverture avec fusion d'une modification faite ailleurs, disque vérifié (`songs`, `lists`, `versions` vides, `meta` = `prefs`, `cloud`, `pending`).
 
+## Texte des chansons (specs 4.2, T1)
+
+- **Mots entiers :** `unitsHTML` (`js/03-rendu.js`) regroupe les morceaux d'un même mot (accord posé au milieu, « chan[G]son ») dans `<span class="wd">` (`inline-flex`, sans retour à la ligne, `css/05-chanson.css`) : la ligne ne passe à la suivante qu'entre deux mots. Le PDF regroupait déjà les mots (`33-pdf.js`).
+- **N.C. :** `isNC` / `normNC` (`js/01-accords.js`) reconnaissent `N.C.`, `N.C`, `NC`, `n.c.`, `(N.C.)` et ramènent tout à `N.C.` (import texte et ChordPro, `normalizeSong`, choix d'accord et case de grille de l'éditeur). Rendu en gris (`b.x.nc`, `--mute`), jamais traité comme un accord (`CH` ne l'accepte pas) : transposition, capo, Guitariste et `allChords` l'ignorent ; l'Analyse le saute (`anSeq`). Bouton « N.C. » dans le choix d'accord ; en mode apprentissage, un appui ouvre `ncModal`.
+- **Import des répétitions :** `splitRep` et `repAlone` (`js/02-modele-import-texte.js`) lisent `x3`, `×3`, `x 3`, `3x`, `3×`, `3 x`, avec ou sans parenthèses, en fin de ligne (paroles, ligne d'accords, nom de partie `##`) ou seuls sur la ligne suivante.

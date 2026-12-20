@@ -95,8 +95,9 @@ document.addEventListener('click', e => {
   if (e.target.closest('.led')) return;
   if (!e.target.closest('.sb,.sh')) return;
   if (S.learn) {
-    const c = e.target.closest('b[data-c]');
-    if (c) learnModal(c.dataset.c);
+    const c = e.target.closest('b[data-c],b[data-nc]');
+    if (c && c.dataset.nc) ncModal();
+    else if (c) learnModal(c.dataset.c);
     return;
   }
   if (S.annot) {
@@ -164,6 +165,11 @@ document.addEventListener('input', e => {
       b.auto = false;
       return;
     }
+  }
+  if (t.id === 'isrc') {
+    impSrcFill();
+    impPreview();
+    return;
   }
   if (t.id === 'iy') {
     impEd.y = true;
@@ -326,7 +332,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     const id = e.target.id;
     if (id === 'nl') A.newlist();
-    else if (id === 'mnl') A.mnew();
     else if (id === 'mren') A.mrenok();
     else if (id === 'pkv') {
       e.preventDefault();
