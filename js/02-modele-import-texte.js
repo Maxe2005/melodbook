@@ -42,10 +42,14 @@ const repAlone = t => {
   return m ? +(m[1] || m[2]) : 0;
 };
 /* En-tête de partie « [Nom] (précisions) » : nom, type, répétition, changement de tonalité, remarque */
+const PLAIN_HEAD =
+  /^(?:(?:pre|post)[- ]?(?:chorus|refrain)|(?:final|last|end)\s+(?:chorus|refrain)|verse|couplet|chorus|refrain|intro(?:duction)?|bridge|pont|solo|instrumental|interlude|outro|ending|coda|riff|break)(?:\s*\d{1,2})?(?:\s*[-–]\s*[\wà-ÿ' ]{1,20})?\s*:\s*$/i;
+/* Ligne de définition d'accord de type UG : « Dm:  xx0231 » */
+const CHORD_DEF = /^[A-G][#b♯♭]?[\w#+\/()-]{0,8}:\s+[xX\d]{6}(?:\s.*)?$/;
 function secHead(tr) {
-  const m = String(tr)
-    .trim()
-    .match(/^\[([^\]\[]{1,40})\]\s*(.*)$/);
+  tr = String(tr).trim();
+  if (PLAIN_HEAD.test(tr)) tr = '[' + tr.replace(/\s*:\s*$/, '') + ']';
+  const m = tr.match(/^\[([^\]\[]{1,40})\]\s*(.*)$/);
   if (!m) return null;
   const nm = m[1].trim();
   if (CH.test(nm) || !/[a-zà-ÿ]{2}/i.test(nm)) return null;
@@ -257,6 +261,7 @@ function fromPlain(raw) {
       meta.bpm = +m[1];
       continue;
     }
+    if (CHORD_DEF.test(tr)) continue;
     {
       const h = secHead(tr);
       if (h) {
@@ -501,6 +506,7 @@ function fromChordPro(raw) {
       parts.push(cur);
       continue;
     }
+    if (CHORD_DEF.test(tr)) continue;
     if ((m = tr.match(/^%%\s?(.*)$/))) {
       if (last) last.note = (last.note ? last.note + '\n' : '') + m[1];
       continue;
