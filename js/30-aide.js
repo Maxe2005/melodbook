@@ -381,7 +381,8 @@ Plus › Affichage › **Outils sur tablette** : Auto (volet en paysage, barre d
 
 ## Vertical ou horizontal
 - **Vertical** : la chanson est un bloc, à gauche, au milieu ou à droite.
-- **Horizontal** : des colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. À l’arrêt, une colonne se cale sur le bord gauche.
+- **Horizontal** : des colonnes de la hauteur de l’écran, qu’on fait défiler vers la droite. Un geste court du doigt, un cran de molette ou un geste sur le pavé tactile passe à la colonne suivante ou précédente ; un geste long ou rapide en saute plusieurs, puis une colonne se cale sur le bord gauche.
+- **Replier l’en-tête** : en horizontal, la flèche à droite du titre replie tout ce qui précède la première partie (artiste, étiquettes, bandeaux). L’état est retenu sur l’appareil.
 
 Les deux marchent aussi dans l’éditeur (modes Accords et Paroles). Sur téléphone, c’est toujours vertical.
 
