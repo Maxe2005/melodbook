@@ -270,7 +270,7 @@ Plus › Compte et groupe › **Se connecter avec Google**.
 ## Ce qui est synchronisé
 - Tes chansons et tes listes.
 - Ce qui t’est propre dans chaque chanson : favori, transposition, capo, ma voix, annotations perso.
-- Ta vue et ta voix par défaut, qui te suivent sur tous tes appareils.
+- Ta vue et ta voix par défaut, et tes artistes favoris, qui te suivent sur tous tes appareils. Un artiste ajouté sur un appareil et un autre retiré ailleurs sont gardés tous les deux ; à la première connexion d’un appareil, ses artistes favoris s’ajoutent à ceux du compte.
 
 Les autres réglages (thème, affichage, taille du texte…) restent propres à chaque appareil.
 

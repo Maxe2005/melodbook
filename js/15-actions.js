@@ -355,8 +355,9 @@ const A = {
     const L = (S.prefs.favArt || []).slice(),
       i = L.indexOf(k);
     if (i >= 0) L.splice(i, 1);
+    else if (L.length >= ACCT_FAV_MAX) return toast(ACCT_FAV_MAX + ' artistes favoris au plus');
     else L.push(k);
-    S.prefs.favArt = L;
+    S.prefs.favArt = L; // réglage du compte : synchronisé (js/22-synchro.js)
     savePrefs();
     toast(i >= 0 ? 'Retiré des artistes favoris' : 'Ajouté aux artistes favoris');
     rSearch();

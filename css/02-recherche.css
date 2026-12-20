@@ -268,3 +268,16 @@ li.sel .o {
   width: 18px;
   height: 18px;
 }
+/* Recherche › Artistes : artistes favoris en pastilles (style des pastilles de filtres, js/05-recherche-artistes.js) */
+.afavs {
+  margin: 4px 0 8px;
+}
+.afavs .pill {
+  padding: 0 10px 0 12px;
+  cursor: pointer;
+}
+.afavs .pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

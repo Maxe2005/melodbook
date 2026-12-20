@@ -50,8 +50,10 @@ const libOf = x => (x && (x.grp === GROUP.id || x.scope === 'g' || x.scope === '
 const inLib = (x, lb, k) =>
   !x._demo && // chanson d'exemple de la visite guidée : jamais envoyée (js/30-aide.js)
   (k === 'l' ? libOf(x) === lb : lb === 'g' ? scopeOf(x) !== 'p' : scopeOf(x) !== 'g');
-/* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils) : vue et voix par défaut */
-const ACCT = ['view', 'voice'];
+/* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils, jamais envoyés au groupe) :
+   vue et voix par défaut, couleur de surlignage (hl), couleur par type de partie (pc), artistes favoris
+   (favArt). Voir « réglages du compte » plus bas. */
+const ACCT = ['view', 'voice', 'hl', 'pc', 'favArt'];
 const newRS = () => ({ me: { s: new Map(), l: new Map() }, g: { s: new Map(), l: new Map() } });
 /* lecture différentielle (P1) : par collection, la plus grande date serveur su vue ([secondes, nanosecondes]),
    et l'index des documents en ligne connus { id: { u, d?, by?, lk?, x?, n } } (x : JSON gardé à part,
@@ -1440,26 +1442,82 @@ window.addEventListener('online', () => {
 });
 
 /* ---------- réglages du compte (users/{uid}/prefs/compte) ----------
-   Les réglages de ACCT (vue, voix par défaut) suivent l'utilisateur sur tous ses appareils. Ils restent
-   dans S.prefs (sans connexion, ils restent sur l'appareil) ; en ligne, le document vaut { j, u }.
+   Les réglages de ACCT suivent l'utilisateur sur tous ses appareils. Ils restent dans S.prefs (sans
+   connexion, ils restent sur l'appareil) ; en ligne, le document vaut { j, u }, j = JSON de
+   { v: 2, view?, voice?, hl?, pc?: { type: couleur }, favArt?: [clés d'artiste] }.
    La base (meta cloud › acct) retient la dernière version identique en ligne, comme pour les chansons :
-   ce qui a changé ici l'emporte, champ par champ. */
+   - textes et couleurs : ce qui a changé ici depuis la base l'emporte, champ par champ (pc : type par type) ;
+   - listes (favArt) : ajouts et retraits faits ici depuis la base sont rejoués sur la liste en ligne,
+     élément par élément ; sans base (première connexion de l'appareil), union des deux listes.
+   Couleurs (spec 4.2 § 10.3, P1) : on garde l'identifiant de la couleur du nuancier (« orange »), jamais un
+   code libre ; absent = « Par défaut ». P1 écrit S.prefs.hl / S.prefs.pc puis savePrefs() : la synchro suit
+   seule. ACCT_PAL peut recevoir la liste des identifiants permis (null : tout identifiant court).
+   v: 2 marque un document écrit par une version qui connaît ces champs : un document sans v (écrit par une
+   version d'avant 4.07) ne retire ni couleur ni artiste favori. */
 CL.acctR = null;
-function acctJSON() {
-  const o = {};
-  for (const k of ACCT) if (typeof S.prefs[k] === 'string' && S.prefs[k]) o[k] = S.prefs[k];
-  return JSON.stringify(o);
+const ACCT_TXT = ['view', 'voice'];
+const ACCT_PC = ['intro', 'couplet', 'pre', 'refrain', 'pont', 'solo', 'outro'];
+const ACCT_PAL = { hl: null, pc: null };
+const ACCT_FAV_MAX = 300;
+const acctCol = (v, pal) => typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v) && (!pal || pal.includes(v));
+/* ne garde que des valeurs valides, dans un ordre fixe (le JSON obtenu se compare tel quel) */
+function acctClean(o) {
+  const out = {};
+  if (!o || typeof o !== 'object') return out;
+  for (const k of ACCT_TXT) if (typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 40);
+  if (acctCol(o.hl, ACCT_PAL.hl)) out.hl = o.hl;
+  if (o.pc && typeof o.pc === 'object' && !Array.isArray(o.pc)) {
+    const pc = {};
+    for (const t of ACCT_PC) if (acctCol(o.pc[t], ACCT_PAL.pc)) pc[t] = o.pc[t];
+    if (Object.keys(pc).length) out.pc = pc;
+  }
+  if (Array.isArray(o.favArt)) {
+    const L = [
+      ...new Set(o.favArt.filter(x => typeof x === 'string' && /^[a-z0-9]{1,100}$/.test(x)))
+    ].slice(0, ACCT_FAV_MAX);
+    if (L.length) out.favArt = L;
+  }
+  return out;
 }
-const acctParse = j => {
+const acctJSON = () => JSON.stringify(Object.assign({ v: 2 }, acctClean(S.prefs)));
+const ACCT_EMPTY = '{"v":2}';
+function acctParse(j) {
   try {
-    const o = JSON.parse(j),
-      out = {};
-    for (const k of ACCT) if (o && typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 40);
-    return out;
+    return acctClean(JSON.parse(j));
   } catch (e) {
     return {};
   }
-};
+}
+function acctIsV2(j) {
+  try {
+    return JSON.parse(j).v === 2;
+  } catch (e) {
+    return false;
+  }
+}
+/* fusion à trois : mine (l'appareil), base (dernière version identique en ligne, ou null), their (en ligne) ;
+   fresh : le document existe en ligne. Rend les réglages fusionnés (même forme que acctClean). */
+function acctMerge(mine, base, their, fresh) {
+  const out = {},
+    get = (o, k) => (k.startsWith('pc.') ? (o.pc || {})[k.slice(3)] : o[k]);
+  for (const k of ['view', 'voice', 'hl', ...ACCT_PC.map(t => 'pc.' + t)]) {
+    const v = base && get(mine, k) !== get(base, k) ? get(mine, k) : fresh ? get(their, k) : get(mine, k);
+    if (v === undefined) continue;
+    if (k.startsWith('pc.')) (out.pc = out.pc || {})[k.slice(3)] = v;
+    else out[k] = v;
+  }
+  const fm = mine.favArt || [],
+    ft = their.favArt || [];
+  let fav;
+  if (base) {
+    const fb = base.favArt || [],
+      del = new Set(fb.filter(x => !fm.includes(x)));
+    fav = ft.filter(x => !del.has(x));
+    for (const x of fm) if (!fb.includes(x) && !fav.includes(x)) fav.push(x);
+  } else fav = fresh ? [...new Set([...ft, ...fm])] : fm.slice();
+  if (fav.length) out.favArt = fav.slice(0, ACCT_FAV_MAX);
+  return out;
+}
 const acctDoc = () => CL.fs.collection('users').doc(CL.user.uid).collection('prefs').doc('compte');
 function acctListen() {
   if (CL.unsub.acct) CL.unsub.acct();
@@ -1486,20 +1544,23 @@ function acctRec() {
   const r = CL.acctR,
     lj = acctJSON(),
     b = CL.meta.acct && CL.meta.acct.uid === CL.user.uid ? CL.meta.acct : null;
-  if (lj === r.j || (!r.u && lj === '{}')) {
+  if (lj === r.j || (!r.u && lj === ACCT_EMPTY)) {
     CL.meta.acct = { uid: CL.user.uid, j: r.j, u: r.u };
     clSaveMeta();
     return;
   }
   if (b && b.u === r.u) return acctPush(lj); // seul l'appareil a changé
-  // changé en ligne : champ par champ, ce qui a changé ici depuis la base l'emporte
-  const mine = acctParse(lj),
-    base = b ? acctParse(b.j) : null,
-    their = acctParse(r.j);
+  // changé en ligne : fusion (acctMerge)
+  const base = b ? acctParse(b.j) : null;
+  let their = acctParse(r.j);
+  // écrit par une version d'avant 4.07 : elle ignore ces champs, on garde ceux de la base
+  if (r.u && base && !acctIsV2(r.j))
+    their = Object.assign({}, their, { hl: base.hl, pc: base.pc, favArt: base.favArt });
+  const res = acctMerge(acctParse(lj), base, their, !!r.u);
   let ch = false;
   for (const k of ACCT) {
-    const v = base && mine[k] !== base[k] ? mine[k] : r.u ? their[k] : mine[k];
-    if (v !== S.prefs[k]) {
+    const v = k === 'favArt' ? res.favArt || [] : res[k];
+    if (JSON.stringify(v) !== JSON.stringify(S.prefs[k])) {
       if (v === undefined) delete S.prefs[k];
       else S.prefs[k] = v;
       ch = true;
@@ -1513,26 +1574,52 @@ function acctRec() {
   }
   if (acctJSON() !== r.j) acctPush(acctJSON());
 }
+/* envoi dans une transaction : elle relit le document et n'écrit que s'il est encore celui que l'on a
+   fusionné (CL.acctR). Sinon (un autre appareil a écrit entre-temps) on refait la fusion. Hors ligne, rien
+   n'est mis en file (une écriture en file écraserait au retour ce qu'un autre appareil a envoyé entre-temps) :
+   on réessaie au retour du réseau. */
+let acctTry = 0;
 function acctPush(j) {
   const r = CL.acctR,
-    u = Math.max(Date.now(), ((r && r.u) || 0) + 1),
-    uid = CL.user.uid;
-  clCount(0, 1);
-  acctDoc()
-    .set({ j, u })
+    ru = (r && r.u) || 0,
+    u = Math.max(Date.now(), ru + 1),
+    uid = CL.user.uid,
+    ref = acctDoc();
+  clCount(1, 1);
+  CL.fs
+    .runTransaction(async t => {
+      const d = await t.get(ref),
+        x = d.exists ? d.data() || {} : null,
+        cu = x ? +x.u || 0 : 0;
+      if (cu !== ru) return { j: x && typeof x.j === 'string' ? x.j : '', u: cu };
+      t.set(ref, { j, u });
+      return null;
+    })
     .then(
-      () => {
+      now => {
         if (!CL.user || CL.user.uid !== uid) return;
+        acctTry = 0;
+        if (now) {
+          CL.acctR = now;
+          return acctRec();
+        }
         CL.acctR = { j, u };
         CL.meta.acct = { uid, j, u };
         clSaveMeta();
       },
-      e => console.warn('réglages du compte', e && e.code)
+      e => {
+        console.warn('réglages du compte', e && e.code);
+        if (!CL.user || CL.user.uid !== uid) return;
+        clearTimeout(acctT);
+        acctT = setTimeout(acctRec, Math.min(300000, 15000 * 2 ** acctTry++));
+      }
     );
 }
-/* règle un réglage du compte (vue, voix…) : gardé sur l'appareil, et en ligne si l'on est connecté */
+window.addEventListener('online', () => acctSoon());
+/* règle un réglage texte du compte (vue, voix) : gardé sur l'appareil, et en ligne si l'on est connecté.
+   Couleurs et listes : écrire S.prefs.hl / S.prefs.pc / S.prefs.favArt puis savePrefs(). */
 function setAcctPref(k, v) {
-  if (!ACCT.includes(k)) return;
+  if (!ACCT_TXT.includes(k)) return;
   if (v) S.prefs[k] = String(v).slice(0, 40);
   else delete S.prefs[k];
   saveMeta('prefs', S.prefs);
