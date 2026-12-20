@@ -259,7 +259,7 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
   {
     id: 'compte',
     titre: 'Compte et synchro',
-    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne',
+    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes nuage ordinateur emprunté stockage effacer',
     corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
 
 ## Se connecter
@@ -281,7 +281,24 @@ Connecte-toi avec le même compte : chaque modification part en ligne et arrive 
 Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson apparaît dans « Chansons à fusionner » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
 
 ## État de la synchro
-La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors ligne ». **Synchroniser** relance une comparaison complète.`
+La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors ligne ». **Synchroniser** relance une comparaison complète.
+
+## Données sur cet appareil
+Connecté, Plus › Compte et groupe propose deux modes, propres à chaque appareil :
+- **Complètes** (par défaut) : tout est sur l’appareil et l’app marche sans réseau. C’est le bon choix pour le téléphone et la tablette de scène.
+- **En ligne seulement** : rien n’est gardé sur l’appareil. Tes chansons et tes listes sont lues en ligne à chaque ouverture, puis gardées en mémoire. Pratique sur un ordinateur d’édition ou un appareil emprunté. Une petite icône nuage le rappelle en haut de la recherche.
+
+En ligne seulement :
+- chaque enregistrement part tout de suite en ligne ;
+- une modification pas encore envoyée (réseau coupé, onglet fermé) reste sur l’appareil et part à la prochaine ouverture connectée, avec les fusions habituelles ;
+- sans réseau, l’app affiche « Hors ligne » et un bouton **Réessayer** : tes chansons ne sont pas sur l’appareil ;
+- se déconnecter efface tout de l’appareil. L’écran d’accueil propose alors de se reconnecter, ou de passer en mode Complètes pour utiliser l’app sans compte.
+
+Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil, et redémarre. Pour revenir en mode Complètes, elle télécharge toute ta bibliothèque, avec une barre de progression.
+
+À la première connexion sur un ordinateur, une carte propose de choisir.
+
+[[Ouvrir Compte et groupe|msec:compte]]`
   },
   {
     id: 'groupe',

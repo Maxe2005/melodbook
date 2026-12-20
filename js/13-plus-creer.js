@@ -332,6 +332,12 @@ function plusState() {
 /* ligne Stockage : la tâche O1 (mode en ligne seulement) la complète */
 let STORE_MO = null;
 function storeLine() {
+  if (DB.online)
+    return (
+      'En ligne seulement : rien n’est gardé sur ' +
+      DEVICE +
+      (STO.pend.size ? ' · ' + plural(STO.pend.size, 'modification') + ' en attente' : '')
+    );
   return STORE_MO == null
     ? 'Données complètes sur ' + DEVICE
     : 'Données complètes sur ' + DEVICE + ' · ' + STORE_MO.toFixed(1).replace('.', ',') + ' Mo';
@@ -391,7 +397,7 @@ async function rMoreSec() {
   let h = '';
   if (k === 'compte') {
     h =
-      cloudCardHTML() ||
+      (CLOUD_ON ? cloudCardHTML() + stoPrefHTML() : '') ||
       `<div class="card2"><p class="sm">La synchronisation en ligne n’est pas configurée dans cette version de l’app : tes données restent sur ${DEVICE}.</p></div>`;
   } else if (k === 'biblio') {
     const hl = S.hist.filter(x => S.songs.has(x.id));
