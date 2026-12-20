@@ -197,7 +197,7 @@ Choisis la note, puis la couleur de l’accord (m, 7, maj7, sus4…), et si beso
 - Sur ordinateur, glisse une partie ou une ligne par son bouton ⋯ pour la déplacer.
 
 ## Grilles
-Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée.
+Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée. Une mesure chargée prend plus de place et ses accords rétrécissent un peu au-delà de 4 ; la grille passe à la ligne entre deux mesures, jamais au milieu (en lecture, sur scène et dans le PDF).
 
 ## Reprises et groupes répétés
 Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour répéter plusieurs lignes à la suite : ⋯ de la première ligne › **Groupe de lignes**.

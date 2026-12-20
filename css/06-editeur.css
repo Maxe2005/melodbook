@@ -35,18 +35,24 @@
 }
 .bars {
   flex: 1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   border-left: 2px solid var(--mute);
 }
+/* mesure : largeur selon son nombre d'accords (--w cases d'un quart), jamais plus étroite que ses accords ;
+   à la ligne entre deux mesures seulement ; accords réduits jusqu'à 80 % au-delà de 4 (--fs) */
 .bx {
+  flex: 0 0 calc(var(--w, 1) * 25%);
+  box-sizing: border-box;
+  min-width: max-content;
+  font-size: calc(var(--fs, 1) * 1em);
   display: flex;
   gap: 0.3em;
   border-right: 1px solid var(--mute);
   padding: 0.1em 0.35em;
   min-height: 1.6em;
   align-items: center;
-  min-width: 0;
 }
 .bx .sg {
   flex-basis: 0;

@@ -284,6 +284,11 @@ const durLbl = (b, sig) => {
   }
   return Math.round(b * 100) / 100 + (b > 1 ? ' temps' : ' temps');
 };
+/* Grilles chargées (specs 4.2, § 9) : largeur d'une mesure selon son nombre d'accords (1 ou 2 : une case,
+   puis +½ case par accord, 4 cases au plus) ; au-delà de 4 accords, accords réduits d'un peu, jusqu'à 80 % */
+const barW = n => Math.min(4, Math.max(1, n / 2));
+const barScale = n => (n > 4 ? Math.max(0.8, 1 - 0.05 * (n - 4)) : 1);
+const barStyle = n => `--w:${barW(n)};--fs:${barScale(n)}`;
 function barsHTML(ln, s, tr, en) {
   const bs = barsLayout(ln.cells, s.sig);
   if (!bs.length) return '<span class="sm">Grille vide</span>';
@@ -297,7 +302,8 @@ function barsHTML(ln, s, tr, en) {
       const uneven = bar.length > 1 && !bar.every(x => Math.abs(x.b - bar[0].b) < 1e-6);
       if ((bar.length === 1 && bar[0].cont) || same)
         return '<span class="bx"><span class="sg pc">%</span></span>';
-      return `<span class="bx">${bar
+      const nb = bar.filter(x => !x.cont).length || bar.length;
+      return `<span class="bx" style="${barStyle(nb)}">${bar
         .map(x => {
           const dots =
             uneven && Number.isInteger(x.b) && x.b > 1
