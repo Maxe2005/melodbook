@@ -696,7 +696,12 @@ function stageGo(dir) {
   }
   pageTurn(dir);
 }
-const stagePart = () => +(['0.25', '0.75'].includes(S.prefs.stageStep) ? S.prefs.stageStep : 0.5);
+/* pas en vertical : 1/8, 1/4 (défaut) ou 1/2 de l'écran ; l'ancienne valeur 0.75 devient 0.5 */
+const stagePart = () => +stageStepVal();
+function stageStepVal() {
+  const v = String(S.prefs.stageStep);
+  return v === '0.125' || v === '0.5' || v === '0.75' ? (v === '0.75' ? '0.5' : v) : '0.25';
+}
 /* mode page : horizontal = une colonne ; vertical = la part d'écran réglée */
 function pageTurn(dir) {
   const c2 = flowTurn(dir, 1);
@@ -715,6 +720,30 @@ function pageTurn(dir) {
     return stageEndFocus();
   window.scrollBy({ top: dir * h, behavior: 'smooth' });
 }
+/* fenêtre « Réglages de la scène » : mêmes valeurs que Plus (une seule copie), métronome et défilement de la
+   chanson ; pédale et clavier sont sans effet tant qu'elle est ouverte (ils testent #modal) */
+function stageSetHTML(s) {
+  const P = S.prefs,
+    sig = s.sig || 4;
+  return `<div class="stgm"><h2>Réglages de la scène</h2>
+  <div class="card2 psets">${stageNavBlocks(P)}</div>
+  <h3>Métronome</h3>
+  <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') + 'Arrêter' : ic('play', 1) + 'Lancer'}<small>♩ ${s.bpm || '—'} BPM</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
+  <div class="card2 psets">${prefBlock('Mesure', `<div class="segm">${[2, 3, 4, 6].map(n => `<button data-a="metsig" data-v="${n}" class="${sig === n ? 'on' : ''}">${n}/4</button>`).join('')}</div>`)}
+  ${prefBlock('Son du clic', prefSegm('click', [['1', 'Activé'], ['0', 'Coupé']], P.click ? '1' : '0'))}</div>
+  <h3>Défilement automatique</h3>
+  ${speedCtrlHTML(s)}
+  <button class="big w acc stgok" data-a="mclose">Terminé</button></div>`;
+}
+function stageSetRefresh() {
+  const m = $('#modal'),
+    s = cur();
+  if (!s || m.hidden || !m.querySelector('.stgm')) return;
+  const sc = m.querySelector('.card').scrollTop;
+  m.querySelector('.card').innerHTML = stageSetHTML(s);
+  m.querySelector('.card').scrollTop = sc;
+}
+document.addEventListener('click', () => setTimeout(stageSetRefresh, 0));
 function stageOn(on) {
   S.stage = on;
   STG.sid = null;
@@ -728,6 +757,8 @@ function stageOn(on) {
     } catch (e) {}
   } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   $('#stagebar').hidden = !on;
+  $('#stagegear').hidden = !on;
+  if (on) $('#stagegear button').innerHTML = ic('gear');
   rSong();
   rTools();
   if (on)
@@ -762,6 +793,17 @@ Object.assign(A, {
     stageOn(true);
   },
   stageoff: () => stageOn(false),
+  stagegear: () => {
+    const s = cur();
+    if (s) modal(stageSetHTML(s));
+  },
+  metsig: b => {
+    const s = cur();
+    s.sig = +b.dataset.v;
+    saveSong(s);
+    rMet();
+    rSong();
+  },
   pgprev: () => stageGo(-1),
   pgnext: () => stageGo(1)
 });
@@ -818,7 +860,7 @@ document.addEventListener(
 document.addEventListener(
   'click',
   e => {
-    if (!S.stage || S.view !== 'song' || e.target.closest('#stagebar,#modal,a,iframe,#vid,.stend button'))
+    if (!S.stage || S.view !== 'song' || e.target.closest('#stagebar,#stagegear,#modal,a,iframe,#vid,.stend button'))
       return;
     e.preventDefault();
     e.stopPropagation();
