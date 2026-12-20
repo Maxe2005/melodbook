@@ -181,7 +181,7 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
   {
     id: 'modifier',
     titre: 'Modifier une chanson',
-    mots: 'éditeur modifier accords paroles texte chordpro choix d’accord basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo historique versions restaurer comparer annuler rétablir enregistrer',
+    mots: 'éditeur modifier accords paroles texte chordpro choix d’accord volet d’accords épingler fermer basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo historique versions restaurer comparer annuler rétablir enregistrer',
     corps: `Dans la chanson : outils › **Modifier**. Rien n’est gardé tant que tu ne touches pas **Enregistrer**, et les flèches annulent ou rétablissent.
 
 ## Trois modes
@@ -192,7 +192,14 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
 !!accord
 
 ## Le choix d’accord
-Choisis la note, puis la couleur de l’accord (m, 7, maj7, sus4…), et si besoin une basse différente (C/E). Sur ordinateur, le choix s’ouvre près de la ligne : tape l’accord au clavier et valide avec \`Entrée\` ; \`Alt+←\` et \`Alt+→\` le décalent d’une lettre.
+Choisis la note, puis la couleur de l’accord (m, 7, maj7, sus4…), et si besoin une basse différente (C/E). **Fermer** (ou \`Échap\`, ou le retour de l’appareil) sort sans rien changer, à la même place dans la chanson. Une case de grille a le même bouton Fermer.
+
+## Le volet d’accords (ordinateur et tablette)
+Sur grand écran, le choix d’accord s’ouvre dans un **volet** au lieu d’une fenêtre, à côté du volet Plan et outils, de l’autre côté de la chanson ou en bas (Plus › Disposition › **Volet d’accords**). Tire son bord pour l’agrandir ; Fermer ou \`Échap\` le replient.
+- Sans épingle, il s’ouvre quand tu touches une lettre et se replie après le choix. Tape l’accord au clavier et valide avec \`Entrée\` ; \`Alt+←\` et \`Alt+→\` le décalent d’une lettre.
+- **Épinglé** (bouton punaise), il reste ouvert : toucher une lettre la sélectionne et montre l’accord présent. Sur ordinateur, \`←\` et \`→\` passent d’une lettre à l’autre, d’une ligne à l’autre ; tape un accord puis \`Entrée\` pour le poser. Retirer et Déplacer agissent sur l’accord sélectionné.
+
+[[Réglage du volet d’accords|msec:dispo]]
 
 ## Parties et lignes
 - Le bouton ⋯ d’une partie : ajouter, dupliquer, déplacer, fusionner, copier les accords d’une autre partie, modulation, minutage.

@@ -456,8 +456,11 @@ function closeModal() {
   m.innerHTML = '';
   m.className = '';
   S.mfn = null;
-  if (E) E.pk = null;
-  $$('.ec.tg').forEach(e => e.classList.remove('tg'));
+  // le volet d'accords (js/20) garde sa sélection quand une autre fenêtre se ferme
+  if (E && !(typeof cpPane === 'function' && cpPane())) {
+    E.pk = null;
+    $$('.ec.tg').forEach(e => e.classList.remove('tg'));
+  }
   // fenêtre « Infos de la chanson » : fermée, ou rouverte après une fenêtre qu'elle a ouverte (tonalité, voix)
   if (E && E.info) {
     if (wasInfo) infoDone();

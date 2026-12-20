@@ -41,7 +41,15 @@ function show(v, fromPop) {
   }
   $$('.view').forEach(e => (e.hidden = e.id !== 'v-' + v));
   const tv =
-    { list: 'lists', import: 'search', edit: 'song', history: 'more', mset: 'more', bk: 'more', create: 'search' }[v] || v;
+    {
+      list: 'lists',
+      import: 'search',
+      edit: 'song',
+      history: 'more',
+      mset: 'more',
+      bk: 'more',
+      create: 'search'
+    }[v] || v;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tv));
   render();
   if (v === 'song') {
@@ -49,9 +57,19 @@ function show(v, fromPop) {
     window.scrollTo(0, (t && t.y) || 0);
   } else window.scrollTo(0, 0);
 }
+/* le défilement est géré par l'app (show, keepScroll) : le navigateur ne doit pas le restaurer au retour,
+   sinon fermer une fenêtre de l'éditeur par le retour de l'appareil renvoyait en haut de la chanson */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('popstate', e => {
   if (!$('#modal').hidden) {
+    const y = scrollY;
     closeModal();
+    history.pushState({ v: S.view }, '');
+    if (S.view === 'edit' && Math.abs(scrollY - y) > 1) window.scrollTo(0, y);
+    return;
+  }
+  // volet d'accords ouvert (ordinateur, tablette) : le retour le replie (js/20)
+  if (typeof cpBack === 'function' && cpBack()) {
     history.pushState({ v: S.view }, '');
     return;
   }
