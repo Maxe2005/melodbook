@@ -1,10 +1,12 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.09** (20 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.10** (20 décembre 2026).
 
 > **Vague 1 des specs 4.1 (4.04, fusionnée) :** S1 à S5 (page Plus, éditeur, historique en une liste, lecture grand écran, éditeur téléphone), H1 (aide et guide intégrés), C1 (coût Firestore : lecture différentielle, moins d'écritures, répète en direct), V3 (voix rapides), F1 (recherche par mots), X1 (export PDF). **Vague 2 (4.05 et 4.06, fusionnée) :** V5 (version 4.05), A2 (aide cherchée par le moteur de recherche), F2 (Envoyer à Mélod’IMT), O1 et O2 (mode en ligne seulement, espace utilisé), P3 (paquets de démarrage). Avec elle, toutes les specs 4.1 sont intégrées ; seul P6 (App Check) reste hors vague, volontairement. Les règles Firestore changent en 4.06 : à publier (§ Coût, « Paquets de démarrage »).
 
 > **Vague 4.2 (4.07, fusionnée) :** vague 1 (K1, A1, T1, D1, H2, E1, W1, G4, P1, en 4.06) et vague 2 : M1 (mode scène, réglages et pas 1/8-1/4-1/2, vignette Capo), E2 (éditeur : Enregistrer partagé, couplets numérotés, « ×n » touchable, glisser-déposer des parties), R1 (barre de recherche en bas, réglage Disposition ; devenu permanent en 4.3, B1). A1 change `firestore.rules` : à publier (§ Réglages du compte, FIREBASE.md).
+
+> **Correctif 4.10 :** import texte : les titres de parties écrits « Verse: », « Chorus: », « Intro: », « Bridge: », « Outro: » (avec deux-points, comme sur Ultimate Guitar) sont reconnus comme parties ; les lignes de définition d'accords (« Dm:  xx0231 ») sont ignorées.
 
 > **Correctif 4.09 :** grille à compléter : sur une chanson vide, toucher la page n'ouvre plus les outils (panneau du bas sur téléphone, volet sur PC et tablette) et l'indication « Touche la grille pour les outils » disparaît ; les outils apparaissent une fois la grille enregistrée.
 
