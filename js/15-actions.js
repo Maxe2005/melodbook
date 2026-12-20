@@ -1965,6 +1965,28 @@ const A = {
     }
     rMore();
   },
+  /* surlignage (specs 4.2, 10.3) : id du nuancier HL_SET, ou « » pour la couleur par défaut */
+  hl: b => {
+    const v = b.dataset.v;
+    if (HL_SET[v]) S.prefs.hl = v;
+    else delete S.prefs.hl;
+    savePrefs();
+    persoStore();
+    rMore();
+  },
+  /* couleur d'un type de partie : l'id d'une couleur du nuancier PC_SET, ou « » pour la couleur par défaut */
+  pcl: b => {
+    const t = b.dataset.t,
+      v = b.dataset.v;
+    if (!PT[t]) return;
+    const pc = { ...(S.prefs.pc || {}) };
+    if (PC_SET.some(x => x[0] === v)) pc[t] = v;
+    else delete pc[t];
+    if (Object.keys(pc).length) S.prefs.pc = pc;
+    else delete S.prefs.pc;
+    savePrefs();
+    rMore();
+  },
   pref: b => {
     const k = b.dataset.k,
       v = b.dataset.v;
@@ -1980,6 +2002,7 @@ const A = {
       } catch (e) {}
     }
     if (k === 'timbre') demoTimbre();
+    if (k === 'fRead' || k === 'fChord' || k === 'fEdit') persoStore();
     if (k === 'view') {
       applyView();
       if (S.cur && cur()) {

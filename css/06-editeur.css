@@ -616,7 +616,7 @@
   cursor: pointer;
 }
 .kbd .kw.h {
-  fill: #ffc94a;
+  fill: var(--acc);
 }
 .kbd .kb.h {
   fill: #e0a000;

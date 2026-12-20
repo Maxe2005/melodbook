@@ -1458,7 +1458,7 @@ window.addEventListener('online', () => {
 CL.acctR = null;
 const ACCT_TXT = ['view', 'voice'];
 const ACCT_PC = ['intro', 'couplet', 'pre', 'refrain', 'pont', 'solo', 'outro'];
-const ACCT_PAL = { hl: null, pc: null };
+const ACCT_PAL = { hl: Object.keys(HL_SET), pc: PC_SET.map(x => x[0]) }; // nuanciers de js/theme-initial.js
 const ACCT_FAV_MAX = 300;
 const acctCol = (v, pal) => typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v) && (!pal || pal.includes(v));
 /* ne garde que des valeurs valides, dans un ordre fixe (le JSON obtenu se compare tel quel) */

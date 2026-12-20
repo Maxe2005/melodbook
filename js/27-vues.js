@@ -292,10 +292,10 @@ function myVoicePage() {
   <p class="sm" style="margin:10px 0 0">${
     v && vxSlug(v.name) !== vxSlug(def)
       ? `Voix par défaut : ${def ? esc(def) : 'aucune'}.</p><button class="btn w" style="margin-top:8px" data-a="myvdef">${ic('check')}Chanter ${esc(v.name)} par défaut</button>`
-      : `Voix par défaut : ${def ? esc(def) : 'aucune'} (Plus › Affichage).</p>`
+      : `Voix par défaut : ${def ? esc(def) : 'aucune'} (Plus › Profil).</p>`
   }`);
 }
-/* Plus › Affichage : voix par défaut (réglage du compte) et « Seulement ma voix » */
+/* Plus › Profil : voix par défaut (réglage du compte) et « Seulement ma voix » */
 function myVoicePrefsHTML() {
   const d = S.prefs.voice || '',
     opts = [['', 'Aucune'], ...VX_SUG.map(n => [n, n])];

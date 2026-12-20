@@ -9,7 +9,12 @@ const PT = {
   outro: ['Outro', '#7a7f8a'],
   autre: ['Partie', '#7a7f8a']
 };
-const pcol = p => (PT[p.type] || PT.autre)[1];
+/* couleur d'une partie : celle choisie dans Plus › Apparence (nuancier PC_SET), sinon celle du type */
+const pcol = p => {
+  const t = PT[p.type] ? p.type : 'autre',
+    c = S.prefs.pc && PC_SET.find(x => x[0] === S.prefs.pc[t]);
+  return c ? c[2] : PT[t][1];
+};
 const newLine = (text = '', ch = [], k = 'l') => ({ id: 'l' + gid(), k, text, ch, note: '' });
 const newPart = (name, type = 'autre') => ({ id: 'p' + gid(), name, type, t: null, lines: [] });
 function guessType(n) {

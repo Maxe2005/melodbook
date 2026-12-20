@@ -158,9 +158,9 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
     id: 'vues',
     titre: 'Vues : Pianiste, Guitariste, Chanteur',
     mots: 'vue vues pianiste piano guitariste guitare diagrammes diagramme capo niveau débutant confirmé simplifier formes son réel conseil chanteur chant paroles ma voix note de départ',
-    corps: `Plus › Affichage › **Vue** change la façon d’afficher toutes les chansons. Une fois connecté, ta vue te suit sur tous tes appareils.
+    corps: `Plus › Profil › **Vue** change la façon d’afficher toutes les chansons. Une fois connecté, ta vue te suit sur tous tes appareils.
 
-[[Choisir ma vue|msec:affich]]
+[[Choisir ma vue|msec:profil]]
 
 ## Pianiste
 La vue par défaut : accords au-dessus des paroles, grilles, portées et transposition. Le mode Apprendre montre les accords sur un clavier.
@@ -168,13 +168,13 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
 ## Guitariste
 - En haut de la chanson, un bandeau montre le **diagramme** de chaque accord, dans l’ordre où ils arrivent. Touche-en un pour voir d’autres positions, l’écouter ou l’arpéger.
 - **Capo** : − et + posent un capo sur cette chanson, pour toi seul. Les accords affichés deviennent les formes à jouer ; **Son réel** montre ceux qui sonnent.
-- **Niveau** (Plus › Affichage) : en Débutant, les diagrammes restent visibles, un capo conseillé est proposé (il ne s’applique que si tu touches le conseil) et **Simplifier** allège les accords enrichis (Cadd9 devient C). En Confirmé, les diagrammes sont repliés et il n’y a pas de conseil.
+- **Niveau** (Plus › Profil) : en Débutant, les diagrammes restent visibles, un capo conseillé est proposé (il ne s’applique que si tu touches le conseil) et **Simplifier** allège les accords enrichis (Cadd9 devient C). En Confirmé, les diagrammes sont repliés et il n’y a pas de conseil.
 
 > Le capo n’existe que dans la vue Guitariste : le PDF et l’éditeur gardent les accords réels. Pas de tablature.
 
 ## Chanteur
 - Les paroles sans les accords, en plus grand. Les grilles restent : elles signalent les passages instrumentaux.
-- **Ma voix** : dans une chanson à plusieurs voix, la pastille sous le titre choisit la tienne. Tes lignes sont en couleur et en gras, les autres plus petites. Le réglage « Seulement ma voix » (Plus › Affichage) masque celles des autres.
+- **Ma voix** : dans une chanson à plusieurs voix, la pastille sous le titre choisit la tienne. Tes lignes sont en couleur et en gras, les autres plus petites. Le réglage « Seulement ma voix » (Plus › Profil) masque celles des autres.
 - **Note de départ** : un bouton dans l’en-tête de chaque partie joue la première note à chanter.`
   },
   {
@@ -379,13 +379,38 @@ Les tailles sont des estimations. Chaque action demande confirmation et dit ce q
 **Protéger mes données** demande au navigateur de ne jamais vider l’espace de l’app, même s’il manque de place.`
   },
   {
+    id: 'apparence',
+    titre: 'Polices et couleurs',
+    mots: 'police polices lecture accords éditeur lexend atkinson literata jetbrains fira couleur couleurs surlignage parties types nuancier apparence thème clair sombre pdf lisibilité dyslexie',
+    corps: `Plus › Apparence regroupe le thème, les polices, les couleurs et la taille du texte.
+
+[[Ouvrir Apparence|msec:appar]]
+
+## Polices
+- **Police de lecture** : les paroles, en lecture, en mode scène et dans le PDF.
+- **Police des accords** : les accords au-dessus des paroles et dans les grilles, aussi dans le PDF.
+- **Police de l’éditeur** : chasse fixe seulement, car l’éditeur aligne les accords sur les caractères.
+
+Chaque choix est écrit dans sa propre police, et l’aperçu montre une ligne de paroles avec ses accords. « Système » garde la police actuelle. Ces choix restent sur l’appareil : un téléphone et un ordinateur n’ont pas les mêmes besoins.
+
+Les polices sont dans l’app et marchent hors ligne. Le PDF les charge au moment de l’export : la toute première fois, il faut du réseau (sinon le PDF garde ses polices habituelles).
+
+## Couleurs
+- **Couleur de surlignage** : jaune (par défaut), orange, vert, bleu, rose ou violet, avec une version claire et une version sombre.
+- **Couleur des parties** : pour chaque type (intro, couplet, pré-refrain, refrain, pont, solo, outro), une couleur d’un nuancier, ou « Par défaut ». Elle sert en lecture, dans le plan, l’éditeur, le mode scène et le PDF.
+
+Une fois connecté, tes couleurs te suivent sur tous tes appareils.
+
+> Le nuancier est limité pour que les couleurs restent lisibles en clair comme en sombre.`
+  },
+  {
     id: 'grand-ecran',
     titre: 'Grand écran',
     mots: 'ordinateur tablette pc grand écran volet plan outils vertical horizontal colonnes raccourcis clavier touches souris clic droit affichage',
     corps: `## Le volet Plan et outils
 Sur ordinateur, et sur tablette en paysage, un volet sur le côté montre le plan en haut et les outils en bas, en lecture comme dans l’éditeur. Le bouton ⇄ le passe de l’autre côté ; › le masque, et un petit bouton au bord de l’écran le rouvre. Tire son bord intérieur pour l’élargir (de 220 à 480 px ; double-clic : retour à 260 px ; \`Alt+←\` et \`Alt+→\` changent la largeur de 20 px) : la largeur est retenue pour chaque affichage.
 
-Plus › Affichage › **Outils sur tablette** : Auto (volet en paysage, barre du plan en bas en portrait), Volet, ou Barre en bas.
+Plus › Disposition › **Outils sur tablette** : Auto (volet en paysage, barre du plan en bas en portrait), Volet, ou Barre en bas.
 
 ## Vertical ou horizontal
 - **Vertical** : la chanson est un bloc, à gauche, au milieu ou à droite.
@@ -394,9 +419,9 @@ Plus › Affichage › **Outils sur tablette** : Auto (volet en paysage, barre d
 Les deux marchent aussi dans l’éditeur (modes Accords et Paroles). Sur téléphone, c’est toujours vertical.
 
 ## Type d’affichage
-Plus › Affichage › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
+Plus › Disposition › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
 
-[[Réglages d’affichage|msec:affich]]
+[[Réglages de disposition|msec:dispo]]
 
 ## Raccourcis clavier
 | Touche | Effet |
