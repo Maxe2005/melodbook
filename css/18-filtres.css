@@ -324,3 +324,62 @@
   width: 16px;
   height: 16px;
 }
+/* fenêtre « Envoyer à Mélod'IMT » (specs 4.1, section 6, F2) */
+.gspk {
+  max-height: min(60vh, 540px);
+  overflow-y: auto;
+}
+.gspk .sprow {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding-bottom: 4px;
+}
+.gspk .gsall {
+  justify-content: space-between;
+  margin: 6px 0 2px;
+}
+.gsdiff {
+  flex: none;
+  font-size: 13px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+/* ordinateur et tablette : fenêtre à 80 % de la hauteur, panneau de filtres à gauche de la liste */
+@media (min-width: 700px) {
+  #modal .card.gscard {
+    max-width: 780px;
+    height: 80vh;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+  }
+  #modal .card.gscard .gsres {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+  .gspk .spk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+  }
+  .gspk .spk:has(.sppanel:not([hidden])) {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .gspk .spk > * {
+    grid-column: 1;
+  }
+  .gspk .spk:has(.sppanel:not([hidden])) > * {
+    grid-column: 2;
+  }
+  .gspk .spk:has(.sppanel:not([hidden])) > .sppanel {
+    grid-column: 1;
+    grid-row: 1 / span 7;
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+}
