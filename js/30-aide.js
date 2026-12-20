@@ -277,6 +277,8 @@ Les autres réglages (thème, affichage, taille du texte…) restent propres à 
 ## Plusieurs appareils
 Connecte-toi avec le même compte : chaque modification part en ligne et arrive sur tes autres appareils. Tes chansons restent aussi sur chaque appareil et l’app marche toujours sans réseau : hors ligne, tes modifications partent au retour du réseau.
 
+Sur un nouvel appareil, ta bibliothèque arrive d’un bloc : l’app lit des paquets qui regroupent tes chansons, puis seulement ce qui a changé depuis. Ils sont refaits tout seuls une fois par jour par un appareil connecté.
+
 ## Chanson modifiée à deux endroits
 Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson apparaît dans « Chansons à fusionner » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
 

@@ -129,6 +129,24 @@ rechargement, et une app 4.05 ne peut pas écrire tant que les anciennes règles
 attendre que GitHub Pages ait publié, puis coller tout de suite [`firestore.rules`](firestore.rules) dans
 Firestore › Règles › Publier. Recharger ensuite l'app sur chaque appareil.
 
+### Paquets de démarrage (P3, à publier avec les règles)
+
+- **But :** un démarrage complet (premier passage sur un appareil, données locales perdues, mode en ligne
+  seulement) lisait un document par chanson. Il lit maintenant les paquets de la bibliothèque, puis seulement
+  ce qui a changé depuis eux : une dizaine de lectures pour 700 chansons.
+- **Où :** `users/{uid}/packs/{s0,s1,…,l0}` et `groups/melodimt/packs/…`. Un paquet regroupe jusqu'à 1 000
+  chansons ou listes, en JSON compressé dans l'app (gzip, `CompressionStream`), ou en JSON brut si le
+  navigateur ne sait pas compresser, et 800 Ko au plus. Il garde aussi les pierres tombales de moins de 90 jours.
+- **Qui les refait :** un appareil connecté et à jour, au plus une fois par jour, si les paquets ont plus d'un
+  jour et que des chansons ont changé depuis. Une transaction évite que deux appareils les refassent ensemble.
+- **Règles :** lisibles par le propriétaire (perso) ou les membres (groupe) ; écrits seulement avec
+  `su = request.time` et une taille bornée. Tant que les règles ne sont pas publiées, l'app ne peut ni les
+  lire ni les écrire : elle fait la lecture complète habituelle, sans erreur.
+- **Mise en ligne :** fusionner, attendre GitHub Pages, puis coller [`firestore.rules`](firestore.rules) dans
+  Firestore › Règles › Publier. Rien ne casse si la publication attend : seuls les paquets restent inutilisés.
+- **Si un paquet semble faux :** Plus › À propos › Détails techniques › « Tout relire » relit tout, sans les
+  paquets. On peut aussi effacer la collection `packs` dans la console : elle sera refaite le lendemain.
+
 ### Alerte de budget et suivi de l'usage (à faire une fois, par Max)
 
 L'offre gratuite Spark ne facture rien : au-delà du quota du jour (50 000 lectures, 20 000 écritures),
