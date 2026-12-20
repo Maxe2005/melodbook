@@ -109,7 +109,11 @@ function addtoModal(id = S.cur) {
     S.mdraw = null;
     return;
   }
-  modal(`<h2>Ajouter à une liste</h2><div id="mhas"></div>${S.lists.size > 6 ? '<input type="search" id="mq" placeholder="Chercher une liste" autocomplete="off" style="margin-bottom:6px">' : ''}<div id="mres"></div>
+  // barre de recherche en bas (téléphone, specs 4.2 10.4) : le champ passe sous la liste, près du pouce
+  const mq = S.lists.size > 6,
+    bot = sbOn(),
+    mqH = mq ? `<input type="search" id="mq" placeholder="Chercher une liste" autocomplete="off" style="margin-${bot ? 'top' : 'bottom'}:6px">` : '';
+  modal(`<h2>Ajouter à une liste</h2><div id="mhas"></div>${bot ? '' : mqH}<div id="mres"></div>${bot ? mqH : ''}
   <button class="big w" style="margin-top:12px" data-a="mclose">Terminé</button>`);
   const draw = () => {
     const q = norm(($('#mq') || {}).value || ''),

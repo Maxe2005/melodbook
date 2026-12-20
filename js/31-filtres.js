@@ -267,7 +267,7 @@ function spRender(P) {
     r = o.root;
   if (!r) return;
   if (!r.querySelector(':scope > .spk') || r.querySelector(':scope > .spk').dataset.pk !== o.key) {
-    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button></div><div class="sphead"></div><div class="sppills"></div><div class="sppanel"></div><p class="sm spcount"></p><ul class="res spres"></ul><div class="spmore"></div></div>`;
+    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="spbar"><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button></div><div class="sppills"></div><div class="sppanel"></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul><div class="spmore"></div></div>`;
     $('input', r).value = P.q;
   }
   spUpdate(P);
@@ -437,6 +437,7 @@ function spUpdate(P) {
     (total > shown
       ? `<button class="btn w" style="margin-top:12px" data-a="spmore" data-pk="${k}">Afficher plus (${total - shown})</button>`
       : '') + ((o.tail && o.tail(P)) || '');
+  sbMeasure();
 }
 /* une frappe dans le champ d'un songPicker */
 document.addEventListener('input', e => {
@@ -560,3 +561,43 @@ Object.assign(A, {
     }
   }
 });
+
+/* ---------- barre de recherche en bas, téléphone (specs 4.2, 10.4 ; essai) ----------
+   Réglage S.prefs.sbar ('top' par défaut | 'bottom'). Tout tient dans la classe body.sb (téléphone seulement),
+   le bloc « barre en bas » de css/18-filtres.css, ce bloc et deux tests dans js/07-listes.js. Pour retirer
+   l'essai : supprimer ces quatre endroits et le réglage de js/13-plus-creer.js ; le conteneur .spbar est inoffensif. */
+const sbOn = () => document.body.classList.contains('sb');
+function applySbar() {
+  const on = typeof layout === 'function' && layout() === 'phone' && S.prefs.sbar === 'bottom';
+  document.body.classList.toggle('sb', on);
+  if (!on) sbClear();
+  else sbMeasure();
+}
+function sbClear() {
+  const st = document.documentElement.style;
+  st.removeProperty('--sbh');
+  st.removeProperty('--kb');
+  document.body.classList.remove('sbkb');
+}
+/* hauteur de la barre : marge sous la liste pour que la dernière ligne ne passe pas dessous */
+function sbMeasure() {
+  if (!sbOn()) return;
+  const b = document.querySelector('#v-search:not([hidden]) .spbar');
+  document.documentElement.style.setProperty('--sbh', (b ? Math.ceil(b.getBoundingClientRect().height) : 0) + 'px');
+}
+/* le clavier virtuel réduit visualViewport : la barre (et la fenêtre) montent avec lui, l'onglet du bas se cache */
+function sbKeyboard() {
+  if (!sbOn()) return;
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)),
+    open = kb > 120;
+  document.documentElement.style.setProperty('--kb', open ? kb + 'px' : '0px');
+  document.body.classList.toggle('sbkb', open);
+  sbMeasure();
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', sbKeyboard);
+  visualViewport.addEventListener('scroll', sbKeyboard);
+}
+addEventListener('resize', sbMeasure);

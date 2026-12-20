@@ -370,19 +370,119 @@
   .gspk .spk:has(.sppanel:not([hidden])) {
     grid-template-columns: 260px minmax(0, 1fr);
   }
-  .gspk .spk > * {
+  .gspk .spk > *,
+  .gspk .spk > .spbar > * {
     grid-column: 1;
     /* sans ça, « Récemment ouvertes » élargit la colonne au lieu de défiler */
     min-width: 0;
   }
-  .gspk .spk:has(.sppanel:not([hidden])) > * {
+  .gspk .spk:has(.sppanel:not([hidden])) > *,
+  .gspk .spk:has(.sppanel:not([hidden])) > .spbar > * {
     grid-column: 2;
   }
-  .gspk .spk:has(.sppanel:not([hidden])) > .sppanel {
+  .gspk .spk:has(.sppanel:not([hidden])) .sppanel {
     grid-column: 1;
     grid-row: 1 / span 7;
     position: sticky;
     top: 0;
     align-self: start;
   }
+}
+
+/* ---------- conteneur de la barre de recherche (champ, filtres actifs, panneau) ----------
+   Sans effet par défaut (display: contents) ; l'ordre d'avant est gardé : champ, Récemment ouvertes, pastilles,
+   panneau, puis le reste. */
+.spbar {
+  display: contents;
+}
+.spk > * {
+  order: 5;
+}
+.spk .spbar > .sprow,
+.spk .spbar > .srch {
+  order: 1;
+}
+.spk > .sphead {
+  order: 2;
+}
+.spk .spbar > .sppills {
+  order: 3;
+}
+.spk .spbar > .sppanel {
+  order: 4;
+}
+
+/* ---------- barre de recherche en bas, téléphone (specs 4.2, 10.4 ; essai) ----------
+   Classe body.sb posée par applySbar() (js/31-filtres.js). Bloc à supprimer pour retirer l'essai. */
+html[data-lay='phone'] body.sb #v-search .spk {
+  display: flex;
+  flex-direction: column;
+}
+html[data-lay='phone'] body.sb #v-search {
+  padding-bottom: var(--sbh, 60px);
+}
+html[data-lay='phone'] body.sb #v-search .spbar {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--navh, 60px) + var(--kb, 0px));
+  z-index: 4;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+html[data-lay='phone'] body.sb.sbkb #v-search .spbar {
+  bottom: var(--kb, 0px);
+}
+/* le panneau s'ouvre vers le haut, au-dessus des pastilles et du champ */
+html[data-lay='phone'] body.sb #v-search .spbar > .sppanel {
+  order: 1;
+  margin: 0 0 8px;
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+html[data-lay='phone'] body.sb #v-search .spbar > .sppills {
+  order: 2;
+  margin-bottom: 6px;
+}
+html[data-lay='phone'] body.sb #v-search .spbar > .sprow,
+html[data-lay='phone'] body.sb #v-search .spbar > .srch {
+  order: 3;
+}
+html[data-lay='phone'] body.sb.sbkb nav.tabs {
+  display: none;
+}
+html[data-lay='phone'] body.sb #modal {
+  padding-bottom: calc(10px + var(--kb, 0px));
+}
+/* fenêtre « Envoyer au groupe » : la barre colle en bas de la zone qui défile, sous la liste */
+html[data-lay='phone'] body.sb .gspk .spk {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+html[data-lay='phone'] body.sb .gspk .spbar {
+  display: flex;
+  flex-direction: column;
+  order: 99;
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding-top: 8px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+html[data-lay='phone'] body.sb .gspk .spbar > .sppanel {
+  order: 1;
+  margin: 0 0 8px;
+}
+html[data-lay='phone'] body.sb .gspk .spbar > .sppills {
+  order: 2;
+}
+html[data-lay='phone'] body.sb .gspk .spbar > .sprow {
+  order: 3;
+  position: static;
 }

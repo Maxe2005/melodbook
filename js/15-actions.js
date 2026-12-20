@@ -2036,6 +2036,7 @@ const A = {
         rTools();
       }
     }
+    if (k === 'sbar') applySbar();
     if (k === 'disp') {
       try {
         localStorage.setItem('sb.disp', JSON.stringify(v));

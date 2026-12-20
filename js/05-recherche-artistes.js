@@ -179,7 +179,7 @@ document.addEventListener(
 function rArtists() {
   const r = $('#spk');
   if (!r.querySelector(':scope > .spk[data-pk="artists"]'))
-    r.innerHTML = `<div class="spk" data-pk="artists"><div class="srch">${ic('search')}<input type="search" id="q" placeholder="Chercher un artiste" autocomplete="off" aria-label="Chercher un artiste"></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul></div>`;
+    r.innerHTML = `<div class="spk" data-pk="artists"><div class="spbar"><div class="srch">${ic('search')}<input type="search" id="q" placeholder="Chercher un artiste" autocomplete="off" aria-label="Chercher un artiste"></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul></div>`;
   const inp = $('#q', r);
   if (inp.value !== S.q) inp.value = S.q;
   const raw = S.q.trim(),
@@ -210,6 +210,7 @@ function rArtists() {
       (recA.length
         ? `<p class="sm" style="margin-top:8px">Récemment consultés</p><div class="recent">${recA.map(chip).join('')}</div>`
         : '');
+  sbMeasure();
   $('.spcount', r).textContent =
     plural(idx.length, 'artiste') + (Q ? (idx.length > 1 ? ' trouvés' : ' trouvé') : '');
   $('.spres', r).innerHTML =
