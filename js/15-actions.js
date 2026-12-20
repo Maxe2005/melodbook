@@ -1173,7 +1173,7 @@ const A = {
   cellok: () => {
     const C = S.cel,
       ln = lineOf(C.pi, C.li),
-      v = (C.val || '').trim().slice(0, 16);
+      v = normNC((C.val || '').trim().slice(0, 16));
     if (!v) {
       toast('Choisis un accord');
       return;

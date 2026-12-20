@@ -200,7 +200,10 @@ Choisis la note, puis la couleur de l’accord (m, 7, maj7, sus4…), et si beso
 Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée.
 
 ## Reprises et groupes répétés
-Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour répéter plusieurs lignes à la suite : ⋯ de la première ligne › **Groupe de lignes**.
+Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour répéter plusieurs lignes à la suite : ⋯ de la première ligne › **Groupe de lignes**. À l’import, « x3 », « ×3 », « x 3 », « 3x », « 3× » ou « 3 x » (avec ou sans parenthèses) en fin de ligne, ou seul sur la ligne suivante, deviennent une répétition ×3.
+
+## N.C. (aucun accord)
+**N.C.** (No Chord) marque un silence : on ne joue aucun accord, ou seulement la voix. Il s’écrit en gris. Dans l’éditeur, c’est le bouton **N.C.** du choix d’accord. À l’import, N.C., NC et n.c. sont reconnus. Il est ignoré par la transposition, l’analyse, le capo et la vue Guitariste. En mode apprentissage, touche-le pour lire sa définition.
 
 ## Modulations
 ⋯ d’une partie › **Modulation** : choisis la nouvelle tonalité, majeure ou mineure. Elle est marquée ↗ dans le plan.
