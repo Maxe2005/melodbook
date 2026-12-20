@@ -179,9 +179,9 @@ function rSong() {
   const k = s.shift || 0,
     key = songKey(s),
     yt = ytId(s.yt);
-  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${esc(s.title || 'Sans titre')}${grpTag(s, { no2: true })}</h1>${sndHTML(s)}${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s, { no2: true })}</h1>${sndHTML(s)}${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
-    h += `<span class="pill">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</span>`;
+    h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 
   if (gtCapo(s)) h += `<span class="pill">Capo ${gtCapo(s)}</span>`;
   if (isSinger() && (s.voices || []).length) h += myVoicePill(s);
@@ -223,7 +223,7 @@ function rSong() {
   if (s.notes) h += `<div class="note">${esc(s.notes)}</div>`;
   h += gtBannerHTML(s);
   if (S.learn)
-    h += `<div class="hint"><span>Mode apprentissage : touche un accord pour voir ${isGuitar() ? 'son diagramme à la guitare' : 'ses notes au piano'}.</span><span class="row"><button class="btn" data-a="learnall">Tous les accords</button><button class="btn" data-a="anopen">Analyse</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
+    h += `<div class="hint"><span>Mode apprentissage : touche un accord pour voir ${isGuitar() ? 'son diagramme à la guitare' : 'ses notes au piano'}.</span><span class="row"><button class="btn" data-a="anopen">Analyse</button><button class="btn acc" data-a="learn">Terminer</button></span></div>`;
   if (S.annot)
     h +=
       S.annPick && S.annPick.id === s.id
@@ -270,8 +270,8 @@ function toolsHTML(s) {
     tab = S.tabs.find(x => x.id === s.id),
     sing = isSinger();
   return `${sing ? '' : `<div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>`}
-  <div class="seg"><button data-a="sdown" aria-label="Défiler moins vite">${ic('minus')}</button><button class="mid" data-a="scroll">${S.scroll ? ic('pause') + 'Pause' : ic('play', 1) + 'Défiler'}<small>vitesse ${S.prefs.speed}</small></button><button data-a="sup" aria-label="Défiler plus vite">${ic('plus')}</button></div>
+  ${speedCtrlHTML(s)}
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') : ic('metro')}♩ ${s.bpm || '—'}<small>${s.sig || 4}/4 · métronome</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
   <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('addl')}Ajouter à…</button></div>
-  <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button>${sing ? '' : `<button data-a="acc" aria-label="Afficher en ${s.fl ? 'dièses' : 'bémols'}">${s.fl ? '♭' : '♯'}</button>`}<button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`;
+  <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`;
 }

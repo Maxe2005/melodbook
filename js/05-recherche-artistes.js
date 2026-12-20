@@ -164,6 +164,17 @@ function rSearch() {
   const inp = $('#q');
   if (inp && inp.value !== S.q) inp.value = S.q;
 }
+/* rangées « Récemment » : la molette défile horizontalement (ordinateur) ; la rangée reste au clavier (Tab) */
+document.addEventListener(
+  'wheel',
+  e => {
+    const r = e.target.closest && e.target.closest('.recent');
+    if (!r || r.scrollWidth <= r.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    r.scrollLeft += e.deltaY;
+  },
+  { passive: false }
+);
 /* mode Artistes : même découpage en mots sur le nom de l'artiste */
 function rArtists() {
   const r = $('#spk');
@@ -194,7 +205,7 @@ function rArtists() {
   $('.sphead', r).innerHTML = Q
     ? ''
     : (favA.length
-        ? `<p class="sm" style="margin-top:8px">${ic('star', 1)} Artistes favoris</p><div class="recent">${favA.map(chip).join('')}</div>`
+        ? `<p class="sm" style="margin-top:8px">Artistes favoris</p><div class="pills afavs">${favA.map(k => `<button class="pill" data-a="artopen" data-k="${esc(k)}"><span>${esc(AI.get(k).name)}</span>${ic('star', 1)}</button>`).join('')}</div>`
         : '') +
       (recA.length
         ? `<p class="sm" style="margin-top:8px">Récemment consultés</p><div class="recent">${recA.map(chip).join('')}</div>`

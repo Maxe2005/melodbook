@@ -96,9 +96,17 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  max-width: 100%;
   padding: 2px 0 8px;
   margin: 4px 0 6px;
   scrollbar-width: none;
+}
+/* ordinateur : barre visible pour glisser, la molette défile la rangée (js/05-recherche-artistes.js) */
+@media (hover: hover) and (pointer: fine) {
+  .recent {
+    scrollbar-width: thin;
+  }
 }
 .recent button {
   flex: none;
@@ -267,4 +275,17 @@ li.sel .o {
   color: var(--mute);
   width: 18px;
   height: 18px;
+}
+/* Recherche › Artistes : artistes favoris en pastilles (style des pastilles de filtres, js/05-recherche-artistes.js) */
+.afavs {
+  margin: 4px 0 8px;
+}
+.afavs .pill {
+  padding: 0 10px 0 12px;
+  cursor: pointer;
+}
+.afavs .pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
