@@ -307,7 +307,7 @@ function rEdRail() {
     `<div class="rhd"><p class="msec">Plan</p>${edFoldHTML()}<button class="ib" data-a="sideswap" title="Passer le volet ${left ? 'à droite' : 'à gauche'}" aria-label="Passer le volet ${left ? 'à droite' : 'à gauche'}">${ic('swap')}</button><button class="ib" data-a="sidetog" title="Masquer le volet (\\)" aria-label="Masquer le volet">${ic(left ? 'back' : 'right')}</button></div><div class="rplan">${plan}</div><div class="rbot erail"><p class="msec">Outils</p><div class="g2"><button class="btn" data-a="eundo" title="Annuler (Ctrl+Z)">${ic('undo')}Annuler</button><button class="btn" data-a="eredo" title="Rétablir (Ctrl+Y)">${ic('redo')}Rétablir</button></div>${edModesHTML()}${
       text
         ? '<p class="sm">En mode Texte, l’aperçu reste à droite du texte. Le plan suit le curseur.</p>'
-        : `${flow}<p class="msec">Ajouter</p><div class="g2"><button class="btn" data-a="addpart">${ic('plus')}Partie</button><button class="btn" data-a="addstaff">${ic('music')}Partition</button></div>${E.vt ? '' : `<button class="btn" data-a="vtopen">${ic('clock')}Minuter avec la vidéo</button>`}`
+        : `${flow}<button class="btn${E.vxa ? ' on' : ''}" data-a="vxaopen" title="Attribuer les voix" aria-pressed="${!!E.vxa}">${ic('brush')}Voix</button><p class="msec">Ajouter</p><div class="g2"><button class="btn" data-a="addpart">${ic('plus')}Partie</button><button class="btn" data-a="addstaff">${ic('music')}Partition</button></div>${E.vt ? '' : `<button class="btn" data-a="vtopen">${ic('clock')}Minuter avec la vidéo</button>`}`
     }</div>`;
   const np = $('#rail .rplan');
   if (np) np.scrollTop = st;
