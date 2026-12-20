@@ -148,11 +148,12 @@ function searchPicker() {
     empty: () =>
       S.songs.size
         ? ''
-        : `<li class="empty" style="display:block;border:0"><p class="b1">Ton Mélod’Book est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="addmenu">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div></li>`
+        : `<li class="empty" style="display:block;border:0"><p class="b1">Ton Mélod’Book est vide</p><p>Trouve une chanson sur UG, copie la grille et ajoute-la ici.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn acc" data-a="addmenu">${ic('plus')}Ajouter une chanson</button><button class="btn" data-a="isample">Essayer avec un exemple</button></div><button class="linkb" style="margin-top:12px" data-a="aide" data-p="premiers-pas">Lire les premiers pas</button></li>`
   });
   return SP;
 }
 function rSearch() {
+  aideTourCard(); // visite guidée proposée au premier lancement (js/30-aide.js)
   $$('#smode button').forEach(b => b.classList.toggle('on', b.dataset.m === S.smode));
   $('#smode').hidden = !S.songs.size;
   if (S.smode === 'artists' && S.songs.size) return rArtists();

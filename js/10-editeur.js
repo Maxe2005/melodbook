@@ -184,8 +184,8 @@ function rEdit0() {
   // grand écran avec le volet ouvert : Annuler, Rétablir et les modes passent dans le volet
   const rl = edRailOn();
   $('#v-edit').innerHTML =
-    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><span class="et" id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
-  ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button></div>`}${grpEdScopeHTML()}</div>
+    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><span class="et" id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
+  ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button>${aideBtn('modifier', 'modifier une chanson')}</div>`}${grpEdScopeHTML()}</div>
   <p class="sm" id="ehint"></p>
   <details class="emeta" ${E.metaOpen ? 'open' : ''} id="emeta"><summary>Infos de la chanson</summary><div class="grid">
    <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>

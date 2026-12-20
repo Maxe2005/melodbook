@@ -48,7 +48,8 @@ const scopeOf = x => (x && (x.scope === 'c' || x.scope === 'g') ? x.scope : 'p')
 const libOf = x => (x && (x.grp === GROUP.id || x.scope === 'g' || x.scope === 'c') ? 'g' : 'me');
 /* l'élément fait-il partie de la bibliothèque lb ? Une chanson commune est dans les deux. */
 const inLib = (x, lb, k) =>
-  k === 'l' ? libOf(x) === lb : lb === 'g' ? scopeOf(x) !== 'p' : scopeOf(x) !== 'g';
+  !x._demo && // chanson d'exemple de la visite guidée : jamais envoyée (js/30-aide.js)
+  (k === 'l' ? libOf(x) === lb : lb === 'g' ? scopeOf(x) !== 'p' : scopeOf(x) !== 'g');
 /* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils) : vue et voix par défaut */
 const ACCT = ['view', 'voice'];
 const newRS = () => ({ me: { s: new Map(), l: new Map() }, g: { s: new Map(), l: new Map() } });
@@ -1367,7 +1368,7 @@ function grpTag(x, o = {}) {
 /* ---------- carte « Synchronisation » de la page Plus ---------- */
 function cloudCardHTML() {
   if (!CLOUD_ON) return '';
-  const h = '<div class="card2" id="clcard"><h2>Synchronisation</h2>';
+  const h = `<div class="card2" id="clcard"><h2 class="hlph2">Synchronisation${aideBtn('compte', 'compte et synchro')}</h2>`;
   if (!CL.user) {
     if (!CL.auth) cloudInit().then(clRefresh);
     const busy = !CL.auth && CL.st !== 'err';

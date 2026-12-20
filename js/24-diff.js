@@ -300,7 +300,8 @@ function diffModal(opts) {
   S.df = { one: opts, open: new Set(), cur: -1 };
   rDiff();
 }
-/* opts : { title, items: [{ id, title, sub, a, b }], la, lb, actions: [{ label, cls, fn(ids) }] } */
+/* opts : { title, help?, items: [{ id, title, sub, a, b }], la, lb, actions: [{ label, cls, fn(ids) }] }
+   help : page du guide ouverte par le bouton « ? » de l'en-tête (js/30-aide.js) */
 function diffBatch(opts) {
   S.df = { batch: opts, act: wide() ? 0 : -1, sel: new Set(), open: new Set(), cur: -1 };
   rDiff();
@@ -358,11 +359,11 @@ function rDiff() {
     const o = dfCurOpts();
     if (o && !g.d) g.d = songDiff(o.a, o.b);
     if (W)
-      h = `<div class="dfmd"><div class="dfside"><div class="dfhd"><div class="dft"><h2>${esc(B.title)}</h2><p class="sm">${plural(B.items.length, 'chanson')} · ↑ ↓ chanson, J K changement</p></div></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div><div class="dfpane">${o ? dfPaneHTML(o, g.d, { close: true }) : '<p class="sm">Aucune chanson.</p>'}</div></div>`;
+      h = `<div class="dfmd"><div class="dfside"><div class="dfhd"><div class="dft"><h2>${esc(B.title)}${B.help ? aideBtn(B.help, B.title) : ''}</h2><p class="sm">${plural(B.items.length, 'chanson')} · ↑ ↓ chanson, J K changement</p></div></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div><div class="dfpane">${o ? dfPaneHTML(o, g.d, { close: true }) : '<p class="sm">Aucune chanson.</p>'}</div></div>`;
     else if (o)
       h = `<div class="dfpane">${dfPaneHTML(o, g.d, { back: 'dflist', backLbl: 'Liste', close: false })}</div>`;
     else
-      h = `<div class="dfpane"><div class="dfhd"><div class="dft"><h2>${esc(B.title)}</h2><p class="sm">${plural(B.items.length, 'chanson')}</p></div><button class="btn ico" data-a="mclose" aria-label="Fermer">${ic('x')}</button></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div>`;
+      h = `<div class="dfpane"><div class="dfhd"><div class="dft"><h2>${esc(B.title)}${B.help ? aideBtn(B.help, B.title) : ''}</h2><p class="sm">${plural(B.items.length, 'chanson')}</p></div><button class="btn ico" data-a="mclose" aria-label="Fermer">${ic('x')}</button></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div>`;
   }
   modal(h);
   $('#modal').classList.add('dfwrap');
