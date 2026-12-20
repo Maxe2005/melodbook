@@ -12,6 +12,9 @@ rules_version = '2';
 // 4.05 (coût) : chaque écriture de chanson ou de liste porte su = date du serveur (request.time). Les appareils
 // ne relisent que les documents écrits depuis la dernière su vue. Ménage : une pierre tombale (d: true) de plus de
 // 90 jours peut être effacée, et l'historique d'une chanson est limité à 20 versions (les plus anciennes effacées).
+// 4.06 (paquets de démarrage) : …/packs/{k}{i} regroupe une collection (k : s chansons, l listes) en quelques
+// documents, lus d'un coup par un appareil qui n'a pas de copie (premier passage, mode en ligne seulement).
+// Lisibles par le propriétaire ou les membres ; écrits avec su = request.time et une taille bornée.
 service cloud.firestore {
   match /databases/{database}/documents {
     function okItem() {
@@ -41,6 +44,20 @@ service cloud.firestore {
       return resource.data.d == true && resource.data.u < request.time.toMillis() - 7776000000;
     }
 
+    // paquet de démarrage : { v, k, i, of, b, n, w, su, by, c, z | j } ; id = k + i (s0, s1, l0…)
+    function okPack(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['v', 'k', 'i', 'of', 'b', 'n', 'w', 'su', 'by', 'c', 'z', 'j'])
+        && d.v is int && d.k in ['s', 'l'] && d.i is int && d.of is int
+        && d.i >= 0 && d.i < d.of && d.of <= 60 && id == d.k + string(d.i)
+        && d.b is string && d.b.size() <= 40 && d.n is int
+        && d.w is timestamp && d.w <= request.time
+        && d.su == request.time
+        && d.by == request.auth.token.email.lower()
+        && ((d.c == 'gz' && d.z is bytes && d.z.size() < 950000 && !('j' in d))
+            || (d.c == 'json' && d.j is string && d.j.size() < 950000 && !('z' in d)));
+    }
+
     // réglages du compte : { j: JSON des réglages, u: date }
     function okPrefs() {
       let d = request.resource.data;
@@ -51,8 +68,10 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && ((col in ['songs', 'lists'] && okItem() && !('lk' in request.resource.data))
-            || (col == 'prefs' && id == 'compte' && okPrefs()));
-      allow delete: if request.auth != null && request.auth.uid == uid && col in ['songs', 'lists'] && oldTomb();
+            || (col == 'prefs' && id == 'compte' && okPrefs())
+            || (col == 'packs' && okPack(id)));
+      allow delete: if request.auth != null && request.auth.uid == uid
+        && ((col in ['songs', 'lists'] && oldTomb()) || col == 'packs');
       match /h/{hid} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow create, update: if request.auth != null && request.auth.uid == uid && col == 'songs' && okHist();
@@ -93,8 +112,9 @@ service cloud.firestore {
           return isAdmin() || !exists(p) || get(p).data.get('lk', false) == false;
         }
         allow read: if isMember();
-        allow create, update: if isMember() && col in ['songs', 'lists'] && okItem() && okLock();
-        allow delete: if isMember() && col in ['songs', 'lists'] && oldTomb();
+        allow create, update: if isMember()
+          && ((col in ['songs', 'lists'] && okItem() && okLock()) || (col == 'packs' && okPack(id)));
+        allow delete: if isMember() && ((col in ['songs', 'lists'] && oldTomb()) || col == 'packs');
         match /h/{hid} {
           allow read: if isMember();
           allow create, update: if isMember() && col == 'songs' && okHist() && unlocked();

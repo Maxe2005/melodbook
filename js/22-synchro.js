@@ -74,7 +74,8 @@ const CL = {
     su: newSU(),
     rx: newRX(),
     hAt: {}, // dernière entrée d'historique en ligne écrite par cet appareil : 'lb:id' → date (P2)
-    purge: 0 // dernier ménage en ligne (P4)
+    purge: 0, // dernier ménage en ligne (P4)
+    pk: { me: 0, g: 0 } // dernière vérification des paquets de démarrage par cet appareil (P3)
   },
   R: newRS(),
   rl: { me: false, g: false }, // CL.R relu depuis l'appareil ?
@@ -181,6 +182,8 @@ async function cloudBoot() {
         CL.meta.rx[lb] = cp(rx[lb]);
       }
       if (!m.hAt || typeof m.hAt !== 'object') CL.meta.hAt = {};
+      const pk = m.pk || {};
+      CL.meta.pk = { me: +pk.me || 0, g: +pk.g || 0 };
     }
   } catch (e) {}
   // en ligne seulement (js/32-stockage.js) : lecture complète, bases reprises de la file d'envoi
@@ -308,11 +311,15 @@ function clStop(lb) {
 }
 /* écoute une bibliothèque. Lecture différentielle (P1) : seulement les documents écrits depuis la plus grande
    date serveur su déjà vue (>= : le dernier document vu revient, ce qui ne coûte pas plus qu'une requête vide,
-   facturée une lecture). Les documents sans su (écrits avant la 4.05) sont couverts par la lecture complète. */
+   facturée une lecture). Les documents sans su (écrits avant la 4.05) sont couverts par la lecture complète.
+   Démarrage complet (pas de date su) : les paquets (P3) donnent la collection d'un coup, puis l'écoute ne
+   demande que ce qui a changé depuis eux. */
 async function clListen(lb) {
   clStop(lb);
   const gen = CL.gen[lb];
   await clRLoad(lb);
+  if (gen !== CL.gen[lb] || !CL.user) return;
+  if (!CL.meta.su[lb].s || !CL.meta.su[lb].l) await clPackLoad(lb, gen);
   if (gen !== CL.gen[lb] || !CL.user) return;
   for (const k of ['s', 'l']) {
     let got = false;
@@ -365,6 +372,7 @@ function cloudUser(u) {
     CL.meta.su = newSU();
     CL.meta.rx = newRX();
     CL.meta.hAt = {};
+    CL.meta.pk = { me: 0, g: 0 };
     CL.R = newRS();
     CL.rl = { me: false, g: false };
     clRDirty.clear();
@@ -483,6 +491,7 @@ function clSnap(lb, k, snap) {
   CL.ready[lb][k] = true;
   clOpenDone();
   if (first) setTimeout(clPurge, 20000);
+  if (first && CL.ready[lb].s && CL.ready[lb].l) setTimeout(() => clPackCheck(lb), 30000);
   clQueue(lb, k, first ? null : ids);
 }
 
@@ -1148,6 +1157,215 @@ async function clPurge() {
   if (n) clSaveMeta();
 }
 
+/* ---------- paquets de démarrage (P3) ----------
+   Un démarrage complet (premier passage, nouvel appareil, base perdue, mode en ligne seulement) relisait
+   chaque document : ~700 lectures pour 700 chansons. Les paquets regroupent une collection dans quelques
+   documents, lus en une requête, puis l'écoute ne demande que ce qui a changé depuis (su >= w).
+   …/packs/{k}{i} (k : 's' chansons, 'l' listes ; i : 0, 1, …), un jeu par collection (perso, groupe) :
+     { v: 1, k, i, of: nombre de paquets du jeu, b: identifiant du jeu, n: nombre d'entrées,
+       w: plus grande su des documents qu'il contient (Timestamp), su: date serveur de l'écriture, by,
+       c: 'gz' et z: JSON compressé en gzip (CompressionStream), ou c: 'json' et j: JSON brut }.
+   Le JSON vaut { v: 1, e: [[id, u, j, by, lk?], …] } : j vaut 0 pour une pierre tombale (gardée, pour qu'un
+   appareil qui a encore la chanson la supprime aussi). Un jeu s'écrit d'un bloc, dans une transaction.
+   Reconstruction : un appareil connecté et à jour vérifie au plus une fois par jour ; il reconstruit les paquets
+   d'une collection s'ils ont plus d'un jour et que des documents ont changé depuis. La transaction relit le
+   premier paquet : si un autre appareil vient de le refaire, elle s'arrête. Un paquet absent, illisible ou
+   incomplet ne gêne rien : la collection est relue en entier, comme avant. */
+const PK_V = 1,
+  PK_MAX = 800000, // octets gardés par paquet (un document Firestore : 1 Mo au plus)
+  PK_N = 1000, // entrées par paquet au plus (une chanson commune n'y est qu'un court renvoi)
+  PK_GZ = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+const pkCol = lb => clRoot(lb).collection('packs');
+async function pkZip(s) {
+  const st = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(st).arrayBuffer());
+}
+async function pkUnzip(u8) {
+  const st = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(st).text();
+}
+const pkLater = (a, b) => !!a && (!b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]));
+const pkTs = t => (t && typeof t.seconds === 'number' ? [t.seconds, t.nanoseconds] : null);
+/* lit les paquets d'une bibliothèque (une requête) pour les collections sans date su. Rend sans rien changer
+   si les paquets manquent ou ne se lisent pas : la lecture complète habituelle suit. */
+async function clPackLoad(lb, gen) {
+  if (CL.nopk && CL.nopk[lb]) {
+    delete CL.nopk[lb];
+    return;
+  }
+  const ks = ['s', 'l'].filter(k => !CL.meta.su[lb][k]);
+  let docs;
+  try {
+    const q = await pkCol(lb).get({ source: 'server' });
+    clCount(Math.max(1, q.size), 0);
+    docs = q.docs;
+  } catch (e) {
+    console.warn('paquets illisibles : lecture complète', lb, e && e.code);
+    return;
+  }
+  for (const k of ks) {
+    try {
+      const got = await pkRead(docs.filter(d => d.get('k') === k));
+      if (!got || gen !== CL.gen[lb] || !CL.user) continue;
+      CL.R[lb][k] = new Map();
+      for (const [id, r] of got.e) clRPut(lb, k, id, r);
+      CL.meta.su[lb][k] = got.w;
+    } catch (e) {
+      console.warn('paquet illisible : lecture complète', lb, k, e);
+    }
+  }
+}
+/* un jeu de paquets complet et lisible → { w, e: [[id, r]] }, sinon null */
+async function pkRead(docs) {
+  if (!docs.length) return null;
+  const d0 = docs.find(d => d.get('i') === 0);
+  if (!d0) return null;
+  const b = d0.get('b'),
+    of = d0.get('of'),
+    w = pkTs(d0.get('w'));
+  if (d0.get('v') !== PK_V || typeof b !== 'string' || !Number.isInteger(of) || !w) return null;
+  const set = [];
+  for (let i = 0; i < of; i++) {
+    const d = docs.find(x => x.get('i') === i && x.get('b') === b);
+    if (!d) return null;
+    set.push(d);
+  }
+  const e = [];
+  for (const d of set) {
+    let s;
+    if (d.get('c') === 'gz') {
+      if (!PK_GZ) return null;
+      s = await pkUnzip(d.get('z').toUint8Array());
+    } else if (d.get('c') === 'json') s = d.get('j');
+    else return null;
+    const o = JSON.parse(s);
+    if (!o || o.v !== PK_V || !Array.isArray(o.e) || o.e.length !== d.get('n')) return null;
+    for (const x of o.e) {
+      if (!Array.isArray(x) || typeof x[0] !== 'string' || !Number.isFinite(x[1])) return null;
+      const dead = x[2] === 0;
+      if (!dead && typeof x[2] !== 'string') return null;
+      e.push([x[0], { j: dead ? '' : x[2], u: x[1], d: dead, by: x[3] || '', lk: x[4] === 1 }]);
+    }
+  }
+  return { w, e };
+}
+/* découpe et encode les entrées d'une collection : [{ n, c, z | j }] */
+async function pkBuild(entries) {
+  const out = [];
+  const enc = async list => {
+    const s = JSON.stringify({ v: PK_V, e: list });
+    if (PK_GZ) {
+      const z = await pkZip(s);
+      if (z.length <= PK_MAX) return out.push({ n: list.length, c: 'gz', z });
+    } else if (s.length <= PK_MAX) return out.push({ n: list.length, c: 'json', j: s });
+    if (list.length < 2) throw new Error('chanson trop grande pour un paquet');
+    const h = Math.ceil(list.length / 2);
+    await enc(list.slice(0, h));
+    await enc(list.slice(h));
+  };
+  // morceaux de PK_N entrées et d'environ PK_MAX caractères de JSON brut (avant compression : 3 à 4 fois plus)
+  let cur = [],
+    size = 0;
+  const lim = PK_GZ ? PK_MAX * 3 : PK_MAX;
+  for (const x of entries) {
+    const n = (typeof x[2] === 'string' ? x[2].length : 0) + 60;
+    if (cur.length && (cur.length >= PK_N || size + n > lim)) {
+      await enc(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(x);
+    size += n;
+  }
+  if (cur.length || !out.length) await enc(cur);
+  return out;
+}
+/* reconstruit, si besoin, les paquets d'une bibliothèque (au plus une vérification par jour et par appareil,
+   force : pour les essais). L'appareil doit être à jour : écoutes prêtes, rien en cours d'envoi. */
+async function clPackCheck(lb, force) {
+  const now = Date.now();
+  if (!CL.user || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
+    return;
+  if (!force && now - (CL.meta.pk[lb] || 0) < DAY) return;
+  CL.meta.pk[lb] = now;
+  clSaveMeta();
+  const uid = CL.user.uid,
+    col = pkCol(lb),
+    old = {};
+  try {
+    const firsts = await Promise.all(['s', 'l'].map(k => col.doc(k + '0').get({ source: 'server' })));
+    clCount(2, 0);
+    const ks = ['s', 'l'].filter((k, i) => {
+      const d = firsts[i];
+      old[k] = d.exists ? d.data() : null;
+      const w = CL.meta.su[lb][k];
+      if (!w) return false;
+      if (!old[k] || old[k].v !== PK_V) return true;
+      const at = old[k].su && old[k].su.toMillis ? old[k].su.toMillis() : 0;
+      return (force || now - at > DAY) && pkLater(w, pkTs(old[k].w));
+    });
+    if (!ks.length) return;
+    // la copie en ligne connue, telle qu'elle est maintenant (sans pierre tombale de plus de 90 jours)
+    const sets = {},
+      cut = now - 90 * DAY;
+    for (const k of ks) {
+      const e = [];
+      for (const [id, r] of CL.R[lb][k]) {
+        if (r.d && r.u < cut) continue;
+        const x = [id, r.u, r.d ? 0 : r.j, r.by || ''];
+        if (r.lk) x.push(1);
+        e.push(x);
+      }
+      sets[k] = { w: CL.meta.su[lb][k], packs: await pkBuild(e) };
+    }
+    if (!CL.user || CL.user.uid !== uid) return;
+    const by = (CL.user.email || '').toLowerCase();
+    let wr = 0;
+    await CL.fs.runTransaction(async tx => {
+      wr = 0;
+      for (const k of ks) {
+        const d = await tx.get(col.doc(k + '0'));
+        clCount(1, 0);
+        const cur = d.exists ? d.data() : null;
+        // un autre appareil vient de les refaire : on s'arrête
+        if ((cur && cur.b) !== (old[k] && old[k].b)) throw new Error('paquets déjà refaits');
+      }
+      for (const k of ks) {
+        const { w, packs } = sets[k],
+          b = now.toString(36) + Math.random().toString(36).slice(2, 8),
+          of = packs.length;
+        packs.forEach((p, i) => {
+          const data = {
+            v: PK_V,
+            k,
+            i,
+            of,
+            b,
+            n: p.n,
+            w: new firebase.firestore.Timestamp(w[0], w[1]),
+            su: firebase.firestore.FieldValue.serverTimestamp(),
+            by,
+            c: p.c
+          };
+          if (p.c === 'gz') data.z = firebase.firestore.Blob.fromUint8Array(p.z);
+          else data.j = p.j;
+          tx.set(col.doc(k + i), data);
+          wr++;
+        });
+        // paquets en trop de l'ancien jeu
+        const was = old[k] && Number.isInteger(old[k].of) ? old[k].of : 0;
+        for (let i = of; i < was; i++) {
+          tx.delete(col.doc(k + i));
+          wr++;
+        }
+      }
+    });
+    clCount(0, wr);
+  } catch (e) {
+    console.warn('paquets', (e && (e.code || e.message)) || e);
+  }
+}
+
 /* ---------- répète en direct (§ 8.4) ----------
    Une chanson ouverte change en ligne : en lecture, elle est mise à jour sur place et l'app l'annonce ;
    dans l'éditeur, un bandeau propose d'intégrer la modification au brouillon (js/10-editeur.js). */
@@ -1678,6 +1896,7 @@ Object.assign(A, {
       () => {
         CL.meta.su = newSU();
         CL.rl = { me: false, g: false };
+        CL.nopk = { me: true, g: true }; // vraie relecture : sans les paquets (P3)
         clState('sync');
         clListen('me');
         if (inGroup()) clListen('g');
