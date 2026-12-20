@@ -26,7 +26,10 @@ Object.assign(ICONS, {
   cloud: 'M7 19h10.5a4.5 4.5 0 0 0 .6-8.96A6.5 6.5 0 0 0 5.6 9.6 4.75 4.75 0 0 0 7 19z'
 });
 const stoWait = ms => new Promise(r => setTimeout(r, ms));
-const stoMo = n => Math.max(0.1, n / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+const stoMo = n =>
+  Math.max(0.1, n / 1048576)
+    .toFixed(1)
+    .replace('.', ',') + ' Mo';
 const stoNum = n => n.toLocaleString('fr-FR');
 /* état du compte tel qu'il est gardé sur le disque en ligne seulement : sans les bases ni l'index */
 function stoCloudOut(m) {
@@ -57,7 +60,8 @@ async function stoBoot() {
   for (const e of Array.isArray(pend) ? pend : []) {
     if (!e || (e.k !== 's' && e.k !== 'l') || typeof e.id !== 'string') continue;
     STO.pend.set(e.k + ':' + e.id, e);
-    if (e.x && typeof e.x === 'object' && e.x.id === e.id) DB.mem[e.k === 's' ? 'songs' : 'lists'].set(e.id, e.x);
+    if (e.x && typeof e.x === 'object' && e.x.id === e.id)
+      DB.mem[e.k === 's' ? 'songs' : 'lists'].set(e.id, e.x);
   }
   return true;
 }
@@ -291,7 +295,8 @@ async function stoGoOnline() {
   if (DB.online) return;
   if (!DB.db) return toast('Stockage de l’appareil indisponible');
   if (!CL.user) return toast('Connecte-toi d’abord : Plus › Compte et groupe');
-  if (!navigator.onLine) return toast('Pas de réseau : il faut une synchro complète avant de changer de mode');
+  if (!navigator.onLine)
+    return toast('Pas de réseau : il faut une synchro complète avant de changer de mode');
   modal(
     `<h2>En ligne seulement</h2><p class="sm" role="status">Synchronisation complète avant de retirer les données de ${esc(DEVICE)}…</p>`
   );
@@ -341,7 +346,9 @@ async function stoRecap() {
 }
 /* efface songs, lists, versions et les bases, puis redémarre en ligne seulement */
 async function stoApplyOnline() {
-  modal(`<h2>En ligne seulement</h2><p class="sm" role="status">Effacement des données de ${esc(DEVICE)}…</p>`);
+  modal(
+    `<h2>En ligne seulement</h2><p class="sm" role="status">Effacement des données de ${esc(DEVICE)}…</p>`
+  );
   clFlush();
   // désormais, tout ce que l'app écrit (bases, index) reste en mémoire
   DB.online = true;
@@ -454,7 +461,7 @@ function stoSearchHead() {
   } else if (!DB.online && b) b.remove();
   let c = $('#stoc');
   if (!c) {
-    (($('#tourc') || top)).insertAdjacentHTML('afterend', '<div id="stoc"></div>');
+    ($('#tourc') || top).insertAdjacentHTML('afterend', '<div id="stoc"></div>');
     c = $('#stoc');
   }
   const on = STO.ask && !DB.online && !S.prefs.dataAsk && !!CL.user;

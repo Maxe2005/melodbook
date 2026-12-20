@@ -1477,7 +1477,9 @@ Object.assign(A, {
     ask(
       DB.online
         ? `Se déconnecter ? En mode en ligne seulement, tes chansons et tes listes disparaissent de ${DEVICE} (elles restent en ligne).` +
-            (STO.pend.size ? ` ${plural(STO.pend.size, 'modification')} pas encore envoyée${STO.pend.size > 1 ? 's seront perdues' : ' sera perdue'}.` : '')
+            (STO.pend.size
+              ? ` ${plural(STO.pend.size, 'modification')} pas encore envoyée${STO.pend.size > 1 ? 's seront perdues' : ' sera perdue'}.`
+              : '')
         : 'Se déconnecter ? Tes chansons restent sur cet appareil, mais ne seront plus synchronisées.',
       'Se déconnecter',
       async () => {
