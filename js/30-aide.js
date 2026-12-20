@@ -80,10 +80,10 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
     corps: `## Ajouter une chanson depuis UG
 1. Sur UG (le site ou l’app), ouvre la version qui te plaît.
 2. Copie tout le texte de la grille.
-3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**.
+3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**. Pour un fichier .txt ou .cho reçu d’un ami, touche **Ouvrir un fichier**.
 4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
 
-L’explication en haut de l’écran est repliée : touche **Comment importer ?** pour la lire. Le champ **Source** garde d’où vient la grille (lien, site, livre…).
+Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
 > Les versions « Official » et « Pro » d’UG ne se copient pas en texte : choisis une version « Chords ».
 
@@ -144,7 +144,7 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 
 ## Le menu ⋯
 - **Apprendre** : touche un accord pour voir ses notes au piano.
-- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction. Sur tablette en paysage et sur ordinateur, les trois colonnes restent ouvertes et défilent chacune de leur côté.
+- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction. Touche un accord pour voir son diagramme à la guitare (vue Guitariste) ou ses notes au piano. Sur tablette en paysage et sur ordinateur, les trois colonnes restent ouvertes et défilent chacune de leur côté.
 - **Annoter** : touche une ligne pour y ajouter une note.
 - **Versions** : l’historique des modifications (voir [Modifier une chanson](#aide/modifier)).
 - **PDF** : un vrai fichier PDF, fait dans l’app. Choisis la taille du texte, « Tenir sur une page », les voix secondaires, les annotations perso et les diagrammes, regarde l’aperçu, puis **Télécharger** ou **Partager**. Depuis une liste, un seul PDF avec un sommaire.
@@ -186,8 +186,8 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
 
 ## Trois modes
 - **Accords** : touche une lettre (ou un « · » pour un espace) pour poser un accord pile sur la syllabe. Touche un accord pour le changer, le déplacer ou le retirer.
-- **Paroles** : corrige le texte, les accords suivent. Entrée crée une ligne ; retour arrière en début de ligne la fusionne avec la précédente.
-- **Texte** : toute la chanson en texte, au format ChordPro : \`[Am]\` juste avant la syllabe, \`## Refrain\` pour une partie. L’aide du format est sous la zone de texte.
+- **Paroles** : corrige le texte, les accords suivent. Entrée crée une ligne ; retour arrière en début de ligne la fusionne avec la précédente. Pour une harmonie ou un chœur : ⋯ de la ligne → « Ligne de voix », puis touche sous les paroles pour placer les mots.
+- **Texte** : toute la chanson en texte, au format ChordPro : \`[Am]\` juste avant la syllabe, \`## Refrain @1:23\` pour une partie avec son minutage, \`>\` pour un commentaire, \`%%\` pour une note. L’aide du format est sous la zone de texte.
 
 !!accord
 

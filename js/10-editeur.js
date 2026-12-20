@@ -258,13 +258,12 @@ function rEdit0() {
 }
 function rEditBody0() {
   const d = E.draft;
-  $('#ehint').textContent = {
-    chords:
-      'Touche une lettre ou un « · » (espace) pour placer un accord pile sur la bonne syllabe. Touche un accord pour le changer, le déplacer ou le retirer.',
-    lyrics:
-      'Modifie les paroles : les accords et les voix suivent le texte. Entrée crée une ligne, retour arrière en début de ligne fusionne avec la précédente. Pour une harmonie ou un chœur : ⋯ de la ligne → « Ligne de voix », puis touche sous les paroles pour placer les mots.',
-    text: 'Édite tout en texte : [Am] avant la syllabe, « ## Refrain @1:23 » pour une partie avec son minutage, « > » pour un commentaire, « %% » pour une note.'
-  }[E.mode];
+  /* les petits textes d'aide de chaque mode sont retirés (spec 4.3 § 7, T1 à T3) : le guide les explique */
+  const eh = $('#ehint');
+  if (eh) {
+    eh.textContent = '';
+    eh.hidden = true;
+  }
   let b = '';
   if (E.fromCreate && E.mode === 'chords')
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
