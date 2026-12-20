@@ -95,8 +95,9 @@ document.addEventListener('click', e => {
   if (e.target.closest('.led')) return;
   if (!e.target.closest('.sb,.sh')) return;
   if (S.learn) {
-    const c = e.target.closest('b[data-c]');
-    if (c) learnModal(c.dataset.c);
+    const c = e.target.closest('b[data-c],b[data-nc]');
+    if (c && c.dataset.nc) ncModal();
+    else if (c) learnModal(c.dataset.c);
     return;
   }
   if (S.annot) {

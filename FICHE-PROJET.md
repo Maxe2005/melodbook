@@ -306,3 +306,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Déconnexion :** `STO.out` ; `cloudUser(null)` → `stoSignedOut` efface tout (file comprise) et recharge sur l'écran de bienvenue. Changement de compte : la file de l'autre compte est retirée (`stoDropPending`).
 - **Tests :** Firebase compat simulé (état serveur dans `localStorage`, réseau coupé), Playwright 1440×900, 1024×768 et 390×844 : bascule aller-retour sans perte, coupure réseau en pleine édition puis fermeture de l'onglet, réouverture avec fusion d'une modification faite ailleurs, disque vérifié (`songs`, `lists`, `versions` vides, `meta` = `prefs`, `cloud`, `pending`).
 
+## Texte des chansons (specs 4.2, T1)
+
+- **Mots entiers :** `unitsHTML` (`js/03-rendu.js`) regroupe les morceaux d'un même mot (accord posé au milieu, « chan[G]son ») dans `<span class="wd">` (`inline-flex`, sans retour à la ligne, `css/05-chanson.css`) : la ligne ne passe à la suivante qu'entre deux mots. Le PDF regroupait déjà les mots (`33-pdf.js`).
+- **N.C. :** `isNC` / `normNC` (`js/01-accords.js`) reconnaissent `N.C.`, `N.C`, `NC`, `n.c.`, `(N.C.)` et ramènent tout à `N.C.` (import texte et ChordPro, `normalizeSong`, choix d'accord et case de grille de l'éditeur). Rendu en gris (`b.x.nc`, `--mute`), jamais traité comme un accord (`CH` ne l'accepte pas) : transposition, capo, Guitariste et `allChords` l'ignorent ; l'Analyse le saute (`anSeq`). Bouton « N.C. » dans le choix d'accord ; en mode apprentissage, un appui ouvre `ncModal`.
+- **Import des répétitions :** `splitRep` et `repAlone` (`js/02-modele-import-texte.js`) lisent `x3`, `×3`, `x 3`, `3x`, `3×`, `3 x`, avec ou sans parenthèses, en fin de ligne (paroles, ligne d'accords, nom de partie `##`) ou seuls sur la ligne suivante.
