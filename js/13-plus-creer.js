@@ -750,5 +750,10 @@ async function rMoreSec() {
   }
   $('#v-mset').innerHTML =
     `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>${sec[1]}</h1>${h}`;
-  if (k === 'sauve') stoLoad(); // mesure l'espace utilisé après l'affichage
+  if (k === 'sauve') {
+    // rendu après l’attente : on remet la position gardée (specs 4.3, 1), une seule fois
+    moreRestore();
+    S.moreRestore = null;
+    stoLoad(); // mesure l'espace utilisé après l'affichage
+  }
 }

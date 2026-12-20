@@ -18,6 +18,10 @@ function show(v, fromPop) {
     return;
   }
   if (S.view === 'song') rememberScroll();
+  // sous-page Plus : sa position de défilement est gardée pour que l'onglet Plus la rouvre (specs 4.3, 1)
+  if (S.view === 'mset' && v !== 'mset') S.moreY = scrollY;
+  // la page principale de Plus oublie la sous-page ouverte
+  if (v === 'more') S.moreSec = null;
   if (v !== 'song') {
     stopScroll();
     S.tools = false;
@@ -57,6 +61,14 @@ function show(v, fromPop) {
     const t = S.tabs.find(x => x.id === S.cur);
     window.scrollTo(0, (t && t.y) || 0);
   } else window.scrollTo(0, 0);
+  moreRestore();
+}
+/* rouvre la sous-page Plus à la position gardée (S.moreRestore, posée par l'onglet Plus) ; une sous-page
+   « Sauvegardes » attend son rendu asynchrone et est restaurée à ce moment-là (js/13) */
+function moreRestore() {
+  if (S.moreRestore == null || S.view !== 'mset') return;
+  window.scrollTo(0, S.moreRestore);
+  if (S.moreSec !== 'sauve') S.moreRestore = null;
 }
 /* le défilement est géré par l'app (show, keepScroll) : le navigateur ne doit pas le restaurer au retour,
    sinon fermer une fenêtre de l'éditeur par le retour de l'appareil renvoyait en haut de la chanson */
