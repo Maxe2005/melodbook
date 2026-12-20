@@ -188,6 +188,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
     `closeModal` rouvre la fenêtre quand une fenêtre qu'elle a ouverte (changement de tonalité, voix) se ferme
     (`E.info`). Chanson commune : bouton Enregistrer partagé avec flèche (E2, § 7.1).
     Nouvelle chanson vide (`iblank`) : la fenêtre s'ouvre d'office.
+  - **Vue d'une liste (L1, specs 4.3 § 4, `js/07-listes.js`, `rList`) :** poignée ⠿ `.lgrip` à gauche de chaque ligne ; glisser-déposer (`ldgMove`, `ldgTick`, `ldgEnd`, souris et doigt, poignée seulement, ligne d'insertion `#pdgl` et classes `.pdgon` / `body.pdg` partagées avec l'éditeur, page qui défile près des bords, Échap annule, une seule écriture `saveList` à la fin). Boutons ↑ ↓ et croix remplacés par ⋯ (`lsmenu`) : Monter tout en haut (`ltop`), Descendre tout en bas (`lbot`), Retirer de la liste (`lrm`, avec confirmation). Les index `data-i` sont ceux de `songIds` (les chansons absentes sont sautées à l'affichage).
   - **Ajouter à une liste** (`addtoModal`) : plus de création de liste ; vignettes des listes de la chanson en haut
     (croix = retirer), autres listes dessous ; recherche seulement au-delà de 6 listes ; sans liste, bouton
     « Aller aux listes » (`A.golists`).

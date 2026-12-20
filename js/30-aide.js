@@ -265,7 +265,7 @@ Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour 
 
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
-- Dans la liste, les flèches changent l’ordre des chansons.
+- Dans la liste, prends la poignée ⠿ à gauche d’une chanson et glisse-la pour changer l’ordre (la page défile près du bord). Le bouton ⋯ à droite propose Monter tout en haut, Descendre tout en bas et Retirer de la liste.
 
 ## Mode scène
 Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans les outils.
