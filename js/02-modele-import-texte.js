@@ -1380,7 +1380,6 @@ function normalizeSong(s) {
       src: /^https:\/\/[^\s"'<>]+$/i.test(T(out.src, 600)) ? T(out.src, 600) : '',
       notes: T(out.notes, 5000),
       fav: out.fav === true,
-      fl: out.fl === true,
       fl0: out.fl0 === true,
       created: D(out.created) || e.created,
       updated: D(out.updated) || e.updated,
@@ -1397,6 +1396,8 @@ function normalizeSong(s) {
       ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices))
     };
     if (clean.scope === 'c') delete clean.twin;
+    // ♯/♭ : toujours l'affichage automatique (autoFl, js/12-partitions.js) ; l'ancien choix à la main est oublié
+    clean.fl = autoFl({ ...clean, fl: false });
     out = clean;
   }
   out.srcType = ['ug', 'orig', 'ext'].includes(out.srcType)

@@ -536,13 +536,6 @@ const A = {
     rSong();
     rTools();
   },
-  acc: () => {
-    const s = cur();
-    s.fl = !s.fl;
-    saveSong(s);
-    rSong();
-    rTools();
-  },
   reset: () => {
     const s = cur();
     s.shift = 0;
@@ -1781,21 +1774,6 @@ const A = {
     }
     rSong();
     rTools();
-  },
-  learnall: () => {
-    const s = cur();
-    if (s && isGuitar()) {
-      const g = gtChordList(s);
-      if (g.length) gtModal(g[0].shape);
-      else toast('Aucun accord dans cette chanson');
-      return;
-    }
-    const l = s ? [...new Set(allChords(s).map(x => showChord(x, s)))] : [];
-    if (!l.length) {
-      toast('Aucun accord dans cette chanson');
-      return;
-    }
-    learnModal(l[0]);
   },
   lchip: b => learnModal(b.dataset.c),
   cplay: () => playChord(false),

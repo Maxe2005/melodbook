@@ -120,7 +120,7 @@ Sur téléphone, **touche la grille** pour ouvrir les outils en bas de l’écra
 
 ## Transposer
 - Les boutons − et + de **Tonalité** baissent ou montent d’un demi-ton. La chanson garde ta transposition.
-- L’app choisit ♯ ou ♭ selon la tonalité obtenue ; le bouton ♯/♭ force l’autre écriture.
+- L’app choisit ♯ ou ♭ selon la tonalité obtenue. Pour corriger l’écriture d’un accord, ouvre l’**Analyse**.
 - Menu ⋯ › **Revenir à la tonalité d’origine** annule tout.
 
 ## Le plan et les parties

@@ -392,6 +392,12 @@ body.an .ln:hover {
   justify-content: space-between;
   flex-wrap: wrap;
 }
+/* mode apprentissage : le bandeau reste en haut au défilement (Analyse et Fermer sous la main) */
+body.learn .hint {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
 .led {
   margin: 6px 0 10px;
   max-width: 620px;

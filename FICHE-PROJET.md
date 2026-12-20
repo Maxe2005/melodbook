@@ -89,7 +89,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Chanson :** `{id, title, artist, capo(0), bpm, sig, key, yt, src, srcType('ug'|'orig'|'ext'), srcNote, notes, fav, shift, fl, fl0, parts[], created, updated, opened, gcapo?}`
   - **Groupe et perso (4.0, specs section 5) :** `scope: 'c' | 'p' | 'g'` (commune, perso seulement, groupe seulement) remplace `grp` sur les chansons. Une chanson commune n'existe qu'une fois, avec l'identifiant de la chanson du groupe.
   - **Deux versions :** une chanson `scope: 'p'` et une `scope: 'g'`, liées par `twin` (l'identifiant de l'autre). `twin` remplace `from` (3.46, lu comme `twin` par `normalizeSong`). Côté groupe, `twin` est recalculé en mémoire (`grpRelink`) et n'est jamais envoyé.
-  - **Couche personnelle** (constante `PERSO`) : `fav`, `shift`, `fl`, `opened`, `voice` (ma voix), `gcapo` (capo de la vue Guitariste, 1 à 11, absent sans capo) et `ann` (annotations perso `[{lid, part, txt, note}]`). Jamais envoyée au groupe, elle ne crée jamais de deuxième version. Depuis C1, `opened` ne part plus du tout en ligne (`PERSO_UP`) : « Récemment ouvertes » est propre à chaque appareil.
+  - **Couche personnelle** (constante `PERSO`) : `fav`, `shift`, `opened`, `voice` (ma voix), `gcapo` (capo de la vue Guitariste, 1 à 11, absent sans capo) et `ann` (annotations perso `[{lid, part, txt, note}]`). Jamais envoyée au groupe, elle ne crée jamais de deuxième version. Depuis C1, `opened` ne part plus du tout en ligne (`PERSO_UP`) : « Récemment ouvertes » est propre à chaque appareil.
   - **Annotations (N1) :** `line.note` est l'annotation **partagée** (contenu de la chanson, vue par tout le groupe) ; `ann` porte les annotations **perso**. Ancrage : `lid`, sinon la ligne au texte le plus proche (Dice sur les paires de lettres, seuil 0,5) dans la partie du même nom, sinon « Annotations détachées » en bas de la chanson (Raccrocher, Supprimer). À chaque `saveSong`, les annotations raccrochées retiennent leur nouvelle ligne (`annRebase`). Mode Annoter : choix « Pour moi » (défaut) ou « Pour le groupe » (« Pour la chanson » pour une chanson perso seulement) ; sans groupe, pas de choix, la note va dans la chanson comme avant. Une chanson verrouillée accepte encore les annotations perso.
   - `lock: true` : chanson du groupe verrouillée par un admin (seuls les admins la modifient).
   - Une **liste** garde `grp: 'melodimt'` si elle est au groupe ; une liste perso ne contient que des chansons perso ou communes (une chanson « groupe seulement » ajoutée devient commune).
@@ -130,7 +130,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - création d'une chanson de zéro (seulement depuis le menu + : l'écran d'import n'a plus ce bouton) ;
   - partage vers l'app depuis Android (`share_target`).
 - **Lecture :**
-  - transposition, avec ♯ ou ♭ choisi automatiquement selon la tonalité obtenue ; le bouton force l'autre écriture ;
+  - transposition, avec ♯ ou ♭ choisi automatiquement selon la tonalité obtenue (`fl` se calcule par `autoFl`, il n'est plus synchronisé ni réglable à la main : K1, specs 4.2 § 1.3) ; l'Analyse corrige l'orthographe ;
   - parties repliables et barre des parties en bas de l'écran (aussi dans l'éditeur) ;
   - signes de reprise ‖: :‖ ×N et bandeau « Reprendre » qui compte les passages ;
   - métronome, défilement automatique ;
