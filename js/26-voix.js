@@ -1216,7 +1216,10 @@ function vxaDecorate() {
   ve.classList.toggle('vxa', on);
   if (!on) return;
   const h = $('#ehint');
-  if (h) h.textContent = vxaHint();
+  if (h) {
+    h.hidden = false;
+    h.textContent = vxaHint();
+  }
   const d = E.draft,
     col = id => (id === VX_ALL ? 'var(--ink)' : (vxVoice(d, id) || {}).color || '');
   $$('#ebody .el[data-li]').forEach(el => {

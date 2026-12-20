@@ -27,3 +27,27 @@
   padding: 0;
   margin: 8px 0 0;
 }
+.lgrip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  min-height: 44px;
+  color: var(--mute);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.lgrip svg {
+  width: 18px;
+  height: 18px;
+}
+.lrow.pdgon {
+  background: var(--bg);
+}
+#pdgl.y {
+  height: 3px;
+}

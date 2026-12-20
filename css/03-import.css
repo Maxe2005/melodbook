@@ -114,17 +114,3 @@
   margin-top: 16px;
 }
 
-/* explication repliée par défaut (§ 8.4) */
-.impdet {
-  margin: 4px 0 10px;
-}
-.impdet summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  font-weight: 500;
-  cursor: pointer;
-}
-.impdet .steps {
-  margin-top: 0;
-}

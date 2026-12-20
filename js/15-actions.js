@@ -20,6 +20,20 @@ const A = {
       show('lists');
       return;
     }
+    if (v === 'more') {
+      // sous-page ouverte : l'onglet Plus ramène à la page principale ; sinon il rouvre la dernière sous-page
+      // à la même position de défilement (specs 4.3, 1), sur le modèle de l'onglet Listes
+      if (S.view === 'mset') return show('more');
+      const k = S.moreSec,
+        y = S.moreY || 0;
+      show('more');
+      if (k && S.view === 'more') {
+        S.moreSec = k;
+        S.moreRestore = y;
+        show('mset');
+      }
+      return;
+    }
     show(v);
   },
   lhome: () => {
@@ -386,6 +400,10 @@ const A = {
     S.limit = 200;
     rSearch();
     window.scrollTo(0, 0);
+  },
+  artfavonly: () => {
+    artFavOnly = !artFavOnly;
+    rArtists();
   },
   artclear: () => {
     S.artist = null;
@@ -833,24 +851,33 @@ const A = {
     openSong(l.songIds[i], { id: l.id, idx: i });
     if (pinned) S.listCtx = { id: l.id, idx: i };
   },
-  lup: b => {
+  lsmenu: b => {
     const l = S.lists.get(S.curList),
-      i = +b.dataset.i;
-    if (i < 1) return;
-    const a = [...l.songIds];
-    [a[i - 1], a[i]] = [a[i], a[i - 1]];
+      i = +b.dataset.i,
+      so = S.songs.get(l.songIds[i]),
+      n = l.songIds.length;
+    modal(
+      `<h2>${esc(so ? so.title : 'Chanson')}</h2>${i > 0 ? `<button class="mi" data-a="ltop" data-i="${i}">${ic('up')}Monter tout en haut</button>` : ''}${i < n - 1 ? `<button class="mi" data-a="lbot" data-i="${i}">${ic('down')}Descendre tout en bas</button>` : ''}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+    );
+  },
+  ltop: b => {
+    const l = S.lists.get(S.curList),
+      a = [...l.songIds],
+      [id] = a.splice(+b.dataset.i, 1);
+    a.unshift(id);
     l.songIds = a;
     saveList(l);
+    closeModal();
     rList();
   },
-  ldown: b => {
+  lbot: b => {
     const l = S.lists.get(S.curList),
-      i = +b.dataset.i;
-    if (i >= l.songIds.length - 1) return;
-    const a = [...l.songIds];
-    [a[i + 1], a[i]] = [a[i], a[i + 1]];
+      a = [...l.songIds],
+      [id] = a.splice(+b.dataset.i, 1);
+    a.push(id);
     l.songIds = a;
     saveList(l);
+    closeModal();
     rList();
   },
   lrm: b => {

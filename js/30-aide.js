@@ -80,17 +80,17 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
     corps: `## Ajouter une chanson depuis UG
 1. Sur UG (le site ou l’app), ouvre la version qui te plaît.
 2. Copie tout le texte de la grille.
-3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**.
+3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**. Pour un fichier .txt ou .cho reçu d’un ami, touche **Ouvrir un fichier**.
 4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
 
-L’explication en haut de l’écran est repliée : touche **Comment importer ?** pour la lire. Le champ **Source** garde d’où vient la grille (lien, site, livre…).
+Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
 > Les versions « Official » et « Pro » d’UG ne se copient pas en texte : choisis une version « Chords ».
 
 [[Ajouter une chanson|goimp]]
 
 ## Avec un lien UG
-Colle le lien d’une page UG (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**), et la page de chaque chanson t’aide à coller sa grille.
+Colle le lien d’une page UG (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur UG
 Quand une recherche donne moins de 5 chansons, une carte « Chercher sur Ultimate Guitar » apparaît en fin de liste : **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
@@ -144,7 +144,7 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 
 ## Le menu ⋯
 - **Apprendre** : touche un accord pour voir ses notes au piano.
-- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction. Sur tablette en paysage et sur ordinateur, les trois colonnes restent ouvertes et défilent chacune de leur côté.
+- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction. Touche un accord pour voir son diagramme à la guitare (vue Guitariste) ou ses notes au piano. Sur tablette en paysage et sur ordinateur, les trois colonnes restent ouvertes et défilent chacune de leur côté.
 - **Annoter** : touche une ligne pour y ajouter une note.
 - **Versions** : l’historique des modifications (voir [Modifier une chanson](#aide/modifier)).
 - **PDF** : un vrai fichier PDF, fait dans l’app. Choisis la taille du texte, « Tenir sur une page », les voix secondaires, les annotations perso et les diagrammes, regarde l’aperçu, puis **Télécharger** ou **Partager**. Depuis une liste, un seul PDF avec un sommaire.
@@ -153,6 +153,7 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 
 ## Favoris et onglets
 - L’étoile des outils met la chanson en favori : retrouve-la avec le filtre Favoris de la recherche.
+- Dans Recherche › Artistes, l’étoile à droite du champ ne garde que tes artistes favoris (étoile pleine = actif). Ajoute un artiste avec l’étoile de sa page ou de sa ligne.
 - Une chanson ouverte remplace l’onglet en cours. L’épingle **garde de côté** une chanson : son onglet reste en haut de la page pendant que tu en ouvres d’autres.`
   },
   {
@@ -186,8 +187,8 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
 
 ## Trois modes
 - **Accords** : touche une lettre (ou un « · » pour un espace) pour poser un accord pile sur la syllabe. Touche un accord pour le changer, le déplacer ou le retirer.
-- **Paroles** : corrige le texte, les accords suivent. Entrée crée une ligne ; retour arrière en début de ligne la fusionne avec la précédente.
-- **Texte** : toute la chanson en texte, au format ChordPro : \`[Am]\` juste avant la syllabe, \`## Refrain\` pour une partie. L’aide du format est sous la zone de texte.
+- **Paroles** : corrige le texte, les accords suivent. Entrée crée une ligne ; retour arrière en début de ligne la fusionne avec la précédente. Pour une harmonie ou un chœur : ⋯ de la ligne → « Ligne de voix », puis touche sous les paroles pour placer les mots.
+- **Texte** : toute la chanson en texte, au format ChordPro : \`[Am]\` juste avant la syllabe, \`## Refrain @1:23\` pour une partie avec son minutage, \`>\` pour un commentaire, \`%%\` pour une note. L’aide du format est sous la zone de texte.
 
 !!accord
 
@@ -264,7 +265,7 @@ Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour 
 
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
-- Dans la liste, les flèches changent l’ordre des chansons.
+- Dans la liste, prends la poignée ⠿ à gauche d’une chanson et glisse-la pour changer l’ordre (la page défile près du bord). Le bouton ⋯ à droite propose Monter tout en haut, Descendre tout en bas et Retirer de la liste.
 
 ## Mode scène
 Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans les outils.
@@ -272,7 +273,7 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
 - Au doigt : touche le tiers gauche de l’écran pour reculer, le reste pour avancer.
 - **Ligne par ligne** (par défaut) : la ligne à jouer est surlignée, et les reprises sont rejouées. **Par page** : chaque appui avance d’une colonne, ou d’une part de l’écran en vertical.
 - En fin de chanson, **Suivante** ouvre la chanson suivante de la liste, sans quitter la scène.
-- La **roue dentée**, en haut à gauche, ouvre les **Réglages de la scène** sans quitter : pédale et pas en vertical (1/8, 1/4 ou 1/2 d’écran), métronome (marche/arrêt, tempo, mesure, son), défilement automatique (vitesse, Retenir pour cette chanson). Tant que la fenêtre est ouverte, la pédale et le clavier ne font rien.
+- La **roue dentée**, en haut à gauche, ouvre les **Réglages de la scène** sans quitter : pédale et pas en vertical (1/8, 1/4 ou 1/2 d’écran), défilement automatique (vitesse, Retenir pour cette chanson), métronome (marche/arrêt, tempo, mesure, son). Tant que la fenêtre est ouverte, la pédale et le clavier ne font rien.
 - Avec la vue Guitariste, la barre des boutons est masquée ; une vignette **Capo** reste à côté du titre.
 - \`Échap\` ou **Quitter la scène** pour sortir.
 
