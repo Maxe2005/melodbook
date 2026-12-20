@@ -5,8 +5,18 @@
    Le lien vers le dossier est gardé dans IndexedDB (meta « bkdir ») : { h: handle, at, auto }. */
 const FOLDER_OK = typeof window.showDirectoryPicker === 'function';
 const BKD = { h: null, at: 0, auto: false, perm: 'prompt', dirty: false, busy: false };
+/* date du dernier fichier de sauvegarde (export, partage ou dossier), meta « bkAt » : bas de la page Plus */
+let BKAT = 0;
+function bkMark() {
+  BKAT = Date.now();
+  saveMeta('bkAt', BKAT);
+  plusFootRefresh();
+}
 async function bkdLoad() {
-  if (!FOLDER_OK) return;
+  try {
+    BKAT = +(await DB.get('meta', 'bkAt')) || 0;
+  } catch (e) {}
+  if (!FOLDER_OK) return plusFootRefresh();
   try {
     const r = await DB.get('meta', 'bkdir');
     if (r && r.h && r.h.kind === 'directory') {
@@ -14,8 +24,10 @@ async function bkdLoad() {
       BKD.at = +r.at || 0;
       BKD.auto = !!r.auto;
       BKD.perm = await r.h.queryPermission({ mode: 'readwrite' });
+      if (BKD.at > BKAT) BKAT = BKD.at; // dossier choisi avant la 4.1
     }
   } catch (e) {}
+  plusFootRefresh();
 }
 const bkdSave = () => DB.put('meta', { h: BKD.h, at: BKD.at, auto: BKD.auto }, 'bkdir').catch(() => {});
 async function bkdPerm(ask) {
@@ -39,6 +51,7 @@ async function bkdWrite(name) {
     BKD.at = Date.now();
     BKD.dirty = false;
     await bkdSave();
+    bkMark();
     return true;
   } catch (e) {
     console.error(e);
@@ -80,8 +93,11 @@ function bkdCardHTML() {
   return `<div class="card2" id="bkdcard"><h2>Dossier de sauvegardes</h2><p class="sm">Dossier « <b>${esc(BKD.h.name)}</b> » · ${BKD.at ? 'dernière sauvegarde ' + esc(ago(BKD.at)) : 'aucune sauvegarde encore'}</p>
   ${ok ? '' : `<div class="banner" style="margin-top:10px"><span>Le navigateur demande ton accord pour utiliser ce dossier à nouveau.</span><button class="btn acc" data-a="bkdperm">Autoriser</button></div>`}
   <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bkdnow">${ic('download')}Sauvegarder maintenant</button><button class="btn" data-a="bkdexam">${ic('search')}Examiner le dossier</button></div>
-  <label class="f">Sauvegarde automatique</label><div class="segm"><button data-a="bkdauto" data-v="1" class="${BKD.auto ? 'on' : ''}">Activée</button><button data-a="bkdauto" data-v="0" class="${BKD.auto ? '' : 'on'}">Désactivée</button></div>
-  <p class="sm" style="margin-top:-4px">Activée : après une modification, un fichier par jour (melodbook-auto-date.json), écrit quand tu quittes l’app ou toutes les 10 minutes.</p>
+  <div class="psets" style="margin-top:14px">${prefBlock(
+    'Sauvegarde automatique',
+    `<div class="segm"><button data-a="bkdauto" data-v="1" class="${BKD.auto ? 'on' : ''}">Activée</button><button data-a="bkdauto" data-v="0" class="${BKD.auto ? '' : 'on'}">Désactivée</button></div>`,
+    'Activée : après une modification, un fichier par jour (melodbook-auto-date.json), écrit quand tu quittes l’app ou toutes les 10 minutes.'
+  )}</div>
   <div class="row" style="margin-top:8px"><button class="btn" data-a="bkdpick">${ic('folder')}Changer de dossier</button><button class="btn" data-a="bkdforget">Oublier ce dossier</button></div></div>`;
 }
 function bkdRefresh() {

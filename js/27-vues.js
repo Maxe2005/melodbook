@@ -303,20 +303,31 @@ function myVoicePrefsHTML() {
   const d = S.prefs.voice || '',
     opts = [['', 'Aucune'], ...VX_SUG.map(n => [n, n])];
   if (d && !opts.some(o => vxSlug(o[0]) === vxSlug(d))) opts.push([d, d]);
-  return `<label class="f">Ma voix par défaut</label><div class="chips vxchips">${opts
-    .map(
-      ([v, l]) =>
-        `<button data-a="pref" data-k="voice" data-v="${esc(v)}" class="${vxSlug(v) === vxSlug(d) && !!v === !!d ? 'on' : ''}">${esc(l)}</button>`
+  return (
+    prefBlock(
+      'Ma voix par défaut',
+      `<div class="chips vxchips">${opts
+        .map(
+          ([v, l]) =>
+            `<button data-a="pref" data-k="voice" data-v="${esc(v)}" class="${vxSlug(v) === vxSlug(d) && !!v === !!d ? 'on' : ''}">${esc(l)}</button>`
+        )
+        .join('')}</div>`,
+      'Prise dans chaque chanson qui a une voix de ce nom ; tu peux en choisir une autre chanson par chanson (« Ma voix », en vue Chanteur).' +
+        (CL && CL.user ? ' Elle te suit sur tes appareils.' : '')
+    ) +
+    prefBlock(
+      'En vue Chanteur',
+      prefSegm(
+        'vxOnly',
+        [
+          ['0', 'Toutes les voix'],
+          ['1', 'Seulement ma voix']
+        ],
+        vxOnlyMine() ? '1' : '0'
+      ),
+      'Seulement ma voix : les lignes de voix des autres sont masquées, ainsi que leurs portées.'
     )
-    .join('')}</div><p class="sm" style="margin-top:4px">Prise dans chaque chanson qui a une voix de ce nom ; tu peux en choisir une autre chanson par chanson (« Ma voix », en vue Chanteur).${CL && CL.user ? ' Elle te suit sur tes appareils.' : ''}</p>
-   <label class="f">En vue Chanteur</label>${prefSegm(
-     'vxOnly',
-     [
-       ['0', 'Toutes les voix'],
-       ['1', 'Seulement ma voix']
-     ],
-     vxOnlyMine() ? '1' : '0'
-   )}<p class="sm" style="margin-top:-4px">Seulement ma voix : les lignes de voix des autres sont masquées, ainsi que leurs portées.</p>`;
+  );
 }
 Object.assign(A, {
   n0play: b => {
