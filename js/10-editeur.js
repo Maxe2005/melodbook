@@ -157,7 +157,9 @@ function rEdit() {
 function rEditBody() {
   return keepScroll(rEditBody0);
 }
-/* Accords / Paroles / Texte, et Tout replier : dans l'en-tête, ou dans le volet sur grand écran */
+/* Accords / Paroles / Texte : dans l'en-tête, ou dans le volet sur grand écran.
+   Tout replier : dans le volet sur grand écran ; volet masqué, dans l'en-tête ;
+   sinon (téléphone, tablette sans volet) en bas à gauche de la barre du plan (rDock), comme en lecture. */
 const edModesHTML = () =>
   `<div class="segm">${[
     ['chords', 'Accords'],
@@ -181,7 +183,7 @@ function rEdit0() {
   const rl = edRailOn();
   $('#v-edit').innerHTML =
     `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><span class="et" id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
-  ${rl ? '' : `<div class="erow2">${edModesHTML()}${edFoldHTML()}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button></div>`}${grpEdScopeHTML()}</div>
+  ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button></div>`}${grpEdScopeHTML()}</div>
   <p class="sm" id="ehint"></p>
   <details class="emeta" ${E.metaOpen ? 'open' : ''} id="emeta"><summary>Infos de la chanson</summary><div class="grid">
    <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>
@@ -555,7 +557,7 @@ function rPicker(first) {
   }
   <div class="pkr">${ROOTS.map(r => `<button data-a="pkroot" data-r="${r}" class="${P.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>
   <div class="pkq">${QUALS.map(q => `<button data-a="pkq" data-q="${q}" class="${P.q === q && P.root ? 'on' : ''}">${q || 'maj'}</button>`).join('')}</div>
-  <div class="pkb"><span class="sm">Basse</span>${['', ...ROOTS].map(r => `<button data-a="pkbass" data-r="${r}" class="${P.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
+  <p class="pkl" id="pkbassl">Basse</p><div class="pkb" role="group" aria-labelledby="pkbassl">${['', ...ROOTS].map(r => `<button data-a="pkbass" data-r="${r}" class="${P.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
   <div class="g3 pkact">${P.idx >= 0 ? `<button class="big dan" data-a="pkdel">${ic('trash')}Retirer</button><button class="big" data-a="pkmove">${ic('move')}Déplacer</button>` : `<button class="big" data-a="mclose">Annuler</button><span></span>`}<button class="big acc" data-a="pkok">${ic('check')}Placer</button></div></div>`;
   if (first) modal(h, true);
   else {
@@ -764,8 +766,8 @@ function rCell(first) {
   }
   <div class="pkr">${ROOTS.map(r => `<button data-a="cellroot" data-r="${r}" class="${C.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>
   <div class="pkq">${QUALS.map(q => `<button data-a="cellq" data-q="${q}" class="${C.q === q && C.root ? 'on' : ''}">${q || 'maj'}</button>`).join('')}</div>
-  <div class="pkb"><span class="sm">Basse</span>${['', ...ROOTS].map(r => `<button data-a="cellbass" data-r="${r}" class="${C.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
-  <p class="sm" style="margin:2px 0 -4px">Durée</p><div class="pkq">${durs.map(([b, l]) => `<button data-a="celldur" data-b="${b}" class="${Math.abs(C.b - b) < 1e-6 ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <p class="pkl" id="cellbassl">Basse</p><div class="pkb" role="group" aria-labelledby="cellbassl">${['', ...ROOTS].map(r => `<button data-a="cellbass" data-r="${r}" class="${C.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
+  <p class="pkl">Durée</p><div class="pkq">${durs.map(([b, l]) => `<button data-a="celldur" data-b="${b}" class="${Math.abs(C.b - b) < 1e-6 ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div class="g3 pkact">${C.ci >= 0 ? `<button class="big dan" data-a="celldel">${ic('trash')}Retirer</button><span class="row" style="gap:4px;justify-content:center"><button class="ib" data-a="cellmv" data-d="-1" aria-label="Déplacer à gauche">${ic('back')}</button><button class="ib" data-a="cellmv" data-d="1" aria-label="Déplacer à droite">${ic('right')}</button></span>` : `<button class="big" data-a="mclose">Terminé</button><span></span>`}<button class="big acc" data-a="cellok">${ic('check')}${C.ci < 0 ? 'Ajouter' : 'Valider'}</button></div></div>`;
   if (first) modal(h, true);
   else {
