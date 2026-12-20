@@ -1,10 +1,12 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.08** (20 décembre 2026).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **4.09** (20 décembre 2026).
 
 > **Vague 1 des specs 4.1 (4.04, fusionnée) :** S1 à S5 (page Plus, éditeur, historique en une liste, lecture grand écran, éditeur téléphone), H1 (aide et guide intégrés), C1 (coût Firestore : lecture différentielle, moins d'écritures, répète en direct), V3 (voix rapides), F1 (recherche par mots), X1 (export PDF). **Vague 2 (4.05 et 4.06, fusionnée) :** V5 (version 4.05), A2 (aide cherchée par le moteur de recherche), F2 (Envoyer à Mélod’IMT), O1 et O2 (mode en ligne seulement, espace utilisé), P3 (paquets de démarrage). Avec elle, toutes les specs 4.1 sont intégrées ; seul P6 (App Check) reste hors vague, volontairement. Les règles Firestore changent en 4.06 : à publier (§ Coût, « Paquets de démarrage »).
 
 > **Vague 4.2 (4.07, fusionnée) :** vague 1 (K1, A1, T1, D1, H2, E1, W1, G4, P1, en 4.06) et vague 2 : M1 (mode scène, réglages et pas 1/8-1/4-1/2, vignette Capo), E2 (éditeur : Enregistrer partagé, couplets numérotés, « ×n » touchable, glisser-déposer des parties), R1 (barre de recherche en bas, réglage Disposition ; devenu permanent en 4.3, B1). A1 change `firestore.rules` : à publier (§ Réglages du compte, FIREBASE.md).
+
+> **Correctif 4.09 :** grille à compléter : sur une chanson vide, toucher la page n'ouvre plus les outils (panneau du bas sur téléphone, volet sur PC et tablette) et l'indication « Touche la grille pour les outils » disparaît ; les outils apparaissent une fois la grille enregistrée.
 
 > **Specs 4.3 (4.08, fusionnées) :** vague 1 (N1, F1, X1, L1), C1 (nuanciers) et B1 (barre de recherche en bas permanente, fenêtres en colonne). X1 : retrait des petits textes d'aide (éditeur, Ajouter une chanson, Envoyer à, Analyse), bouton ? sur la ligne des titres ; le guide (`premiers-pas`, `modifier`, `analyser`) couvre les informations retirées.
 
