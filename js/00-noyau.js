@@ -90,18 +90,25 @@ const ICONS = {
 const ic = (n, f) =>
   `<svg class="i${f ? ' f' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
 
-/* ---------- stockage (IndexedDB) ---------- */
+/* ---------- stockage (IndexedDB) ----------
+   Mode « en ligne seulement » (js/32-stockage.js, DB.online) : stockage mixte. songs, lists, versions et les
+   clés de meta hors de la liste blanche STO_DISK restent en mémoire (DB.mem) ; le reste va sur le disque.
+   Sans IndexedDB, tout est en mémoire (DB.db vide). */
 const DB = {
   db: null,
   mem: null,
+  online: false,
   open() {
+    const memOnly = () => {
+      this.mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
+      return false;
+    };
     return new Promise(res => {
       let r;
       try {
         r = indexedDB.open('songbook', 1);
       } catch (e) {
-        this.mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
-        return res(false);
+        return res(memOnly());
       }
       r.onupgradeneeded = () => {
         const d = r.result;
@@ -114,17 +121,17 @@ const DB = {
         this.db = r.result;
         res(true);
       };
-      r.onerror = () => {
-        this.mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
-        res(false);
-      };
+      r.onerror = () => res(memOnly());
     });
   },
+  /* magasin en mémoire pour st (et la clé k de meta), ou null s'il est sur le disque */
+  memOf(st, k) {
+    if (!this.db) return this.mem[st];
+    if (this.online && (st !== 'meta' || !STO_DISK.includes(k))) return this.mem[st];
+    return null;
+  },
+  /* transaction IndexedDB (sur le disque, quel que soit le mode) */
   tx(st, mode, fn) {
-    if (this.mem) {
-      const m = this.mem[st];
-      return Promise.resolve(fn(null, m));
-    }
     return new Promise((res, rej) => {
       const t = this.db.transaction(st, mode),
         s = t.objectStore(st);
@@ -139,28 +146,35 @@ const DB = {
     });
   },
   all(st) {
-    return this.mem ? Promise.resolve([...this.mem[st].values()]) : this.tx(st, 'readonly', s => s.getAll());
+    const m = this.memOf(st);
+    return m ? Promise.resolve([...m.values()]) : this.tx(st, 'readonly', s => s.getAll());
   },
   put(st, v, k) {
-    if (this.mem) {
-      this.mem[st].set(k ?? (v.id || v.vid), v);
+    const m = this.memOf(st, k);
+    if (this.online && (st === 'songs' || st === 'lists')) stoTouch(st === 'songs' ? 's' : 'l', v.id, v);
+    if (m) {
+      m.set(k ?? (v.id || v.vid), v);
       return Promise.resolve();
     }
     return this.tx(st, 'readwrite', s => (k === undefined ? s.put(v) : s.put(v, k)));
   },
   del(st, k) {
-    if (this.mem) {
-      this.mem[st].delete(k);
+    const m = this.memOf(st, k);
+    if (this.online && (st === 'songs' || st === 'lists')) stoTouch(st === 'songs' ? 's' : 'l', k, null);
+    if (m) {
+      m.delete(k);
       return Promise.resolve();
     }
     return this.tx(st, 'readwrite', s => s.delete(k));
   },
   get(st, k) {
-    if (this.mem) return Promise.resolve(this.mem[st].get(k));
+    const m = this.memOf(st, k);
+    if (m) return Promise.resolve(m.get(k));
     return this.tx(st, 'readonly', s => s.get(k));
   },
   versionsOf(id) {
-    if (this.mem) return Promise.resolve([...this.mem.versions.values()].filter(v => v.songId === id));
+    const m = this.memOf('versions');
+    if (m) return Promise.resolve([...m.values()].filter(v => v.songId === id));
     return this.tx('versions', 'readonly', s => s.index('song').getAll(id));
   }
 };

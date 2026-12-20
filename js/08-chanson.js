@@ -33,7 +33,11 @@ function openSong(id, ctx) {
     window.scrollTo(0, 0);
   } else show('song');
 }
-const saveTabs = () => saveMeta('tabs', { tabs: S.tabs.map(t => ({ id: t.id, pin: t.pin })), cur: S.cur });
+const saveTabs = () => {
+  const t = { tabs: S.tabs.map(x => ({ id: x.id, pin: x.pin })), cur: S.cur };
+  saveMeta('tabs', t);
+  stoTabsKeep(t); // en ligne seulement : onglets gardés pour la session (js/32-stockage.js)
+};
 function closeTab(id) {
   S.tabs = S.tabs.filter(t => t.id !== id);
   if (S.cur === id) {
