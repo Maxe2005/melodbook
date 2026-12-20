@@ -308,7 +308,7 @@ body.learn .u > b[data-c]:hover {
   fill: #222;
 }
 .pno .on {
-  fill: #ffc94a;
+  fill: var(--acc);
 }
 .pno .pb.on {
   fill: #e0a000;
