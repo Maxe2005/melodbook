@@ -8,7 +8,7 @@ function rLists() {
   if (!v.dataset.built) {
     v.dataset.built = 1;
     v.innerHTML = `<div class="top"><h1>Mes listes</h1></div>
-  <div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="lq" placeholder="Chercher une liste" autocomplete="off" aria-label="Chercher une liste"></div>
+  <div class="sbq"><div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="lq" placeholder="Chercher une liste" autocomplete="off" aria-label="Chercher une liste"></div></div>
   <div class="row" style="margin-top:10px"><input type="text" id="nl" placeholder="Nouvelle liste, ex. Feu de camp" style="flex:1;min-width:160px"><button class="btn acc" data-a="newlist">${ic('plus')}Créer</button><button class="btn" data-a="newlist" data-g="1" id="nlg" hidden>${ic('plus')}Pour ${esc(GROUP.name)}</button></div>
   <div class="cntrow"><p class="sm" id="lcount"></p><button class="btn sselb" id="lselb" data-a="lsel" hidden></button></div><ul class="ll" id="lres"></ul>`;
     $('#lq').addEventListener('input', e => {
@@ -75,9 +75,13 @@ function rList() {
 function addSongsModal() {
   const l = S.lists.get(S.curList);
   if (!l) return;
+  // le champ ne défile pas : collé en haut ou en bas de la fenêtre, seule la liste défile (specs 4.3, 3.3 et 6)
+  const bot = sbOn(),
+    mqH = '<input type="search" id="mq" placeholder="Chercher une chanson" autocomplete="off" aria-label="Chercher une chanson">';
   modal(
-    `<h2>Ajouter à « ${esc(l.name)} »</h2><input type="search" id="mq" placeholder="Chercher une chanson" autocomplete="off"><div id="mres" style="margin-top:8px"></div><button class="big w acc" style="margin-top:12px" data-a="mclose">Terminé</button>`
+    `<h2>Ajouter à « ${esc(l.name)} »</h2>${bot ? '' : mqH}<div id="mres" class="mres"></div>${bot ? mqH : ''}<button class="big w acc" style="margin-top:12px" data-a="mclose">Terminé</button>`
   );
+  $('#modal .card').classList.add('colcard');
   const draw = () => {
     const q = norm($('#mq').value.trim());
     // une seule ligne par chanson : la version du côté de la liste (groupe ou perso)
@@ -113,8 +117,9 @@ function addtoModal(id = S.cur) {
   const mq = S.lists.size > 6,
     bot = sbOn(),
     mqH = mq ? `<input type="search" id="mq" placeholder="Chercher une liste" autocomplete="off" style="margin-${bot ? 'top' : 'bottom'}:6px">` : '';
-  modal(`<h2>Ajouter à une liste</h2><div id="mhas"></div>${bot ? '' : mqH}<div id="mres"></div>${bot ? mqH : ''}
+  modal(`<h2>Ajouter à une liste</h2><div id="mhas"></div>${bot ? '' : mqH}<div id="mres" class="mres"></div>${bot ? mqH : ''}
   <button class="big w" style="margin-top:12px" data-a="mclose">Terminé</button>`);
+  $('#modal .card').classList.add('colcard');
   const draw = () => {
     const q = norm(($('#mq') || {}).value || ''),
       inL = l => (l.songIds || []).includes(grpSideId(s, l)),

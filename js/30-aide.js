@@ -437,8 +437,8 @@ Les deux marchent aussi dans l’éditeur (modes Accords et Paroles). Sur télé
 ## Type d’affichage
 Plus › Disposition › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
 
-## Barre de recherche en bas (essai, téléphone)
-Plus › Disposition › **Barre de recherche** : En haut (par défaut) ou En bas. En bas, le champ, le bouton **Filtres** et les filtres actifs restent juste au-dessus des onglets, à portée du pouce, et montent avec le clavier quand tu tapes ; les résultats s’affichent au-dessus, en commençant en haut de l’écran. Le réglage vaut pour l’onglet Recherche (Chansons et Artistes), les listes de chansons à cocher et la fenêtre **Ajouter à une liste**. Il n’apparaît que sur téléphone.
+## Barre de recherche en bas (téléphone)
+Plus › Disposition › **Barre de recherche** : En haut (par défaut) ou En bas. En bas, le champ, le bouton **Filtres** et les filtres actifs restent juste au-dessus des onglets, à portée du pouce, et montent avec le clavier quand tu tapes ; les résultats s’affichent au-dessus, en commençant en haut de l’écran. Les sous-onglets **Chansons | Artistes** se placent juste au-dessus du champ. Le réglage vaut pour toutes les recherches : l’onglet Recherche, **Mes listes**, ce guide, la fenêtre **Envoyer à** (sous-onglets Chansons | Listes compris), les listes de chansons à cocher, **Ajouter des chansons** à une liste et **Ajouter à une liste**. Il reste en place d’une séance à l’autre et n’apparaît que sur téléphone.
 
 [[Réglages de disposition|msec:dispo]]
 
@@ -700,13 +700,14 @@ function rAide() {
     return;
   }
   v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Aide et guide</h1>
-  <div class="srch" style="margin-top:14px">${ic('search')}<input type="search" id="aidq" placeholder="Chercher dans le guide" autocomplete="off" aria-label="Chercher dans le guide" value="${esc(S.aide.q)}"></div>
+  <div class="sbq" style="margin-top:14px"><div class="srch">${ic('search')}<input type="search" id="aidq" placeholder="Chercher dans le guide" autocomplete="off" aria-label="Chercher dans le guide" value="${esc(S.aide.q)}"></div></div>
   <div class="card2 aidtour"><span>${ic('help')}</span><span class="pt"><b>Faire le tour de l’app</b><small>Six étapes, une minute, rien n’est enregistré.</small></span><button class="btn acc" data-a="tourgo">${ic('play', 1)}Commencer</button></div>
   <div id="aidres">${aideResHTML(S.aide.q)}</div>`;
   $('#aidq').addEventListener('input', e => {
     S.aide.q = e.target.value;
     $('#aidres').innerHTML = aideResHTML(S.aide.q);
   });
+  sbMeasure();
 }
 /* ouvre un chapitre (id vide : la liste) : dans la fenêtre d'aide si elle est ouverte, sinon dans la
    sous-page Plus › Aide et guide. Chaque page a son entrée d'historique : le retour revient à la précédente. */

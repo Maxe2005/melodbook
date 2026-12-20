@@ -57,6 +57,7 @@ function show(v, fromPop) {
     }[v] || v;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tv));
   render();
+  if (typeof sbMeasure === 'function') sbMeasure();
   if (v === 'song') {
     const t = S.tabs.find(x => x.id === S.cur);
     window.scrollTo(0, (t && t.y) || 0);
