@@ -139,7 +139,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - mode apprentissage (accords au piano) ;
   - export PDF, onglets de chansons ouvertes, historique, listes avec navigation.
 - **Export PDF (4.1, X1) :** menu ⋯ › PDF (une chanson) ou menu ⋯ d'une liste › Exporter en PDF. L'app fabrique le fichier elle-même (jsPDF, A4 portrait, police Helvetica) et le télécharge (« Titre - Artiste.pdf ») ; plus de fenêtre d'impression ni de zone `#print`.
-  - Mise en page en millimètres : chaque accord est placé à la largeur mesurée du début des paroles ; lignes de voix placées de la même façon ; grilles en tableau à cases égales ; ♯, ♭, signes de reprise et noire du tempo dessinés ; portées abcjs converties par svg2pdf ; diagrammes de guitare dessinés.
+  - Mise en page en millimètres : chaque accord est placé à la largeur mesurée du début des paroles ; lignes de voix placées de la même façon ; grilles en tableau à cases de largeur variable selon le nombre d'accords, retour à la ligne entre deux mesures (G4) ; ♯, ♭, signes de reprise et noire du tempo dessinés ; portées abcjs converties par svg2pdf ; diagrammes de guitare dessinés.
   - Pagination : une partie qui tient sur une page (ou une colonne) n'est pas coupée ; sinon coupure entre deux lignes, jamais entre des accords et leurs paroles, ni dans une grille ou une portée. En-tête (titre, artiste, tonalité, tempo, mesure) sur la première page ; pied « Titre · 1/2 » et « Mélod’Book ».
   - Options : taille du texte (Petite 9,5 pt, Normale 11 pt, Grande 13 pt), Tenir sur une page (jusqu'à 9 pt), transposition, paroles seules, deux colonnes, notes, voix secondaires, annotations perso, diagrammes (vue Guitariste). Retenues pour la séance (`S.pdfo`).
   - Aperçu fidèle (les mêmes ordres de dessin en SVG), avec flèches de page. Boutons Télécharger et, si le navigateur sait partager un fichier, Partager (`navigator.share`).
@@ -150,6 +150,7 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - choix d'accord (et d'une case de grille) : petit titre « Basse » au-dessus de la rangée `— /C /C# …` qui défile (`.pkl`, S4, § 1.8), comme « Durée » ;
   - menus en tuiles et lignes de réglage ;
   - grilles, groupes répétés, ×N libre jusqu'à 99 ;
+  - grilles chargées (G4, specs 4.2 § 9) : `barsHTML` (`js/03-rendu.js`) donne à chaque mesure une largeur selon son nombre d'accords (`barW` : 1 ou 2 accords = une case d'un quart de ligne, puis +½ case par accord, 4 au plus), la ligne passe à la ligne entre deux mesures seulement (`.bars` en flex-wrap, `.bx` jamais plus étroite que ses accords) et, au-delà de 4 accords, les accords de la mesure rétrécissent de 5 % par accord en plus, jusqu'à 80 % (`barScale`) ; même règle dans le PDF (`pdfGridItem`, signe de reprise répété au début de chaque ligne) ;
   - modulations : clavier de notes, majeur ou mineur, transposition possible ;
   - portées : clavier, texte ABC, écoute, liaisons, triolets ;
   - minutage avec la vidéo ;

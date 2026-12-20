@@ -500,7 +500,8 @@ function pdfLyItem(x, ln, pi, mk) {
   return { h: y, ops, k: hasText ? 'ly' : 'ch' };
 }
 
-/* grille de mesures : tableau à cases égales, signes de reprise */
+/* grille de mesures : cases de largeur variable selon le nombre d'accords, retour à la ligne entre deux mesures,
+   accords réduits jusqu'à 80 % au-delà de 4 (specs 4.2, § 9) ; signes de reprise */
 function pdfGridItem(x, ln, mk) {
   const { s } = x,
     sig = s.sig || 4,
@@ -523,8 +524,11 @@ function pdfGridItem(x, ln, mk) {
     const sg = sigOf(bar),
       same = sg === prev && !bar[0].cont;
     prev = sg;
-    if ((bar.length === 1 && bar[0].cont) || same) return { pc: true, need: pdfW('%', x.fc, 'bold', PDF_FAM.c) + 4 };
+    if ((bar.length === 1 && bar[0].cont) || same)
+      return { pc: true, need: pdfW('%', x.fc, 'bold', PDF_FAM.c) + 4, w: 1, fc: x.fc };
     const uneven = bar.length > 1 && !bar.every(c => Math.abs(c.b - bar[0].b) < 1e-6);
+    const nb = bar.filter(c => !c.cont).length || bar.length,
+      fc = x.fc * barScale(nb);
     const segs = bar.map(c => ({
       b: c.b,
       c: c.cont ? '' : pdfShow(x, c.c),
@@ -534,55 +538,77 @@ function pdfGridItem(x, ln, mk) {
           ? ' ·'.repeat(c.b - 1)
           : ''
     }));
-    const need = segs.reduce((m, g) => m + pdfChordW(g.c, x.fc) + pdfW(g.dots, x.fc, 'normal', PDF_FAM.c) + 2.4, 0) + 1.6;
-    return { segs, need };
+    const need =
+      segs.reduce((m, g) => m + pdfChordW(g.c, fc) + pdfW(g.dots, fc, 'normal', PDF_FAM.c) + 2.4, 0) + 1.6;
+    return { segs, need, w: barW(nb), fc };
   });
+  // largeur de chaque mesure : sa part (w quarts de ligne), jamais moins que ses accords ; retour à la ligne entre deux mesures
   const avail = x.W - left - right,
-    need = Math.max(...cells.map(c => c.need)),
-    per = Math.max(1, Math.min(cells.length, 4, Math.floor(avail / Math.max(need, 1)) || 1)),
-    bw = Math.min(avail / per, Math.max(need, avail / 4));
-  const nRows = Math.ceil(cells.length / per);
+    rows = [];
+  let curRow = [],
+    used = 0;
+  cells.forEach(c => {
+    c.bw = Math.min(avail, Math.max(c.need, (avail / 4) * c.w));
+    if (curRow.length && used + c.bw > avail + 0.01) {
+      rows.push(curRow);
+      curRow = [];
+      used = 0;
+    }
+    curRow.push(c);
+    used += c.bw;
+  });
+  if (curRow.length) rows.push(curRow);
+  const nRows = rows.length;
   for (let r = 0; r < nRows; r++) {
     const top = r * (H + 1.2),
-      row = cells.slice(r * per, r * per + per),
-      x0 = left;
-    if (r === 0 && st) pdfRep(ops, 's', 0, top, H);
-    ops.push({ t: 'ln', x1: x0, y1: top, x2: x0 + row.length * bw, y2: top, c: '#555555', lw: 0.25 });
-    ops.push({ t: 'ln', x1: x0, y1: top + H, x2: x0 + row.length * bw, y2: top + H, c: '#555555', lw: 0.25 });
-    for (let i = 0; i <= row.length; i++)
+      row = rows[r],
+      x0 = left,
+      tw = row.reduce((m, c) => m + c.bw, 0);
+    if (st) pdfRep(ops, 's', 0, top, H);
+    ops.push({ t: 'ln', x1: x0, y1: top, x2: x0 + tw, y2: top, c: '#555555', lw: 0.25 });
+    ops.push({ t: 'ln', x1: x0, y1: top + H, x2: x0 + tw, y2: top + H, c: '#555555', lw: 0.25 });
+    let cx = x0;
+    for (let i = 0; i <= row.length; i++) {
       ops.push({
         t: 'ln',
-        x1: x0 + i * bw,
+        x1: cx,
         y1: top,
-        x2: x0 + i * bw,
+        x2: cx,
         y2: top + H,
         c: '#555555',
         lw: i === 0 || i === row.length ? 0.4 : 0.25
       });
-    const b = pdfBase(top, H, x.fc);
-    row.forEach((cell, i) => {
-      const bx = x0 + i * bw;
+      if (i < row.length) cx += row[i].bw;
+    }
+    cx = x0;
+    row.forEach(cell => {
+      const bx = cx,
+        bw = cell.bw,
+        fc = cell.fc,
+        b = pdfBase(top, H, fc);
+      cx += bw;
       if (cell.pc) {
-        const w = pdfW('%', x.fc, 'bold', PDF_FAM.c);
-        pdfText(ops, '%', bx + (bw - w) / 2, b, x.fc, { st: 'bold', c: PDF_MUTE, f: PDF_FAM.c });
+        const w = pdfW('%', fc, 'bold', PDF_FAM.c);
+        pdfText(ops, '%', bx + (bw - w) / 2, b, fc, { st: 'bold', c: PDF_MUTE, f: PDF_FAM.c });
         return;
       }
       if (cell.segs.length === 1 && !cell.segs[0].dots) {
-        const w = pdfChordW(cell.segs[0].c, x.fc);
-        pdfChord(ops, cell.segs[0].c, bx + Math.max(1.2, (bw - w) / 2), b, x.fc);
+        const w = pdfChordW(cell.segs[0].c, fc);
+        pdfChord(ops, cell.segs[0].c, bx + Math.max(1.2, (bw - w) / 2), b, fc);
         return;
       }
       const tot = cell.segs.reduce((m, g) => m + g.b, 0) || 1;
       let sx = bx + 1.4;
       cell.segs.forEach(g => {
         let w = 0;
-        if (g.c) w = pdfChord(ops, g.c, sx, b, x.fc);
-        if (g.dots) pdfText(ops, g.dots, sx + w, b, x.fc, { c: '#999999', f: PDF_FAM.c });
+        if (g.c) w = pdfChord(ops, g.c, sx, b, fc);
+        if (g.dots) pdfText(ops, g.dots, sx + w, b, fc, { c: '#999999', f: PDF_FAM.c });
         sx += ((bw - 2) * g.b) / tot;
       });
     });
     if (r === nRows - 1 && rp) {
-      const ex = x0 + row.length * bw + 0.8;
+      const b = pdfBase(top, H, x.fc),
+        ex = x0 + tw + 0.8;
       const w = pdfRep(ops, 'e', ex, top, H);
       pdfText(ops, endTxt, ex + w + 0.8, b, x.pt * 0.85, { st: 'bold', c: PDF_MUTE });
     }
