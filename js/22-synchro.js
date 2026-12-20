@@ -122,6 +122,7 @@ function clOpenDone() {
   if (CL.ops.open >= 0 || !CL.ready.me.s || !CL.ready.me.l || CL.grp.st === '?') return;
   if (CL.grp.st === 'in' && !(CL.ready.g.s && CL.ready.g.l)) return;
   CL.ops.open = CL.ops.r;
+  stoOpened();
 }
 function clOpsHTML() {
   const o = CL.ops;
@@ -185,6 +186,8 @@ async function cloudBoot() {
       CL.meta.pk = { me: +pk.me || 0, g: +pk.g || 0 };
     }
   } catch (e) {}
+  // en ligne seulement (js/32-stockage.js) : lecture complète, bases reprises de la file d'envoi
+  if (DB.online) stoBootMeta();
   if (CL.meta.on) {
     clState('load');
     cloudInit();
@@ -237,7 +240,7 @@ function clFlush() {
   clRDirty.clear();
   const now = Date.now();
   for (const [key, t] of Object.entries(CL.meta.hAt)) if (!(now - t < 15 * 60000)) delete CL.meta.hAt[key];
-  return saveMeta('cloud', CL.meta);
+  return saveMeta('cloud', DB.online ? stoCloudOut(CL.meta) : CL.meta);
 }
 /* relit sur l'appareil la copie en ligne connue d'une bibliothèque. Sans date su (premier passage, ancienne
    version, compte changé) ou si un JSON manque (base perdue), la collection sera relue en entier. */
@@ -291,6 +294,7 @@ function clState(st, err) {
     CL.meta.at = Date.now();
     clSaveMeta();
   }
+  stoState(st);
   clRefresh();
 }
 const clRoot = lb =>
@@ -350,7 +354,12 @@ function cloudUser(u) {
       clSaveMeta();
     }
     clState('off');
+    stoSignedOut();
     return;
+  }
+  if (DB.online) {
+    if (CL.meta.uid && CL.meta.uid !== u.uid && STO.pend.size) stoDropPending();
+    if (STO.gate) stoGate('load');
   }
   if (CL.meta.uid !== u.uid) {
     // autre compte : on oublie tout ce qu'on savait de l'en-ligne
@@ -377,6 +386,7 @@ function cloudUser(u) {
   clListen('me');
   clWatchGroup();
   acctListen();
+  stoAskCheck();
 }
 /* le document du groupe dit qui en fait partie : on l'écoute pour savoir si on est membre */
 function clWatchGroup() {
@@ -505,7 +515,8 @@ const clAll = () => {
 function clSoon() {
   if (!CL.user) return;
   clearTimeout(CL.t);
-  CL.t = setTimeout(clAll, 3000);
+  // en ligne seulement : rien n'est gardé sur l'appareil, chaque enregistrement part tout de suite
+  CL.t = setTimeout(clAll, DB.online ? 600 : 3000);
 }
 /* « Enregistrer » dans l'éditeur : envoi tout de suite, suivi par l'indicateur de l'en-tête de la chanson
    (Envoi… / Envoyé ✓ / En attente du réseau) */
@@ -775,6 +786,7 @@ async function clRec(lb, k, ids) {
     } else if (await clMerge(lb, k, id, r, L, hadCf)) touched.push(id);
   }
   clSaveMeta();
+  stoRecheckAll(k);
   if (CL.st !== 'err') clState(CL.fly.size ? 'sync' : navigator.onLine ? 'ok' : 'offline');
   if (touched.length) {
     if (k === 's') grpRelink();
@@ -1070,6 +1082,7 @@ function clPush(lb, k, id, L) {
         clRPut(lb, k, id, data);
         CL.meta.b[lb][k][id] = data.d ? 0 : data.u;
         clBaseSet(lb, k, id, data.d ? null : data.j);
+        stoRecheck(k, id); // file d'envoi du mode en ligne seulement (js/32-stockage.js)
         CL.at = Date.now();
         clSaveMeta();
         if (!CL.fly.size && CL.st !== 'err') clState('ok');
@@ -1640,6 +1653,7 @@ function groupHTML() {
 function clRefresh() {
   const c = $('#clcard');
   if (c) c.outerHTML = cloudCardHTML();
+  stoPrefRefresh(); // Données sur cet appareil (js/32-stockage.js)
   plusFootRefresh();
 }
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,}$/i;
@@ -1679,9 +1693,15 @@ Object.assign(A, {
   },
   clout: () =>
     ask(
-      'Se déconnecter ? Tes chansons restent sur cet appareil, mais ne seront plus synchronisées.',
+      DB.online
+        ? `Se déconnecter ? En mode en ligne seulement, tes chansons et tes listes disparaissent de ${DEVICE} (elles restent en ligne).` +
+            (STO.pend.size
+              ? ` ${plural(STO.pend.size, 'modification')} pas encore envoyée${STO.pend.size > 1 ? 's seront perdues' : ' sera perdue'}.`
+              : '')
+        : 'Se déconnecter ? Tes chansons restent sur cet appareil, mais ne seront plus synchronisées.',
       'Se déconnecter',
       async () => {
+        STO.out = DB.online;
         try {
           await CL.auth.signOut();
         } catch (e) {}

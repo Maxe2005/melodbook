@@ -1,6 +1,8 @@
 /* ---------- démarrage ---------- */
 (async () => {
   const ok = await DB.open();
+  // mode « en ligne seulement » : stockage mixte, avant toute lecture (js/32-stockage.js)
+  await stoBoot();
   try {
     const [songs, lists, prefs, hist, tabs] = await Promise.all([
       DB.all('songs'),
@@ -33,7 +35,8 @@
   }
   applyLayout();
   applyView();
-  bkdLoad();
+  if (!DB.online) bkdLoad();
+  stoBootGate();
   cloudBoot();
   if (!ok) toast('Stockage indisponible : rien ne sera gardé');
   history.replaceState({ v: 'search' }, '');
@@ -67,6 +70,7 @@
     if (
       navigator.storage &&
       navigator.storage.persisted &&
+      !DB.online &&
       !(await navigator.storage.persisted()) &&
       S.songs.size >= 1
     )

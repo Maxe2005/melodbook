@@ -332,6 +332,12 @@ function plusState() {
 /* ligne Stockage : la tâche O1 (mode en ligne seulement) la complète */
 let STORE_MO = null;
 function storeLine() {
+  if (DB.online)
+    return (
+      'En ligne seulement : rien n’est gardé sur ' +
+      DEVICE +
+      (STO.pend.size ? ' · ' + plural(STO.pend.size, 'modification') + ' en attente' : '')
+    );
   return STORE_MO == null
     ? 'Données complètes sur ' + DEVICE
     : 'Données complètes sur ' + DEVICE + ' · ' + STORE_MO.toFixed(1).replace('.', ',') + ' Mo';
@@ -375,14 +381,7 @@ async function rMoreSec() {
   if (k === 'aide') return rAide(); // sous-page du guide : js/30-aide.js
   const P = S.prefs,
     url = location.href.replace(/[?#].*$/, '');
-  let est = '';
   if (k === 'sauve') {
-    try {
-      if (navigator.storage && navigator.storage.estimate) {
-        const e = await navigator.storage.estimate();
-        est = ' · ' + (e.usage / 1048576).toFixed(1) + ' Mo utilisés';
-      }
-    } catch (e) {}
     try {
       if (navigator.storage && navigator.storage.persisted) S.persisted = await navigator.storage.persisted();
     } catch (e) {}
@@ -391,7 +390,7 @@ async function rMoreSec() {
   let h = '';
   if (k === 'compte') {
     h =
-      cloudCardHTML() ||
+      (CLOUD_ON ? cloudCardHTML() + stoPrefHTML() : '') ||
       `<div class="card2"><p class="sm">La synchronisation en ligne n’est pas configurée dans cette version de l’app : tes données restent sur ${DEVICE}.</p></div>`;
   } else if (k === 'biblio') {
     const hl = S.hist.filter(x => S.songs.has(x.id));
@@ -403,10 +402,11 @@ async function rMoreSec() {
    <li>Ici : Ajouter, colle les liens, puis « Créer les chansons ».</li></ol>
    <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></details>`;
   } else if (k === 'sauve') {
-    h = `<div class="card2"><h2>Fichier de sauvegarde</h2><p class="sm">${plural(S.songs.size, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ${DEVICE}${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
+    h = `<div class="card2"><h2>Fichier de sauvegarde</h2><p class="sm">${plural(S.songs.size, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ${DEVICE}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer un fichier</button></div></div>
   <div class="card2"><h2>Examiner</h2><p class="sm">Compare une ou plusieurs sauvegardes avec l’app et récupère une chanson ou une liste précise.</p><button class="btn w" style="margin-top:10px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button></div>
   ${bkdCardHTML()}
+  ${stoCardHTML()}
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
   } else if (k === 'affich') {
     const d = P.disp || 'auto';
@@ -614,4 +614,5 @@ async function rMoreSec() {
   }
   $('#v-mset').innerHTML =
     `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>${sec[1]}</h1>${h}`;
+  if (k === 'sauve') stoLoad(); // mesure l'espace utilisé après l'affichage
 }

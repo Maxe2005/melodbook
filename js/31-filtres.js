@@ -88,8 +88,7 @@ function rankFields(q, T, A, L) {
 function searchRank(q, s, inF = SR_ALL) {
   const x = srIx(s);
   return rankFields(q, inF.t ? x.wt : '', inF.a ? x.wa : '', inF.l ? x.wl : '');
-}
-/* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
+}/* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
 function srMap(text) {
   let s = '',
     sp = true;
@@ -108,26 +107,24 @@ function srMap(text) {
     }
   return { s, m };
 }
-/* extrait d'une ligne de paroles où la recherche est trouvée, mots trouvés en gras (HTML échappé) */
-function srExcerpt(q, s) {
+/* extrait d'une liste de lignes (texte brut) où la recherche est trouvée, mots trouvés en gras (HTML échappé) */
+function srExcerptLines(q, texts) {
   const Q = srParse(q);
   let best = null,
     bn = 0;
-  scan: for (const p of s.parts || [])
-    for (const l of p.lines || []) {
-      const t = l.text || '';
-      if (!t.trim()) continue;
-      const w = srWords(t);
-      if (w.includes(Q.ph)) {
-        best = t;
-        break scan;
-      }
-      const k = Q.w.filter(x => w.includes(x)).length;
-      if (k > bn) {
-        bn = k;
-        best = t;
-      }
+  for (const t of texts) {
+    if (!t.trim()) continue;
+    const w = srWords(t);
+    if (w.includes(Q.ph)) {
+      best = t;
+      break;
     }
+    const k = Q.w.filter(x => w.includes(x)).length;
+    if (k > bn) {
+      bn = k;
+      best = t;
+    }
+  }
   if (!best) return '';
   const { s: ns, m } = srMap(best),
     rg = [];
@@ -161,6 +158,12 @@ function srExcerpt(q, s) {
     i = y1;
   }
   return h + esc(best.slice(i, b)) + (b < best.length ? '…' : '');
+}
+/* extrait d'une ligne de paroles d'une chanson (même règle que srExcerptLines) */
+function srExcerpt(q, s) {
+  const texts = [];
+  for (const p of s.parts || []) for (const l of p.lines || []) texts.push(l.text || '');
+  return srExcerptLines(q, texts);
 }
 
 /* ---------- filtres ---------- */
@@ -227,6 +230,7 @@ const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
      extra() : nombre de filtres en plus pour « Filtres · N » ;
    - pre(s) : index de section (opts.sections : [{label, fold}]), pré-tri en sections ;
    - sendable(s) : la chanson peut-elle être cochée ; onSel() : après un changement de la sélection ;
+   - after(s) : HTML ajouté après le bouton de la ligne ;
    - head() : HTML entre le champ et le panneau ; tail(P) : HTML après la liste ; empty(P) : liste vide ;
    - onOpen(id) : ouvrir une chanson (mode 'open', openSong par défaut).
    Après un rendu, P.rows : lignes visibles avec les filtres en cours ({s, r, sub, p}). */
@@ -398,7 +402,7 @@ function spUpdate(P) {
         can = !check || !o.sendable || o.sendable(s),
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '';
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s, { on: gOn })}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s, { on: gOn })}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;

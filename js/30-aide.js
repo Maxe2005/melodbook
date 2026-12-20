@@ -259,7 +259,7 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
   {
     id: 'compte',
     titre: 'Compte et synchro',
-    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne',
+    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes nuage ordinateur emprunté stockage effacer',
     corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
 
 ## Se connecter
@@ -283,7 +283,24 @@ Sur un nouvel appareil, ta bibliothèque arrive d’un bloc : l’app lit des pa
 Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson apparaît dans « Chansons à fusionner » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
 
 ## État de la synchro
-La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors ligne ». **Synchroniser** relance une comparaison complète.`
+La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors ligne ». **Synchroniser** relance une comparaison complète.
+
+## Données sur cet appareil
+Connecté, Plus › Compte et groupe propose deux modes, propres à chaque appareil :
+- **Complètes** (par défaut) : tout est sur l’appareil et l’app marche sans réseau. C’est le bon choix pour le téléphone et la tablette de scène.
+- **En ligne seulement** : rien n’est gardé sur l’appareil. Tes chansons et tes listes sont lues en ligne à chaque ouverture, puis gardées en mémoire. Pratique sur un ordinateur d’édition ou un appareil emprunté. Une petite icône nuage le rappelle en haut de la recherche.
+
+En ligne seulement :
+- chaque enregistrement part tout de suite en ligne ;
+- une modification pas encore envoyée (réseau coupé, onglet fermé) reste sur l’appareil et part à la prochaine ouverture connectée, avec les fusions habituelles ;
+- sans réseau, l’app affiche « Hors ligne » et un bouton **Réessayer** : tes chansons ne sont pas sur l’appareil ;
+- se déconnecter efface tout de l’appareil. L’écran d’accueil propose alors de se reconnecter, ou de passer en mode Complètes pour utiliser l’app sans compte.
+
+Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil, et redémarre. Pour revenir en mode Complètes, elle télécharge toute ta bibliothèque, avec une barre de progression.
+
+À la première connexion sur un ordinateur, une carte propose de choisir.
+
+[[Ouvrir Compte et groupe|msec:compte]]`
   },
   {
     id: 'groupe',
@@ -309,7 +326,7 @@ Les filtres en haut de la recherche trient tout cela.
 Favori, transposition, capo, ma voix et annotations perso ne partent jamais au groupe. En mode Annoter, choisis **Pour moi** ou **Pour le groupe**.
 
 ## Envoyer au groupe
-Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans Mes listes, envoie des listes de la même façon.
+Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. L’onglet Chansons a la même recherche par mots et les mêmes filtres que la recherche ; **Tout sélectionner** coche les chansons visibles avec les filtres en cours. Seules tes chansons perso sont à envoyer ; celles qui sont déjà dans la base commune sont rangées, grisées, dans une section repliée (une chanson à deux versions propose **Voir les différences**). L’onglet Listes indique « 8 chansons dont 3 à envoyer ». Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans Mes listes, envoie des listes de la même façon.
 
 ## Modifier une chanson commune
 Dans l’éditeur, choisis **Modifier : Les deux**, **Seulement perso** ou **Seulement groupe**. Les deux derniers créent deux versions à l’enregistrement.
@@ -340,6 +357,15 @@ Plus › Sauvegardes › **Exporter** télécharge un fichier daté qui contient
 
 ## Dossier sur ordinateur
 Sur ordinateur (Chrome, Edge), choisis un dossier de sauvegardes : **Sauvegarder maintenant**, et une sauvegarde automatique facultative (un fichier par jour, écrit quand tu quittes l’app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive, OneDrive…) les met à l’abri.
+
+## Espace utilisé
+Plus › Sauvegardes › **Espace utilisé** détaille ce que l’app garde sur cet appareil, avec une action par ligne :
+- **Chansons et listes** : taille de ta bibliothèque. Si tu es connecté, **Passer en ligne seulement** retire les chansons de cet appareil (elles restent en ligne).
+- **Anciennes versions** : **Ne garder que les 5 dernières par chanson** ou **Tout vider**. Les versions en ligne restent.
+- **Chansons supprimées gardées pour la synchro** : **Nettoyer** oublie les suppressions déjà envoyées et vues en ligne.
+- **Fichiers de l’app (cache)** : nécessaires pour ouvrir l’app, aucune action.
+
+Les tailles sont des estimations. Chaque action demande confirmation et dit ce qui est perdu et ce qui reste ailleurs.
 
 ## Stockage persistant
 **Protéger mes données** demande au navigateur de ne jamais vider l’espace de l’app, même s’il manque de place.`
@@ -557,83 +583,30 @@ const aidePage = id => AIDE.find(p => p.id === id);
 
 /* ---------- recherche dans le guide (titres, mots-clés, texte) ---------- */
 const AIX = new Map();
+/* champs de recherche déjà réduits à leurs mots : t = titre, a = mots (artiste), l = corps */
 function aideIx(p) {
   let x = AIX.get(p.id);
   if (!x) {
     const lines = aidePlain(p.corps);
-    x = { t: norm(p.titre), m: norm(p.mots), lines, nl: lines.map(norm) };
-    x.c = x.nl.join(' ');
+    x = { lines, t: srWords(p.titre), a: srWords(p.mots), l: srWords(lines.join(' ')) };
     AIX.set(p.id, x);
   }
   return x;
 }
-const aideWords = q =>
-  norm(q)
-    .split(/[^a-z0-9]+/)
-    .filter(w => w.length > 1 || /\d/.test(w));
-/* une ligne de texte avec les mots cherchés en gras (correspondance sur le texte sans accents) */
-function aideMark(line, ws) {
-  let n = '';
-  const at = [];
-  for (let i = 0; i < line.length; i++) {
-    const c = norm(line[i]);
-    for (let j = 0; j < c.length; j++) at.push(i);
-    n += c;
-  }
-  const on = new Array(line.length).fill(false);
-  for (const w of ws) {
-    let k = n.indexOf(w);
-    while (k >= 0) {
-      for (let j = k; j < k + w.length; j++) on[at[j]] = true;
-      k = n.indexOf(w, k + w.length);
-    }
-  }
-  let first = on.indexOf(true),
-    a = 0,
-    b = line.length;
-  if (line.length > 150) {
-    a = Math.max(0, (first < 0 ? 0 : first) - 50);
-    b = Math.min(line.length, a + 150);
-  }
-  let h = a ? '…' : '',
-    bold = false;
-  for (let i = a; i < b; i++) {
-    if (on[i] !== bold) {
-      h += on[i] ? '<b>' : '</b>';
-      bold = on[i];
-    }
-    h += esc(line[i]);
-  }
-  return h + (bold ? '</b>' : '') + (b < line.length ? '…' : '');
-}
+/* recherche dans le guide : mêmes règles et mêmes paliers que la recherche de chansons (searchRank).
+   Titre = Titre, mots = Artiste, corps = Paroles. Renvoie null si la recherche est vide. */
 function aideFind(q) {
-  const ws = aideWords(q);
-  if (!ws.length) return null;
+  if (!srParse(q).w.length) return null;
   const out = [];
   for (const p of AIDE) {
-    const x = aideIx(p);
-    let sc = 0;
-    for (const w of ws) {
-      const s = x.t.includes(w) ? 6 : x.m.includes(w) ? 3 : x.c.includes(w) ? 1 : 0;
-      if (!s) {
-        sc = 0;
-        break;
-      }
-      sc += s;
-    }
-    if (!sc) continue;
-    let best = -1,
-      bn = 0;
-    x.nl.forEach((l, i) => {
-      const n = ws.filter(w => l.includes(w)).length;
-      if (n > bn) {
-        bn = n;
-        best = i;
-      }
-    });
-    out.push({ p, sc, snip: best >= 0 ? aideMark(x.lines[best], ws) : esc(x.lines[0] || '') });
+    const x = aideIx(p),
+      k = rankFields(q, x.t, x.a, x.l);
+    if (!k.r) continue;
+    /* à palier égal, la page dont le titre contient la recherche passe devant (« voix » : Multi-voix) */
+    const tt = x.t.includes(srParse(q).ph) ? 0 : 1;
+    out.push({ p, r: k.r, sub: k.sub, tt, snip: srExcerptLines(q, x.lines) || esc(x.lines[0] || '') });
   }
-  return out.sort((a, b) => b.sc - a.sc || AIDE.indexOf(a.p) - AIDE.indexOf(b.p));
+  return out.sort((a, b) => a.r - b.r || a.sub - b.sub || a.tt - b.tt || AIDE.indexOf(a.p) - AIDE.indexOf(b.p));
 }
 
 /* ---------- page d'un chapitre (sous-page de Plus, ou fenêtre d'aide en contexte) ---------- */
