@@ -282,6 +282,11 @@ async function clRLoad(lb) {
 function clState(st, err) {
   CL.st = st;
   CL.err = err || '';
+  // date de la dernière synchro où tout était identique en ligne (bas de la page Plus)
+  if (st === 'ok' && CL.user && CL.ready.me.s && CL.ready.me.l && !CL.fly.size) {
+    CL.meta.at = Date.now();
+    clSaveMeta();
+  }
   clRefresh();
 }
 const clRoot = lb =>
@@ -353,6 +358,7 @@ function cloudUser(u) {
     CL.R = newRS();
     CL.rl = { me: false, g: false };
     clRDirty.clear();
+    CL.meta.at = 0;
   }
   CL.meta.uid = u.uid;
   CL.meta.email = u.email || '';
@@ -1401,7 +1407,7 @@ function groupHTML() {
   if (!clIsAdmin()) return b;
   return (
     b +
-    `<label class="f">Membres</label><ul class="gmem">${members
+    `<p class="pst" style="margin-top:14px">Membres</p><ul class="gmem">${members
       .map(
         m =>
           `<li><span>${esc(m)}</span><button class="ib" data-a="gdel" data-m="${esc(m)}" aria-label="Retirer ${esc(m)}">${ic('x')}</button></li>`
@@ -1414,6 +1420,7 @@ function groupHTML() {
 function clRefresh() {
   const c = $('#clcard');
   if (c) c.outerHTML = cloudCardHTML();
+  plusFootRefresh();
 }
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,}$/i;
 async function gSetMembers(list) {

@@ -165,9 +165,47 @@ details.fold[open] summary {
   background: var(--bg);
   color: var(--ink);
 }
-/* sous-pages de Plus : de l'air entre deux réglages */
-#v-mset .card2 label.f:not(:first-child) {
-  margin-top: 16px;
+/* sous-pages de Plus : un bloc par réglage (prefBlock) : titre, choix, explication */
+.pset {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.psets > .pset:first-child {
+  padding-top: 0;
+}
+.psets > .pset:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.pst {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pset .segm,
+.pset .pstep,
+.pset .chips {
+  margin: 10px 0 0;
+}
+.psx {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+/* bas de la page Plus : une information par ligne */
+.pfoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: 22px 0;
+  text-align: center;
+}
+.pfoot .hlink {
+  color: var(--ink);
+  text-decoration: underline;
 }
 /* Plus › À propos › Détails techniques (compteur Firestore) */
 details.tech > summary {
