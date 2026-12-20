@@ -1473,7 +1473,7 @@ function acctClean(o) {
   if (acctCol(o.hl, ACCT_PAL.hl)) out.hl = o.hl;
   if (o.pc && typeof o.pc === 'object' && !Array.isArray(o.pc)) {
     const pc = {};
-    for (const t of ACCT_PC) if (acctCol(o.pc[t], ACCT_PAL.pc)) pc[t] = o.pc[t];
+    for (const t of ACCT_PC) if (acctCol(o.pc[t], ACCT_PAL.pc) && !pcIsDef(t, o.pc[t])) pc[t] = o.pc[t]; // couleur d'origine = défaut
     if (Object.keys(pc).length) out.pc = pc;
   }
   if (Array.isArray(o.favArt)) {
