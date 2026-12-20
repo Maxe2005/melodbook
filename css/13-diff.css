@@ -379,6 +379,10 @@ html:not([data-lay='phone']) #modal.dfwrap .card.dfcard {
   flex: 1;
   min-width: 140px;
 }
+.vload {
+  padding: 10px 0 4px;
+  text-align: center;
+}
 .vfoot {
   position: sticky;
   bottom: -16px;

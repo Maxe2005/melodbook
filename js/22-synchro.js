@@ -957,8 +957,9 @@ function cfBanner(s) {
   return `<div class="cfban">${ic('merge')}<span>Modifiée ici et ${esc(other)} : des passages se chevauchent.</span><button class="btn acc" data-a="cfopen" data-id="${esc(s.id)}">Fusionner</button></div>`;
 }
 /* historique partagé d'une chanson (20 dernières versions envoyées), pour la fenêtre Versions */
+const onlineVersionsOn = s => !!(CL.user && CL.fs && !(isGrp(s) && !inGroup()));
 async function onlineVersions(s) {
-  if (!CL.user || !CL.fs || (isGrp(s) && !inGroup())) return null;
+  if (!onlineVersionsOn(s)) return null;
   const lb = libOf(s);
   try {
     const q = await clCol(lb, 's').doc(s.id).collection('h').orderBy('u', 'desc').limit(20).get();

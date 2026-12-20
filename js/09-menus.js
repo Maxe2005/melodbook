@@ -229,27 +229,97 @@ function tapTempo() {
 }
 
 /* export PDF : js/33-pdf.js (pdfModal) */
-/* historique des versions */
-/* historique des versions : une ligne par version (case à cocher pour en comparer deux, Comparer, Restaurer) */
-const verRow = (k, date, sub, rest) =>
-  `<div class="mi vrow"><input type="checkbox" class="vck" data-a="vck" data-k="${esc(k)}" aria-label="Choisir la version du ${esc(date)}"><span class="vtx">${esc(date)}<br><span class="sm">${sub}</span></span><button class="btn" data-a="vcmp" data-k="${esc(k)}">Comparer avec l’actuelle</button><button class="btn" ${rest}>Restaurer</button></div>`;
+/* historique des versions (specs 4.1, 1.4) : une seule liste chronologique, la plus récente en haut.
+   Les versions de l'appareil et celles gardées en ligne sont fusionnées par contenu (texte du mode Texte,
+   sans la couche perso) ; la version identique à l'actuelle n'y figure pas. Chaque ligne : case à cocher
+   pour en comparer deux, Comparer avec l'actuelle, Restaurer (copie de l'appareil d'abord). */
+const verKey = snap => {
+  try {
+    const s = normalizeSong(clone(snap));
+    return s ? toChordPro(s) : null;
+  } catch (e) {
+    return null;
+  }
+};
+/* lignes de la liste : { k, at, l (version de l'appareil), o (indice en ligne), by, snap } */
+function verRows(s, loc, onl) {
+  const curK = verKey(s),
+    me = ((CL.user && CL.user.email) || '').toLowerCase(),
+    rows = new Map();
+  const add = (key, r) => {
+    if (!key || key === curK) return;
+    const x = rows.get(key);
+    if (!x) return rows.set(key, r);
+    // même contenu : une seule ligne, à la date la plus ancienne ; la copie de l'appareil est gardée
+    x.at = Math.min(x.at, r.at);
+    if (!x.l && r.l) Object.assign(x, { k: r.k, l: r.l, snap: r.snap });
+    if (x.o == null && r.o != null) x.o = r.o;
+    if (!x.by && r.by) x.by = r.by;
+  };
+  for (const v of loc)
+    add(verKey(v.snap), { k: 'l:' + v.vid, at: +v.at || 0, l: v, o: null, by: '', snap: v.snap });
+  (onl || []).forEach((v, i) => {
+    let snap = null;
+    try {
+      snap = JSON.parse(v.j);
+    } catch (e) {}
+    if (snap)
+      add(verKey(snap), { k: 'o:' + i, at: v.u, l: null, o: i, by: v.by && v.by !== me ? v.by : '', snap });
+  });
+  return [...rows.values()].sort((a, b) => b.at - a.at);
+}
+/* une ligne ; onl : versions en ligne connues (étiquettes « En ligne » / « Cet appareil ») */
+function verRow(r, onl) {
+  const date = dateLong(r.at),
+    tag = !onl
+      ? ''
+      : !r.l
+        ? '<span class="tag ps">En ligne</span>'
+        : r.o == null
+          ? '<span class="tag ps">Cet appareil</span>'
+          : '',
+    sub = [
+      esc((r.snap && r.snap.title) || ''),
+      plural(((r.snap && r.snap.parts) || []).length, 'partie'),
+      r.by && 'par ' + esc(r.by)
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    rest = r.l ? `data-a="vrest" data-id="${esc(r.l.vid)}"` : `data-a="vrestc" data-i="${r.o}"`;
+  return `<div class="mi vrow"><input type="checkbox" class="vck" data-a="vck" data-k="${esc(r.k)}" aria-label="Choisir la version du ${esc(date)}"><span class="vtx">${esc(date)}${tag}<br><span class="sm">${sub}</span></span><button class="btn" data-a="vcmp" data-k="${esc(r.k)}">Comparer avec l’actuelle</button><button class="btn" ${rest}>Restaurer</button></div>`;
+}
+/* (re)dessine la liste en gardant les cases cochées et la position de défilement */
+function verList(s, loading) {
+  const box = $('#modal .vlist');
+  if (!box) return;
+  const card = box.closest('.card'),
+    top = card ? card.scrollTop : 0,
+    on = new Set($$('#modal .vck:checked').map(x => x.dataset.k)),
+    rows = (S.vrows = verRows(s, S.vlist || [], S.vonl));
+  box.innerHTML =
+    (rows.length
+      ? rows.map(r => verRow(r, !!S.vonl)).join('')
+      : loading
+        ? ''
+        : '<p class="sm">Pas encore d’ancienne version.</p>') +
+    (loading ? '<p class="sm vload">Chargement des versions en ligne…</p>' : '');
+  for (const x of $$('#modal .vck')) x.checked = on.has(x.dataset.k);
+  if (card) card.scrollTop = top;
+  A.vck();
+}
 async function versionsModal() {
   const s = cur();
-  const vs = (await DB.versionsOf(s.id)).sort((a, b) => b.at - a.at);
+  S.vlist = (await DB.versionsOf(s.id)).sort((a, b) => b.at - a.at);
+  S.vonl = null;
+  const wait = typeof onlineVersionsOn === 'function' && onlineVersionsOn(s);
   modal(
-    `<h2>Historique des versions</h2><p class="sm" style="margin-bottom:8px">Une version est gardée à chaque enregistrement dans l'éditeur (les 30 dernières).</p>${vs.length ? vs.map(v => verRow('l:' + v.vid, dateLong(v.at), `${esc(v.snap.title || '')} · ${plural((v.snap.parts || []).length, 'partie')}`, `data-a="vrest" data-id="${esc(v.vid)}"`)).join('') : '<p class="sm">Pas encore d’ancienne version.</p>'}<div class="vfoot"><button class="btn w" data-a="vcmp2" disabled>Coche 2 versions pour les comparer (0/2)</button><button class="big w" data-a="mclose">Fermer</button></div>`
+    `<h2>Historique des versions</h2><p class="sm" style="margin-bottom:8px">Une version est gardée à chaque enregistrement dans l'éditeur (les 30 dernières sur l’appareil${wait ? ', les 20 dernières en ligne' : ''}).</p><div class="vlist"></div><div class="vfoot"><button class="btn w" data-a="vcmp2" disabled>Coche 2 versions pour les comparer (0/2)</button><button class="big w" data-a="mclose">Fermer</button></div>`
   );
-  S.vlist = vs;
-  // versions gardées en ligne (synchro) : ajoutées dès qu'elles arrivent
-  const box = $('#modal .card > p.sm');
-  if (box && typeof onlineVersions === 'function') {
-    const ov = await onlineVersions(s);
-    if (!ov || !ov.length || !$('#modal .card') || cur() !== s) return;
-    S.vonl = ov;
-    const me = ((CL.user && CL.user.email) || '').toLowerCase();
-    box.insertAdjacentHTML(
-      'afterend',
-      `<p class="msec">En ligne${isGrp(s) ? ' · ' + esc(GROUP.name) : ''}</p>${ov.map((v, i) => verRow('o:' + i, dateLong(v.u), v.by && v.by !== me ? 'par ' + esc(v.by) : 'par toi', `data-a="vrestc" data-i="${i}"`)).join('')}<p class="msec">Sur cet appareil</p>`
-    );
-  }
+  verList(s, wait);
+  if (!wait) return;
+  // versions gardées en ligne (synchro) : fusionnées dans la liste dès qu'elles arrivent
+  const ov = await onlineVersions(s);
+  if (!$('#modal .vlist') || cur() !== s) return;
+  S.vonl = ov || null;
+  verList(s, false);
 }
