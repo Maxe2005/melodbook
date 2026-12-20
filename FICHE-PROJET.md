@@ -141,7 +141,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
   - modulations : clavier de notes, majeur ou mineur, transposition possible ;
   - portées : clavier, texte ABC, écoute, liaisons, triolets ;
   - minutage avec la vidéo ;
-  - historique des versions : « Comparer avec l’actuelle » sur chaque version, ou deux versions cochées comparées entre elles.
+  - historique des versions : « Comparer avec l’actuelle » sur chaque version, ou deux versions cochées comparées entre elles ;
+  - historique en une seule liste (specs 4.1, 1.4, `versionsModal` dans `js/09-menus.js`) : versions de l'appareil et versions en ligne mêlées, la plus récente en haut, sans la version identique à l'actuelle. Une version présente des deux côtés (même texte du mode Texte, `toChordPro`, donc sans la couche perso) ne fait qu'une ligne, à la date la plus ancienne. Étiquette « En ligne » ou « Cet appareil » quand elle n'existe que d'un côté, « par X » pour une version du groupe écrite par un autre membre. « Chargement des versions en ligne… » en bas pendant l'attente ; la liste se redessine en gardant les cases cochées et le défilement. « Restaurer » prend la copie de l'appareil quand elle existe.
 - **Comparateur** (un seul composant, `js/24-diff.js`) :
   - diff ligne par ligne sur le texte de la chanson, puis mot par mot dans les lignes changées ; champs en étiquettes « Tonalité : G → A » ;
   - texte rendu en musique (accords au-dessus des paroles, accords changés en couleur) ou « Texte brut » ;
