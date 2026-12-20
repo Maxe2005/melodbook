@@ -39,7 +39,8 @@ const FB_LIBS = [
 const CLOUD_ON = !!(typeof FIREBASE_CONFIG === 'object' && FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const GROUP = { id: 'melodimt', name: 'Mélod’IMT' };
 /* couche personnelle d'une chanson (jamais envoyée au groupe) */
-const PERSO = ['fav', 'opened', 'shift', 'fl', 'voice', 'ann', 'gcapo'];
+/* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
+const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo'];
 /* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
 const PERSO_UP = PERSO.filter(f => f !== 'opened');
 const LIBS = ['me', 'g'];
@@ -50,8 +51,10 @@ const libOf = x => (x && (x.grp === GROUP.id || x.scope === 'g' || x.scope === '
 const inLib = (x, lb, k) =>
   !x._demo && // chanson d'exemple de la visite guidée : jamais envoyée (js/30-aide.js)
   (k === 'l' ? libOf(x) === lb : lb === 'g' ? scopeOf(x) !== 'p' : scopeOf(x) !== 'g');
-/* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils) : vue et voix par défaut */
-const ACCT = ['view', 'voice'];
+/* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils, jamais envoyés au groupe) :
+   vue et voix par défaut, couleur de surlignage (hl), couleur par type de partie (pc), artistes favoris
+   (favArt). Voir « réglages du compte » plus bas. */
+const ACCT = ['view', 'voice', 'hl', 'pc', 'favArt'];
 const newRS = () => ({ me: { s: new Map(), l: new Map() }, g: { s: new Map(), l: new Map() } });
 /* lecture différentielle (P1) : par collection, la plus grande date serveur su vue ([secondes, nanosecondes]),
    et l'index des documents en ligne connus { id: { u, d?, by?, lk?, x?, n } } (x : JSON gardé à part,
@@ -74,7 +77,8 @@ const CL = {
     su: newSU(),
     rx: newRX(),
     hAt: {}, // dernière entrée d'historique en ligne écrite par cet appareil : 'lb:id' → date (P2)
-    purge: 0 // dernier ménage en ligne (P4)
+    purge: 0, // dernier ménage en ligne (P4)
+    pk: { me: 0, g: 0 } // dernière vérification des paquets de démarrage par cet appareil (P3)
   },
   R: newRS(),
   rl: { me: false, g: false }, // CL.R relu depuis l'appareil ?
@@ -121,6 +125,7 @@ function clOpenDone() {
   if (CL.ops.open >= 0 || !CL.ready.me.s || !CL.ready.me.l || CL.grp.st === '?') return;
   if (CL.grp.st === 'in' && !(CL.ready.g.s && CL.ready.g.l)) return;
   CL.ops.open = CL.ops.r;
+  stoOpened();
 }
 function clOpsHTML() {
   const o = CL.ops;
@@ -180,8 +185,12 @@ async function cloudBoot() {
         CL.meta.rx[lb] = cp(rx[lb]);
       }
       if (!m.hAt || typeof m.hAt !== 'object') CL.meta.hAt = {};
+      const pk = m.pk || {};
+      CL.meta.pk = { me: +pk.me || 0, g: +pk.g || 0 };
     }
   } catch (e) {}
+  // en ligne seulement (js/32-stockage.js) : lecture complète, bases reprises de la file d'envoi
+  if (DB.online) stoBootMeta();
   if (CL.meta.on) {
     clState('load');
     cloudInit();
@@ -234,7 +243,7 @@ function clFlush() {
   clRDirty.clear();
   const now = Date.now();
   for (const [key, t] of Object.entries(CL.meta.hAt)) if (!(now - t < 15 * 60000)) delete CL.meta.hAt[key];
-  return saveMeta('cloud', CL.meta);
+  return saveMeta('cloud', DB.online ? stoCloudOut(CL.meta) : CL.meta);
 }
 /* relit sur l'appareil la copie en ligne connue d'une bibliothèque. Sans date su (premier passage, ancienne
    version, compte changé) ou si un JSON manque (base perdue), la collection sera relue en entier. */
@@ -288,6 +297,7 @@ function clState(st, err) {
     CL.meta.at = Date.now();
     clSaveMeta();
   }
+  stoState(st);
   clRefresh();
 }
 const clRoot = lb =>
@@ -304,11 +314,15 @@ function clStop(lb) {
 }
 /* écoute une bibliothèque. Lecture différentielle (P1) : seulement les documents écrits depuis la plus grande
    date serveur su déjà vue (>= : le dernier document vu revient, ce qui ne coûte pas plus qu'une requête vide,
-   facturée une lecture). Les documents sans su (écrits avant la 4.05) sont couverts par la lecture complète. */
+   facturée une lecture). Les documents sans su (écrits avant la 4.05) sont couverts par la lecture complète.
+   Démarrage complet (pas de date su) : les paquets (P3) donnent la collection d'un coup, puis l'écoute ne
+   demande que ce qui a changé depuis eux. */
 async function clListen(lb) {
   clStop(lb);
   const gen = CL.gen[lb];
   await clRLoad(lb);
+  if (gen !== CL.gen[lb] || !CL.user) return;
+  if (!CL.meta.su[lb].s || !CL.meta.su[lb].l) await clPackLoad(lb, gen);
   if (gen !== CL.gen[lb] || !CL.user) return;
   for (const k of ['s', 'l']) {
     let got = false;
@@ -343,7 +357,12 @@ function cloudUser(u) {
       clSaveMeta();
     }
     clState('off');
+    stoSignedOut();
     return;
+  }
+  if (DB.online) {
+    if (CL.meta.uid && CL.meta.uid !== u.uid && STO.pend.size) stoDropPending();
+    if (STO.gate) stoGate('load');
   }
   if (CL.meta.uid !== u.uid) {
     // autre compte : on oublie tout ce qu'on savait de l'en-ligne
@@ -356,6 +375,7 @@ function cloudUser(u) {
     CL.meta.su = newSU();
     CL.meta.rx = newRX();
     CL.meta.hAt = {};
+    CL.meta.pk = { me: 0, g: 0 };
     CL.R = newRS();
     CL.rl = { me: false, g: false };
     clRDirty.clear();
@@ -369,6 +389,7 @@ function cloudUser(u) {
   clListen('me');
   clWatchGroup();
   acctListen();
+  stoAskCheck();
 }
 /* le document du groupe dit qui en fait partie : on l'écoute pour savoir si on est membre */
 function clWatchGroup() {
@@ -473,6 +494,7 @@ function clSnap(lb, k, snap) {
   CL.ready[lb][k] = true;
   clOpenDone();
   if (first) setTimeout(clPurge, 20000);
+  if (first && CL.ready[lb].s && CL.ready[lb].l) setTimeout(() => clPackCheck(lb), 30000);
   clQueue(lb, k, first ? null : ids);
 }
 
@@ -496,7 +518,8 @@ const clAll = () => {
 function clSoon() {
   if (!CL.user) return;
   clearTimeout(CL.t);
-  CL.t = setTimeout(clAll, 3000);
+  // en ligne seulement : rien n'est gardé sur l'appareil, chaque enregistrement part tout de suite
+  CL.t = setTimeout(clAll, DB.online ? 600 : 3000);
 }
 /* « Enregistrer » dans l'éditeur : envoi tout de suite, suivi par l'indicateur de l'en-tête de la chanson
    (Envoi… / Envoyé ✓ / En attente du réseau) */
@@ -560,7 +583,7 @@ function normList(l0) {
 /* couche personnelle d'une chanson, telle qu'elle part en ligne (clés triées). Sans la date d'ouverture :
    ouvrir une chanson ne coûte plus d'écriture, « Récemment ouvertes » est propre à chaque appareil. */
 function clPersoOf(x) {
-  const o = { fav: !!x.fav, fl: !!x.fl, shift: x.shift || 0 };
+  const o = { fav: !!x.fav, shift: x.shift || 0 };
   if (x.voice) o.voice = x.voice;
   if (x.gcapo) o.gcapo = x.gcapo;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
@@ -577,7 +600,7 @@ function clPersoApply(x, p) {
     ann = sanAnn(p.ann);
   x.fav = p.fav === true;
   x.shift = Number.isFinite(sh) ? clamp(sh, -11, 11) : 0;
-  x.fl = p.fl === true;
+  x.fl = autoFl({ ...x, fl: false }); // ♯/♭ : affichage automatique, jamais reçu
   // date d'ouverture : celle de l'appareil (une couche écrite avant la 4.05 peut encore en porter une)
   if (+p.opened > 0) x.opened = Math.max(+x.opened || 0, +p.opened);
   if (v) x.voice = v;
@@ -766,6 +789,7 @@ async function clRec(lb, k, ids) {
     } else if (await clMerge(lb, k, id, r, L, hadCf)) touched.push(id);
   }
   clSaveMeta();
+  stoRecheckAll(k);
   if (CL.st !== 'err') clState(CL.fly.size ? 'sync' : navigator.onLine ? 'ok' : 'offline');
   if (touched.length) {
     if (k === 's') grpRelink();
@@ -967,7 +991,7 @@ async function clTake(lb, k, id, r, L) {
       // couche personnelle : celle de l'appareil, du renvoi, ou des valeurs neutres pour une nouvelle chanson
       if (L) clPersoApply(x, clPersoOf(L));
       else if (ref) clPersoApply(x, ref);
-      else clPersoApply(x, { fl: x.fl0 });
+      else clPersoApply(x, {});
     } else if (L && L.scope === 'c') {
       // ma version perso, gardée après une suppression par le groupe : ce n'est plus une chanson du groupe
       CL.meta.b.g.s[id] = 0;
@@ -1061,6 +1085,7 @@ function clPush(lb, k, id, L) {
         clRPut(lb, k, id, data);
         CL.meta.b[lb][k][id] = data.d ? 0 : data.u;
         clBaseSet(lb, k, id, data.d ? null : data.j);
+        stoRecheck(k, id); // file d'envoi du mode en ligne seulement (js/32-stockage.js)
         CL.at = Date.now();
         clSaveMeta();
         if (!CL.fly.size && CL.st !== 'err') clState('ok');
@@ -1133,6 +1158,215 @@ async function clPurge() {
         }
       }
   if (n) clSaveMeta();
+}
+
+/* ---------- paquets de démarrage (P3) ----------
+   Un démarrage complet (premier passage, nouvel appareil, base perdue, mode en ligne seulement) relisait
+   chaque document : ~700 lectures pour 700 chansons. Les paquets regroupent une collection dans quelques
+   documents, lus en une requête, puis l'écoute ne demande que ce qui a changé depuis (su >= w).
+   …/packs/{k}{i} (k : 's' chansons, 'l' listes ; i : 0, 1, …), un jeu par collection (perso, groupe) :
+     { v: 1, k, i, of: nombre de paquets du jeu, b: identifiant du jeu, n: nombre d'entrées,
+       w: plus grande su des documents qu'il contient (Timestamp), su: date serveur de l'écriture, by,
+       c: 'gz' et z: JSON compressé en gzip (CompressionStream), ou c: 'json' et j: JSON brut }.
+   Le JSON vaut { v: 1, e: [[id, u, j, by, lk?], …] } : j vaut 0 pour une pierre tombale (gardée, pour qu'un
+   appareil qui a encore la chanson la supprime aussi). Un jeu s'écrit d'un bloc, dans une transaction.
+   Reconstruction : un appareil connecté et à jour vérifie au plus une fois par jour ; il reconstruit les paquets
+   d'une collection s'ils ont plus d'un jour et que des documents ont changé depuis. La transaction relit le
+   premier paquet : si un autre appareil vient de le refaire, elle s'arrête. Un paquet absent, illisible ou
+   incomplet ne gêne rien : la collection est relue en entier, comme avant. */
+const PK_V = 1,
+  PK_MAX = 800000, // octets gardés par paquet (un document Firestore : 1 Mo au plus)
+  PK_N = 1000, // entrées par paquet au plus (une chanson commune n'y est qu'un court renvoi)
+  PK_GZ = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+const pkCol = lb => clRoot(lb).collection('packs');
+async function pkZip(s) {
+  const st = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(st).arrayBuffer());
+}
+async function pkUnzip(u8) {
+  const st = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(st).text();
+}
+const pkLater = (a, b) => !!a && (!b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]));
+const pkTs = t => (t && typeof t.seconds === 'number' ? [t.seconds, t.nanoseconds] : null);
+/* lit les paquets d'une bibliothèque (une requête) pour les collections sans date su. Rend sans rien changer
+   si les paquets manquent ou ne se lisent pas : la lecture complète habituelle suit. */
+async function clPackLoad(lb, gen) {
+  if (CL.nopk && CL.nopk[lb]) {
+    delete CL.nopk[lb];
+    return;
+  }
+  const ks = ['s', 'l'].filter(k => !CL.meta.su[lb][k]);
+  let docs;
+  try {
+    const q = await pkCol(lb).get({ source: 'server' });
+    clCount(Math.max(1, q.size), 0);
+    docs = q.docs;
+  } catch (e) {
+    console.warn('paquets illisibles : lecture complète', lb, e && e.code);
+    return;
+  }
+  for (const k of ks) {
+    try {
+      const got = await pkRead(docs.filter(d => d.get('k') === k));
+      if (!got || gen !== CL.gen[lb] || !CL.user) continue;
+      CL.R[lb][k] = new Map();
+      for (const [id, r] of got.e) clRPut(lb, k, id, r);
+      CL.meta.su[lb][k] = got.w;
+    } catch (e) {
+      console.warn('paquet illisible : lecture complète', lb, k, e);
+    }
+  }
+}
+/* un jeu de paquets complet et lisible → { w, e: [[id, r]] }, sinon null */
+async function pkRead(docs) {
+  if (!docs.length) return null;
+  const d0 = docs.find(d => d.get('i') === 0);
+  if (!d0) return null;
+  const b = d0.get('b'),
+    of = d0.get('of'),
+    w = pkTs(d0.get('w'));
+  if (d0.get('v') !== PK_V || typeof b !== 'string' || !Number.isInteger(of) || !w) return null;
+  const set = [];
+  for (let i = 0; i < of; i++) {
+    const d = docs.find(x => x.get('i') === i && x.get('b') === b);
+    if (!d) return null;
+    set.push(d);
+  }
+  const e = [];
+  for (const d of set) {
+    let s;
+    if (d.get('c') === 'gz') {
+      if (!PK_GZ) return null;
+      s = await pkUnzip(d.get('z').toUint8Array());
+    } else if (d.get('c') === 'json') s = d.get('j');
+    else return null;
+    const o = JSON.parse(s);
+    if (!o || o.v !== PK_V || !Array.isArray(o.e) || o.e.length !== d.get('n')) return null;
+    for (const x of o.e) {
+      if (!Array.isArray(x) || typeof x[0] !== 'string' || !Number.isFinite(x[1])) return null;
+      const dead = x[2] === 0;
+      if (!dead && typeof x[2] !== 'string') return null;
+      e.push([x[0], { j: dead ? '' : x[2], u: x[1], d: dead, by: x[3] || '', lk: x[4] === 1 }]);
+    }
+  }
+  return { w, e };
+}
+/* découpe et encode les entrées d'une collection : [{ n, c, z | j }] */
+async function pkBuild(entries) {
+  const out = [];
+  const enc = async list => {
+    const s = JSON.stringify({ v: PK_V, e: list });
+    if (PK_GZ) {
+      const z = await pkZip(s);
+      if (z.length <= PK_MAX) return out.push({ n: list.length, c: 'gz', z });
+    } else if (s.length <= PK_MAX) return out.push({ n: list.length, c: 'json', j: s });
+    if (list.length < 2) throw new Error('chanson trop grande pour un paquet');
+    const h = Math.ceil(list.length / 2);
+    await enc(list.slice(0, h));
+    await enc(list.slice(h));
+  };
+  // morceaux de PK_N entrées et d'environ PK_MAX caractères de JSON brut (avant compression : 3 à 4 fois plus)
+  let cur = [],
+    size = 0;
+  const lim = PK_GZ ? PK_MAX * 3 : PK_MAX;
+  for (const x of entries) {
+    const n = (typeof x[2] === 'string' ? x[2].length : 0) + 60;
+    if (cur.length && (cur.length >= PK_N || size + n > lim)) {
+      await enc(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(x);
+    size += n;
+  }
+  if (cur.length || !out.length) await enc(cur);
+  return out;
+}
+/* reconstruit, si besoin, les paquets d'une bibliothèque (au plus une vérification par jour et par appareil,
+   force : pour les essais). L'appareil doit être à jour : écoutes prêtes, rien en cours d'envoi. */
+async function clPackCheck(lb, force) {
+  const now = Date.now();
+  if (!CL.user || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
+    return;
+  if (!force && now - (CL.meta.pk[lb] || 0) < DAY) return;
+  CL.meta.pk[lb] = now;
+  clSaveMeta();
+  const uid = CL.user.uid,
+    col = pkCol(lb),
+    old = {};
+  try {
+    const firsts = await Promise.all(['s', 'l'].map(k => col.doc(k + '0').get({ source: 'server' })));
+    clCount(2, 0);
+    const ks = ['s', 'l'].filter((k, i) => {
+      const d = firsts[i];
+      old[k] = d.exists ? d.data() : null;
+      const w = CL.meta.su[lb][k];
+      if (!w) return false;
+      if (!old[k] || old[k].v !== PK_V) return true;
+      const at = old[k].su && old[k].su.toMillis ? old[k].su.toMillis() : 0;
+      return (force || now - at > DAY) && pkLater(w, pkTs(old[k].w));
+    });
+    if (!ks.length) return;
+    // la copie en ligne connue, telle qu'elle est maintenant (sans pierre tombale de plus de 90 jours)
+    const sets = {},
+      cut = now - 90 * DAY;
+    for (const k of ks) {
+      const e = [];
+      for (const [id, r] of CL.R[lb][k]) {
+        if (r.d && r.u < cut) continue;
+        const x = [id, r.u, r.d ? 0 : r.j, r.by || ''];
+        if (r.lk) x.push(1);
+        e.push(x);
+      }
+      sets[k] = { w: CL.meta.su[lb][k], packs: await pkBuild(e) };
+    }
+    if (!CL.user || CL.user.uid !== uid) return;
+    const by = (CL.user.email || '').toLowerCase();
+    let wr = 0;
+    await CL.fs.runTransaction(async tx => {
+      wr = 0;
+      for (const k of ks) {
+        const d = await tx.get(col.doc(k + '0'));
+        clCount(1, 0);
+        const cur = d.exists ? d.data() : null;
+        // un autre appareil vient de les refaire : on s'arrête
+        if ((cur && cur.b) !== (old[k] && old[k].b)) throw new Error('paquets déjà refaits');
+      }
+      for (const k of ks) {
+        const { w, packs } = sets[k],
+          b = now.toString(36) + Math.random().toString(36).slice(2, 8),
+          of = packs.length;
+        packs.forEach((p, i) => {
+          const data = {
+            v: PK_V,
+            k,
+            i,
+            of,
+            b,
+            n: p.n,
+            w: new firebase.firestore.Timestamp(w[0], w[1]),
+            su: firebase.firestore.FieldValue.serverTimestamp(),
+            by,
+            c: p.c
+          };
+          if (p.c === 'gz') data.z = firebase.firestore.Blob.fromUint8Array(p.z);
+          else data.j = p.j;
+          tx.set(col.doc(k + i), data);
+          wr++;
+        });
+        // paquets en trop de l'ancien jeu
+        const was = old[k] && Number.isInteger(old[k].of) ? old[k].of : 0;
+        for (let i = of; i < was; i++) {
+          tx.delete(col.doc(k + i));
+          wr++;
+        }
+      }
+    });
+    clCount(0, wr);
+  } catch (e) {
+    console.warn('paquets', (e && (e.code || e.message)) || e);
+  }
 }
 
 /* ---------- répète en direct (§ 8.4) ----------
@@ -1209,26 +1443,82 @@ window.addEventListener('online', () => {
 });
 
 /* ---------- réglages du compte (users/{uid}/prefs/compte) ----------
-   Les réglages de ACCT (vue, voix par défaut) suivent l'utilisateur sur tous ses appareils. Ils restent
-   dans S.prefs (sans connexion, ils restent sur l'appareil) ; en ligne, le document vaut { j, u }.
+   Les réglages de ACCT suivent l'utilisateur sur tous ses appareils. Ils restent dans S.prefs (sans
+   connexion, ils restent sur l'appareil) ; en ligne, le document vaut { j, u }, j = JSON de
+   { v: 2, view?, voice?, hl?, pc?: { type: couleur }, favArt?: [clés d'artiste] }.
    La base (meta cloud › acct) retient la dernière version identique en ligne, comme pour les chansons :
-   ce qui a changé ici l'emporte, champ par champ. */
+   - textes et couleurs : ce qui a changé ici depuis la base l'emporte, champ par champ (pc : type par type) ;
+   - listes (favArt) : ajouts et retraits faits ici depuis la base sont rejoués sur la liste en ligne,
+     élément par élément ; sans base (première connexion de l'appareil), union des deux listes.
+   Couleurs (spec 4.2 § 10.3, P1) : on garde l'identifiant de la couleur du nuancier (« orange »), jamais un
+   code libre ; absent = « Par défaut ». P1 écrit S.prefs.hl / S.prefs.pc puis savePrefs() : la synchro suit
+   seule. ACCT_PAL peut recevoir la liste des identifiants permis (null : tout identifiant court).
+   v: 2 marque un document écrit par une version qui connaît ces champs : un document sans v (écrit par une
+   version d'avant 4.07) ne retire ni couleur ni artiste favori. */
 CL.acctR = null;
-function acctJSON() {
-  const o = {};
-  for (const k of ACCT) if (typeof S.prefs[k] === 'string' && S.prefs[k]) o[k] = S.prefs[k];
-  return JSON.stringify(o);
+const ACCT_TXT = ['view', 'voice'];
+const ACCT_PC = ['intro', 'couplet', 'pre', 'refrain', 'pont', 'solo', 'outro'];
+const ACCT_PAL = { hl: Object.keys(HL_SET), pc: PC_SET.map(x => x[0]) }; // nuanciers de js/theme-initial.js
+const ACCT_FAV_MAX = 300;
+const acctCol = (v, pal) => typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v) && (!pal || pal.includes(v));
+/* ne garde que des valeurs valides, dans un ordre fixe (le JSON obtenu se compare tel quel) */
+function acctClean(o) {
+  const out = {};
+  if (!o || typeof o !== 'object') return out;
+  for (const k of ACCT_TXT) if (typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 40);
+  if (acctCol(o.hl, ACCT_PAL.hl)) out.hl = o.hl;
+  if (o.pc && typeof o.pc === 'object' && !Array.isArray(o.pc)) {
+    const pc = {};
+    for (const t of ACCT_PC) if (acctCol(o.pc[t], ACCT_PAL.pc)) pc[t] = o.pc[t];
+    if (Object.keys(pc).length) out.pc = pc;
+  }
+  if (Array.isArray(o.favArt)) {
+    const L = [
+      ...new Set(o.favArt.filter(x => typeof x === 'string' && /^[a-z0-9]{1,100}$/.test(x)))
+    ].slice(0, ACCT_FAV_MAX);
+    if (L.length) out.favArt = L;
+  }
+  return out;
 }
-const acctParse = j => {
+const acctJSON = () => JSON.stringify(Object.assign({ v: 2 }, acctClean(S.prefs)));
+const ACCT_EMPTY = '{"v":2}';
+function acctParse(j) {
   try {
-    const o = JSON.parse(j),
-      out = {};
-    for (const k of ACCT) if (o && typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 40);
-    return out;
+    return acctClean(JSON.parse(j));
   } catch (e) {
     return {};
   }
-};
+}
+function acctIsV2(j) {
+  try {
+    return JSON.parse(j).v === 2;
+  } catch (e) {
+    return false;
+  }
+}
+/* fusion à trois : mine (l'appareil), base (dernière version identique en ligne, ou null), their (en ligne) ;
+   fresh : le document existe en ligne. Rend les réglages fusionnés (même forme que acctClean). */
+function acctMerge(mine, base, their, fresh) {
+  const out = {},
+    get = (o, k) => (k.startsWith('pc.') ? (o.pc || {})[k.slice(3)] : o[k]);
+  for (const k of ['view', 'voice', 'hl', ...ACCT_PC.map(t => 'pc.' + t)]) {
+    const v = base && get(mine, k) !== get(base, k) ? get(mine, k) : fresh ? get(their, k) : get(mine, k);
+    if (v === undefined) continue;
+    if (k.startsWith('pc.')) (out.pc = out.pc || {})[k.slice(3)] = v;
+    else out[k] = v;
+  }
+  const fm = mine.favArt || [],
+    ft = their.favArt || [];
+  let fav;
+  if (base) {
+    const fb = base.favArt || [],
+      del = new Set(fb.filter(x => !fm.includes(x)));
+    fav = ft.filter(x => !del.has(x));
+    for (const x of fm) if (!fb.includes(x) && !fav.includes(x)) fav.push(x);
+  } else fav = fresh ? [...new Set([...ft, ...fm])] : fm.slice();
+  if (fav.length) out.favArt = fav.slice(0, ACCT_FAV_MAX);
+  return out;
+}
 const acctDoc = () => CL.fs.collection('users').doc(CL.user.uid).collection('prefs').doc('compte');
 function acctListen() {
   if (CL.unsub.acct) CL.unsub.acct();
@@ -1255,20 +1545,23 @@ function acctRec() {
   const r = CL.acctR,
     lj = acctJSON(),
     b = CL.meta.acct && CL.meta.acct.uid === CL.user.uid ? CL.meta.acct : null;
-  if (lj === r.j || (!r.u && lj === '{}')) {
+  if (lj === r.j || (!r.u && lj === ACCT_EMPTY)) {
     CL.meta.acct = { uid: CL.user.uid, j: r.j, u: r.u };
     clSaveMeta();
     return;
   }
   if (b && b.u === r.u) return acctPush(lj); // seul l'appareil a changé
-  // changé en ligne : champ par champ, ce qui a changé ici depuis la base l'emporte
-  const mine = acctParse(lj),
-    base = b ? acctParse(b.j) : null,
-    their = acctParse(r.j);
+  // changé en ligne : fusion (acctMerge)
+  const base = b ? acctParse(b.j) : null;
+  let their = acctParse(r.j);
+  // écrit par une version d'avant 4.07 : elle ignore ces champs, on garde ceux de la base
+  if (r.u && base && !acctIsV2(r.j))
+    their = Object.assign({}, their, { hl: base.hl, pc: base.pc, favArt: base.favArt });
+  const res = acctMerge(acctParse(lj), base, their, !!r.u);
   let ch = false;
   for (const k of ACCT) {
-    const v = base && mine[k] !== base[k] ? mine[k] : r.u ? their[k] : mine[k];
-    if (v !== S.prefs[k]) {
+    const v = k === 'favArt' ? res.favArt || [] : res[k];
+    if (JSON.stringify(v) !== JSON.stringify(S.prefs[k])) {
       if (v === undefined) delete S.prefs[k];
       else S.prefs[k] = v;
       ch = true;
@@ -1282,26 +1575,52 @@ function acctRec() {
   }
   if (acctJSON() !== r.j) acctPush(acctJSON());
 }
+/* envoi dans une transaction : elle relit le document et n'écrit que s'il est encore celui que l'on a
+   fusionné (CL.acctR). Sinon (un autre appareil a écrit entre-temps) on refait la fusion. Hors ligne, rien
+   n'est mis en file (une écriture en file écraserait au retour ce qu'un autre appareil a envoyé entre-temps) :
+   on réessaie au retour du réseau. */
+let acctTry = 0;
 function acctPush(j) {
   const r = CL.acctR,
-    u = Math.max(Date.now(), ((r && r.u) || 0) + 1),
-    uid = CL.user.uid;
-  clCount(0, 1);
-  acctDoc()
-    .set({ j, u })
+    ru = (r && r.u) || 0,
+    u = Math.max(Date.now(), ru + 1),
+    uid = CL.user.uid,
+    ref = acctDoc();
+  clCount(1, 1);
+  CL.fs
+    .runTransaction(async t => {
+      const d = await t.get(ref),
+        x = d.exists ? d.data() || {} : null,
+        cu = x ? +x.u || 0 : 0;
+      if (cu !== ru) return { j: x && typeof x.j === 'string' ? x.j : '', u: cu };
+      t.set(ref, { j, u });
+      return null;
+    })
     .then(
-      () => {
+      now => {
         if (!CL.user || CL.user.uid !== uid) return;
+        acctTry = 0;
+        if (now) {
+          CL.acctR = now;
+          return acctRec();
+        }
         CL.acctR = { j, u };
         CL.meta.acct = { uid, j, u };
         clSaveMeta();
       },
-      e => console.warn('réglages du compte', e && e.code)
+      e => {
+        console.warn('réglages du compte', e && e.code);
+        if (!CL.user || CL.user.uid !== uid) return;
+        clearTimeout(acctT);
+        acctT = setTimeout(acctRec, Math.min(300000, 15000 * 2 ** acctTry++));
+      }
     );
 }
-/* règle un réglage du compte (vue, voix…) : gardé sur l'appareil, et en ligne si l'on est connecté */
+window.addEventListener('online', () => acctSoon());
+/* règle un réglage texte du compte (vue, voix) : gardé sur l'appareil, et en ligne si l'on est connecté.
+   Couleurs et listes : écrire S.prefs.hl / S.prefs.pc / S.prefs.favArt puis savePrefs(). */
 function setAcctPref(k, v) {
-  if (!ACCT.includes(k)) return;
+  if (!ACCT_TXT.includes(k)) return;
   if (v) S.prefs[k] = String(v).slice(0, 40);
   else delete S.prefs[k];
   saveMeta('prefs', S.prefs);
@@ -1422,6 +1741,7 @@ function groupHTML() {
 function clRefresh() {
   const c = $('#clcard');
   if (c) c.outerHTML = cloudCardHTML();
+  stoPrefRefresh(); // Données sur cet appareil (js/32-stockage.js)
   plusFootRefresh();
 }
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,}$/i;
@@ -1461,9 +1781,15 @@ Object.assign(A, {
   },
   clout: () =>
     ask(
-      'Se déconnecter ? Tes chansons restent sur cet appareil, mais ne seront plus synchronisées.',
+      DB.online
+        ? `Se déconnecter ? En mode en ligne seulement, tes chansons et tes listes disparaissent de ${DEVICE} (elles restent en ligne).` +
+            (STO.pend.size
+              ? ` ${plural(STO.pend.size, 'modification')} pas encore envoyée${STO.pend.size > 1 ? 's seront perdues' : ' sera perdue'}.`
+              : '')
+        : 'Se déconnecter ? Tes chansons restent sur cet appareil, mais ne seront plus synchronisées.',
       'Se déconnecter',
       async () => {
+        STO.out = DB.online;
         try {
           await CL.auth.signOut();
         } catch (e) {}
@@ -1658,6 +1984,7 @@ Object.assign(A, {
       () => {
         CL.meta.su = newSU();
         CL.rl = { me: false, g: false };
+        CL.nopk = { me: true, g: true }; // vraie relecture : sans les paquets (P3)
         clState('sync');
         clListen('me');
         if (inGroup()) clListen('g');

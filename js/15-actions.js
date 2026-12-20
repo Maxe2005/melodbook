@@ -85,7 +85,6 @@ const A = {
       E.mode = 'chords';
       E.fromCreate = true;
       E.cfrom = true;
-      E.metaOpen = false;
       rEdit();
       return;
     }
@@ -237,6 +236,7 @@ const A = {
     const s = emptySong();
     s.parts = [{ ...newPart('Couplet 1', 'couplet'), lines: [newLine('')] }];
     openEditor(s, true);
+    infoShow();
   },
   isample: () => {
     if (S.view !== 'import') {
@@ -327,6 +327,17 @@ const A = {
       capo: c > 0 && c <= 12 ? c : 0,
       yt: y || r.meta.yt || ''
     });
+    {
+      // champ Source : un lien va dans `src`, un texte libre devient la mention de la source
+      const sv = $('#isrc').value.trim().slice(0, 500);
+      if (/^https:\/\/[^\s"'<>]+$/i.test(sv)) {
+        s.src = sv;
+        s.srcType = '';
+      } else if (sv) {
+        s.srcType = 'ext';
+        s.srcNote = sv.slice(0, 120);
+      }
+    }
     await saveSong(s);
     resetImport();
     toast('Chanson enregistrée');
@@ -355,8 +366,9 @@ const A = {
     const L = (S.prefs.favArt || []).slice(),
       i = L.indexOf(k);
     if (i >= 0) L.splice(i, 1);
+    else if (L.length >= ACCT_FAV_MAX) return toast(ACCT_FAV_MAX + ' artistes favoris au plus');
     else L.push(k);
-    S.prefs.favArt = L;
+    S.prefs.favArt = L; // réglage du compte : synchronisé (js/22-synchro.js)
     savePrefs();
     toast(i >= 0 ? 'Retiré des artistes favoris' : 'Ajouté aux artistes favoris');
     rSearch();
@@ -536,13 +548,6 @@ const A = {
     rSong();
     rTools();
   },
-  acc: () => {
-    const s = cur();
-    s.fl = !s.fl;
-    saveSong(s);
-    rSong();
-    rTools();
-  },
   reset: () => {
     const s = cur();
     s.shift = 0;
@@ -649,19 +654,6 @@ const A = {
     saveList(l);
     S.mdraw && S.mdraw();
   },
-  mnew: () => {
-    const n = $('#mnl').value.trim();
-    if (!n) {
-      $('#mnl').focus();
-      return;
-    }
-    const l = newList(n);
-    l.songIds = [S.songs.has(S.addId) ? S.addId : S.cur];
-    saveList(l);
-    $('#mnl').value = '';
-    toast('Ajoutée à « ' + n + ' »');
-    S.mdraw && S.mdraw();
-  },
   msong: b => {
     const l = S.lists.get(S.curList);
     if (!l) return;
@@ -672,6 +664,10 @@ const A = {
     rList();
   },
   mclose: () => closeModal(),
+  golists: () => {
+    closeModal();
+    A.tab({ dataset: { v: 'lists' } });
+  },
   mok: () => {
     const f = S.mfn;
     closeModal();
@@ -913,6 +909,24 @@ const A = {
     }
   },
   esave: () => saveEditor(),
+  infoopen: () => {
+    if (!E) {
+      const s = cur();
+      if (!s) return;
+      openEditor(s, false);
+      E.infoOnly = true;
+    }
+    infoShow();
+  },
+  infosave: () => {
+    E.info = false;
+    closeModal();
+    saveEditor();
+  },
+  infocancel: () => {
+    E.dirty = false;
+    closeModal();
+  },
   eundo: () => {
     if (!E.undo.length) return;
     if (E.mode === 'text') applyText();
@@ -1180,7 +1194,7 @@ const A = {
   cellok: () => {
     const C = S.cel,
       ln = lineOf(C.pi, C.li),
-      v = (C.val || '').trim().slice(0, 16);
+      v = normNC((C.val || '').trim().slice(0, 16));
     if (!v) {
       toast('Choisis un accord');
       return;
@@ -1782,21 +1796,6 @@ const A = {
     rSong();
     rTools();
   },
-  learnall: () => {
-    const s = cur();
-    if (s && isGuitar()) {
-      const g = gtChordList(s);
-      if (g.length) gtModal(g[0].shape);
-      else toast('Aucun accord dans cette chanson');
-      return;
-    }
-    const l = s ? [...new Set(allChords(s).map(x => showChord(x, s)))] : [];
-    if (!l.length) {
-      toast('Aucun accord dans cette chanson');
-      return;
-    }
-    learnModal(l[0]);
-  },
   lchip: b => learnModal(b.dataset.c),
   cplay: () => playChord(false),
   carp: () => playChord(true),
@@ -1975,13 +1974,13 @@ const A = {
     persoStore();
     rMore();
   },
-  /* couleur d'un type de partie : une couleur du nuancier PC_SET, ou « » pour la couleur par défaut */
+  /* couleur d'un type de partie : l'id d'une couleur du nuancier PC_SET, ou « » pour la couleur par défaut */
   pcl: b => {
     const t = b.dataset.t,
       v = b.dataset.v;
     if (!PT[t]) return;
     const pc = { ...(S.prefs.pc || {}) };
-    if (PC_SET.some(x => x[1] === v)) pc[t] = v;
+    if (PC_SET.some(x => x[0] === v)) pc[t] = v;
     else delete pc[t];
     if (Object.keys(pc).length) S.prefs.pc = pc;
     else delete S.prefs.pc;

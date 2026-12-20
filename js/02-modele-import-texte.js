@@ -12,8 +12,8 @@ const PT = {
 /* couleur d'une partie : celle choisie dans Plus › Apparence (nuancier PC_SET), sinon celle du type */
 const pcol = p => {
   const t = PT[p.type] ? p.type : 'autre',
-    c = S.prefs.pc && S.prefs.pc[t];
-  return PC_SET.some(x => x[1] === c) ? c : PT[t][1];
+    c = S.prefs.pc && PC_SET.find(x => x[0] === S.prefs.pc[t]);
+  return c ? c[2] : PT[t][1];
 };
 const newLine = (text = '', ch = [], k = 'l') => ({ id: 'l' + gid(), k, text, ch, note: '' });
 const newPart = (name, type = 'autre') => ({ id: 'p' + gid(), name, type, t: null, lines: [] });
@@ -28,6 +28,19 @@ function guessType(n) {
   if (/outro|fin\b|end|coda/.test(n)) return 'outro';
   return 'autre';
 }
+/* Répétitions écrites en fin de ligne : x3, ×3, x 3, 3x, 3×, 3 x, avec ou sans parenthèses.
+   splitRep(t) → { t : texte sans la répétition, n : nombre (0 si aucune) } ; REP_ALONE : répétition seule sur sa ligne */
+const REP_END = /^(.*\S)\s+\(\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])\s*\)$|^(.*\S)\s+(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])$/i;
+const REP_ALONE = /^\s*\(?\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])\s*\)?\s*$/i;
+function splitRep(t) {
+  const m = String(t).match(REP_END);
+  if (!m) return { t, n: 0 };
+  return { t: m[1] || m[4], n: +(m[2] || m[3] || m[5] || m[6]) };
+}
+const repAlone = t => {
+  const m = String(t).match(REP_ALONE);
+  return m ? +(m[1] || m[2]) : 0;
+};
 /* En-tête de partie « [Nom] (précisions) » : nom, type, répétition, changement de tonalité, remarque */
 function secHead(tr) {
   const m = String(tr)
@@ -168,7 +181,7 @@ function chordsAt(l) {
   const out = [],
     re = /\S+/g;
   let m;
-  while ((m = re.exec(l))) out.push({ p: m.index, c: m[0] });
+  while ((m = re.exec(l))) out.push({ p: m.index, c: normNC(m[0]) });
   return out;
 }
 function finishParts(parts) {
@@ -280,27 +293,47 @@ function fromPlain(raw) {
     }
     if (isTab(l)) continue;
     if (isChordLine(l)) {
-      const ch = chordsAt(l),
-        nx = L[i + 1];
+      const ch = chordsAt(l);
+      let crep = 0;
+      while (ch.length > 1 && repAlone(ch[ch.length - 1].c)) crep = repAlone(ch.pop().c);
+      let nx = L[i + 1];
+      const push = (text, c, extra) => {
+        const nl = newLine(text, c);
+        const r = extra || crep;
+        if (r > 1) nl.rep = r;
+        ens().lines.push(nl);
+      };
+      if (nx !== undefined && !crep && repAlone(nx)) {
+        crep = repAlone(nx);
+        i++;
+        nx = undefined;
+      }
       if (nx !== undefined && nx.trim() && !isChordLine(nx) && !isGrid(nx) && !isTab(nx) && !secHead(nx)) {
         let text = nx.replace(/\s+$/, '');
+        const rr = splitRep(text);
+        if (rr.n) text = rr.t;
         const mx = Math.max(...ch.map(c => c.p));
         if (text.length < mx + 1) text = text.padEnd(mx + 1, ' ');
-        ens().lines.push(newLine(text, ch));
+        push(text, ch, rr.n);
         i++;
         continue;
       }
-      const text = ' '.repeat(l.replace(/\s+$/, '').length);
-      ens().lines.push(newLine(text, ch));
+      push(' '.repeat(l.replace(/\s+$/, '').length), ch);
       continue;
     }
     {
       let t = l.replace(/\s+$/, ''),
         rp = 0;
-      const rm = t.match(/^(.*\S)\s+\(?[x×]\s?(\d{1,2})\)?$/);
-      if (rm) {
-        t = rm[1];
-        rp = +rm[2];
+      const ra = repAlone(t),
+        pl = ra > 1 && ens().lines[ens().lines.length - 1];
+      if (pl && pl.k === 'l' && !pl.rep && (pl.text.trim() || pl.ch.length)) {
+        pl.rep = ra;
+        continue;
+      }
+      const rm = splitRep(t);
+      if (rm.n) {
+        t = rm.t;
+        rp = rm.n;
       }
       const nl = newLine(t);
       if (rp > 1) nl.rep = rp;
@@ -449,10 +482,10 @@ function fromChordPro(raw) {
     if ((m = tr.match(/^##\s*(.+?)(?:\s+@\s*([\dhms:]+))?$/))) {
       let nm = m[1],
         rp = 0;
-      const rm = nm.match(/^(.*\S)\s+[x×]\s?(\d{1,2})$/);
-      if (rm) {
-        nm = rm[1];
-        rp = +rm[2];
+      const rm = splitRep(nm);
+      if (rm.n) {
+        nm = rm.t;
+        rp = rm.n;
       }
       const pv = vxPartName(nm, vctx);
       nm = pv.name;
@@ -514,10 +547,15 @@ function fromChordPro(raw) {
     let L2 = l,
       rp = 0;
     {
-      const rm = L2.match(/^(.*\S)\s+[x×]\s?(\d{1,2})$/);
-      if (rm && !/^\s*[\[(]?[x×]/.test(L2)) {
-        L2 = rm[1];
-        rp = +rm[2];
+      const ra = repAlone(L2);
+      if (ra > 1 && last && last.k === 'l' && !last.rep && (last.text.trim() || last.ch.length)) {
+        last.rep = ra;
+        continue;
+      }
+      const rm = splitRep(L2);
+      if (rm.n && !/^\s*[\[(]?[x×]/.test(L2)) {
+        L2 = rm.t;
+        rp = rm.n;
       }
     }
     const vs = {};
@@ -529,7 +567,7 @@ function fromChordPro(raw) {
     let mm;
     while ((mm = re.exec(L2))) {
       text += L2.slice(i, mm.index);
-      if (mm[1].trim()) ch.push({ p: text.length, c: mm[1].trim() });
+      if (mm[1].trim()) ch.push({ p: text.length, c: normNC(mm[1].trim()) });
       i = re.lastIndex;
     }
     text += L2.slice(i);
@@ -1347,7 +1385,6 @@ function normalizeSong(s) {
       src: /^https:\/\/[^\s"'<>]+$/i.test(T(out.src, 600)) ? T(out.src, 600) : '',
       notes: T(out.notes, 5000),
       fav: out.fav === true,
-      fl: out.fl === true,
       fl0: out.fl0 === true,
       created: D(out.created) || e.created,
       updated: D(out.updated) || e.updated,
@@ -1364,6 +1401,8 @@ function normalizeSong(s) {
       ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices))
     };
     if (clean.scope === 'c') delete clean.twin;
+    // ♯/♭ : toujours l'affichage automatique (autoFl, js/12-partitions.js) ; l'ancien choix à la main est oublié
+    clean.fl = autoFl({ ...clean, fl: false });
     out = clean;
   }
   out.srcType = ['ug', 'orig', 'ext'].includes(out.srcType)
@@ -1393,7 +1432,7 @@ function normalizeSong(s) {
               cells: (Array.isArray(l.cells) ? l.cells : [])
                 .filter(c => c && typeof c.c === 'string')
                 .slice(0, 400)
-                .map(c => ({ c: c.c.slice(0, 16), b: Math.max(0.25, Math.min(64, +c.b || 4)) }))
+                .map(c => ({ c: normNC(c.c.slice(0, 16)), b: Math.max(0.25, Math.min(64, +c.b || 4)) }))
             }
           : {}),
         ...(l.rep > 1 ? { rep: Math.min(99, l.rep | 0) } : {}),
@@ -1402,7 +1441,7 @@ function normalizeSong(s) {
         ch: Array.isArray(l.ch)
           ? l.ch
               .filter(c => c && typeof c.c === 'string' && c.p >= 0)
-              .map(c => ({ p: Math.floor(c.p), c: c.c.slice(0, 16) }))
+              .map(c => ({ p: Math.floor(c.p), c: normNC(c.c.slice(0, 16)) }))
           : [],
         note: String(l.note || ''),
         ...vxSanLine(l, VX)

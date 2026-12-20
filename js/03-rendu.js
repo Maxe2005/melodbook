@@ -8,14 +8,33 @@ function unitsHTML(ln, s, tr) {
     const end = i + 1 < cs.length ? cs[i + 1].p : t.length;
     segs.push({ c: c.c, t: t.slice(c.p, Math.max(c.p, end)) });
   });
-  let h = '';
+  /* un mot coupé par un accord (« chan[G]son ») reste dans un seul conteneur insécable (.wd) :
+     la ligne ne passe à la suivante qu'entre deux mots */
+  const units = [];
   for (const g of segs) {
     const pieces = g.t ? g.t.split(/(?<=\s)(?=\S)/) : [''];
     pieces.forEach((pc, j) => {
       const c = j === 0 ? g.c : null;
-      h += `<span class="u">${c !== null && c !== undefined ? `${CH.test(c) ? `<b data-c="${esc(showChord(c, s, tr))}">` : '<b class="x">'}${chordLabel(c, s, tr)}</b>` : ''}<span>${pc ? esc(pc) : '&#8203;'}</span></span>`;
+      const b =
+        c === null || c === undefined
+          ? ''
+          : CH.test(c)
+            ? `<b data-c="${esc(showChord(c, s, tr))}">${chordLabel(c, s, tr)}</b>`
+            : isNC(c)
+              ? `<b class="x nc" data-nc="1">${esc(normNC(c))}</b>`
+              : `<b class="x">${chordLabel(c, s, tr)}</b>`;
+      units.push({ h: `<span class="u">${b}<span>${pc ? esc(pc) : '&#8203;'}</span></span>`, end: !pc || /\s$/.test(pc) });
     });
   }
+  let h = '',
+    run = [];
+  units.forEach((u, i) => {
+    run.push(u.h);
+    if (u.end || i === units.length - 1) {
+      h += run.length > 1 ? `<span class="wd">${run.join('')}</span>` : run[0];
+      run = [];
+    }
+  });
   return h;
 }
 /* Signes de reprise (dessinés, pas de glyphe musical : Android ne les affiche pas toujours) */
@@ -303,7 +322,7 @@ function barsHTML(ln, s, tr, en) {
             uneven && Number.isInteger(x.b) && x.b > 1
               ? `<span class="ct">${' ·'.repeat(x.b - 1)}</span>`
               : '';
-          return `<span class="sg" style="flex:${x.b}">${x.cont ? `<span class="ct">${'·'.repeat(Math.max(1, Math.round(x.b)))}</span>` : CH.test(x.c) ? `<b data-c="${esc(showChord(x.c, s, tr))}">${chordLabel(x.c, s, tr)}</b>` : `<b class="x">${esc(x.c)}</b>`}${x.cont ? '' : dots}</span>`;
+          return `<span class="sg" style="flex:${x.b}">${x.cont ? `<span class="ct">${'·'.repeat(Math.max(1, Math.round(x.b)))}</span>` : CH.test(x.c) ? `<b data-c="${esc(showChord(x.c, s, tr))}">${chordLabel(x.c, s, tr)}</b>` : isNC(x.c) ? `<b class="x nc" data-nc="1">${esc(normNC(x.c))}</b>` : `<b class="x">${esc(x.c)}</b>`}${x.cont ? '' : dots}</span>`;
         })
         .join('')}</span>`;
     })
@@ -410,6 +429,7 @@ function modal(h, light) {
 }
 function closeModal() {
   const m = $('#modal');
+  const wasInfo = !!m.querySelector('.infom');
   if (S.anBack && !m.hidden && m.querySelector('.pno,.gtm') && cur()) {
     S.anBack = false;
     anModal();
@@ -432,6 +452,11 @@ function closeModal() {
   S.mfn = null;
   if (E) E.pk = null;
   $$('.ec.tg').forEach(e => e.classList.remove('tg'));
+  // fenêtre « Infos de la chanson » : fermée, ou rouverte après une fenêtre qu'elle a ouverte (tonalité, voix)
+  if (E && E.info) {
+    if (wasInfo) infoDone();
+    else setTimeout(() => E && E.info && $('#modal').hidden && infoShow(), 0);
+  }
 }
 function ask(msg, ok, fn, danger = true) {
   S.mfn = fn;

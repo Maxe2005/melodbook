@@ -246,6 +246,18 @@
   color: var(--mute);
   font-weight: 500;
 }
+/* morceaux d'un même mot (accord au milieu du mot) : jamais séparés par un retour à la ligne */
+.wd {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  max-width: 100%;
+}
+body.learn .u > b[data-nc] {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
 .u > span {
   white-space: pre;
   line-height: 1.35;
@@ -379,6 +391,12 @@ body.an .ln:hover {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
+}
+/* mode apprentissage : le bandeau reste en haut au défilement (Analyse et Fermer sous la main) */
+body.learn .hint {
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 .led {
   margin: 6px 0 10px;

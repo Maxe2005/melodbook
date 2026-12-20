@@ -16,18 +16,19 @@ const HL_SET = {
   rose: ['Rose', '#ff8fb8', '#ff8fb8', '#b02a63', '#ff9fc4'],
   violet: ['Violet', '#b79bff', '#b79bff', '#6a3fc2', '#c3adff']
 };
-/* couleurs possibles pour chaque type de partie (le même nuancier pour tous) */
+/* couleurs possibles pour chaque type de partie (le même nuancier pour tous) : [id, libellé, couleur] ;
+   c'est l'id qui est gardé dans S.prefs.pc et synchronisé (jamais le code de couleur) */
 const PC_SET = [
-  ['Violet', '#7c6cf0'],
-  ['Vert', '#2f9a72'],
-  ['Bleu', '#2b86c4'],
-  ['Orange', '#e0822b'],
-  ['Rose', '#c8487e'],
-  ['Ocre', '#a8841c'],
-  ['Gris', '#7a7f8a'],
-  ['Rouge', '#d64545'],
-  ['Turquoise', '#1fa3a3'],
-  ['Brun', '#9a6a45']
+  ['violet', 'Violet', '#7c6cf0'],
+  ['vert', 'Vert', '#2f9a72'],
+  ['bleu', 'Bleu', '#2b86c4'],
+  ['orange', 'Orange', '#e0822b'],
+  ['rose', 'Rose', '#c8487e'],
+  ['ocre', 'Ocre', '#a8841c'],
+  ['gris', 'Gris', '#7a7f8a'],
+  ['rouge', 'Rouge', '#d64545'],
+  ['turquoise', 'Turquoise', '#1fa3a3'],
+  ['brun', 'Brun', '#9a6a45']
 ];
 /* police du site : attributs data-fr / data-fc / data-fe sur <html> (css/21-perso.css) */
 const FONT_KEYS = { fRead: 'fr', fChord: 'fc', fEdit: 'fe' };

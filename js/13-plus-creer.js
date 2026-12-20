@@ -246,7 +246,7 @@ function prefBlock(titre, choix, explication) {
 }
 /* ---------- Personnalisation : polices et couleurs (specs 4.2, 10.2 et 10.3) ----------
    Les polices sont embarquées (fonts/, woff2, licences OFL) ; réglage par appareil.
-   Le surlignage (S.prefs.hl : id de HL_SET) et les couleurs des parties (S.prefs.pc : { type: '#hex' } du
+   Le surlignage (S.prefs.hl : id de HL_SET) et les couleurs des parties (S.prefs.pc : { type: id } de
    nuancier PC_SET) suivent le compte : saveMeta('prefs') suffit, le document prefs/compte les envoie (A1).
    HL_SET et PC_SET sont dans js/theme-initial.js, appliqués dès le démarrage. */
 /* [id, libellé, famille CSS] ; « sys » = police actuelle de l'app */
@@ -299,10 +299,10 @@ function swatchHL() {
     .join('')}<button class="sdef${cur ? '' : ' on'}" data-a="hl" data-v="" aria-pressed="${!cur}">Par défaut</button></div>`;
 }
 function swatchPC(t) {
-  const cur = S.prefs.pc && PC_SET.some(x => x[1] === S.prefs.pc[t]) ? S.prefs.pc[t] : '';
+  const cur = S.prefs.pc && PC_SET.some(x => x[0] === S.prefs.pc[t]) ? S.prefs.pc[t] : '';
   return `<div class="swat" role="group" aria-label="Couleur : ${PT[t][0]}">${PC_SET.map(
-    ([l, c]) =>
-      `<button data-a="pcl" data-t="${t}" data-v="${c}" class="${cur === c ? 'on' : ''}" style="--sw:${c}" aria-label="${l}" aria-pressed="${cur === c}" title="${l}">${cur === c ? ic('check') : ''}</button>`
+    ([id, l, c]) =>
+      `<button data-a="pcl" data-t="${t}" data-v="${id}" class="${cur === id ? 'on' : ''}" style="--sw:${c}" aria-label="${l}" aria-pressed="${cur === id}" title="${l}">${cur === id ? ic('check') : ''}</button>`
   ).join('')}<button class="sdef${cur ? '' : ' on'}" data-a="pcl" data-t="${t}" data-v="" aria-pressed="${!cur}">Par défaut</button></div>`;
 }
 /* blocs Polices et Couleurs de Plus › Apparence */
@@ -430,6 +430,12 @@ function plusState() {
 /* ligne Stockage : la tâche O1 (mode en ligne seulement) la complète */
 let STORE_MO = null;
 function storeLine() {
+  if (DB.online)
+    return (
+      'En ligne seulement : rien n’est gardé sur ' +
+      DEVICE +
+      (STO.pend.size ? ' · ' + plural(STO.pend.size, 'modification') + ' en attente' : '')
+    );
   return STORE_MO == null
     ? 'Données complètes sur ' + DEVICE
     : 'Données complètes sur ' + DEVICE + ' · ' + STORE_MO.toFixed(1).replace('.', ',') + ' Mo';
@@ -473,14 +479,7 @@ async function rMoreSec() {
   if (k === 'aide') return rAide(); // sous-page du guide : js/30-aide.js
   const P = S.prefs,
     url = location.href.replace(/[?#].*$/, '');
-  let est = '';
   if (k === 'sauve') {
-    try {
-      if (navigator.storage && navigator.storage.estimate) {
-        const e = await navigator.storage.estimate();
-        est = ' · ' + (e.usage / 1048576).toFixed(1) + ' Mo utilisés';
-      }
-    } catch (e) {}
     try {
       if (navigator.storage && navigator.storage.persisted) S.persisted = await navigator.storage.persisted();
     } catch (e) {}
@@ -489,7 +488,7 @@ async function rMoreSec() {
   let h = '';
   if (k === 'compte') {
     h =
-      cloudCardHTML() ||
+      (CLOUD_ON ? cloudCardHTML() + stoPrefHTML() : '') ||
       `<div class="card2"><p class="sm">La synchronisation en ligne n’est pas configurée dans cette version de l’app : tes données restent sur ${DEVICE}.</p></div>`;
   } else if (k === 'biblio') {
     const hl = S.hist.filter(x => S.songs.has(x.id));
@@ -501,10 +500,11 @@ async function rMoreSec() {
    <li>Ici : Ajouter, colle les liens, puis « Créer les chansons ».</li></ol>
    <div class="url" id="bmk">${esc(BOOKMARKLET)}</div><div class="row"><button class="btn acc" data-a="copybm">${ic('copy')}Copier le code</button><button class="btn" data-a="goimp">${ic('plus')}Coller les liens</button></div></details>`;
   } else if (k === 'sauve') {
-    h = `<div class="card2"><h2>Fichier de sauvegarde</h2><p class="sm">${plural(S.songs.size, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ${DEVICE}${esc(est)}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
+    h = `<div class="card2"><h2>Fichier de sauvegarde</h2><p class="sm">${plural(S.songs.size, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ${DEVICE}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer un fichier</button></div></div>
   <div class="card2"><h2>Examiner</h2><p class="sm">Compare une ou plusieurs sauvegardes avec l’app et récupère une chanson ou une liste précise.</p><button class="btn w" style="margin-top:10px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button></div>
   ${bkdCardHTML()}
+  ${stoCardHTML()}
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
   } else if (k === 'profil') {
     h = `<div class="card2 psets">${prefBlock('Vue', prefSegm('view', VIEWS, viewOf()), viewHint(viewOf()))}
@@ -715,4 +715,5 @@ async function rMoreSec() {
   }
   $('#v-mset').innerHTML =
     `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>${sec[1]}</h1>${h}`;
+  if (k === 'sauve') stoLoad(); // mesure l'espace utilisé après l'affichage
 }
