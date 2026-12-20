@@ -142,10 +142,11 @@ function anSeq(s) {
       if (l.k === 'l')
         [...l.ch]
           .sort((a, b) => a.p - b.p)
+          .filter(c => !isNC(c.c))
           .forEach(c => out.push({ c: c.c, x: chQ(c.c), pi, li, w: 1 * rep, ref: c, t: 'ch', txt: l.text }));
       else if (l.k === 'bars')
         (l.cells || []).forEach(c => {
-          if (c.c && c.c !== '%')
+          if (c.c && c.c !== '%' && !isNC(c.c))
             out.push({
               c: c.c,
               x: chQ(c.c),
@@ -1236,6 +1237,11 @@ async function anApply(i) {
   if (S.tools) rTools();
   toast(msg);
   anModal();
+}
+function ncModal() {
+  modal(`<h2 style="font-family:var(--sans);font-weight:700;color:var(--mute)">N.C.</h2>
+  <p>N.C. : No Chord. On ne joue aucun accord : silence, ou seulement la voix.</p>
+  <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`);
 }
 function learnModal(c) {
   if (isGuitar()) return gtModal(gtPlayed(c, cur())); // vue Guitariste : diagramme (js/27-vues.js)

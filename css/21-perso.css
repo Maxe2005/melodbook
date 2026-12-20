@@ -1,0 +1,200 @@
+/* Personnalisation (specs 4.2, 10.2) : polices embarquées (fonts/, licences OFL jointes) et variables de police.
+   Le choix est posé sur <html> par js/theme-initial.js (data-fr lecture, data-fc accords, data-fe éditeur). */
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lexend';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/lexend-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lexend';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/lexend-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Literata';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/literata-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Literata';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/literata-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/jetbrains-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/jetbrains-mono-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Mono';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Mono';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/atkinson-hyperlegible-mono-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fira Mono';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/fira-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fira Mono';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/fira-mono-700.woff2') format('woff2');
+}
+
+:root {
+  --f-read: var(--sans);
+  --f-chord: var(--sans);
+  --f-edit: var(--mono);
+}
+:root[data-fr='atk'] {
+  --f-read: 'Atkinson Hyperlegible', var(--sans);
+}
+:root[data-fr='lex'] {
+  --f-read: 'Lexend', var(--sans);
+}
+:root[data-fr='lit'] {
+  --f-read: 'Literata', var(--serif);
+}
+:root[data-fc='atk'] {
+  --f-chord: 'Atkinson Hyperlegible', var(--sans);
+}
+:root[data-fc='lex'] {
+  --f-chord: 'Lexend', var(--sans);
+}
+:root[data-fc='jet'] {
+  --f-chord: 'JetBrains Mono', var(--mono);
+}
+:root[data-fe='atkm'] {
+  --f-edit: 'Atkinson Hyperlegible Mono', var(--mono);
+}
+:root[data-fe='jet'] {
+  --f-edit: 'JetBrains Mono', var(--mono);
+}
+:root[data-fe='fira'] {
+  --f-edit: 'Fira Mono', var(--mono);
+}
+/* lecture, scène, aperçu : paroles dans la police de lecture, accords dans celle des accords */
+.sb {
+  font-family: var(--f-read);
+}
+.u > b,
+.bx .sg b,
+.bx .pc {
+  font-family: var(--f-chord);
+}
+/* éditeur : chasse fixe seulement (les accords sont alignés sur les caractères) */
+.ecl,
+.lc,
+#etx {
+  font-family: var(--f-edit);
+}
+.lt:not(.cmt) {
+  font-family: var(--f-edit) !important;
+}
+/* aperçus des choix dans Plus › Apparence › Polices */
+.fprev .fpl {
+  display: block;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.fprev .fpl b {
+  display: block;
+  font-weight: 700;
+  color: var(--ch);
+  font-size: 0.82em;
+}
+.segm.fsegm {
+  flex-wrap: wrap;
+}
+.segm.fsegm button {
+  flex: 1 1 45%;
+}
+/* nuanciers de couleur */
+.swat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 2px;
+}
+.swat button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--sw);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--onacc);
+  cursor: pointer;
+}
+.swat button.on {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.swat button.sdef {
+  width: auto;
+  border-radius: 18px;
+  padding: 0 12px;
+  background: var(--s1);
+  color: var(--ink);
+  font-size: 13px;
+}
+.swat button .i {
+  width: 18px;
+  height: 18px;
+}
+.pcrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 2px;
+}
+.pcrow > b {
+  min-width: 96px;
+  font-size: 14px;
+}

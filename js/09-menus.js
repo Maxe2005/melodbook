@@ -99,6 +99,76 @@ function closeVideo() {
   setStkH();
 }
 
+/* vitesse de défilement (specs 4.2, 5) : pas de 0,25 de 1 à 4, puis 0,5 jusqu'à 10 */
+const SPEED_MIN = 1,
+  SPEED_MAX = 10;
+function spNext(v, d) {
+  const st = d > 0 ? (v >= 4 ? 0.5 : 0.25) : v > 4 ? 0.5 : 0.25;
+  return Math.max(SPEED_MIN, Math.min(SPEED_MAX, Math.round((v + d * st) * 100) / 100));
+}
+const spFmt = v => String(+v).replace('.', ',');
+/* vitesse de départ d'une chanson : celle qu'elle retient (s.spd, couche perso), sinon celle de Plus */
+const spBase = s => (s && s.spd >= SPEED_MIN && s.spd <= SPEED_MAX ? s.spd : S.prefs.speed);
+/* vitesse en cours : celle réglée pendant la lecture (non retenue d'office), sinon celle de départ */
+const spCur = s => (s && S.spdT && S.spdT.id === s.id ? S.spdT.v : spBase(s));
+function spSet(s, v) {
+  S.spdT = { id: s.id, v };
+}
+/* un pas de vitesse (− ou +) sur la chanson ouverte */
+function spBump(d) {
+  const s = cur();
+  if (!s) return;
+  spSet(s, spNext(spCur(s), d));
+  rTools();
+}
+/* appui long sur − ou + : la vitesse change en continu ; le clic qui suit le relâchement est ignoré */
+let spHold = { t: 0, on: false };
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('[data-a="sup"],[data-a="sdown"]');
+  if (!b) return;
+  const d = b.dataset.a === 'sup' ? 1 : -1;
+  clearTimeout(spHold.t);
+  spHold.on = false;
+  spHold.t = setTimeout(function tick() {
+    spHold.on = true;
+    spBump(d);
+    spHold.t = setTimeout(tick, 140);
+  }, 450);
+});
+const spRelease = () => {
+  clearTimeout(spHold.t);
+  if (spHold.on) setTimeout(() => (spHold.on = false), 80);
+};
+document.addEventListener('pointerup', spRelease);
+document.addEventListener('pointercancel', spRelease);
+document.addEventListener(
+  'click',
+  e => {
+    if (spHold.on && e.target.closest && e.target.closest('[data-a="sup"],[data-a="sdown"]')) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  },
+  true
+);
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest && e.target.closest('[data-a="sup"],[data-a="sdown"]')) e.preventDefault();
+});
+/* commande de vitesse − Défiler + et ligne « Retenir pour cette chanson » : réutilisable (fenêtre Réglages de la scène, M1) */
+function speedCtrlHTML(s) {
+  const v = spCur(s),
+    keep = v !== spBase(s),
+    has = s.spd >= SPEED_MIN && s.spd <= SPEED_MAX;
+  let row = '';
+  if (keep || has)
+    row = `<div class="sprow">${
+      keep
+        ? `<button data-a="spkeep">Retenir pour cette chanson</button>`
+        : `<span>${ic('check')}Vitesse retenue</span>`
+    }${has ? `<button data-a="spforget">Oublier</button>` : ''}</div>`;
+  return `<div class="seg"><button data-a="sdown" aria-label="Défiler moins vite">${ic('minus')}</button><button class="mid" data-a="scroll">${S.scroll ? ic('pause') + 'Pause' : ic('play', 1) + 'Défiler'}<small>vitesse ${spFmt(v)}</small></button><button data-a="sup" aria-label="Défiler plus vite">${ic('plus')}</button></div>${row}`;
+}
+
 /* défilement automatique */
 let raf = 0,
   last = 0,
@@ -109,7 +179,7 @@ function step(t) {
   const hz = S.view === 'song' && typeof flowEl === 'function' && flowEl();
   if (last) {
     accu +=
-      ((t - last) / 1000) * S.prefs.speed * 9 * (hz ? flowStep(hz) / Math.max(200, hz.clientHeight) : 1);
+      ((t - last) / 1000) * spCur(cur()) * 9 * (hz ? flowStep(hz) / Math.max(200, hz.clientHeight) : 1);
     const px = Math.floor(accu);
     if (px) {
       if (hz) hz.scrollLeft += px;

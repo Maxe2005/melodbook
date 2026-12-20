@@ -1058,9 +1058,8 @@ function tickT() {
 async function openTimer() {
   const id = ytId(E.draft.yt);
   if (!id) {
-    E.metaOpen = true;
-    rEdit();
-    toast('Ajoute d\u2019abord le lien YouTube dans « Infos de la chanson »');
+    infoShow();
+    toast('Ajoute d\u2019abord le lien YouTube dans la fenêtre « Infos de la chanson »');
     setTimeout(() => {
       const f = $('#fy');
       if (f) f.focus();
