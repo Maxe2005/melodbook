@@ -71,7 +71,8 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - **Verrou** : un admin verrouille une chanson du groupe (menu ⋯ › Verrouiller, champ `lk: true` du
   document) ; les règles refusent alors l'écriture des autres membres, et l'app reprend la version du
   groupe si l'un d'eux l'avait modifiée hors ligne.
-- **Réglages du compte** : `users/{uid}/prefs/compte = { j: JSON des réglages (vue, voix), u: date }`.
+- **Réglages du compte** : `users/{uid}/prefs/compte = { j: JSON des réglages, u: date }`, voir plus bas
+  « Réglages du compte (4.07) ».
 - **Migration depuis la 3.46** (une fois par appareil) : une copie perso reconnue par `from`, ou par titre et
   artiste identiques, devient commune si son contenu est le même que celui du groupe, deux versions sinon.
   Les autres restent séparées : menu ⋯ › Lier au groupe.
@@ -146,6 +147,26 @@ Firestore › Règles › Publier. Recharger ensuite l'app sur chaque appareil.
   Firestore › Règles › Publier. Rien ne casse si la publication attend : seuls les paquets restent inutilisés.
 - **Si un paquet semble faux :** Plus › À propos › Détails techniques › « Tout relire » relit tout, sans les
   paquets. On peut aussi effacer la collection `packs` dans la console : elle sera refaite le lendemain.
+
+### Réglages du compte (4.07, specs 4.2 § 1.5 et 10.5, à publier avec les règles)
+
+- `j` vaut `{ v: 2, view?, voice?, hl?, pc?: { intro?, couplet?, pre?, refrain?, pont?, solo?, outro? }, favArt?: [...] }` :
+  vue et voix par défaut (textes de 40 caractères au plus), couleur de surlignage et couleur par type de
+  partie (identifiants du nuancier, « Par défaut » = absent), artistes favoris (clés d'artiste, 300 au plus).
+  Jamais envoyés au groupe.
+- Fusion entre appareils, à partir de la base « dernière version identique en ligne » : textes et couleurs
+  champ par champ (ce qui a changé ici l'emporte) ; artistes favoris élément par élément (un ajout ici et un
+  retrait ailleurs sont gardés tous les deux). Première connexion d'un appareil : union des artistes favoris.
+- `v: 2` marque un document écrit par la 4.07 ou après : si une app plus ancienne réécrit le document (elle
+  ne connaît que la vue et la voix), les couleurs et les artistes favoris de la base sont gardés, puis remis
+  en ligne par le premier appareil à jour.
+- Règles : taille de `j` portée de 5 000 à 40 000 caractères. **À faire à la fusion** : coller
+  [`firestore.rules`](firestore.rules) dans Firestore › Règles › Publier. Rien ne casse si la publication
+  attend : seuls les documents de plus de 5 000 caractères (environ 80 artistes favoris) sont refusés.
+- Une seule écriture groupée par changement (800 ms après), faite dans une transaction (une lecture de plus) :
+  elle n'écrit que si le document n'a pas changé depuis la dernière fusion, sinon l'app refusionne. Hors ligne,
+  rien n'est mis en file (une écriture en file écraserait au retour ce qu'un autre appareil a envoyé) : nouvel
+  essai au retour du réseau. Coût négligeable.
 
 ### Alerte de budget et suivi de l'usage (à faire une fois, par Max)
 

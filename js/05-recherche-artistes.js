@@ -205,7 +205,7 @@ function rArtists() {
   $('.sphead', r).innerHTML = Q
     ? ''
     : (favA.length
-        ? `<p class="sm" style="margin-top:8px">${ic('star', 1)} Artistes favoris</p><div class="recent">${favA.map(chip).join('')}</div>`
+        ? `<p class="sm" style="margin-top:8px">Artistes favoris</p><div class="pills afavs">${favA.map(k => `<button class="pill" data-a="artopen" data-k="${esc(k)}"><span>${esc(AI.get(k).name)}</span>${ic('star', 1)}</button>`).join('')}</div>`
         : '') +
       (recA.length
         ? `<p class="sm" style="margin-top:8px">Récemment consultés</p><div class="recent">${recA.map(chip).join('')}</div>`
