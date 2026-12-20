@@ -499,8 +499,8 @@ async function rMoreSec() {
   } else if (k === 'lecture') {
     h = `<div class="card2 psets">${prefBlock(
       'Vitesse de défilement',
-      prefStep('speed', 'Vitesse de défilement', 'vitesse ' + P.speed),
-      'Vitesse de départ du défilement automatique, aussi réglable pendant la lecture.'
+      prefStep('speed', 'Vitesse de défilement', 'vitesse ' + spFmt(P.speed)),
+      'Vitesse de départ du défilement automatique, aussi réglable pendant la lecture. Une chanson peut retenir sa propre vitesse (bouton « Retenir pour cette chanson » dans les outils).'
     )}
    ${prefBlock(
      'Bandeau « Reprendre » en fin de reprise',

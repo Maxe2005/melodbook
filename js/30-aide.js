@@ -133,7 +133,8 @@ Une partie ou un groupe de lignes à jouer plusieurs fois porte des signes de re
 !!reprise
 
 ## Défilement et métronome
-- **Défiler** fait descendre la chanson toute seule ; − et + changent la vitesse.
+- **Défiler** fait descendre la chanson toute seule ; − et + changent la vitesse (de 1 à 10, par quarts de point jusqu’à 4, puis par demi-points). Un appui long sur − ou + la fait varier en continu.
+- Changer la vitesse ne la garde pas : le bouton **Retenir pour cette chanson** apparaît alors sous la commande. La chanson s’ouvrira ensuite à cette vitesse (« Vitesse retenue », avec **Oublier** pour revenir à la vitesse de Plus › Lecture et scène). Elle est propre à ton compte : elle suit tes appareils, jamais le groupe.
 - Le bouton ♩ lance le métronome au tempo de la chanson ; − et + l’ajustent, et **Tap** le mesure quand tu tapes le rythme.
 
 ## Vidéo

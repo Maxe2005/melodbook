@@ -574,14 +574,24 @@ const A = {
     S.scroll ? stopScroll() : startScroll();
     rTools();
   },
-  sup: () => {
-    S.prefs.speed = Math.min(10, S.prefs.speed + 1);
-    savePrefs();
+  sup: () => spBump(1),
+  sdown: () => spBump(-1),
+  spkeep: async () => {
+    const s = cur();
+    if (!s) return;
+    s.spd = spCur(s);
+    S.spdT = null;
+    await saveSong(s);
+    toast('Vitesse retenue pour cette chanson');
     rTools();
   },
-  sdown: () => {
-    S.prefs.speed = Math.max(1, S.prefs.speed - 1);
-    savePrefs();
+  spforget: async () => {
+    const s = cur();
+    if (!s) return;
+    delete s.spd;
+    S.spdT = null;
+    await saveSong(s);
+    toast('Vitesse retenue oubliée');
     rTools();
   },
   met: () => {
@@ -1847,7 +1857,10 @@ const A = {
   pstep: b => {
     const k = b.dataset.k,
       [lo, hi] = PSTEP[k];
-    S.prefs[k] = Math.max(lo, Math.min(hi, S.prefs[k] + +b.dataset.d));
+    S.prefs[k] =
+      k === 'speed'
+        ? spNext(S.prefs[k], +b.dataset.d)
+        : Math.max(lo, Math.min(hi, S.prefs[k] + +b.dataset.d));
     savePrefs();
     rMore();
   },

@@ -1354,6 +1354,7 @@ function normalizeSong(s) {
       ...(s.lock === true ? { lock: true } : {}),
       // couche personnelle : ma voix, capo de la vue Guitariste et annotations perso (jamais partagés)
       ...(I(s.gcapo, 0, 11, 0) ? { gcapo: I(s.gcapo, 0, 11, 0) } : {}),
+      ...(+s.spd >= 1 && +s.spd <= 10 ? { spd: Math.round(+s.spd * 4) / 4 } : {}),
       ...(T(s.voice, 40).trim() ? { voice: T(s.voice, 40).trim() } : {}),
       ...(sanAnn(s.ann).length ? { ann: sanAnn(s.ann) } : {}),
       ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices))
