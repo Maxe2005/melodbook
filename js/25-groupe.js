@@ -856,7 +856,6 @@ async function grpSendGo() {
   S.gs = null;
   for (const l of lists) await grpMoveList(l);
   for (const s of songs) if (scopeOf(s) === 'p') await grpShare(s);
-  S.ssel = null;
   S.lsel = null;
   const what = [
     songs.length ? plural(songs.length, 'chanson') : '',
@@ -1005,8 +1004,7 @@ async function grpEdSave(d) {
   return n;
 }
 
-/* ---------- sélection multiple (recherche et listes) ---------- */
-S.ssel = null;
+/* ---------- sélection multiple (Mes listes) ---------- */
 S.lsel = null;
 const selBar = (n, a, cancel) =>
   `<div class="selbar"><span>${n ? plural(n, 'choisie') : 'Touche pour choisir'}</span><button class="btn" data-a="${cancel}">Annuler</button><button class="btn acc" data-a="${a}"${n ? '' : ' disabled'} title="Envoyer à ${esc(GROUP.name)}">${ic('share')}Envoyer</button></div>`;
@@ -1170,19 +1168,6 @@ const selBar = (n, a, cancel) =>
       closeModal();
       if (pr) grpDoMerge(pr);
     },
-    // sélection multiple dans la recherche
-    ssel: () => {
-      S.ssel = S.ssel ? null : new Set();
-      rSearch();
-    },
-    sseltog: b => {
-      const id = b.dataset.id;
-      if (!S.ssel || !grpSendable(S.songs.get(id))) return;
-      if (S.ssel.has(id)) S.ssel.delete(id);
-      else S.ssel.add(id);
-      rSearch();
-    },
-    ssend: () => grpSendModal({ s: S.ssel || [] }),
     // sélection multiple dans Mes listes
     lsel: () => {
       S.lsel = S.lsel ? null : new Set();

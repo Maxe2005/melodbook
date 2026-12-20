@@ -35,9 +35,7 @@
   applyView();
   bkdLoad();
   cloudBoot();
-  $('#st').textContent = ok
-    ? plural(S.songs.size, 'chanson') + ' sur ' + DEVICE
-    : 'Stockage indisponible : rien ne sera gardé';
+  if (!ok) toast('Stockage indisponible : rien ne sera gardé');
   history.replaceState({ v: 'search' }, '');
   const qp = new URLSearchParams(location.search);
   if (qp.has('text') || qp.has('url') || qp.has('title')) {

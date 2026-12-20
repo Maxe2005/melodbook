@@ -80,7 +80,7 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
     corps: `## Ajouter une chanson depuis UG
 1. Sur UG (le site ou l’app), ouvre la version qui te plaît.
 2. Copie tout le texte de la grille.
-3. Dans Mélod’Book : Recherche › **Ajouter**, puis **Coller**.
+3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**.
 4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
 
 > Les versions « Official » et « Pro » d’UG ne se copient pas en texte : choisis une version « Chords ».
@@ -88,26 +88,26 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
 [[Ajouter une chanson|goimp]]
 
 ## Avec un lien UG
-Colle le lien d’une page UG : le titre et l’artiste se remplissent tout seuls, il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les dans le filtre « À compléter » de la recherche, et la page de chaque chanson t’aide à coller sa grille.
+Colle le lien d’une page UG : le titre et l’artiste se remplissent tout seuls, il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**), et la page de chaque chanson t’aide à coller sa grille.
 
-## Les boutons UG
-Sous la recherche, **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
+## Chercher sur UG
+Quand une recherche donne moins de 5 chansons, une carte « Chercher sur Ultimate Guitar » apparaît en fin de liste : **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
 
 ## Créer de zéro
-Ajouter › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
+Le bouton **+** › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
 
 ## Essayer l’exemple
-Ajouter › **Essayer avec un exemple** remplit l’import avec une petite chanson. Rien n’est gardé tant que tu ne touches pas Enregistrer.
+Dans l’écran d’import, **Essayer avec un exemple** remplit l’import avec une petite chanson. Rien n’est gardé tant que tu ne touches pas Enregistrer.
 
 [[Essayer l’exemple|isample]]
 
 ## Importer tes favoris UG
-Plus › Bibliothèque › **Importer mes favoris UG** explique comment copier d’un coup les liens de tous tes favoris UG (« My tabs ») avec un favori du navigateur, puis les coller dans Ajouter.
+Plus › Bibliothèque › **Importer mes favoris UG** (ou le menu du bouton **+**) explique comment copier d’un coup les liens de tous tes favoris UG (« My tabs ») avec un favori du navigateur, puis les coller dans l’import.
 
 [[Ouvrir Bibliothèque|msec:biblio]]
 
 ## Recevoir une chanson d’un ami
-Un ami t’envoie une chanson avec menu ⋯ › **Envoyer** (un fichier .cho). Ouvre-la avec Ajouter › **Ouvrir un fichier**, ou colle son texte.`
+Un ami t’envoie une chanson avec menu ⋯ › **Envoyer** (un fichier .cho). Ouvre-la avec le bouton **+** › Importer › **Ouvrir un fichier**, ou colle son texte.`
   },
   {
     id: 'lire',
@@ -306,7 +306,7 @@ Les filtres en haut de la recherche trient tout cela.
 Favori, transposition, capo, ma voix et annotations perso ne partent jamais au groupe. En mode Annoter, choisis **Pour moi** ou **Pour le groupe**.
 
 ## Envoyer au groupe
-Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans la recherche ou dans Mes listes, fait la même chose.
+Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans Mes listes, envoie des listes de la même façon.
 
 ## Modifier une chanson commune
 Dans l’éditeur, choisis **Modifier : Les deux**, **Seulement perso** ou **Seulement groupe**. Les deux derniers créent deux versions à l’enregistrement.
@@ -395,7 +395,7 @@ Plus › Affichage › **Type d’affichage** : Auto, ou impose Téléphone, Tab
 Le numéro de version est écrit en bas de la page Plus.
 
 ## Une chanson a disparu
-- Vérifie les filtres de la recherche (Favoris, À compléter, filtres du groupe) : choisis **Toutes**.
+- Vérifie les filtres de la recherche (bouton **Filtres** : Favoris, Grille à compléter, groupe…) : retire ceux qui sont actifs.
 - Plus › Bibliothèque › **Historique** liste les chansons ouvertes récemment.
 - Modifiée par erreur : menu ⋯ › **Versions** pour revenir à une version précédente.
 - Supprimée : Plus › Sauvegardes › **Examiner des sauvegardes** avec ton dernier fichier, puis récupère-la.
@@ -802,8 +802,8 @@ const TOUR_STEPS = [
   {
     t: 'Chercher et ajouter',
     x: () =>
-      'Tape un titre, un artiste ou quelques mots des paroles pour retrouver une chanson. Le bouton **Ajouter** importe une grille copiée sur UG, ou crée une chanson de zéro.',
-    at: ['#v-search .srch'],
+      'Tape un titre, un artiste ou quelques mots des paroles pour retrouver une chanson. Le bouton **+** importe une grille copiée sur UG, ou crée une chanson de zéro.',
+    at: ['#v-search .srch', '#v-search #q'],
     prep: () => {
       tourDemo(false);
       if (S.view !== 'search') show('search');
