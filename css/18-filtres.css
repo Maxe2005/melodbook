@@ -433,14 +433,29 @@
   order: 4;
 }
 
-/* ---------- barre de recherche en bas, téléphone (specs 4.2, 10.4 ; essai) ----------
-   Classe body.sb posée par applySbar() (js/31-filtres.js). Bloc à supprimer pour retirer l'essai. */
+/* ---------- barre de recherche en bas, téléphone (specs 4.2, 10.4 ; specs 4.3, § 3) ----------
+   Classe body.sb posée par applySbar() (js/31-filtres.js). */
 html[data-lay='phone'] body.sb #v-search .spk {
   display: flex;
   flex-direction: column;
 }
-html[data-lay='phone'] body.sb #v-search {
+html[data-lay='phone'] body.sb #v-search,
+html[data-lay='phone'] body.sb .view:has(> .sbq) {
   padding-bottom: var(--sbh, 60px);
+}
+html[data-lay='phone'] body.sb .view > .sbq {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--navh, 60px) + var(--kb, 0px));
+  z-index: 4;
+  margin: 0 !important;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+html[data-lay='phone'] body.sb.sbkb .view > .sbq {
+  bottom: var(--kb, 0px);
 }
 html[data-lay='phone'] body.sb #v-search .spbar {
   display: flex;
@@ -464,19 +479,28 @@ html[data-lay='phone'] body.sb #v-search .spbar > .sppanel {
   max-height: 55dvh;
   overflow-y: auto;
 }
-html[data-lay='phone'] body.sb #v-search .spbar > .sppills {
+html[data-lay='phone'] body.sb #v-search .spbar > .spmode {
   order: 2;
+}
+html[data-lay='phone'] body.sb #v-search .spbar > .sppills {
+  order: 3;
   margin-bottom: 6px;
 }
 html[data-lay='phone'] body.sb #v-search .spbar > .sprow,
 html[data-lay='phone'] body.sb #v-search .spbar > .srch {
-  order: 3;
+  order: 4;
 }
 html[data-lay='phone'] body.sb.sbkb nav.tabs {
   display: none;
 }
-html[data-lay='phone'] body.sb #modal {
+html[data-lay='phone'] #modal {
   padding-bottom: calc(10px + var(--kb, 0px));
+}
+.spmode:empty {
+  display: none;
+}
+.spmode .segm {
+  margin: 0 0 6px;
 }
 /* fenêtre « Envoyer au groupe » : la barre colle en bas de la zone qui défile, sous la liste */
 html[data-lay='phone'] body.sb .gspk .spk {
@@ -500,10 +524,48 @@ html[data-lay='phone'] body.sb .gspk .spbar > .sppanel {
   order: 1;
   margin: 0 0 8px;
 }
-html[data-lay='phone'] body.sb .gspk .spbar > .sppills {
+html[data-lay='phone'] body.sb .gspk .spbar > .spmode {
   order: 2;
 }
-html[data-lay='phone'] body.sb .gspk .spbar > .sprow {
+html[data-lay='phone'] body.sb .gspk .spbar > .sppills {
   order: 3;
+}
+html[data-lay='phone'] body.sb .gspk .spbar > .sprow {
+  order: 4;
   position: static;
+}
+/* « Envoyer à » , sous-onglet Listes : sous-onglets et champ en bas, sous la liste */
+html[data-lay='phone'] body.sb .gsbot {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+html[data-lay='phone'] body.sb .gsbot .segm {
+  margin: 0 0 6px;
+}
+
+/* ---------- fenêtres en colonne bornée à la zone visible, téléphone (specs 4.3, § 6) ----------
+   Titre, sous-onglets et boutons gardent leur taille ; seule la liste (.gsres, .mres, .gsum) défile, la carte non. */
+html[data-lay='phone'] #modal .card.colcard {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 20px - var(--kb, 0px));
+  overflow: hidden;
+}
+html[data-lay='phone'] #modal .card.colcard > * {
+  flex-shrink: 0;
+}
+html[data-lay='phone'] #modal .card.colcard > .mres,
+html[data-lay='phone'] #modal .card.colcard > .gsum {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+html[data-lay='phone'] #modal .card.gscard {
+  height: calc(100dvh - 20px - var(--kb, 0px));
+}
+html[data-lay='phone'] #modal .card.gscard > .gsres {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  flex-shrink: 1;
 }

@@ -844,23 +844,28 @@ function rGrpSend() {
       <p class="sm">Les chansons envoyées deviennent <b>communes</b> : une seule version, pour toi et pour le groupe, sans copie. ${lists.length ? 'Les listes sont déplacées dans le groupe.' : ''}</p>
       <div class="g2" style="margin-top:14px"><button class="big" data-a="${g.pre ? 'gsall' : 'gsback'}">${g.pre ? 'Modifier le choix' : 'Retour'}</button><button class="big acc" data-a="gsgo"${songs.length + lists.length ? '' : ' disabled'}>${ic('share')}Envoyer</button></div>`
     );
+    $('#modal .card').classList.add('colcard');
     return;
   }
   const ns = [...g.s].filter(id => grpSendable(S.songs.get(id))).length,
     nl = [...g.l].filter(id => S.lists.has(id)).length;
+  // barre de recherche en bas : les sous-onglets et le champ passent sous la liste (specs 4.3, 3.2)
+  const bot = sbOn(),
+    tabs = `<div class="segm" id="gstabs"><button data-a="gstab" data-t="s" class="${g.tab === 's' ? 'on' : ''}">Chansons${ns ? ' (' + ns + ')' : ''}</button><button data-a="gstab" data-t="l" class="${g.tab === 'l' ? 'on' : ''}">Listes${nl ? ' (' + nl + ')' : ''}</button></div>`,
+    field = `<input type="search" id="gsq" placeholder="Chercher une liste" autocomplete="off" value="${esc(g.q)}">`,
+    all = `<div class="row gsall"><button class="linkb" data-a="gsckall" id="gsckall"></button><span class="sm" id="gscnt"></span></div>`;
   modal(
     `${mhead('Envoyer à ' + esc(GROUP.name) + aideBtn('groupe', 'envoyer au groupe'))}
-    <div class="segm" id="gstabs"><button data-a="gstab" data-t="s" class="${g.tab === 's' ? 'on' : ''}">Chansons${ns ? ' (' + ns + ')' : ''}</button><button data-a="gstab" data-t="l" class="${g.tab === 'l' ? 'on' : ''}">Listes${nl ? ' (' + nl + ')' : ''}</button></div>
     ${
       g.tab === 'l'
-        ? `<input type="search" id="gsq" placeholder="Chercher une liste" autocomplete="off" value="${esc(g.q)}">
-    <div class="row gsall"><button class="linkb" data-a="gsckall" id="gsckall"></button><span class="sm" id="gscnt"></span></div>
-    <div id="gsres" class="gsres"></div>`
-        : '<div id="gspk" class="gsres gspk"></div>'
+        ? bot
+          ? `${all}<div id="gsres" class="gsres"></div><div class="gsbot">${tabs}${field}</div>`
+          : `${tabs}${field}${all}<div id="gsres" class="gsres"></div>`
+        : `${bot ? '' : tabs}<div id="gspk" class="gsres gspk"></div>`
     }
     <button class="big w acc" style="margin-top:12px" data-a="gsnext" id="gsnext">Continuer</button>`
   );
-  $('#modal .card').classList.add('gscard');
+  $('#modal .card').classList.add('gscard', 'colcard');
   if (g.tab === 'l') {
     $('#gsq').addEventListener('input', e => {
       g.q = e.target.value;
@@ -869,6 +874,10 @@ function rGrpSend() {
     grpSendDraw();
   } else {
     grpSendPicker().render();
+    if (bot) {
+      const slot = $('#gspk .spbar > .spmode');
+      if (slot) slot.insertAdjacentHTML('beforeend', tabs);
+    }
     grpSendChrome();
   }
 }

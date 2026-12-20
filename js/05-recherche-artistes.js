@@ -182,8 +182,10 @@ document.addEventListener(
 let artFavOnly = false;
 function rArtists() {
   const r = $('#spk');
-  if (!r.querySelector(':scope > .spk[data-pk="artists"]'))
-    r.innerHTML = `<div class="spk" data-pk="artists"><div class="spbar"><div class="sprow"><div class="srch">${ic('search')}<input type="search" id="q" placeholder="Chercher un artiste" autocomplete="off" aria-label="Chercher un artiste"></div><button class="btn spfb fav" data-a="artfavonly" title="Artistes favoris seulement" aria-label="Artistes favoris seulement"></button></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul></div>`;
+  if (!r.querySelector(':scope > .spk[data-pk="artists"]')) {
+    sbUndock();
+    r.innerHTML = `<div class="spk" data-pk="artists"><div class="spbar"><div class="spmode"></div><div class="sprow"><div class="srch">${ic('search')}<input type="search" id="q" placeholder="Chercher un artiste" autocomplete="off" aria-label="Chercher un artiste"></div><button class="btn spfb fav" data-a="artfavonly" title="Artistes favoris seulement" aria-label="Artistes favoris seulement"></button></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul></div>`;
+  }
   const inp = $('#q', r);
   if (inp.value !== S.q) inp.value = S.q;
   const raw = S.q.trim(),

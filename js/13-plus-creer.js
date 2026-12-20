@@ -638,7 +638,7 @@ async function rMoreSec() {
              ],
              P.sbar === 'bottom' ? 'bottom' : 'top'
            ),
-           'Essai, sur téléphone : En bas ancre le champ, le bouton Filtres et les filtres actifs au-dessus des onglets, à portée du pouce ; les résultats restent en haut. Vaut pour la recherche, les listes de chansons à cocher et « Ajouter à une liste ».'
+           'Sur téléphone : En bas ancre le champ, les sous-onglets, le bouton Filtres et les filtres actifs au-dessus des onglets, à portée du pouce ; les résultats restent en haut. Vaut pour toutes les recherches de l’app.'
          )
    }
    ${prefBlock(
