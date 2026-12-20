@@ -83,12 +83,14 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
 3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**.
 4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
 
+L’explication en haut de l’écran est repliée : touche **Comment importer ?** pour la lire. Le champ **Source** garde d’où vient la grille (lien, site, livre…).
+
 > Les versions « Official » et « Pro » d’UG ne se copient pas en texte : choisis une version « Chords ».
 
 [[Ajouter une chanson|goimp]]
 
 ## Avec un lien UG
-Colle le lien d’une page UG : le titre et l’artiste se remplissent tout seuls, il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**), et la page de chaque chanson t’aide à coller sa grille.
+Colle le lien d’une page UG (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur UG
 Quand une recherche donne moins de 5 chansons, une carte « Chercher sur Ultimate Guitar » apparaît en fin de liste : **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
@@ -120,7 +122,7 @@ Sur téléphone, **touche la grille** pour ouvrir les outils en bas de l’écra
 
 ## Transposer
 - Les boutons − et + de **Tonalité** baissent ou montent d’un demi-ton. La chanson garde ta transposition.
-- L’app choisit ♯ ou ♭ selon la tonalité obtenue ; le bouton ♯/♭ force l’autre écriture.
+- L’app choisit ♯ ou ♭ selon la tonalité obtenue. Pour corriger l’écriture d’un accord, ouvre l’**Analyse**.
 - Menu ⋯ › **Revenir à la tonalité d’origine** annule tout.
 
 ## Le plan et les parties
@@ -142,7 +144,7 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 
 ## Le menu ⋯
 - **Apprendre** : touche un accord pour voir ses notes au piano.
-- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction.
+- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction. Sur tablette en paysage et sur ordinateur, les trois colonnes restent ouvertes et défilent chacune de leur côté.
 - **Annoter** : touche une ligne pour y ajouter une note.
 - **Versions** : l’historique des modifications (voir [Modifier une chanson](#aide/modifier)).
 - **PDF** : un vrai fichier PDF, fait dans l’app. Choisis la taille du texte, « Tenir sur une page », les voix secondaires, les annotations perso et les diagrammes, regarde l’aperçu, puis **Télécharger** ou **Partager**. Depuis une liste, un seul PDF avec un sommaire.
@@ -157,9 +159,9 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
     id: 'vues',
     titre: 'Vues : Pianiste, Guitariste, Chanteur',
     mots: 'vue vues pianiste piano guitariste guitare diagrammes diagramme capo niveau débutant confirmé simplifier formes son réel conseil chanteur chant paroles ma voix note de départ',
-    corps: `Plus › Affichage › **Vue** change la façon d’afficher toutes les chansons. Une fois connecté, ta vue te suit sur tous tes appareils.
+    corps: `Plus › Profil › **Vue** change la façon d’afficher toutes les chansons. Une fois connecté, ta vue te suit sur tous tes appareils.
 
-[[Choisir ma vue|msec:affich]]
+[[Choisir ma vue|msec:profil]]
 
 ## Pianiste
 La vue par défaut : accords au-dessus des paroles, grilles, portées et transposition. Le mode Apprendre montre les accords sur un clavier.
@@ -167,13 +169,13 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
 ## Guitariste
 - En haut de la chanson, un bandeau montre le **diagramme** de chaque accord, dans l’ordre où ils arrivent. Touche-en un pour voir d’autres positions, l’écouter ou l’arpéger.
 - **Capo** : − et + posent un capo sur cette chanson, pour toi seul. Les accords affichés deviennent les formes à jouer ; **Son réel** montre ceux qui sonnent.
-- **Niveau** (Plus › Affichage) : en Débutant, les diagrammes restent visibles, un capo conseillé est proposé (il ne s’applique que si tu touches le conseil) et **Simplifier** allège les accords enrichis (Cadd9 devient C). En Confirmé, les diagrammes sont repliés et il n’y a pas de conseil.
+- **Niveau** (Plus › Profil) : en Débutant, les diagrammes restent visibles, un capo conseillé est proposé (il ne s’applique que si tu touches le conseil) et **Simplifier** allège les accords enrichis (Cadd9 devient C). En Confirmé, les diagrammes sont repliés et il n’y a pas de conseil.
 
 > Le capo n’existe que dans la vue Guitariste : le PDF et l’éditeur gardent les accords réels. Pas de tablature.
 
 ## Chanteur
 - Les paroles sans les accords, en plus grand. Les grilles restent : elles signalent les passages instrumentaux.
-- **Ma voix** : dans une chanson à plusieurs voix, la pastille sous le titre choisit la tienne. Tes lignes sont en couleur et en gras, les autres plus petites. Le réglage « Seulement ma voix » (Plus › Affichage) masque celles des autres.
+- **Ma voix** : dans une chanson à plusieurs voix, la pastille sous le titre choisit la tienne. Tes lignes sont en couleur et en gras, les autres plus petites. Le réglage « Seulement ma voix » (Plus › Profil) masque celles des autres.
 - **Note de départ** : un bouton dans l’en-tête de chaque partie joue la première note à chanter.`
   },
   {
@@ -201,7 +203,10 @@ Choisis la note, puis la couleur de l’accord (m, 7, maj7, sus4…), et si beso
 Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée.
 
 ## Reprises et groupes répétés
-Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour répéter plusieurs lignes à la suite : ⋯ de la première ligne › **Groupe de lignes**.
+Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour répéter plusieurs lignes à la suite : ⋯ de la première ligne › **Groupe de lignes**. À l’import, « x3 », « ×3 », « x 3 », « 3x », « 3× » ou « 3 x » (avec ou sans parenthèses) en fin de ligne, ou seul sur la ligne suivante, deviennent une répétition ×3.
+
+## N.C. (aucun accord)
+**N.C.** (No Chord) marque un silence : on ne joue aucun accord, ou seulement la voix. Il s’écrit en gris. Dans l’éditeur, c’est le bouton **N.C.** du choix d’accord. À l’import, N.C., NC et n.c. sont reconnus. Il est ignoré par la transposition, l’analyse, le capo et la vue Guitariste. En mode apprentissage, touche-le pour lire sa définition.
 
 ## Modulations
 ⋯ d’une partie › **Modulation** : choisis la nouvelle tonalité, majeure ou mineure. Elle est marquée ↗ dans le plan.
@@ -211,6 +216,9 @@ Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour 
 
 ## Minutage avec la vidéo
 **Minuter les parties avec la vidéo** ouvre la vidéo dans l’éditeur : mets en pause au début d’une partie, puis touche **Prendre** sur cette partie. En lecture, chaque partie minutée a son bouton ▶.
+
+## Infos de la chanson
+Touche le titre (le petit crayon l’indique), en lecture comme dans l’éditeur : la fenêtre **Infos de la chanson** permet de changer le titre, l’artiste, la tonalité, le tempo, la vidéo, la source, les voix et la note. Depuis la lecture, **Enregistrer** garde une version sans ouvrir l’éditeur.
 
 ## Historique des versions
 Chaque enregistrement garde la version précédente (les 30 dernières). Menu ⋯ › **Versions** : compare une version avec l’actuelle, ou deux versions cochées entre elles, et restaure celle que tu veux.`
@@ -222,7 +230,7 @@ Chaque enregistrement garde la version précédente (les 30 dernières). Menu �
     corps: `Pour une chanson à plusieurs chanteurs : qui chante quoi, et les harmonies écrites sous les paroles.
 
 ## Les voix de la chanson
-Éditeur › Infos de la chanson › **Voix de la chanson** : ajoute des voix (Lead, Alto, Chœurs…), renomme-les et choisis leur couleur.
+Fenêtre **Infos de la chanson** (touche le titre) › **Voix de la chanson** : ajoute des voix (Lead, Alto, Chœurs…), renomme-les et choisis leur couleur.
 
 ## Qui chante quoi
 - ⋯ d’une partie › **Voix de la partie** : toute la partie pour une voix, ou pour Tous.
@@ -241,7 +249,7 @@ Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix
     titre: 'Listes et mode scène',
     mots: 'liste listes setlist concert répète feu de camp ordre jouer la liste scène mode scène plein écran pédale bluetooth clavier ligne par ligne page suivante',
     corps: `## Créer une liste
-Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Ajouter à…**.
+Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Ajouter à…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
 
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
@@ -271,7 +279,7 @@ Plus › Compte et groupe › **Se connecter avec Google**.
 ## Ce qui est synchronisé
 - Tes chansons et tes listes.
 - Ce qui t’est propre dans chaque chanson : favori, transposition, capo, ma voix, annotations perso.
-- Ta vue et ta voix par défaut, qui te suivent sur tous tes appareils.
+- Ta vue et ta voix par défaut, et tes artistes favoris, qui te suivent sur tous tes appareils. Un artiste ajouté sur un appareil et un autre retiré ailleurs sont gardés tous les deux ; à la première connexion d’un appareil, ses artistes favoris s’ajoutent à ceux du compte.
 
 Les autres réglages (thème, affichage, taille du texte…) restent propres à chaque appareil.
 
@@ -372,13 +380,38 @@ Les tailles sont des estimations. Chaque action demande confirmation et dit ce q
 **Protéger mes données** demande au navigateur de ne jamais vider l’espace de l’app, même s’il manque de place.`
   },
   {
+    id: 'apparence',
+    titre: 'Polices et couleurs',
+    mots: 'police polices lecture accords éditeur lexend atkinson literata jetbrains fira couleur couleurs surlignage parties types nuancier apparence thème clair sombre pdf lisibilité dyslexie',
+    corps: `Plus › Apparence regroupe le thème, les polices, les couleurs et la taille du texte.
+
+[[Ouvrir Apparence|msec:appar]]
+
+## Polices
+- **Police de lecture** : les paroles, en lecture, en mode scène et dans le PDF.
+- **Police des accords** : les accords au-dessus des paroles et dans les grilles, aussi dans le PDF.
+- **Police de l’éditeur** : chasse fixe seulement, car l’éditeur aligne les accords sur les caractères.
+
+Chaque choix est écrit dans sa propre police, et l’aperçu montre une ligne de paroles avec ses accords. « Système » garde la police actuelle. Ces choix restent sur l’appareil : un téléphone et un ordinateur n’ont pas les mêmes besoins.
+
+Les polices sont dans l’app et marchent hors ligne. Le PDF les charge au moment de l’export : la toute première fois, il faut du réseau (sinon le PDF garde ses polices habituelles).
+
+## Couleurs
+- **Couleur de surlignage** : jaune (par défaut), orange, vert, bleu, rose ou violet, avec une version claire et une version sombre.
+- **Couleur des parties** : pour chaque type (intro, couplet, pré-refrain, refrain, pont, solo, outro), une couleur d’un nuancier, ou « Par défaut ». Elle sert en lecture, dans le plan, l’éditeur, le mode scène et le PDF.
+
+Une fois connecté, tes couleurs te suivent sur tous tes appareils.
+
+> Le nuancier est limité pour que les couleurs restent lisibles en clair comme en sombre.`
+  },
+  {
     id: 'grand-ecran',
     titre: 'Grand écran',
     mots: 'ordinateur tablette pc grand écran volet plan outils vertical horizontal colonnes raccourcis clavier touches souris clic droit affichage',
     corps: `## Le volet Plan et outils
 Sur ordinateur, et sur tablette en paysage, un volet sur le côté montre le plan en haut et les outils en bas, en lecture comme dans l’éditeur. Le bouton ⇄ le passe de l’autre côté ; › le masque, et un petit bouton au bord de l’écran le rouvre. Tire son bord intérieur pour l’élargir (de 220 à 480 px ; double-clic : retour à 260 px ; \`Alt+←\` et \`Alt+→\` changent la largeur de 20 px) : la largeur est retenue pour chaque affichage.
 
-Plus › Affichage › **Outils sur tablette** : Auto (volet en paysage, barre du plan en bas en portrait), Volet, ou Barre en bas.
+Plus › Disposition › **Outils sur tablette** : Auto (volet en paysage, barre du plan en bas en portrait), Volet, ou Barre en bas.
 
 ## Vertical ou horizontal
 - **Vertical** : la chanson est un bloc, à gauche, au milieu ou à droite.
@@ -387,9 +420,9 @@ Plus › Affichage › **Outils sur tablette** : Auto (volet en paysage, barre d
 Les deux marchent aussi dans l’éditeur (modes Accords et Paroles). Sur téléphone, c’est toujours vertical.
 
 ## Type d’affichage
-Plus › Affichage › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
+Plus › Disposition › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
 
-[[Réglages d’affichage|msec:affich]]
+[[Réglages de disposition|msec:dispo]]
 
 ## Raccourcis clavier
 | Touche | Effet |

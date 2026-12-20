@@ -227,38 +227,58 @@
 }
 .ebar .et {
   flex: 1;
+  min-width: 0;
+  min-height: 44px;
   font-weight: 500;
+  padding: 0 6px;
+}
+.ebar .et span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0 6px;
 }
-.emeta {
-  background: var(--s1);
-  border-radius: 14px;
-  padding: 0 14px;
-  margin: 6px 0 10px;
-}
-.emeta summary {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  font-weight: 500;
-  cursor: pointer;
-}
-.emeta .grid {
+.infom .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  padding-bottom: 14px;
+  margin-top: 6px;
 }
-.emeta .grid .s2 {
+.infom .grid .s2 {
   grid-column: span 2;
 }
-.emeta input,
-.emeta select,
-.emeta textarea {
+.infom input,
+.infom select,
+.infom textarea {
   background: var(--bg);
+}
+.infom .gedsc {
+  margin-bottom: 8px;
+}
+/* titre touchable : petit crayon à côté */
+.ebar .et,
+.sh h1 .ttl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+.sh h1 .ttl svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+}
+.ebar .et svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0.55;
 }
 .banner {
   background: var(--note);
@@ -360,6 +380,9 @@
   font: 700 15px/1.1 var(--sans);
   white-space: nowrap;
   pointer-events: none;
+}
+.ec > b.x {
+  color: var(--mute);
 }
 .ec.has {
   box-shadow: inset 0 -2px var(--ch);
@@ -593,7 +616,7 @@
   cursor: pointer;
 }
 .kbd .kw.h {
-  fill: #ffc94a;
+  fill: var(--acc);
 }
 .kbd .kb.h {
   fill: #e0a000;
@@ -650,4 +673,36 @@
 .banner.live > span {
   flex: 1;
   min-width: 12em;
+}
+
+/* Ajouter à une liste : listes de la chanson en vignettes */
+.lchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.lchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 2px 0 12px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.lchip button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--mute);
+}
+.lchip button svg {
+  width: 16px;
+  height: 16px;
 }

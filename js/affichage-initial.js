@@ -1,4 +1,4 @@
-// Affichage choisi (Plus › Affichage › Type d’affichage) appliqué avant le premier rendu, sans clignotement.
+// Affichage choisi (Plus › Disposition › Type d’affichage) appliqué avant le premier rendu, sans clignotement.
 // Fichier séparé et non inline pour respecter la Content-Security-Policy.
 try {
   const d = JSON.parse(localStorage.getItem('sb.disp') || '"auto"'),

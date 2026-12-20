@@ -203,6 +203,7 @@ Object.assign(ICONS, {
   book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',
   sound: 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
+  layout: 'M4 5h16v14H4zM4 10h16M10 10v9',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v6M12 7.5v.01'
 });
 /* ordre des specs 4.0 (8.1) ; les tâches suivantes ajoutent leurs réglages dans la sous-page voulue */
@@ -210,7 +211,9 @@ const MORE_SECS = [
   ['compte', 'Compte et groupe', 'user'],
   ['biblio', 'Bibliothèque', 'book'],
   ['sauve', 'Sauvegardes', 'download'],
-  ['affich', 'Affichage', 'eye'],
+  ['profil', 'Profil', 'user'],
+  ['appar', 'Apparence', 'eye'],
+  ['dispo', 'Disposition', 'layout'],
   ['lecture', 'Lecture et scène', 'play'],
   ['sons', 'Sons', 'sound'],
   ['aide', 'Aide et guide', 'help'], // js/30-aide.js (specs 4.1, § 2)
@@ -241,6 +244,109 @@ const PSTEP = { font: [12, 30], speed: [1, 10] };
 function prefBlock(titre, choix, explication) {
   return `<div class="pset"><p class="pst">${titre}</p>${choix}${explication ? `<p class="psx">${explication}</p>` : ''}</div>`;
 }
+/* ---------- Personnalisation : polices et couleurs (specs 4.2, 10.2 et 10.3) ----------
+   Les polices sont embarquées (fonts/, woff2, licences OFL) ; réglage par appareil.
+   Le surlignage (S.prefs.hl : id de HL_SET) et les couleurs des parties (S.prefs.pc : { type: id } de
+   nuancier PC_SET) suivent le compte : saveMeta('prefs') suffit, le document prefs/compte les envoie (A1).
+   HL_SET et PC_SET sont dans js/theme-initial.js, appliqués dès le démarrage. */
+/* [id, libellé, famille CSS] ; « sys » = police actuelle de l'app */
+const FONT_LIST = {
+  fRead: [
+    ['sys', 'Système', ''],
+    ['atk', 'Atkinson Hyperlegible', 'Atkinson Hyperlegible'],
+    ['lex', 'Lexend', 'Lexend'],
+    ['lit', 'Literata', 'Literata']
+  ],
+  fChord: [
+    ['sys', 'Système', ''],
+    ['atk', 'Atkinson Hyperlegible', 'Atkinson Hyperlegible'],
+    ['lex', 'Lexend', 'Lexend'],
+    ['jet', 'JetBrains Mono', 'JetBrains Mono']
+  ],
+  fEdit: [
+    ['sys', 'Système', ''],
+    ['atkm', 'Atkinson Hyperlegible Mono', 'Atkinson Hyperlegible Mono'],
+    ['jet', 'JetBrains Mono', 'JetBrains Mono'],
+    ['fira', 'Fira Mono', 'Fira Mono']
+  ]
+};
+const PC_TYPES = ['intro', 'couplet', 'pre', 'refrain', 'pont', 'solo', 'outro'];
+const fontCss = (k, id) => {
+  const f = FONT_LIST[k].find(x => x[0] === id);
+  return f && f[2] ? `'${f[2]}', ${k === 'fEdit' ? 'monospace' : 'sans-serif'}` : '';
+};
+/* choix de police : chaque bouton est écrit dans sa propre police */
+function fontSegm(k) {
+  const cur = FONT_LIST[k].some(f => f[0] === S.prefs[k]) ? S.prefs[k] : 'sys';
+  return `<div class="segm fsegm">${FONT_LIST[k]
+    .map(
+      ([v, l]) =>
+        `<button data-a="pref" data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}"${fontCss(k, v) ? ` style="font-family:${fontCss(k, v)}"` : ''}>${l}${v === 'sys' ? ' (actuelle)' : ''}</button>`
+    )
+    .join('')}</div>`;
+}
+/* aperçu : une ligne de paroles avec accords, dans les polices actuelles */
+function fontPreview() {
+  return `<div class="card2 fprev" aria-label="Aperçu des polices"><div class="sb"><div class="ln cl"><span class="u"><b>Am</b><span>Je marche </span></span><span class="u"><b>F</b><span>sur les </span></span><span class="u"><b>C</b><span>mots</span></span></div></div><pre class="lc" style="margin:8px 0 0">Am     F    C</pre></div>`;
+}
+function swatchHL() {
+  const cur = HL_SET[S.prefs.hl] ? S.prefs.hl : '';
+  return `<div class="swat" role="group" aria-label="Couleur de surlignage">${Object.entries(HL_SET)
+    .map(
+      ([id, h]) =>
+        `<button data-a="hl" data-v="${id}" class="${cur === id ? 'on' : ''}" style="--sw:light-dark(${h[1]}, ${h[2]})" aria-label="${h[0]}" aria-pressed="${cur === id}" title="${h[0]}">${cur === id ? ic('check') : ''}</button>`
+    )
+    .join('')}<button class="sdef${cur ? '' : ' on'}" data-a="hl" data-v="" aria-pressed="${!cur}">Par défaut</button></div>`;
+}
+function swatchPC(t) {
+  const cur = S.prefs.pc && PC_SET.some(x => x[0] === S.prefs.pc[t]) ? S.prefs.pc[t] : '';
+  return `<div class="swat" role="group" aria-label="Couleur : ${PT[t][0]}">${PC_SET.map(
+    ([id, l, c]) =>
+      `<button data-a="pcl" data-t="${t}" data-v="${id}" class="${cur === id ? 'on' : ''}" style="--sw:${c}" aria-label="${l}" aria-pressed="${cur === id}" title="${l}">${cur === id ? ic('check') : ''}</button>`
+  ).join('')}<button class="sdef${cur ? '' : ' on'}" data-a="pcl" data-t="${t}" data-v="" aria-pressed="${!cur}">Par défaut</button></div>`;
+}
+/* blocs Polices et Couleurs de Plus › Apparence */
+function persoHTML() {
+  return (
+    prefBlock('Police de lecture', fontSegm('fRead'), 'Paroles, en lecture, en mode scène et dans le PDF.') +
+    prefBlock('Police des accords', fontSegm('fChord'), 'Accords au-dessus des paroles et dans les grilles, aussi dans le PDF.') +
+    prefBlock(
+      'Police de l’éditeur',
+      fontSegm('fEdit'),
+      'Chasse fixe seulement : l’éditeur aligne les accords sur les caractères.'
+    ) +
+    fontPreview() +
+    prefBlock(
+      'Couleur de surlignage',
+      swatchHL(),
+      'Boutons actifs, repères et accords. Chaque couleur a sa version claire et sombre. Suit ton compte.'
+    ) +
+    prefBlock(
+      'Couleur des parties',
+      PC_TYPES.map(t => `<p class="pst" style="margin-top:10px;font-size:14px">${PT[t][0]}</p>${swatchPC(t)}`).join(''),
+      'Pour chaque type de partie, en lecture, plan, éditeur, mode scène et PDF. Suit ton compte.'
+    )
+  );
+}
+/* applique et enregistre la personnalisation (copie sur l'appareil pour le démarrage hors ligne) */
+function persoStore() {
+  const o = {};
+  for (const k of ['fRead', 'fChord', 'fEdit', 'hl']) if (S.prefs[k]) o[k] = S.prefs[k];
+  try {
+    localStorage.setItem('sb.perso', JSON.stringify(o));
+  } catch (e) {}
+  applyPerso(o);
+}
+/* après une synchro du compte : remet les réglages à jour si le surlignage a changé ailleurs */
+function persoRefresh() {
+  let cur = '';
+  try {
+    cur = localStorage.getItem('sb.perso') || '{}';
+  } catch (e) {}
+  const o = {};
+  for (const k of ['fRead', 'fChord', 'fEdit', 'hl']) if (S.prefs[k]) o[k] = S.prefs[k];
+  if (JSON.stringify(o) !== cur) persoStore();
+}
 /* résumé affiché sous le nom de chaque section */
 function moreSub(k) {
   const P = S.prefs;
@@ -261,18 +367,10 @@ function moreSub(k) {
       plural(S.lists.size, 'liste') +
       ' · exporter, importer, examiner'
     );
-  if (k === 'affich')
-    return (
-      'Vue ' +
-      optLabel(VIEWS, viewOf()) +
-      ' · thème ' +
-      optLabel(THEMES, P.theme).toLowerCase() +
-      ' · affichage ' +
-      optLabel(DISP, P.disp || 'auto').toLowerCase() +
-      ' · texte ' +
-      P.font +
-      ' px'
-    );
+  if (k === 'profil') return 'Vue ' + optLabel(VIEWS, viewOf()) + (isGuitar() ? ' · ' + (gtLvl() === 'deb' ? 'débutant' : 'confirmé') : '');
+  if (k === 'appar')
+    return 'Thème ' + optLabel(THEMES, P.theme).toLowerCase() + ' · polices, couleurs · texte ' + P.font + ' px';
+  if (k === 'dispo') return 'Affichage ' + optLabel(DISP, P.disp || 'auto').toLowerCase() + ' · volets, outils, lecture';
   if (k === 'lecture') return 'Défilement, bandeau Reprendre, scène, vidéo';
   if (k === 'sons')
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
@@ -408,9 +506,7 @@ async function rMoreSec() {
   ${bkdCardHTML()}
   ${stoCardHTML()}
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;
-  } else if (k === 'affich') {
-    const d = P.disp || 'auto';
-    const big = layout() !== 'phone';
+  } else if (k === 'profil') {
     h = `<div class="card2 psets">${prefBlock('Vue', prefSegm('view', VIEWS, viewOf()), viewHint(viewOf()))}
    ${myVoicePrefsHTML()}${
      isGuitar()
@@ -429,9 +525,19 @@ async function rMoreSec() {
              : 'Confirmé : diagrammes repliés, pas de conseil de capo.'
          )
        : ''
-   }
-   ${prefBlock('Thème', prefSegm('theme', THEMES, P.theme))}
+   }</div>`;
+  } else if (k === 'appar') {
+    h = `<div class="card2 psets">${prefBlock('Thème', prefSegm('theme', THEMES, P.theme))}
+   ${persoHTML()}
    ${prefBlock(
+     'Taille du texte des chansons',
+     prefStep('font', 'Taille du texte', P.font + ' px'),
+     'Aussi réglable dans les outils de la chanson (A− A+).'
+   )}</div>`;
+  } else if (k === 'dispo') {
+    const d = P.disp || 'auto';
+    const big = layout() !== 'phone';
+    h = `<div class="card2 psets">${prefBlock(
      'Type d’affichage',
      prefSegm('disp', DISP, d),
      d === 'auto'
@@ -490,12 +596,7 @@ async function rMoreSec() {
            )
          )
        : ''
-   }
-   ${prefBlock(
-     'Taille du texte des chansons',
-     prefStep('font', 'Taille du texte', P.font + ' px'),
-     'Aussi réglable dans les outils de la chanson (A− A+).'
-   )}</div>`;
+   }</div>`;
   } else if (k === 'lecture') {
     h = `<div class="card2 psets">${prefBlock(
       'Vitesse de défilement',
