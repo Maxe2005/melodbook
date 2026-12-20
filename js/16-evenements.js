@@ -195,7 +195,8 @@ document.addEventListener('input', e => {
     } else updYtHint(t, h);
     return;
   }
-  if (t.id === 'q') {
+  if (t.id === 'q' && !t.dataset.sp) {
+    // mode Artistes (la recherche des chansons passe par songPicker, js/31-filtres.js)
     S.q = t.value;
     S.limit = 200;
     rSearch();
@@ -240,12 +241,6 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'sort') {
-    S.prefs.sort = t.value;
-    savePrefs();
-    rSearch();
-    return;
-  }
   if (S.view === 'create' && S.C && t.dataset.cf === 'type') {
     const b = S.C.blocks[+t.dataset.cb],
       old = PT[b.type][0];

@@ -83,14 +83,6 @@
   background: color-mix(in srgb, #2f9a72 18%, transparent);
   color: light-dark(#1d6b4e, #7fd6b0);
 }
-#todosub {
-  margin: 10px 0 0;
-}
-#todosub button {
-  min-height: 34px;
-  font-size: 13px;
-  padding: 0 12px;
-}
 .tag {
   font-size: 12px;
   color: var(--noteink);
@@ -131,25 +123,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ugrow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 12px 0;
-}
-.ugrow.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.ugrow .btn {
-  padding: 0 8px;
-  font-size: 14px;
-  gap: 6px;
-}
-.ugq {
-  font-size: 13px;
-  color: var(--mute);
-  margin: -4px 0 8px;
 }
 /* chanson ou liste du groupe Mélod’IMT */
 .tag.grp {
@@ -195,21 +168,7 @@ h1 .tag.v2 {
   font-size: 13px;
   vertical-align: middle;
 }
-/* filtre Toutes · Communes · Perso seulement · Groupe seulement · 2 versions : une barre qui défile */
-#slib {
-  display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-#slib[hidden] {
-  display: none;
-}
-#slib button {
-  flex: none;
-  padding: 0 12px;
-  white-space: nowrap;
-}
-/* sélection multiple (recherche et listes) pour envoyer au groupe */
+/* sélection multiple (listes, fenêtre Envoyer) pour envoyer au groupe */
 .sselb {
   min-height: 34px;
   font-size: 13px;

@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/14-voix.css">
 <link rel="stylesheet" href="css/15-video.css">
 <link rel="stylesheet" href="css/16-vues.css">
+<link rel="stylesheet" href="css/18-filtres.css">
 <link rel="stylesheet" href="css/19-pdf.css">
 <script src="js/affichage-initial.js"></script>
 </head>
@@ -34,24 +35,16 @@
 <main>
 
 <section id="v-search" class="view">
-<div class="top"><h1>Mélod’Book</h1><p class="sm" id="st"></p></div>
-<div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-6-6"/></svg><input type="search" id="q" placeholder="Titre, artiste ou paroles" autocomplete="off" aria-label="Rechercher dans ton Mélod’Book"></div>
-<div class="ugrow" id="ugrow"><a id="uga" class="btn acc" href="#" data-ugapp="1"></a><a id="ugw" class="btn" href="https://www.ultimate-guitar.com/" target="_blank" rel="noopener"></a><button class="btn" data-a="goimp"></button></div><p class="ugq" id="ugq" hidden></p>
-<div class="segm" id="slib" hidden></div>
+<div class="top shead"><h1>Mélod’Book</h1><button class="addb" id="addb" data-a="addmenu" aria-label="Ajouter une chanson" title="Ajouter une chanson"></button></div>
 <div class="segm" id="smode"><button data-a="smode" data-m="songs">Chansons</button><button data-a="smode" data-m="artists">Artistes</button></div>
-<div id="recent"></div>
-<div class="chips" id="schips"><button data-a="filt" data-f="all">Toutes</button><button data-a="filt" data-f="fav">Favoris</button><button data-a="filt" data-f="todo" id="ftodo" hidden>À compléter</button></div>
-<div class="chips" id="todosub" hidden></div>
-<div class="cntrow" style="display:flex;align-items:center;gap:8px;margin-top:10px"><p class="sm" id="count" style="margin:0"></p><select id="sort" aria-label="Trier" style="width:auto;margin-left:auto;padding:4px 10px;min-height:34px;font-size:14px"><option value="recent">Modifiées</option><option value="opened">Ouvertes</option><option value="title">Titre</option><option value="artist">Artiste</option></select></div>
-<ul class="res" id="res"></ul>
-<div id="more"></div>
+<div id="spk"></div>
 </section>
 
 <section id="v-import" class="view" hidden>
 <button class="btn back" data-a="goback"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Retour</button>
 <h1>Ajouter une chanson</h1>
 <ol class="steps"><li>Sur UG, ouvre la version qui te plaît et copie le texte de la grille.</li><li>Colle-le ici (ou ouvre un fichier .txt / .cho reçu d'un ami).</li><li>Vérifie l'aperçu : parties, accords, titre et capo sont reconnus.</li></ol>
-<div class="row" style="margin-bottom:10px"><button class="btn acc" data-a="ipaste" id="ipb"></button><button class="btn" data-a="ifile" id="ifb"></button><button class="btn" data-a="gocreate">Créer de zéro</button></div>
+<div class="row" style="margin-bottom:10px"><button class="btn acc" data-a="ipaste" id="ipb"></button><button class="btn" data-a="ifile" id="ifb"></button></div>
 <textarea id="imp" rows="8" placeholder="…ou colle le texte ici" spellcheck="false"></textarea>
 <div id="iug"></div>
 <p class="err" id="ierr"></p>
@@ -120,6 +113,7 @@
 <script src="js/26-voix.js"></script>
 <script src="js/25-groupe.js"></script>
 <script src="js/27-vues.js"></script>
+<script src="js/31-filtres.js"></script>
 <script src="js/33-pdf.js"></script>
 <script src="js/17-demarrage.js"></script>
 </body>

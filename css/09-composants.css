@@ -299,9 +299,6 @@ nav.tabs button.on .i {
 .chips > * {
   flex: 0 0 auto;
 }
-#todosub {
-  margin-top: 6px;
-}
 .chips button {
   border: 0;
   background: none;
@@ -1260,6 +1257,12 @@ html:not([data-lay='phone']) .anclose {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* petit titre au-dessus d'une rangée (Basse, Durée) : hors de .pkb, qui défile sans revenir à la ligne */
+.pkl {
+  margin: 2px 0 -4px;
+  font-size: 13px;
+  color: var(--mute);
 }
 .pkb {
   flex-wrap: nowrap;
