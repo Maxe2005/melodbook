@@ -120,6 +120,7 @@ function spBump(d) {
   if (!s) return;
   spSet(s, spNext(spCur(s), d));
   rTools();
+  if (typeof stageSetRefresh === 'function') stageSetRefresh();
 }
 /* appui long sur − ou + : la vitesse change en continu ; le clic qui suit le relâchement est ignoré */
 let spHold = { t: 0, on: false };

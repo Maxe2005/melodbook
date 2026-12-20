@@ -494,3 +494,57 @@ body.hfold:not(.stage) #songc > :not(.sh):not(.sbx) {
 body.hfold:not(.stage) .sh > :not(h1):not(.shtog) {
   display: none;
 }
+
+/* mode scène : barre Guitariste masquée, vignette Capo à côté du titre, roue dentée en haut à gauche */
+body.stage .gtbar {
+  display: none;
+}
+.capov {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--s2);
+  color: var(--mute);
+  font: 600 14px/1.4 var(--sans);
+  vertical-align: middle;
+}
+#stagegear {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 6;
+  opacity: 0.45;
+}
+#stagegear:hover,
+#stagegear:focus-within {
+  opacity: 1;
+}
+#stagegear .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#stagegear svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.stgm h2 {
+  font-family: var(--sans);
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.stgm h3 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+.stgm .seg {
+  margin-bottom: 4px;
+}
+.stgm .stgok {
+  width: 100%;
+  margin-top: 16px;
+}
