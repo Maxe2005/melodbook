@@ -6,6 +6,8 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 
 > **Vague 4.2 (4.07, fusionnée) :** vague 1 (K1, A1, T1, D1, H2, E1, W1, G4, P1, en 4.06) et vague 2 : M1 (mode scène, réglages et pas 1/8-1/4-1/2, vignette Capo), E2 (éditeur : Enregistrer partagé, couplets numérotés, « ×n » touchable, glisser-déposer des parties), R1 (barre de recherche en bas, essai, réglage Disposition). A1 change `firestore.rules` : à publier (§ Réglages du compte, FIREBASE.md).
 
+> **Specs 4.3, vague 1 (X1, PR en attente de validation) :** retrait des petits textes d'aide (éditeur, Ajouter une chanson, Envoyer à, Analyse), bouton ? sur la ligne des titres ; le guide (`premiers-pas`, `modifier`, `analyser`) couvre les informations retirées.
+
 ## 1. Contexte
 
 - **Utilisateur :** pianiste francophone, sur Samsung Galaxy A56 (Android, Chrome). Les échanges se font **en français**.

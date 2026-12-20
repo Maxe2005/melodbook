@@ -849,7 +849,7 @@ function rGrpSend() {
   const ns = [...g.s].filter(id => grpSendable(S.songs.get(id))).length,
     nl = [...g.l].filter(id => S.lists.has(id)).length;
   modal(
-    `${mhead('Envoyer à ' + esc(GROUP.name) + aideBtn('groupe', 'envoyer au groupe'), 'Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe.')}
+    `${mhead('Envoyer à ' + esc(GROUP.name) + aideBtn('groupe', 'envoyer au groupe'))}
     <div class="segm" id="gstabs"><button data-a="gstab" data-t="s" class="${g.tab === 's' ? 'on' : ''}">Chansons${ns ? ' (' + ns + ')' : ''}</button><button data-a="gstab" data-t="l" class="${g.tab === 'l' ? 'on' : ''}">Listes${nl ? ' (' + nl + ')' : ''}</button></div>
     ${
       g.tab === 'l'

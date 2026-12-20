@@ -1104,7 +1104,7 @@ function anModal() {
     dh +=
       `<div id="an-chords">${anTiles(A.chords, s, two)}</div>` +
       anLegend(A.chords) +
-      `<p class="sm" style="margin:4px 0 0">Touche un accord pour le voir au piano.${A.secs.length ? ' Parties modulées à part.' : ''}</p>`;
+      `<p class="sm" style="margin:4px 0 0">Touche un accord pour ${isGuitar() ? 'voir son diagramme à la guitare' : 'le voir au piano'}.${A.secs.length ? ' Parties modulées à part.' : ''}</p>`;
   const parts = A.parts.filter(P => P.n);
   if (parts.length)
     dh += `<div class="antab">${parts

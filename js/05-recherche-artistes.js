@@ -63,8 +63,10 @@ function ytSearchUrl(title, artist) {
 function updYtHint(inp, hint) {
   const v = inp.value.trim();
   if (!hint) return;
+  /* champ vide : pas de texte d'aide (spec 4.3 § 7, T9) */
+  hint.hidden = !v;
   hint.textContent = !v
-    ? 'Le bouton ouvre YouTube avec le titre et l\u2019artiste : copie le lien de la bonne vidéo et colle-le ici.'
+    ? ''
     : ytId(v)
       ? 'Vidéo reconnue.'
       : 'Lien non reconnu : colle un lien youtube.com ou youtu.be.';
