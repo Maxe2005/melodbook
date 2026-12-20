@@ -20,6 +20,20 @@ const A = {
       show('lists');
       return;
     }
+    if (v === 'more') {
+      // sous-page ouverte : l'onglet Plus ramène à la page principale ; sinon il rouvre la dernière sous-page
+      // à la même position de défilement (specs 4.3, 1), sur le modèle de l'onglet Listes
+      if (S.view === 'mset') return show('more');
+      const k = S.moreSec,
+        y = S.moreY || 0;
+      show('more');
+      if (k && S.view === 'more') {
+        S.moreSec = k;
+        S.moreRestore = y;
+        show('mset');
+      }
+      return;
+    }
     show(v);
   },
   lhome: () => {

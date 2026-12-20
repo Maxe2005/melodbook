@@ -727,12 +727,12 @@ function stageSetHTML(s) {
     sig = s.sig || 4;
   return `<div class="stgm"><h2>Réglages de la scène</h2>
   <div class="card2 psets">${stageNavBlocks(P)}</div>
+  <h3>Défilement automatique</h3>
+  ${speedCtrlHTML(s)}
   <h3>Métronome</h3>
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') + 'Arrêter' : ic('play', 1) + 'Lancer'}<small>♩ ${s.bpm || '—'} BPM</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
   <div class="card2 psets">${prefBlock('Mesure', `<div class="segm">${[2, 3, 4, 6].map(n => `<button data-a="metsig" data-v="${n}" class="${sig === n ? 'on' : ''}">${n}/4</button>`).join('')}</div>`)}
   ${prefBlock('Son du clic', prefSegm('click', [['1', 'Activé'], ['0', 'Coupé']], P.click ? '1' : '0'))}</div>
-  <h3>Défilement automatique</h3>
-  ${speedCtrlHTML(s)}
   <button class="big w acc stgok" data-a="mclose">Terminé</button></div>`;
 }
 function stageSetRefresh() {
