@@ -410,6 +410,7 @@ function modal(h, light) {
 }
 function closeModal() {
   const m = $('#modal');
+  const wasInfo = !!m.querySelector('.infom');
   if (S.anBack && !m.hidden && m.querySelector('.pno,.gtm') && cur()) {
     S.anBack = false;
     anModal();
@@ -432,6 +433,11 @@ function closeModal() {
   S.mfn = null;
   if (E) E.pk = null;
   $$('.ec.tg').forEach(e => e.classList.remove('tg'));
+  // fenêtre « Infos de la chanson » : fermée, ou rouverte après une fenêtre qu'elle a ouverte (tonalité, voix)
+  if (E && E.info) {
+    if (wasInfo) infoDone();
+    else setTimeout(() => E && E.info && $('#modal').hidden && infoShow(), 0);
+  }
 }
 function ask(msg, ok, fn, danger = true) {
   S.mfn = fn;

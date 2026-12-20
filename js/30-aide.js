@@ -83,12 +83,14 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
 3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**.
 4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
 
+L’explication en haut de l’écran est repliée : touche **Comment importer ?** pour la lire. Le champ **Source** garde d’où vient la grille (lien, site, livre…).
+
 > Les versions « Official » et « Pro » d’UG ne se copient pas en texte : choisis une version « Chords ».
 
 [[Ajouter une chanson|goimp]]
 
 ## Avec un lien UG
-Colle le lien d’une page UG : le titre et l’artiste se remplissent tout seuls, il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**), et la page de chaque chanson t’aide à coller sa grille.
+Colle le lien d’une page UG (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur UG
 Quand une recherche donne moins de 5 chansons, une carte « Chercher sur Ultimate Guitar » apparaît en fin de liste : **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
@@ -141,7 +143,7 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 
 ## Le menu ⋯
 - **Apprendre** : touche un accord pour voir ses notes au piano.
-- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction.
+- **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction. Sur tablette en paysage et sur ordinateur, les trois colonnes restent ouvertes et défilent chacune de leur côté.
 - **Annoter** : touche une ligne pour y ajouter une note.
 - **Versions** : l’historique des modifications (voir [Modifier une chanson](#aide/modifier)).
 - **PDF** : un vrai fichier PDF, fait dans l’app. Choisis la taille du texte, « Tenir sur une page », les voix secondaires, les annotations perso et les diagrammes, regarde l’aperçu, puis **Télécharger** ou **Partager**. Depuis une liste, un seul PDF avec un sommaire.
@@ -211,6 +213,9 @@ Une partie ou une ligne peut être répétée ×2, ×3… jusqu’à ×99. Pour 
 ## Minutage avec la vidéo
 **Minuter les parties avec la vidéo** ouvre la vidéo dans l’éditeur : mets en pause au début d’une partie, puis touche **Prendre** sur cette partie. En lecture, chaque partie minutée a son bouton ▶.
 
+## Infos de la chanson
+Touche le titre (le petit crayon l’indique), en lecture comme dans l’éditeur : la fenêtre **Infos de la chanson** permet de changer le titre, l’artiste, la tonalité, le tempo, la vidéo, la source, les voix et la note. Depuis la lecture, **Enregistrer** garde une version sans ouvrir l’éditeur.
+
 ## Historique des versions
 Chaque enregistrement garde la version précédente (les 30 dernières). Menu ⋯ › **Versions** : compare une version avec l’actuelle, ou deux versions cochées entre elles, et restaure celle que tu veux.`
   },
@@ -221,7 +226,7 @@ Chaque enregistrement garde la version précédente (les 30 dernières). Menu �
     corps: `Pour une chanson à plusieurs chanteurs : qui chante quoi, et les harmonies écrites sous les paroles.
 
 ## Les voix de la chanson
-Éditeur › Infos de la chanson › **Voix de la chanson** : ajoute des voix (Lead, Alto, Chœurs…), renomme-les et choisis leur couleur.
+Fenêtre **Infos de la chanson** (touche le titre) › **Voix de la chanson** : ajoute des voix (Lead, Alto, Chœurs…), renomme-les et choisis leur couleur.
 
 ## Qui chante quoi
 - ⋯ d’une partie › **Voix de la partie** : toute la partie pour une voix, ou pour Tous.
@@ -240,7 +245,7 @@ Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix
     titre: 'Listes et mode scène',
     mots: 'liste listes setlist concert répète feu de camp ordre jouer la liste scène mode scène plein écran pédale bluetooth clavier ligne par ligne page suivante',
     corps: `## Créer une liste
-Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Ajouter à…**.
+Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Ajouter à…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
 
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
