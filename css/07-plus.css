@@ -218,3 +218,23 @@ details.tech > summary {
 details.tech ul {
   margin: 8px 0 0 18px;
 }
+
+.strow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.strow:first-of-type {
+  border-top: 0;
+}
+.strow .stt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
