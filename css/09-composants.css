@@ -37,6 +37,39 @@
   overflow: hidden;
   min-height: 54px;
 }
+.sprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 2px 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.sprow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sprow svg {
+  width: 14px;
+  height: 14px;
+}
+.sprow button {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 4px;
+}
+.seg > button[data-a='sup'],
+.seg > button[data-a='sdown'] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .seg.x4 {
   grid-template-columns: 58px minmax(0, 1fr) 58px 64px;
 }

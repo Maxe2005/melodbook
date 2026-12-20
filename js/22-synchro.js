@@ -14,9 +14,9 @@
      - 'p' (perso seulement) : un document complet dans « Mes chansons » ;
      - 'g' (groupe seulement) : un document dans Mélod’IMT, rien dans « Mes chansons » ;
      - 'c' (commune) : le document du groupe, plus dans « Mes chansons » un simple renvoi
-       { ref: 'g', perso: {fav, shift, fl, opened, voice, ann, gcapo} } au même identifiant (couche personnelle).
+       { ref: 'g', perso: {fav, shift, fl, opened, voice, ann, gcapo, spd} } au même identifiant (couche personnelle).
    Deux versions = deux chansons liées par twin : une 'p' et une 'g'. Une liste du groupe porte grp: 'melodimt'.
-   Le favori, la transposition, la date d'ouverture, ma voix, le capo (vue Guitariste) et les annotations perso ne vont jamais au groupe.
+   Le favori, la transposition, la date d'ouverture, ma voix, le capo (vue Guitariste), la vitesse de défilement retenue (spd) et les annotations perso ne vont jamais au groupe.
    Une chanson commune suit le groupe toute seule (avance automatique, annoncée).
    Verrou : un admin verrouille une chanson du groupe (champ lk du document), les règles refusent alors
    l'écriture des autres membres. Réglages du compte : users/{uid}/prefs/compte = { j, u }.
@@ -40,7 +40,7 @@ const CLOUD_ON = !!(typeof FIREBASE_CONFIG === 'object' && FIREBASE_CONFIG && FI
 const GROUP = { id: 'melodimt', name: 'Mélod’IMT' };
 /* couche personnelle d'une chanson (jamais envoyée au groupe) */
 /* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
-const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo'];
+const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd'];
 /* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
 const PERSO_UP = PERSO.filter(f => f !== 'opened');
 const LIBS = ['me', 'g'];
@@ -586,6 +586,7 @@ function clPersoOf(x) {
   const o = { fav: !!x.fav, shift: x.shift || 0 };
   if (x.voice) o.voice = x.voice;
   if (x.gcapo) o.gcapo = x.gcapo;
+  if (x.spd) o.spd = x.spd;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
   const out = {};
   for (const key of Object.keys(o).sort()) out[key] = o[key];
@@ -596,6 +597,7 @@ function clPersoApply(x, p) {
   p = p && typeof p === 'object' ? p : {};
   const sh = Math.round(+p.shift),
     gc = Math.round(+p.gcapo),
+    sp = Math.round(+p.spd * 4) / 4,
     v = typeof p.voice === 'string' ? p.voice.slice(0, 40).trim() : '',
     ann = sanAnn(p.ann);
   x.fav = p.fav === true;
@@ -607,6 +609,8 @@ function clPersoApply(x, p) {
   else delete x.voice;
   if (gc > 0 && gc <= 11) x.gcapo = gc;
   else delete x.gcapo;
+  if (sp >= 1 && sp <= 10) x.spd = sp;
+  else delete x.spd;
   if (ann.length) x.ann = ann;
   else delete x.ann;
 }
