@@ -4,18 +4,18 @@
      nom (« Alto » → « alto ») : le format texte désigne les voix par leur nom, et une relecture du texte
      (mode Texte de l'éditeur, fusion) retrouve ainsi les mêmes identifiants.
    - part.voice, line.voice : identifiant d'une voix, ou « * » pour Tous.
-   - line.tag : indication sur la ligne principale (« solo », « tutti »…).
-   - line.vx : [{v, tag?, segs: [{p, t}]}] : lignes secondaires sous les paroles ; chaque morceau de texte t
+   - line.vx : [{v, segs: [{p, t}]}] : lignes secondaires sous les paroles ; chaque morceau de texte t
      est placé à la position de caractère p des paroles, exactement comme les accords.
    Format texte (ChordPro adapté) :
    - {voices: Lead #c8487e, Alto, Basse} : liste des voix (couleur facultative) ;
    - ## Refrain &Tous x2 @1:23 : partie attribuée ;
-   - [G]Je t'ai cherché par[D]tout &Alto <solo> : ligne attribuée, avec une indication ;
+   - [G]Je t'ai cherché par[D]tout &Alto : ligne attribuée ;
    - &Alto     ouh          ouh : ligne secondaire alignée par des espaces sous la ligne principale telle
      qu'elle est écrite (les crochets d'accords comptent) ;
    - &Alto: Je t'ai cherché : même chose, mais les colonnes partent après « : » (pour un texte qui commence
      sous le début de la ligne, là où le nom de la voix prend la place) ;
-   - &Alto <bouche fermée>   mmm : indication sur une ligne secondaire.
+   Indications (specs 4.1, Q6) : « <solo> » en fin de ligne ou après « &Alto » est encore lu sans erreur, puis
+   ignoré ; il n'est plus écrit, et normalizeSong retire line.tag et vx[].tag des anciennes données.
    Les espaces d'un nom de voix s'écrivent « _ » après « & ». */
 
 const VX_ALL = '*';
@@ -108,7 +108,7 @@ function vxParseLine(l) {
     re = /\S+(?: \S+)*/g;
   let w;
   while ((w = re.exec(m[5]))) segs.push({ col: rel ? w.index : off + w.index, t: w[0].slice(0, 200) });
-  return { name: m[2], tag: (m[3] || '').trim(), segs };
+  return { name: m[2], segs };
 }
 /* Rattache une ligne de voix lue à la ligne principale ln. col2p : colonne → position dans les paroles */
 function vxAttach(ln, r, ctx, col2p) {
@@ -116,18 +116,19 @@ function vxAttach(ln, r, ctx, col2p) {
   if (!v) return;
   const segs = r.segs.map(g => ({ p: Math.max(0, col2p(g.col)), t: g.t })).slice(0, 40);
   const e = { v, segs };
-  if (r.tag) e.tag = r.tag;
   (ln.vx = ln.vx || []).push(e);
   const mx = segs.length ? Math.max(...segs.map(g => g.p)) : -1;
   if (ln.text.length < mx + 1) ln.text = ln.text.padEnd(mx + 1, ' ');
   if (ln.vx.length > 8) ln.vx.length = 8;
 }
-/* Fin d'une ligne principale : « &Alto » et « <solo » » ; rend le texte sans eux */
+/* Fin d'une ligne principale : « &Alto » ; une ancienne indication « <solo> » est lue puis ignorée.
+   Rend le texte sans eux */
 function vxLineSuffix(t, ln, ctx) {
+  let tag = false;
   for (let k = 0; k < 2; k++) {
     let m = t.match(/^(.*\S)\s+<([^<>]{1,30})>$/);
-    if (m && !ln.tag) {
-      ln.tag = m[2].trim();
+    if (m && !tag) {
+      tag = true;
       t = m[1];
       continue;
     }
@@ -164,14 +165,13 @@ const vxRefSuffix = (s, id) => {
   const n = id ? vxRefName(s, id) : '';
   return n ? ' &' + n : '';
 };
-const vxTagSuffix = t => (t ? ` <${t}>` : '');
 /* Lignes « &Nom … » d'une ligne principale. col(p) : colonne de la position p dans la ligne écrite */
 function vxLinesText(s, ln, col) {
   const out = [];
   for (const e of ln.vx || []) {
     const n = vxRefName(s, e.v);
     if (!n || !e.segs.length) continue;
-    const pre = '&' + n + vxTagSuffix(e.tag),
+    const pre = '&' + n,
       segs = [...e.segs].sort((a, b) => a.p - b.p),
       c0 = col(segs[0].p),
       abs = c0 >= pre.length + 1;
@@ -215,13 +215,6 @@ function vxSanVoices(arr) {
   return out;
 }
 const vxOkRef = (voices, v) => v === VX_ALL || voices.some(x => x.id === v);
-const vxSanTag = t =>
-  typeof t === 'string'
-    ? t
-        .replace(/[<>\n]/g, '')
-        .trim()
-        .slice(0, 30)
-    : '';
 function vxSanPart(p, voices) {
   const o = voices.length && vxOkRef(voices, p.voice) ? { voice: p.voice } : {};
   // R2 : note de départ d'une partie de paroles ; drapeau « Mélodie chantée » et voix liées d'une partition
@@ -236,30 +229,24 @@ function vxSanPart(p, voices) {
 }
 function vxSanLine(l, voices) {
   if (l.k && l.k !== 'l') return {};
-  const o = {},
-    tag = vxSanTag(l.tag);
-  if (tag) o.tag = tag;
+  // les indications (line.tag, vx[].tag) ne sont plus gardées (specs 4.1, Q6)
+  const o = {};
   if (!voices.length) return o;
   if (vxOkRef(voices, l.voice)) o.voice = l.voice;
   if (Array.isArray(l.vx)) {
     const vx = l.vx
       .filter(e => e && vxOkRef(voices, e.v) && Array.isArray(e.segs))
       .slice(0, 8)
-      .map(e => {
-        const x = {
-          v: e.v,
-          segs: e.segs
-            .filter(g => g && typeof g.t === 'string' && g.t.trim() && Number.isFinite(+g.p) && g.p >= 0)
-            .slice(0, 40)
-            .map(g => ({
-              p: Math.min(5000, Math.floor(g.p)),
-              t: g.t.replace(/\s+/g, ' ').trim().slice(0, 200)
-            }))
-        };
-        const tg = vxSanTag(e.tag);
-        if (tg) x.tag = tg;
-        return x;
-      })
+      .map(e => ({
+        v: e.v,
+        segs: e.segs
+          .filter(g => g && typeof g.t === 'string' && g.t.trim() && Number.isFinite(+g.p) && g.p >= 0)
+          .slice(0, 40)
+          .map(g => ({
+            p: Math.min(5000, Math.floor(g.p)),
+            t: g.t.replace(/\s+/g, ' ').trim().slice(0, 200)
+          }))
+      }))
       .filter(e => e.segs.length);
     if (vx.length) o.vx = vx;
   }
@@ -294,7 +281,6 @@ function vxChip(s, id, cls = '') {
   if (!v) return '';
   return `<span class="vtag${cls}"${v.color ? ` style="--vc:${esc(v.color)}"` : ''}>${esc(v.name)}</span>`;
 }
-const vxInd = t => (t ? `<span class="vind">${esc(t)}</span>` : '');
 function vxPartChip(s, p) {
   return vxShown() && p.voice ? vxChip(s, p.voice, ' vpart') : '';
 }
@@ -302,7 +288,7 @@ function vxPartChip(s, p) {
    quand les voix secondaires sont masquées) */
 function vxNeeded(ln, s) {
   if (ln.k !== 'l') return false;
-  if (vxShown() && !!((ln.vx && ln.vx.length) || ln.voice || ln.tag)) return true;
+  if (vxShown() && !!((ln.vx && ln.vx.length) || ln.voice)) return true;
   return !!s && !!ln.vx && ln.vx.some(e => vxRole(s, e.v) === 'me');
 }
 /* une ligne de voix secondaire est-elle affichée ? Ma voix toujours (vue Chanteur) ; les autres selon les
@@ -341,7 +327,7 @@ function vxUnitsHTML(ln, s, tr, st, en) {
       const g = e.segs.filter(x => x.p === a);
       if (!g.length) return null;
       const v = vxVoice(s, e.v),
-        lead = firstOf.get(ri) === a ? `<em class="vn">${esc(v.name)}</em>${vxInd(e.tag)}` : '';
+        lead = firstOf.get(ri) === a ? `<em class="vn">${esc(v.name)}</em>` : '';
       /* le texte d'une voix ne pousse pas les paroles : il déborde sur la suite de sa rangée, sauf en fin de ligne */
       const ro = vxRole(s, e.v);
       return `<i class="vr on${a < lastA ? ' fl' : ''}${ro ? ' ' + ro : ''}"${v.color ? ` style="--vc:${esc(v.color)}"` : ''}><span class="vt">${lead}${esc(g.map(x => x.t).join(' '))}</span>&#8203;</i>`;
@@ -357,7 +343,6 @@ function vxUnitsHTML(ln, s, tr, st, en) {
       h += `<span class="u">${cc !== null ? chordB(cc) : ''}<span>${pc ? esc(pc) : '&#8203;'}</span>${empty()}</span>`;
     });
   });
-  if (ln.tag) h += `<span class="u"><span>${vxInd(ln.tag)}</span>${empty()}</span>`;
   return `${st}${h}${en}`;
 }
 /* Ligne faite seulement de voix secondaires (pas de paroles ni d'accords) */
@@ -372,18 +357,11 @@ const vxOnly = ln => !ln.text.trim() && !ln.ch.length && !!(ln.vx && ln.vx.lengt
    État : E.vk (saisie en cours {pi, li, ri, si, p, val}), E.vmove (mots à déplacer {pi, li, ri, si}),
    S.vxv (fenêtre d'une voix de la chanson), S.vxr (ligne de voix ouverte {pi, li, ri}). */
 const VX_SUG = ['Lead', 'Alto', 'Soprano', 'Ténor', 'Basse', 'Chœurs'];
-const VX_TAGS = ['solo', 'tutti', 'bouche fermée', 'ad lib'];
 const VX_WORDS = ['ouh', 'mmm', 'ah', 'oh', 'hey'];
 /* les caractères qui ont un sens dans le format texte ne vont pas dans un nom */
 const vxCleanName = n =>
   String(n || '')
     .replace(/[:&<>_#,{}[\]]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 30);
-const vxCleanTag = t =>
-  String(t || '')
-    .replace(/[<>\n&]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 30);
@@ -447,10 +425,10 @@ function vxEdClean(d) {
     if (p.voice && !ok(p.voice)) delete p.voice;
     for (const l of p.lines || []) {
       if (l.voice && !ok(l.voice)) delete l.voice;
-      if (!l.tag) delete l.tag;
+      delete l.tag;
       if (l.vx) {
         l.vx = l.vx.filter(e => ok(e.v) && e.segs && e.segs.length);
-        for (const e of l.vx) if (!e.tag) delete e.tag;
+        for (const e of l.vx) delete e.tag;
         if (!l.vx.length) delete l.vx;
       }
     }
@@ -477,12 +455,11 @@ function vxJoin(pv, ln, off) {
   pv.vx = pv.vx || [];
   for (const e of ln.vx) {
     const segs = e.segs.map(g => ({ ...g, p: g.p + off })),
-      same = pv.vx.find(x => x.v === e.v && (x.tag || '') === (e.tag || ''));
+      same = pv.vx.find(x => x.v === e.v);
     if (same) same.segs = same.segs.concat(segs).slice(0, 40);
     else if (pv.vx.length < 8) pv.vx.push({ ...e, segs });
   }
   if (!pv.voice && ln.voice) pv.voice = ln.voice;
-  if (!pv.tag && ln.tag) pv.tag = ln.tag;
 }
 
 /* --- affichage dans l'éditeur --- */
@@ -500,7 +477,7 @@ function vxEdMetaHTML(d) {
 const vxEdName = (d, id) => (vxVoice(d, id) || { name: '' }).name;
 function vxEdLineVal(ln) {
   const a = ln.voice ? vxEdName(E.draft, ln.voice) : '';
-  return esc([a, ln.tag].filter(Boolean).join(' · ') || 'Aucune');
+  return esc(a || 'Aucune');
 }
 const vxEdPartVal = p => esc((p.voice && vxEdName(E.draft, p.voice)) || 'Aucune');
 function vxEdPartChip(p, pi) {
@@ -508,8 +485,8 @@ function vxEdPartChip(p, pi) {
   return `<button class="evl evp" data-a="vxppage" data-pi="${pi}" aria-label="Voix de la partie">${vxChip(E.draft, p.voice)}</button>`;
 }
 function vxEdLineChip(l, pi, li) {
-  if (!E || !l || l.k !== 'l' || !(l.voice || l.tag)) return '';
-  return `<button class="evl" data-a="vxlpage" data-pi="${pi}" data-li="${li}" aria-label="Voix et indication de la ligne">${l.voice ? vxChip(E.draft, l.voice) : ''}${vxInd(l.tag)}</button>`;
+  if (!E || !l || l.k !== 'l' || !l.voice || !vxVoice(E.draft, l.voice)) return '';
+  return `<button class="evl" data-a="vxlpage" data-pi="${pi}" data-li="${li}" aria-label="Voix de la ligne">${vxChip(E.draft, l.voice)}</button>`;
 }
 /* rangées des voix sous une ligne de paroles (mode Paroles) : une case par lettre, alignée sur le texte */
 function vxEdRows(ln, pi, li) {
@@ -534,7 +511,7 @@ function vxEdRows(ln, pi, li) {
       }
       const W = Math.max(ln.text.length + 2, col + 2);
       while (col < W) h += blank(col++);
-      return `<div class="evx" data-pi="${pi}" data-li="${li}" data-ri="${ri}"${v && v.color ? ` style="--vc:${esc(v.color)}"` : ''}><span class="evr" role="group" aria-label="Voix ${esc(v ? v.name : '')} : touche une case pour placer des mots">${h}</span><button class="evn" data-a="vxrow" data-pi="${pi}" data-li="${li}" data-ri="${ri}">${esc(v ? v.name : '?')}${e.tag ? ` · <i>${esc(e.tag)}</i>` : ''}</button></div>`;
+      return `<div class="evx" data-pi="${pi}" data-li="${li}" data-ri="${ri}"${v && v.color ? ` style="--vc:${esc(v.color)}"` : ''}><span class="evr" role="group" aria-label="Voix ${esc(v ? v.name : '')} : touche une case pour placer des mots">${h}</span><button class="evn" data-a="vxrow" data-pi="${pi}" data-li="${li}" data-ri="${ri}">${esc(v ? v.name : '?')}</button></div>`;
     })
     .join('');
 }
@@ -592,7 +569,7 @@ function vxPlaceRender(first) {
     w = t.slice(a, b).replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
   }
   const sug = [...new Set([w, ...VX_WORDS].filter(Boolean))];
-  const h = `<div class="pk vxpk"${v && v.color ? ` style="--vc:${esc(v.color)}"` : ''}><div class="pktop"><p class="sm vxpkt">${v ? `${vxDot(v.color)}Voix&nbsp;<b>${esc(v.name)}</b>` : 'Voix'}${e.tag ? ` · ${esc(e.tag)}` : ''}</p><div class="pkh"><button class="ib" data-a="vxpl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="vxpr" aria-label="Une lettre à droite">${ic('right')}</button></div>
+  const h = `<div class="pk vxpk"${v && v.color ? ` style="--vc:${esc(v.color)}"` : ''}><div class="pktop"><p class="sm vxpkt">${v ? `${vxDot(v.color)}Voix&nbsp;<b>${esc(v.name)}</b>` : 'Voix'}</p><div class="pkh"><button class="ib" data-a="vxpl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="vxpr" aria-label="Une lettre à droite">${ic('right')}</button></div>
   <input type="text" id="vxv" value="${esc(K.val)}" placeholder="Mots de la voix : ouh, mmm, écho…" autocomplete="off" spellcheck="false" maxlength="200" aria-label="Mots de la voix"></div>
   <div class="pkc">${sug.map(x => `<button data-a="vxuse" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
   <div class="g3 pkact">${K.si >= 0 ? `<button class="big dan" data-a="vxdel">${ic('trash')}Retirer</button><button class="big" data-a="vxmove">${ic('move')}Déplacer</button>` : `<button class="big" data-a="mclose">Annuler</button><span></span>`}<button class="big acc" data-a="vxok">${ic('check')}Placer</button></div></div>`;
@@ -662,26 +639,44 @@ const vxChips = (a, cur, opts) =>
         `<button data-a="${a}" data-v="${esc(v)}" class="${(cur || '') === v ? 'on' : ''}">${c ? vxDot(c) : ''}${esc(l)}</button>`
     )
     .join('')}</div>`;
-const vxRefOpts = (d, none) => [
-  ...(none ? [['', none]] : []),
-  ...((d.voices || []).length ? [[VX_ALL, 'Tous']] : []),
-  ...(d.voices || []).map(v => [v.id, v.name, v.color]),
-  ['+', '+ Nouvelle']
-];
-function vxTagRow(a, cur) {
-  const other = cur && !VX_TAGS.includes(cur) ? cur : '';
-  return srow(
-    'Indication',
-    `<div class="chips vxchips">${[['', 'Non'], ...VX_TAGS.map(x => [x, x])]
-      .map(
-        ([v, l]) =>
-          `<button data-a="${a}" data-v="${esc(v)}" class="${(cur || '') === v ? 'on' : ''}">${esc(l)}</button>`
-      )
-      .join(
-        ''
-      )}<input type="text" class="repin vxtagin${other ? ' on' : ''}" data-r="${a}" maxlength="30" placeholder="Autre…" aria-label="Autre indication" value="${esc(other)}" style="width:110px"></div>`
-  );
+/* Choix d'une voix en liste verticale (specs 4.1, 4.2), pensé pour 5 à 10 voix ou plus : en haut « Aucune »
+   et « Tous », puis une ligne par voix (pastille, nom, coche), et « + Nouvelle voix » en bas. Au-delà de
+   8 voix, un champ « Chercher une voix ». Même composant pour la voix d'une ligne, d'une partie, d'une
+   ligne de voix et Ma voix (27-vues.js).
+   o : {a (action des lignes, data-v = identifiant, '' pour Aucune, '+' pour Nouvelle voix), cur, voices,
+   none (libellé de « Aucune », ou rien), all (proposer Tous), add (proposer Nouvelle voix)} */
+const VX_PICK_FIND = 8;
+function vxPickList(o) {
+  const vs = o.voices || [],
+    cur = o.cur || '';
+  const row = (v, label, dot, cls = '') =>
+    `<button class="vplr${cls}${cur === v ? ' on' : ''}" data-a="${o.a}" data-v="${esc(v)}" role="option" aria-selected="${cur === v}">${dot}<span>${esc(label)}</span>${cur === v ? ic('check') : ''}</button>`;
+  return `<div class="vpl" role="listbox" aria-label="Voix">${
+    vs.length > VX_PICK_FIND
+      ? `<input type="search" class="vplq" placeholder="Chercher une voix" aria-label="Chercher une voix" autocomplete="off">`
+      : ''
+  }${o.none ? row('', o.none, '<i class="vdot vnone"></i>') : ''}${o.all && vs.length ? row(VX_ALL, 'Tous', '<i class="vdot vall"></i>') : ''}${vs
+    .map(v => row(v.id, v.name, vxDot(v.color), ' vplv'))
+    .join('')}${
+    o.add
+      ? `<button class="vplr vpladd" data-a="${o.a}" data-v="+">${ic('plus')}<span>Nouvelle voix</span></button>`
+      : ''
+  }<p class="sm vplno" hidden>Aucune voix de ce nom.</p></div>`;
 }
+/* recherche dans la liste : les voix dont le nom contient le texte */
+document.addEventListener('input', e => {
+  const q = e.target;
+  if (!q.classList || !q.classList.contains('vplq')) return;
+  const k = vxSlug(q.value).replace(/-/g, ' ').trim(),
+    box = q.closest('.vpl');
+  let n = 0;
+  $$('.vplv', box).forEach(b => {
+    const on = !k || vxSlug(b.textContent).replace(/-/g, ' ').includes(k);
+    b.hidden = !on;
+    if (on) n++;
+  });
+  $('.vplno', box).hidden = n > 0;
+});
 function vxVoiceModal(id, ret) {
   const d = E.draft,
     v = id ? (d.voices || []).find(x => x.id === id) : null;
@@ -723,6 +718,9 @@ function vxApplyRet(ret, id) {
   } else if (ret.k === 'rowv') {
     const e = vxRowOf(ret);
     if (e) e.v = id;
+  } else if (ret.k === 'vxa' && E.vxa) {
+    E.vxa.v = vxaLast = id;
+    E.vxa.gk = -1;
   }
 }
 const vxRowOf = r => {
@@ -730,11 +728,8 @@ const vxRowOf = r => {
   return ln && ln.vx && ln.vx[r.ri];
 };
 function vxAfterRet(ret) {
-  if (!ret) return rEdit();
-  if (ret.k === 'part') return (rEdit(), vxPartPage(ret.pi));
-  if (ret.k === 'line') return (rEdit(), vxLinePage(ret.pi, ret.li));
-  if (ret.k === 'rowv') return (rEdit(), vxRowPage(ret.pi, ret.li, ret.ri));
-  if (ret.k === 'row') return vxRowAdded(ret.pi, ret.li);
+  if (ret && ret.k === 'row') return vxRowAdded(ret.pi, ret.li);
+  rEdit();
 }
 function vxRowAdded(pi, li) {
   closeModal();
@@ -744,20 +739,35 @@ function vxRowAdded(pi, li) {
   if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   toast('Touche une case sous les paroles pour placer les mots de la voix');
 }
+/* fenêtre « Voix de … » : la liste, et un toucher choisit la voix et ferme la fenêtre */
+function vxPickModal(title, sub, back, o, foot = '') {
+  modal(`${mhead(title, sub, 'mclose', back)}${vxPickList({ voices: E.draft.voices, ...o })}${foot}`);
+  requestAnimationFrame(() => {
+    const q = $('#modal .vplq');
+    if (q && wide()) q.focus();
+  });
+}
 function vxPartPage(pi) {
   const p = E.draft.parts[pi];
   S.pm = pi;
-  modal(`${mhead('Voix de la partie', esc(p.name), 'mclose', 'vxpback')}
-  <p class="sm" style="margin:0 0 10px">Qui chante toute la partie (« Refrain : Tous »). Une ligne peut avoir sa propre voix.</p>
-  <div class="sgrp">${srow('Chantée par', vxChips('vxpset', p.voice, vxRefOpts(E.draft, 'Non')))}</div>`);
+  vxPickModal(
+    'Voix de la partie',
+    esc(p.name),
+    'vxpback',
+    { a: 'vxpset', cur: p.voice, none: 'Aucune', all: true, add: true },
+    `<p class="sm vplft">Qui chante toute la partie (« Refrain : Tous »). Une ligne peut avoir sa propre voix.</p>`
+  );
 }
 function vxLinePage(pi, li) {
   const ln = lineOf(pi, li);
   S.lm = { pi, li };
-  modal(`${mhead('Voix et indication', 'Ligne ' + (li + 1) + ' · ' + esc(E.draft.parts[pi].name), 'mclose', 'vxlback')}
-  <div class="sgrp">${srow('Chantée par', vxChips('vxlset', ln.voice, vxRefOpts(E.draft, 'Non')))}
-  ${vxTagRow('vxltag', ln.tag)}</div>
-  <p class="sm" style="margin:10px 0 0">Pour une harmonie, un écho ou des « ouh » sous les paroles : « Ligne de voix » dans le menu de la ligne.</p>`);
+  vxPickModal(
+    'Voix de la ligne',
+    'Ligne ' + (li + 1) + ' · ' + esc(E.draft.parts[pi].name),
+    'vxlback',
+    { a: 'vxlset', cur: ln.voice, none: 'Aucune', all: true, add: true },
+    `<p class="sm vplft">Beaucoup de lignes à attribuer : « Attribuer les voix » dans les outils de l’éditeur. Pour une harmonie ou un écho sous les paroles : « Ligne de voix » dans le menu de la ligne.</p>`
+  );
 }
 function vxRowPage(pi, li, ri) {
   const ln = lineOf(pi, li),
@@ -770,15 +780,29 @@ function vxRowPage(pi, li, ri) {
     e.segs.length ? tile('vxrclr', 'erase', 'Effacer les mots') : '',
     tile('vxrdel', 'trash', 'Supprimer la ligne de voix', '', 'dan')
   ])}
-  <div class="sgrp">${srow('Voix', vxChips('vxrset', e.v, vxRefOpts(E.draft)))}
-  ${vxTagRow('vxrtag', e.tag)}</div>`);
+  <div class="sgrp">${snav('vxrvpage', 'music', 'Voix', esc(vxEdName(E.draft, e.v)))}</div>`);
+}
+function vxRowVoicePage() {
+  const R = S.vxr,
+    e = vxRowOf(R);
+  if (!e) return closeModal();
+  vxPickModal('Voix de la ligne de voix', 'Sous la ligne ' + (R.li + 1), 'vxrback', {
+    a: 'vxrset',
+    cur: e.v,
+    all: true,
+    add: true
+  });
 }
 function vxAddPage(pi, li) {
   S.lm = { pi, li };
   if (!(E.draft.voices || []).length) return vxVoiceModal('', { k: 'row', pi, li });
-  modal(`${mhead('Ligne de voix', 'Sous la ligne ' + (li + 1), 'mclose', 'vxlback')}
-  <p class="sm" style="margin:0 0 10px">Choisis la voix qui chante sous ces paroles ; tu placeras ensuite ses mots lettre par lettre, comme les accords.</p>
-  <div class="sgrp">${srow('Voix', vxChips('vxaddv', '', vxRefOpts(E.draft)))}</div>`);
+  vxPickModal(
+    'Ligne de voix',
+    'Sous la ligne ' + (li + 1),
+    'vxlback',
+    { a: 'vxaddv', all: true, add: true },
+    `<p class="sm vplft">Choisis la voix qui chante sous ces paroles ; tu placeras ensuite ses mots lettre par lettre, comme les accords.</p>`
+  );
 }
 
 Object.assign(A, {
@@ -831,6 +855,7 @@ Object.assign(A, {
       'Retirer',
       () => {
         mut(() => vxDropVoice(E.draft, V.id), false);
+        if (E.vxa && E.vxa.v === V.id) E.vxa.v = vxaFirst();
         rEdit();
       }
     );
@@ -841,12 +866,12 @@ Object.assign(A, {
     const pi = S.pm,
       v = b.dataset.v;
     if (v === '+') return vxVoiceModal('', { k: 'part', pi });
+    closeModal();
     mut(() => {
       const p = E.draft.parts[pi];
       if (v) p.voice = v;
       else delete p.voice;
     });
-    vxPartPage(pi);
   },
   vxlpage: b => {
     const pi = b.dataset.pi != null ? +b.dataset.pi : S.lm.pi,
@@ -858,23 +883,13 @@ Object.assign(A, {
     const { pi, li } = S.lm,
       v = b.dataset.v;
     if (v === '+') return vxVoiceModal('', { k: 'line', pi, li });
+    closeModal();
     mut(() => {
       const ln = lineOf(pi, li);
       if (v) ln.voice = v;
       else delete ln.voice;
     }, false);
     rLine(pi, li);
-    vxLinePage(pi, li);
-  },
-  vxltag: b => {
-    const { pi, li } = S.lm;
-    mut(() => {
-      const ln = lineOf(pi, li);
-      if (b.dataset.v) ln.tag = b.dataset.v;
-      else delete ln.tag;
-    }, false);
-    rLine(pi, li);
-    vxLinePage(pi, li);
   },
   vxadd: () => {
     const { pi, li } = S.lm;
@@ -888,27 +903,18 @@ Object.assign(A, {
     vxRowAdded(pi, li);
   },
   vxrow: b => vxRowPage(+b.dataset.pi, +b.dataset.li, +b.dataset.ri),
+  vxrvpage: () => vxRowVoicePage(),
+  vxrback: () => vxRowPage(S.vxr.pi, S.vxr.li, S.vxr.ri),
   vxrset: b => {
     const R = S.vxr,
       v = b.dataset.v;
     if (v === '+') return vxVoiceModal('', { k: 'rowv', ...R });
+    closeModal();
     mut(() => {
       const e = vxRowOf(R);
       if (e) e.v = v;
     }, false);
     rLine(R.pi, R.li);
-    vxRowPage(R.pi, R.li, R.ri);
-  },
-  vxrtag: b => {
-    const R = S.vxr;
-    mut(() => {
-      const e = vxRowOf(R);
-      if (!e) return;
-      if (b.dataset.v) e.tag = b.dataset.v;
-      else delete e.tag;
-    }, false);
-    rLine(R.pi, R.li);
-    vxRowPage(R.pi, R.li, R.ri);
   },
   vxrmv: b => {
     const R = S.vxr,
@@ -1037,9 +1043,273 @@ document.addEventListener('keydown', e => {
     }
   }
 });
-/* indication libre (« +3 au-dessus ») */
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (!t.classList || !t.classList.contains('vxtagin') || !E) return;
-  A[t.dataset.r]({ dataset: { v: vxCleanTag(t.value) } });
+/* ---------- mode « Attribuer les voix » (V3, specs 4.1, 4.1) ----------
+   Dans l'éditeur, modes Accords et Paroles : une barre de pastilles (une par voix, puis Tous, Effacer et
+   Nouvelle voix), en bas sur téléphone (à la place de la barre du plan), en haut du volet sur grand écran.
+   Toucher une ligne de paroles lui donne la voix choisie (line.voice), la retoucher avec la même voix la
+   retire ; toucher l'en-tête d'une partie attribue la partie (part.voice). Maj+clic : toutes les lignes
+   depuis le dernier toucher. Touches 1 à 9 : choisir une voix. Les autres commandes de l'éditeur sont
+   désactivées. Chaque toucher est une étape d'annulation, regroupée avec la précédente si elles se suivent
+   de moins d'une seconde sur la même voix. Sortie : Terminé, Échap ou retour.
+   État : E.vxa = {v (voix choisie : identifiant, « * » Tous, VXA_CLR Effacer, null rien), last ({pi, li} du
+   dernier toucher), gs (haut de la pile d'annulation après le dernier toucher), gv, gt (pour regrouper)}.
+   vxaLast : dernière voix choisie, reprise à la prochaine ouverture. */
+ICONS.brush = 'M14 4.5l5.5 5.5L11 18.5 5.5 13zM5.5 13C3 13 2.5 15 2.5 17c0 1.5-.5 2.5-1 3 3 .5 6.5 0 7.8-1.8';
+const VXA_CLR = '-';
+let vxaLast = '';
+function vxaFirst() {
+  const vs = (E && E.draft.voices) || [];
+  if (vs.some(v => v.id === vxaLast)) return vxaLast;
+  return vs.length ? vs[0].id : null;
+}
+function vxaOpen() {
+  if (!E || E.mode === 'text') return;
+  closeModal();
+  const ae = document.activeElement;
+  if (ae && ae !== document.body && ae.blur) ae.blur();
+  E.pk = null;
+  E.moving = null;
+  E.vmove = null;
+  E.vxa = { v: vxaFirst(), last: null, gs: null, gv: null, gt: 0 };
+  rEdit();
+  // sans voix : on commence par en créer une, avec les suggestions (Lead, Alto…)
+  if (!(E.draft.voices || []).length) vxVoiceModal('', { k: 'vxa' });
+}
+function vxaClose() {
+  if (!E || !E.vxa) return;
+  E.vxa = null;
+  rEdit();
+}
+function vxaPick(v) {
+  if (!E || !E.vxa) return;
+  E.vxa.v = v;
+  if (v !== VXA_CLR && v !== VX_ALL) vxaLast = v;
+  vxaBarRefresh();
+}
+/* une étape d'annulation par toucher, regroupée si même voix et moins d'une seconde */
+function vxaStep(fn) {
+  const X = E.vxa,
+    now = Date.now(),
+    top = () => E.undo[E.undo.length - 1],
+    grp = X.gs !== null && X.gs === top() && X.gv === X.v && now - X.gt < 1000,
+    before = JSON.stringify(E.draft);
+  fn();
+  if (JSON.stringify(E.draft) === before) return false;
+  if (!grp) {
+    E.undo.push(before);
+    if (E.undo.length > 200) E.undo.shift();
+  }
+  E.redo = [];
+  E.dirty = true;
+  X.gs = top();
+  X.gv = X.v;
+  X.gt = now;
+  updUndo();
+  edRailRefresh();
+  return true;
+}
+const vxaOk = (pi, li) => {
+  const p = E.draft.parts[pi],
+    ln = p && p.kind !== 'staff' && p.lines[li];
+  return !!ln && ln.k === 'l';
+};
+/* lignes de paroles de a à b (dans l'ordre de la chanson, bornes comprises) */
+function vxaBetween(a, b) {
+  if (a.pi > b.pi || (a.pi === b.pi && a.li > b.li)) [a, b] = [b, a];
+  const out = [];
+  for (let pi = a.pi; pi <= b.pi; pi++) {
+    const p = E.draft.parts[pi];
+    if (!p || p.kind === 'staff' || FOLD.has(p.id)) continue;
+    const l0 = pi === a.pi ? a.li : 0,
+      l1 = pi === b.pi ? b.li : p.lines.length - 1;
+    for (let li = l0; li <= l1; li++) if (vxaOk(pi, li)) out.push([pi, li]);
+  }
+  return out;
+}
+function vxaLine(pi, li, range) {
+  const X = E.vxa,
+    v = X.v;
+  if (!vxaOk(pi, li)) return;
+  if (v == null) return toast('Crée d’abord une voix : « Nouvelle voix »');
+  const set = (ln, val) => {
+    if (val) ln.voice = val;
+    else delete ln.voice;
+  };
+  if (range && X.last && vxaOk(X.last.pi, X.last.li)) {
+    const all = vxaBetween(X.last, { pi, li });
+    vxaStep(() => all.forEach(([a, b]) => set(lineOf(a, b), v === VXA_CLR ? '' : v)));
+    rEditBody();
+  } else {
+    const ln = lineOf(pi, li);
+    vxaStep(() => set(ln, v === VXA_CLR || ln.voice === v ? '' : v));
+    rLine(pi, li);
+  }
+  X.last = { pi, li };
+}
+function vxaPart(pi) {
+  const X = E.vxa,
+    v = X.v,
+    p = E.draft.parts[pi];
+  if (!p || p.kind === 'staff') return;
+  if (v == null) return toast('Crée d’abord une voix : « Nouvelle voix »');
+  vxaStep(() => {
+    if (v === VXA_CLR || p.voice === v) delete p.voice;
+    else p.voice = v;
+  });
+  rEditBody();
+}
+
+/* --- la barre de voix --- */
+function vxaChipsHTML() {
+  const vs = E.draft.voices || [],
+    c = E.vxa.v,
+    kb = wide();
+  const b = (v, label, dot, k, col) =>
+    `<button class="vxap${c === v ? ' on' : ''}" data-a="vxapick" data-v="${esc(v)}" aria-pressed="${c === v}"${col ? ` style="--vc:${esc(col)}"` : ''}${k ? ` title="Touche ${k}"` : ''}>${dot}<span>${esc(label)}</span>${k && kb ? `<kbd>${k}</kbd>` : ''}</button>`;
+  return `<div class="vxas" role="toolbar" aria-label="Voix à attribuer">${vs
+    .map((v, i) => b(v.id, v.name, vxDot(v.color), i < 9 ? i + 1 : 0, v.color))
+    .join(
+      ''
+    )}${vs.length ? b(VX_ALL, 'Tous', '<i class="vdot vall"></i>') : ''}${b(VXA_CLR, 'Effacer', ic('erase'))}<button class="vxap vxanew" data-a="vxanew">${ic('plus')}<span>Nouvelle voix</span></button></div>`;
+}
+const vxaHint = () =>
+  `Touche une ligne pour lui donner la voix choisie, retouche-la pour l’enlever ; touche le titre d’une partie pour toute la partie.${wide() ? ' Maj+clic : toutes les lignes depuis la dernière. Touches 1 à 9 : choisir une voix. Échap : terminer.' : ''}`;
+function vxaBarRefresh() {
+  if (edRailOn()) edRailRefresh();
+  else rDock();
+}
+/* téléphone, tablette en portrait, volet masqué : la barre prend la place de la barre du plan */
+{
+  const dock0 = rDock;
+  rDock = function (s) {
+    if (!(S.view === 'edit' && E && E.vxa) || edRailOn()) return dock0(s);
+    const d = $('#dock');
+    d.hidden = false;
+    document.body.classList.add('dk');
+    const sc = $('#dock .vxas'),
+      x = sc ? sc.scrollLeft : 0;
+    d.innerHTML = `<div class="vxabar">${vxaChipsHTML()}<button class="btn acc vxadone" data-a="vxadone">${ic('check')}Terminé</button></div>`;
+    if (x) $('#dock .vxas').scrollLeft = x;
+  };
+}
+/* grand écran, volet ouvert : la barre en haut du volet */
+{
+  const rail0 = rEdRail;
+  rEdRail = function () {
+    rail0();
+    if (!E || !E.vxa) return;
+    $('#rail').insertAdjacentHTML(
+      'afterbegin',
+      `<div class="vxarl"><p class="msec">Attribuer les voix</p>${vxaChipsHTML()}<p class="sm">${vxaHint()}</p><button class="btn acc" data-a="vxadone">${ic('check')}Terminé</button></div>`
+    );
+  };
+}
+/* l'éditeur dessiné : barre de couleur sur chaque ligne, commandes désactivées */
+function vxaDecorate() {
+  const ve = $('#v-edit'),
+    on = !!(S.view === 'edit' && E && E.vxa && E.mode !== 'text');
+  if (!ve) return;
+  ve.classList.toggle('vxa', on);
+  if (!on) return;
+  const h = $('#ehint');
+  if (h) h.textContent = vxaHint();
+  const d = E.draft,
+    col = id => (id === VX_ALL ? 'var(--ink)' : (vxVoice(d, id) || {}).color || '');
+  $$('#ebody .el[data-li]').forEach(el => {
+    const pi = +el.dataset.pi,
+      li = +el.dataset.li,
+      ok = vxaOk(pi, li);
+    el.classList.toggle('vxal', ok);
+    el.classList.toggle('vxaoff', !ok);
+    if (!ok) return;
+    const ln = lineOf(pi, li),
+      p = d.parts[pi],
+      v = ln.voice || p.voice || '',
+      c = v ? col(v) : '';
+    el.classList.toggle('vxain', !ln.voice && !!p.voice);
+    if (c) el.style.setProperty('--vc', c);
+    else el.style.removeProperty('--vc');
+  });
+  $$('#ebody .ep').forEach(ep => {
+    const p = d.parts[+ep.dataset.pi],
+      hd = $('.eph', ep);
+    if (!p || !hd) return;
+    hd.classList.toggle('vxah', p.kind !== 'staff');
+    const c = p.voice ? col(p.voice) : '';
+    if (c) hd.style.setProperty('--vc', c);
+    else hd.style.removeProperty('--vc');
+  });
+}
+{
+  const body0 = rEditBody0,
+    line0 = rLine,
+    mode0 = setMode;
+  rEditBody0 = function (...a) {
+    body0.apply(this, a);
+    vxaDecorate();
+  };
+  rLine = function (...a) {
+    line0.apply(this, a);
+    vxaDecorate();
+  };
+  // le mode Texte n'a pas de lignes à toucher : on quitte l'attribution
+  setMode = function (m) {
+    if (m === 'text' && E && E.vxa) E.vxa = null;
+    return mode0(m);
+  };
+}
+/* toucher une ligne ou l'en-tête d'une partie (avant les autres gestionnaires de l'éditeur) */
+document.addEventListener(
+  'click',
+  e => {
+    if (S.view !== 'edit' || !E || !E.vxa || E.mode === 'text') return;
+    const t = e.target;
+    if (!(t instanceof Element) || !t.closest('#ebody') || !$('#modal').hidden) return;
+    if (t.closest('[data-a=fold]')) return; // replier et déplier restent possibles
+    e.preventDefault();
+    e.stopPropagation();
+    const el = t.closest('.el[data-li]'),
+      ph = t.closest('.eph, .evp');
+    if (el) vxaLine(+el.dataset.pi, +el.dataset.li, e.shiftKey);
+    else if (ph) vxaPart(+ph.closest('.ep').dataset.pi);
+  },
+  true
+);
+document.addEventListener(
+  'keydown',
+  e => {
+    if (S.view !== 'edit' || !E || !E.vxa || !$('#modal').hidden) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || editable(e.target)) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      vxaClose();
+    } else if (/^[1-9]$/.test(e.key)) {
+      const v = (E.draft.voices || [])[+e.key - 1];
+      if (!v) return;
+      e.preventDefault();
+      vxaPick(v.id);
+    }
+  },
+  true
+);
+Object.assign(A, {
+  vxaopen: () => (E && E.vxa ? vxaClose() : vxaOpen()),
+  vxadone: () => vxaClose(),
+  vxapick: b => vxaPick(b.dataset.v),
+  vxanew: () => vxVoiceModal('', { k: 'vxa' }),
+  // téléphone, tablette sans volet : menu ⋯ de l'éditeur
+  edmore: () =>
+    modal(
+      `${mhead('Outils de l’éditeur', '')}${tiles([
+        E.mode !== 'text'
+          ? tile('vxaopen', 'brush', E.vxa ? 'Terminer l’attribution' : 'Attribuer les voix')
+          : '',
+        E.vt ? '' : tile('edvt', 'clock', 'Minuter avec la vidéo')
+      ])}${E.mode === 'text' ? '<p class="sm" style="margin:10px 0 0">Attribuer les voix : en mode Accords ou Paroles.</p>' : ''}`
+    ),
+  edvt: () => {
+    closeModal();
+    A.vtopen();
+  }
 });
