@@ -471,3 +471,26 @@ body.stage .sb .stf[data-stc]::after {
 body.stage .sbx.fh {
   padding-left: 16px;
 }
+
+/* en-tête repliable en horizontal (specs 4.2, 4.1) : il ne reste que le titre et la flèche */
+.sh {
+  position: relative;
+}
+.sh .shtog {
+  display: none;
+  position: absolute;
+  top: 12px;
+  right: 0;
+}
+body.fh:not(.stage) .sh .shtog {
+  display: inline-flex;
+}
+body.fh:not(.stage) .sh h1 {
+  padding-right: 44px;
+}
+body.hfold:not(.stage) #songc > :not(.sh):not(.sbx) {
+  display: none;
+}
+body.hfold:not(.stage) .sh > :not(h1):not(.shtog) {
+  display: none;
+}

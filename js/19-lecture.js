@@ -217,6 +217,10 @@ function updFlow() {
   const sb = $('#songc .sb'),
     bx = sb && sb.parentElement;
   document.body.classList.toggle('fh', !!sb && S.view === 'song' && flowH());
+  // en-tête replié (horizontal seulement, réglage par appareil)
+  document.body.classList.toggle('hfold', !!sb && S.view === 'song' && flowH() && !!S.prefs.headFold);
+  const ht = $('#songc .shtog');
+  if (ht) ht.innerHTML = ic(S.prefs.headFold ? 'down' : 'up');
   if (!sb) return;
   const big = flowBig(),
     h = flowH();
@@ -264,15 +268,41 @@ function updFlow() {
     bx.addEventListener(
       'wheel',
       e => {
-        if (!bx.classList.contains('fh') || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        if (!bx.classList.contains('fh')) return;
+        const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        if (!d) return;
         e.preventDefault();
-        bx.scrollLeft += e.deltaY;
+        flowWheel(d, e.deltaMode);
       },
       { passive: false }
     );
-    bx.addEventListener('touchstart', () => (flowTouch = true), { passive: true });
-    bx.addEventListener('touchend', () => {
+    bx.addEventListener(
+      'touchstart',
+      e => {
+        flowTouch = true;
+        const t = e.touches[0];
+        flowTch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: Date.now(), x0: bx.scrollLeft } : null;
+      },
+      { passive: true }
+    );
+    bx.addEventListener('touchend', e => {
       flowTouch = false;
+      const g = flowTch;
+      flowTch = null;
+      const sb = flowEl();
+      if (g && sb && e.changedTouches.length) {
+        // geste horizontal : une colonne pour un geste court, davantage si long ou rapide
+        const dx = g.x - e.changedTouches[0].clientX,
+          dy = Math.abs(g.y - e.changedTouches[0].clientY),
+          dt = Math.max(1, Date.now() - g.t);
+        if (Math.abs(dx) > 12 && Math.abs(dx) > dy) {
+          const st = flowStep(sb),
+            v = Math.abs(dx) / dt, // px par ms
+            n = Math.max(1, Math.round((Math.abs(dx) + v * 300) / st));
+          flowGo(Math.sign(dx), Math.min(n, 6), g.x0);
+          return;
+        }
+      }
       flowSnapLater();
     });
   }
@@ -310,6 +340,46 @@ function flowSnapLater() {
     if (Math.abs(x - sb.scrollLeft) > 1 && sb.scrollLeft < max - 1)
       sb.scrollTo({ left: x, behavior: 'smooth' });
   }, 160);
+}
+/* geste = colonne : cible = colonne de départ + n ; les gestes pendant l'animation s'ajoutent à la cible
+   (file), une molette fine (pavé tactile) cumule ses deltas : une colonne par geste */
+let flowTch = null,
+  flowTgt = null,
+  flowTgtT = 0,
+  flowAcc = 0,
+  flowAccT = 0,
+  flowAccDone = false;
+function flowGo(dir, n = 1, from) {
+  const sb = flowEl();
+  if (!sb) return;
+  const st = flowStep(sb),
+    max = sb.scrollWidth - sb.clientWidth,
+    base = flowTgt !== null && Date.now() - flowTgtT < 450 ? flowTgt : Math.round((from ?? sb.scrollLeft) / st) * st;
+  flowTgt = Math.max(0, base + dir * n * st);
+  flowTgtT = Date.now();
+  clearTimeout(flowSnapT);
+  sb.scrollTo({ left: Math.min(max, flowTgt), behavior: 'smooth' });
+  if (flowTgt > max) flowTgt = Math.floor(max / st) * st + (max % st > 1 ? st : 0);
+}
+function flowWheel(d, mode) {
+  const px = mode === 1 ? d * 33 : mode === 2 ? d * innerHeight : d,
+    now = Date.now();
+  if (now - flowAccT > 160) {
+    flowAcc = 0;
+    flowAccDone = false;
+  }
+  flowAccT = now;
+  // cran de molette (grand delta) : une colonne par cran ; pavé tactile (petits deltas) : une colonne par geste
+  if (Math.abs(px) >= 50 || mode === 1) {
+    flowGo(Math.sign(px), Math.min(3, Math.max(1, Math.round(Math.abs(px) / 120))));
+    flowAccDone = true;
+    return;
+  }
+  flowAcc += px;
+  if (!flowAccDone && Math.abs(flowAcc) > 8) {
+    flowAccDone = true;
+    flowGo(Math.sign(flowAcc), 1);
+  }
 }
 /* avance ou recule de n colonnes ; renvoie false au bord (début ou fin), null hors horizontal */
 function flowTurn(dir, n = 1) {
@@ -668,6 +738,14 @@ function stageOn(on) {
     );
 }
 Object.assign(A, {
+  headfold: () => {
+    const k = anchorKey(flowAnchor());
+    S.prefs.headFold = !S.prefs.headFold;
+    savePrefs();
+    updFlow();
+    flowShow(k);
+    flowA = k;
+  },
   sidetog: () => {
     S.prefs.sideOpen = !railOpen();
     savePrefs();
