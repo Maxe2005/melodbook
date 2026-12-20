@@ -254,6 +254,7 @@ const S = {
     sidePane: 'right',
     sideOpen: true,
     tabletTools: 'auto',
+    sbar: 'top',
     favArt: [],
     recArt: []
   },

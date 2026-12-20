@@ -544,6 +544,22 @@ async function rMoreSec() {
        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
        : `Affichage ${DISPFR[d]} imposé, quelle que soit la taille de l’écran.`
    )}
+   ${
+     big
+       ? ''
+       : prefBlock(
+           'Barre de recherche',
+           prefSegm(
+             'sbar',
+             [
+               ['top', 'En haut'],
+               ['bottom', 'En bas']
+             ],
+             P.sbar === 'bottom' ? 'bottom' : 'top'
+           ),
+           'Essai, sur téléphone : En bas ancre le champ, le bouton Filtres et les filtres actifs au-dessus des onglets, à portée du pouce ; les résultats restent en haut. Vaut pour la recherche, les listes de chansons à cocher et « Ajouter à une liste ».'
+         )
+   }
    ${prefBlock(
      'Volet Plan et outils',
      prefSegm(

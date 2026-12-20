@@ -414,7 +414,7 @@ Une fois connecté, tes couleurs te suivent sur tous tes appareils.
   {
     id: 'grand-ecran',
     titre: 'Grand écran',
-    mots: 'ordinateur tablette pc grand écran volet plan outils vertical horizontal colonnes raccourcis clavier touches souris clic droit affichage',
+    mots: 'ordinateur tablette pc grand écran volet plan outils vertical horizontal colonnes raccourcis clavier touches souris clic droit affichage barre de recherche en bas pouce',
     corps: `## Le volet Plan et outils
 Sur ordinateur, et sur tablette en paysage, un volet sur le côté montre le plan en haut et les outils en bas, en lecture comme dans l’éditeur. Le bouton ⇄ le passe de l’autre côté ; › le masque, et un petit bouton au bord de l’écran le rouvre. Tire son bord intérieur pour l’élargir (de 220 à 480 px ; double-clic : retour à 260 px ; \`Alt+←\` et \`Alt+→\` changent la largeur de 20 px) : la largeur est retenue pour chaque affichage.
 
@@ -429,6 +429,9 @@ Les deux marchent aussi dans l’éditeur (modes Accords et Paroles). Sur télé
 
 ## Type d’affichage
 Plus › Disposition › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
+
+## Barre de recherche en bas (essai, téléphone)
+Plus › Disposition › **Barre de recherche** : En haut (par défaut) ou En bas. En bas, le champ, le bouton **Filtres** et les filtres actifs restent juste au-dessus des onglets, à portée du pouce, et montent avec le clavier quand tu tapes ; les résultats s’affichent au-dessus, en commençant en haut de l’écran. Le réglage vaut pour l’onglet Recherche (Chansons et Artistes), les listes de chansons à cocher et la fenêtre **Ajouter à une liste**. Il n’apparaît que sur téléphone.
 
 [[Réglages de disposition|msec:dispo]]
 
