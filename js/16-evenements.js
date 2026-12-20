@@ -93,6 +93,7 @@ document.addEventListener('click', e => {
   }
   if (S.view !== 'song' || !cur()) return;
   if (e.target.closest('.led')) return;
+  if (e.target.closest('.card2,input,textarea,label,select')) return; // champs de la grille à compléter
   if (!e.target.closest('.sb,.sh')) return;
   if (S.learn) {
     const c = e.target.closest('b[data-c],b[data-nc]');
