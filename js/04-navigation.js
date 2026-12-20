@@ -88,6 +88,7 @@ window.addEventListener('popstate', e => {
   show((e.state && e.state.v) || 'search', true);
 });
 function render() {
+  if (typeof persoRefresh === 'function') persoRefresh(); // surlignage changé par la synchro du compte
   const v = S.view;
   document.body.classList.toggle('an', v === 'song' && S.annot);
   if (v === 'search') rSearch();

@@ -113,15 +113,15 @@ body.fdrop::after {
   max-width: 100%;
 }
 #v-edit[data-al='c'] #ebody.efv,
-#v-edit.efv[data-al='c'] :is(#ehint, #emeta, #eext, #ebanner) {
+#v-edit.efv[data-al='c'] :is(#ehint, #eext, #ebanner) {
   margin-left: auto;
   margin-right: auto;
 }
 #v-edit[data-al='r'] #ebody.efv,
-#v-edit.efv[data-al='r'] :is(#ehint, #emeta, #eext, #ebanner) {
+#v-edit.efv[data-al='r'] :is(#ehint, #eext, #ebanner) {
   margin-left: auto;
 }
-#v-edit.efv :is(#ehint, #emeta, #eext, #ebanner) {
+#v-edit.efv :is(#ehint, #eext, #ebanner) {
   max-width: var(--ebw, none);
   box-sizing: border-box;
 }

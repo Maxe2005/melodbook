@@ -18,7 +18,6 @@ function openEditor(s, isNew) {
     pk: null,
     moving: null,
     leaving: false,
-    metaOpen: !!isNew,
     typing: false
   };
   stopScroll();
@@ -153,6 +152,62 @@ function keepScroll(fn) {
     }
   }
 }
+/* ---------- fenêtre « Infos de la chanson » (lecture et éditeur, § 8.1) ---------- */
+function infoGridHTML(d) {
+  return `<div class="grid">
+   <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>
+   <div class="s2 artf" style="margin:0"><label class="f" for="fa">Artiste</label><input type="text" id="fa" data-f="artist" data-art="1" autocomplete="off" value="${esc(d.artist)}"><div class="artb"></div><div class="arts"></div></div>
+   
+   <div class="s2"><label class="f" for="fk">Tonalité de base</label><div class="row"><input type="text" id="fk" data-f="key" value="${esc(d.key)}" placeholder="Am, Cm, F…" style="flex:1;min-width:0">${(() => {
+     const dk = songKey({ ...d, key: '', shift: 0, fl: d.fl0 });
+     return dk && dk !== d.key
+       ? `<button class="btn" data-a="keydetect" data-k="${esc(dk)}">Utiliser ${esc(dk)}</button>`
+       : '';
+   })()}</div><p class="sm" style="margin-top:4px">Idéalement celle de la version originale (la vidéo).</p></div>
+   <div><label class="f" for="fb">Tempo (BPM)</label><input type="number" id="fb" data-f="bpm" min="30" max="260" inputmode="numeric" value="${d.bpm || ''}" placeholder="92"></div>
+   <div><label class="f" for="fs">Mesure</label><select id="fs" data-f="sig">${[2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${(d.sig || 4) === n ? 'selected' : ''}>${n} temps</option>`).join('')}</select></div>
+   <div class="s2"><label class="f" for="fy">Vidéo YouTube</label><div class="row"><input type="url" id="fy" data-f="yt" value="${esc(d.yt)}" placeholder="Colle le lien de la vidéo" inputmode="url" style="flex:1;min-width:0"><a class="btn" data-yts="edit" href="https://www.youtube.com/" target="_blank" rel="noopener">Chercher</a></div><p class="sm" id="fyh" style="margin-top:4px"></p></div>
+   <div class="s2"><label class="f" for="fsrc">Source</label><select id="fsrc" data-f="srcType">${[
+     ['', 'Non renseignée'],
+     ['ug', 'Ultimate Guitar'],
+     ['orig', 'Création originale'],
+     ['ext', 'Autre source (lien ou mention)']
+   ]
+     .map(([k, l]) => `<option value="${k}" ${srcTypeOf(d) === k ? 'selected' : ''}>${l}</option>`)
+     .join('')}</select>
+    <input type="url" id="fsrcu" data-f="src" value="${esc(d.src || '')}" placeholder="Lien (facultatif)" inputmode="url" style="margin-top:6px" ${['ug', 'ext'].includes(srcTypeOf(d)) ? '' : 'hidden'}>
+    <input type="text" id="fsrcn" data-f="srcNote" value="${esc(d.srcNote || '')}" placeholder="Mention : livre, site, professeur…" style="margin-top:6px" ${srcTypeOf(d) === 'ext' ? '' : 'hidden'}></div>
+   ${vxEdMetaHTML(d)}
+   <div class="s2"><label class="f" for="fn">Note générale</label><textarea id="fn" data-f="notes" rows="2">${esc(d.notes)}</textarea></div></div>`;
+}
+/* ouvre la fenêtre ; depuis la lecture, le brouillon est celui de l'éditeur (ouvert derrière, sans l'afficher) */
+function infoShow() {
+  if (!E) return;
+  const d = E.draft;
+  E.info = true;
+  modal(
+    `<div class="infom"><h2>Infos de la chanson</h2>${E.infoOnly ? grpEdScopeHTML() : ''}${infoGridHTML(d)}${
+      E.infoOnly
+        ? `<div class="g2" style="margin-top:14px"><button class="big" data-a="infocancel">Annuler</button><button class="big acc" data-a="infosave">${ic('check')}Enregistrer</button></div>`
+        : `<button class="big acc w" style="margin-top:14px" data-a="mclose">${ic('check')}OK</button>`
+    }</div>`
+  );
+  updArt($('#fa'), false);
+  if (d.yt) updYtHint($('#fy'), $('#fyh'));
+}
+/* la fenêtre vient d'être fermée (croix, Échap, bouton) */
+function infoDone() {
+  if (!E) return;
+  E.info = false;
+  if (E.infoOnly) {
+    E.infoOnly = false;
+    if (!E.dirty && !E.leaving) {
+      const id = E.draft.id;
+      E = null;
+      show(id && S.songs.has(id) ? 'song' : 'search');
+    }
+  }
+}
 function rEdit() {
   return keepScroll(rEdit0);
 }
@@ -184,39 +239,10 @@ function rEdit0() {
   // grand écran avec le volet ouvert : Annuler, Rétablir et les modes passent dans le volet
   const rl = edRailOn();
   $('#v-edit').innerHTML =
-    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><span class="et" id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
+    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}<button class="btn acc" data-a="esave">${ic('check')}Enregistrer</button></div>
   ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button>${aideBtn('modifier', 'modifier une chanson')}</div>`}${grpEdScopeHTML()}</div>
   <p class="sm" id="ehint"></p>
-  <details class="emeta" ${E.metaOpen ? 'open' : ''} id="emeta"><summary>Infos de la chanson</summary><div class="grid">
-   <div class="s2"><label class="f" for="ft">Titre</label><input type="text" id="ft" data-f="title" value="${esc(d.title)}"></div>
-   <div class="s2 artf" style="margin:0"><label class="f" for="fa">Artiste</label><input type="text" id="fa" data-f="artist" data-art="1" autocomplete="off" value="${esc(d.artist)}"><div class="artb"></div><div class="arts"></div></div>
-   
-   <div class="s2"><label class="f" for="fk">Tonalité de base</label><div class="row"><input type="text" id="fk" data-f="key" value="${esc(d.key)}" placeholder="Am, Cm, F…" style="flex:1;min-width:0">${(() => {
-     const dk = songKey({ ...d, key: '', shift: 0, fl: d.fl0 });
-     return dk && dk !== d.key
-       ? `<button class="btn" data-a="keydetect" data-k="${esc(dk)}">Utiliser ${esc(dk)}</button>`
-       : '';
-   })()}</div><p class="sm" style="margin-top:4px">Idéalement celle de la version originale (la vidéo).</p></div>
-   <div><label class="f" for="fb">Tempo (BPM)</label><input type="number" id="fb" data-f="bpm" min="30" max="260" inputmode="numeric" value="${d.bpm || ''}" placeholder="92"></div>
-   <div><label class="f" for="fs">Mesure</label><select id="fs" data-f="sig">${[2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${(d.sig || 4) === n ? 'selected' : ''}>${n} temps</option>`).join('')}</select></div>
-   <div class="s2"><label class="f" for="fy">Vidéo YouTube</label><div class="row"><input type="url" id="fy" data-f="yt" value="${esc(d.yt)}" placeholder="Colle le lien de la vidéo" inputmode="url" style="flex:1;min-width:0"><a class="btn" data-yts="edit" href="https://www.youtube.com/" target="_blank" rel="noopener">Chercher</a></div><p class="sm" id="fyh" style="margin-top:4px"></p></div>
-   <div class="s2"><label class="f" for="fsrc">Source</label><select id="fsrc" data-f="srcType">${[
-     ['', 'Non renseignée'],
-     ['ug', 'Ultimate Guitar'],
-     ['orig', 'Création originale'],
-     ['ext', 'Autre source (lien ou mention)']
-   ]
-     .map(([k, l]) => `<option value="${k}" ${srcTypeOf(d) === k ? 'selected' : ''}>${l}</option>`)
-     .join('')}</select>
-    <input type="url" id="fsrcu" data-f="src" value="${esc(d.src || '')}" placeholder="Lien (facultatif)" inputmode="url" style="margin-top:6px" ${['ug', 'ext'].includes(srcTypeOf(d)) ? '' : 'hidden'}>
-    <input type="text" id="fsrcn" data-f="srcNote" value="${esc(d.srcNote || '')}" placeholder="Mention : livre, site, professeur…" style="margin-top:6px" ${srcTypeOf(d) === 'ext' ? '' : 'hidden'}></div>
-   ${vxEdMetaHTML(d)}
-   <div class="s2"><label class="f" for="fn">Note générale</label><textarea id="fn" data-f="notes" rows="2">${esc(d.notes)}</textarea></div>
-  </div></details>
   <div id="eext"></div><div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
-  $('#emeta').addEventListener('toggle', e => (E.metaOpen = e.target.open));
-  updArt($('#fa'), false);
-  if (d.yt) updYtHint($('#fy'), $('#fyh'));
   edExtRefresh();
   rEditBody0();
   updUndo();
@@ -388,7 +414,7 @@ function lineChordEdit(ln, pi, li) {
     const cs = map[p],
       chr = p < t.length ? t[p] : null,
       tg = pk && pk.pi === pi && pk.li === li && pk.p === p;
-    h += `<span class="ec${chr === ' ' ? ' sp' : ''}${chr === null ? ' end' : ''}${cs ? ' has' : ''}${tg ? ' tg' : ''}" data-p="${p}">${cs ? `<b>${esc(cs.map(i => ln.ch[i].c).join(' '))}</b>` : ''}${chr === null ? '+' : chr === ' ' ? '·' : esc(chr)}</span>`;
+    h += `<span class="ec${chr === ' ' ? ' sp' : ''}${chr === null ? ' end' : ''}${cs ? ' has' : ''}${tg ? ' tg' : ''}" data-p="${p}">${cs ? `<b${cs.every(i => isNC(ln.ch[i].c)) ? ' class="x"' : ''}>${esc(cs.map(i => ln.ch[i].c).join(' '))}</b>` : ''}${chr === null ? '+' : chr === ' ' ? '·' : esc(chr)}</span>`;
   }
   return `<div class="el" ${at}><div style="flex:1"><div class="ecl">${h}</div>${note}</div>${lmBtn(pi, li)}</div>`;
 }
@@ -578,14 +604,10 @@ function pkHTML(P, pane) {
   const keys = pane && cpPinned() && layout() === 'pc' ? ' title="← → : lettre précédente ou suivante"' : '';
   return `<div class="pk"><div class="pkA"><div class="pktop">${grab}<div class="pkh"${keys}><button class="ib" data-a="pkl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="pkr" aria-label="Une lettre à droite">${ic('right')}</button></div>
   <input type="text" id="pkv" value="${esc(P.val)}" placeholder="Accord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
-  ${
-    used.length
-      ? `<div class="pkc">${used
-          .slice(0, 18)
-          .map(c => `<button data-a="pkuse" data-c="${esc(c)}">${esc(c)}</button>`)
-          .join('')}</div>`
-      : ''
-  }</div>
+  <div class="pkc"><button data-a="pkuse" data-c="N.C." style="color:var(--mute)" aria-label="N.C., aucun accord">N.C.</button>${used
+    .slice(0, 18)
+    .map(c => `<button data-a="pkuse" data-c="${esc(c)}">${esc(c)}</button>`)
+    .join('')}</div></div>
   <div class="pkB"><div class="pkr">${ROOTS.map(r => `<button data-a="pkroot" data-r="${r}" class="${P.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>
   <div class="pkq">${QUALS.map(q => `<button data-a="pkq" data-q="${q}" class="${P.q === q && P.root ? 'on' : ''}">${q || 'maj'}</button>`).join('')}</div>
   <p class="pkl" id="pkbassl">Basse</p><div class="pkb" role="group" aria-labelledby="pkbassl">${['', ...ROOTS].map(r => `<button data-a="pkbass" data-r="${r}" class="${P.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div></div>
@@ -636,7 +658,7 @@ function placeChord(c) {
     toast('Choisis un accord');
     return;
   }
-  c = c.slice(0, 16);
+  c = normNC(c.slice(0, 16));
   mut(() => {
     const ln = lineOf(P.pi, P.li);
     if (P.idx >= 0) {

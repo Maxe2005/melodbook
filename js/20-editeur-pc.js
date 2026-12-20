@@ -826,13 +826,6 @@ function edFlowSet(v) {
 }
 /* la police à chasse fixe arrive après le premier dessin : les largeurs changent */
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => edFlow());
-document.addEventListener(
-  'toggle',
-  e => {
-    if (e.target.id === 'emeta' && S.view === 'edit') edFlow();
-  },
-  true
-);
 /* la largeur disponible change avec le volet (railSync appelle updFlow) */
 {
   const upd0 = updFlow;

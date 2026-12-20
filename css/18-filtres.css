@@ -68,7 +68,8 @@
   gap: 6px;
   margin: 8px 0 2px;
 }
-.pill {
+/* style limité au conteneur : les autres « pill » de l'app (étiquettes de chanson, 05-chanson.css) gardent le leur */
+.pills .pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -90,12 +91,12 @@
   width: 20px;
   height: 20px;
 }
-.pill.no {
+.pills .pill.no {
   background: none;
   color: var(--danger);
   border-color: var(--danger);
 }
-.pill .i {
+.pills .pill .i {
   width: 16px;
   height: 16px;
   flex: none;
@@ -371,6 +372,8 @@
   }
   .gspk .spk > * {
     grid-column: 1;
+    /* sans ça, « Récemment ouvertes » élargit la colonne au lieu de défiler */
+    min-width: 0;
   }
   .gspk .spk:has(.sppanel:not([hidden])) > * {
     grid-column: 2;

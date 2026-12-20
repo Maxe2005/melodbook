@@ -71,6 +71,68 @@ const pdfTx = t =>
               ? ' '
               : '?'
   );
+/* Polices du PDF (specs 4.2, 10.2). jsPDF n'accepte pas le woff2 : les polices de lecture et des accords
+   choisies dans Plus › Apparence sont chargées en ttf (fonts/) au moment d'un export seulement, puis
+   gardées en cache par le service worker. « Système » (ou échec du chargement) : Helvetica, comme avant. */
+const PDF_FONTFILE = {
+  atk: 'atkinson-hyperlegible',
+  lex: 'lexend',
+  lit: 'literata',
+  jet: 'jetbrains-mono'
+};
+const PDF_FAM = { r: 'helvetica', c: 'helvetica' }; // police jsPDF de chaque rôle (r : paroles, c : accords)
+const PDF_CSS = {}; // famille CSS de l'aperçu, par police jsPDF
+const PDF_B64 = new Map();
+let pdfFK = '';
+async function pdfFontB64(file) {
+  if (PDF_B64.has(file)) return PDF_B64.get(file);
+  const r = await fetch('fonts/' + file + '.ttf');
+  if (!r.ok) throw new Error('police ' + file);
+  const u = new Uint8Array(await r.arrayBuffer());
+  let b = '';
+  for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  const v = btoa(b);
+  PDF_B64.set(file, v);
+  return v;
+}
+/* charge les polices choisies ; renvoie une clé qui change quand le choix change */
+async function pdfFontsLoad() {
+  const want = { r: S.prefs.fRead, c: S.prefs.fChord };
+  for (const role of ['r', 'c']) {
+    const id = want[role];
+    const fn = PDF_FONTFILE[id];
+    PDF_FAM[role] = 'helvetica';
+    delete PDF_CSS['mb' + role];
+    if (!fn) continue;
+    try {
+      await Promise.all([pdfFontB64(fn + '-400'), pdfFontB64(fn + '-700')]);
+      PDF_FAM[role] = 'mb' + role;
+      PDF_CSS['mb' + role] = `'${(FONT_LIST[role === 'r' ? 'fRead' : 'fChord'].find(f => f[0] === id) || [])[2] || 'sans-serif'}', sans-serif`;
+    } catch (e) {
+      console.warn('police du PDF indisponible', e);
+    }
+  }
+  const k = PDF_FAM.r + PDF_FAM.c + want.r + want.c;
+  if (k !== pdfFK) {
+    pdfFK = k;
+    PDF_TW.clear();
+    pdfM = null;
+  }
+}
+/* inscrit les polices chargées dans un document jsPDF */
+function pdfFontsApply(d) {
+  for (const role of ['r', 'c']) {
+    if (PDF_FAM[role] === 'helvetica') continue;
+    const fn = PDF_FONTFILE[S.prefs[role === 'r' ? 'fRead' : 'fChord']];
+    for (const [w, sts] of [
+      ['400', ['normal', 'italic']],
+      ['700', ['bold', 'bolditalic']]
+    ]) {
+      d.addFileToVFS(fn + '-' + w + '.ttf', PDF_B64.get(fn + '-' + w));
+      for (const st of sts) d.addFont(fn + '-' + w + '.ttf', PDF_FAM[role], st);
+    }
+  }
+}
 let pdfM = null;
 const PDF_TW = new Map();
 /* largeur d'un texte en mm, mesurée par jsPDF dans la police du fichier */
@@ -207,21 +269,21 @@ function pdfChordRuns(c) {
   return out;
 }
 function pdfChordW(c, pt, st = 'bold') {
-  if (!CH.test(c)) return pdfW(pdfTx(c), pt, st);
+  if (!CH.test(c)) return pdfW(pdfTx(c), pt, st, PDF_FAM.c);
   return pdfChordRuns(c).reduce(
-    (a, r) => a + (r.g ? PDF_GW[r.g] * pt * PDF_PT : pdfW(pdfTx(r.t), pt, st)),
+    (a, r) => a + (r.g ? PDF_GW[r.g] * pt * PDF_PT : pdfW(pdfTx(r.t), pt, st, PDF_FAM.c)),
     0
   );
 }
 function pdfChord(ops, c, x, y, pt, col = PDF_CH, st = 'bold') {
-  if (!CH.test(c)) return pdfText(ops, c, x, y, pt, { st, c: PDF_MUTE });
+  if (!CH.test(c)) return pdfText(ops, c, x, y, pt, { st, c: PDF_MUTE, f: PDF_FAM.c });
   const em = pt * PDF_PT;
   let w = 0;
   for (const r of pdfChordRuns(c)) {
     if (r.g) {
       pdfGlyph(ops, r.g, x + w, y, em, col);
       w += PDF_GW[r.g] * em;
-    } else w += pdfText(ops, r.t, x + w, y, pt, { st, c: col });
+    } else w += pdfText(ops, r.t, x + w, y, pt, { st, c: col, f: PDF_FAM.c });
   }
   return w;
 }
@@ -339,7 +401,7 @@ function pdfLyItem(x, ln, pi, mk) {
           .map(g => g.t)
           .join(' ')
       );
-    const tw = pdfW(t, lyPt, lySt),
+    const tw = pdfW(t, lyPt, lySt, PDF_FAM.r),
       cw = cs.length ? cs.reduce((m, c) => m + pdfChordW(c, x.fc), 0) + gapC * (cs.length - 1) : 0,
       last = i === pts.length - 1;
     return {
@@ -402,7 +464,7 @@ function pdfLyItem(x, ln, pi, mk) {
       pos.push(xx);
       let cxx = xx;
       u.cs.forEach(c => (cxx += pdfChord(ops, c, cxx, pdfBase(top, x.Lch, x.fc), x.fc) + gapC));
-      if (u.t) pdfText(ops, u.t, xx, pdfBase(top + hC, x.Lly, lyPt), lyPt, { st: lySt, c: lyC });
+      if (u.t) pdfText(ops, u.t, xx, pdfBase(top + hC, x.Lly, lyPt), lyPt, { st: lySt, c: lyC, f: PDF_FAM.r });
       xx += u.w;
     });
     if (rp && ri === lines.length - 1) {
@@ -438,7 +500,8 @@ function pdfLyItem(x, ln, pi, mk) {
   return { h: y, ops, k: hasText ? 'ly' : 'ch' };
 }
 
-/* grille de mesures : tableau à cases égales, signes de reprise */
+/* grille de mesures : cases de largeur variable selon le nombre d'accords, retour à la ligne entre deux mesures,
+   accords réduits jusqu'à 80 % au-delà de 4 (specs 4.2, § 9) ; signes de reprise */
 function pdfGridItem(x, ln, mk) {
   const { s } = x,
     sig = s.sig || 4,
@@ -461,8 +524,11 @@ function pdfGridItem(x, ln, mk) {
     const sg = sigOf(bar),
       same = sg === prev && !bar[0].cont;
     prev = sg;
-    if ((bar.length === 1 && bar[0].cont) || same) return { pc: true, need: pdfW('%', x.fc, 'bold') + 4 };
+    if ((bar.length === 1 && bar[0].cont) || same)
+      return { pc: true, need: pdfW('%', x.fc, 'bold', PDF_FAM.c) + 4, w: 1, fc: x.fc };
     const uneven = bar.length > 1 && !bar.every(c => Math.abs(c.b - bar[0].b) < 1e-6);
+    const nb = bar.filter(c => !c.cont).length || bar.length,
+      fc = x.fc * barScale(nb);
     const segs = bar.map(c => ({
       b: c.b,
       c: c.cont ? '' : pdfShow(x, c.c),
@@ -472,55 +538,77 @@ function pdfGridItem(x, ln, mk) {
           ? ' ·'.repeat(c.b - 1)
           : ''
     }));
-    const need = segs.reduce((m, g) => m + pdfChordW(g.c, x.fc) + pdfW(g.dots, x.fc) + 2.4, 0) + 1.6;
-    return { segs, need };
+    const need =
+      segs.reduce((m, g) => m + pdfChordW(g.c, fc) + pdfW(g.dots, fc, 'normal', PDF_FAM.c) + 2.4, 0) + 1.6;
+    return { segs, need, w: barW(nb), fc };
   });
+  // largeur de chaque mesure : sa part (w quarts de ligne), jamais moins que ses accords ; retour à la ligne entre deux mesures
   const avail = x.W - left - right,
-    need = Math.max(...cells.map(c => c.need)),
-    per = Math.max(1, Math.min(cells.length, 4, Math.floor(avail / Math.max(need, 1)) || 1)),
-    bw = Math.min(avail / per, Math.max(need, avail / 4));
-  const nRows = Math.ceil(cells.length / per);
+    rows = [];
+  let curRow = [],
+    used = 0;
+  cells.forEach(c => {
+    c.bw = Math.min(avail, Math.max(c.need, (avail / 4) * c.w));
+    if (curRow.length && used + c.bw > avail + 0.01) {
+      rows.push(curRow);
+      curRow = [];
+      used = 0;
+    }
+    curRow.push(c);
+    used += c.bw;
+  });
+  if (curRow.length) rows.push(curRow);
+  const nRows = rows.length;
   for (let r = 0; r < nRows; r++) {
     const top = r * (H + 1.2),
-      row = cells.slice(r * per, r * per + per),
-      x0 = left;
-    if (r === 0 && st) pdfRep(ops, 's', 0, top, H);
-    ops.push({ t: 'ln', x1: x0, y1: top, x2: x0 + row.length * bw, y2: top, c: '#555555', lw: 0.25 });
-    ops.push({ t: 'ln', x1: x0, y1: top + H, x2: x0 + row.length * bw, y2: top + H, c: '#555555', lw: 0.25 });
-    for (let i = 0; i <= row.length; i++)
+      row = rows[r],
+      x0 = left,
+      tw = row.reduce((m, c) => m + c.bw, 0);
+    if (st) pdfRep(ops, 's', 0, top, H);
+    ops.push({ t: 'ln', x1: x0, y1: top, x2: x0 + tw, y2: top, c: '#555555', lw: 0.25 });
+    ops.push({ t: 'ln', x1: x0, y1: top + H, x2: x0 + tw, y2: top + H, c: '#555555', lw: 0.25 });
+    let cx = x0;
+    for (let i = 0; i <= row.length; i++) {
       ops.push({
         t: 'ln',
-        x1: x0 + i * bw,
+        x1: cx,
         y1: top,
-        x2: x0 + i * bw,
+        x2: cx,
         y2: top + H,
         c: '#555555',
         lw: i === 0 || i === row.length ? 0.4 : 0.25
       });
-    const b = pdfBase(top, H, x.fc);
-    row.forEach((cell, i) => {
-      const bx = x0 + i * bw;
+      if (i < row.length) cx += row[i].bw;
+    }
+    cx = x0;
+    row.forEach(cell => {
+      const bx = cx,
+        bw = cell.bw,
+        fc = cell.fc,
+        b = pdfBase(top, H, fc);
+      cx += bw;
       if (cell.pc) {
-        const w = pdfW('%', x.fc, 'bold');
-        pdfText(ops, '%', bx + (bw - w) / 2, b, x.fc, { st: 'bold', c: PDF_MUTE });
+        const w = pdfW('%', fc, 'bold', PDF_FAM.c);
+        pdfText(ops, '%', bx + (bw - w) / 2, b, fc, { st: 'bold', c: PDF_MUTE, f: PDF_FAM.c });
         return;
       }
       if (cell.segs.length === 1 && !cell.segs[0].dots) {
-        const w = pdfChordW(cell.segs[0].c, x.fc);
-        pdfChord(ops, cell.segs[0].c, bx + Math.max(1.2, (bw - w) / 2), b, x.fc);
+        const w = pdfChordW(cell.segs[0].c, fc);
+        pdfChord(ops, cell.segs[0].c, bx + Math.max(1.2, (bw - w) / 2), b, fc);
         return;
       }
       const tot = cell.segs.reduce((m, g) => m + g.b, 0) || 1;
       let sx = bx + 1.4;
       cell.segs.forEach(g => {
         let w = 0;
-        if (g.c) w = pdfChord(ops, g.c, sx, b, x.fc);
-        if (g.dots) pdfText(ops, g.dots, sx + w, b, x.fc, { c: '#999999' });
+        if (g.c) w = pdfChord(ops, g.c, sx, b, fc);
+        if (g.dots) pdfText(ops, g.dots, sx + w, b, fc, { c: '#999999', f: PDF_FAM.c });
         sx += ((bw - 2) * g.b) / tot;
       });
     });
     if (r === nRows - 1 && rp) {
-      const ex = x0 + row.length * bw + 0.8;
+      const b = pdfBase(top, H, x.fc),
+        ex = x0 + tw + 0.8;
       const w = pdfRep(ops, 'e', ex, top, H);
       pdfText(ops, endTxt, ex + w + 0.8, b, x.pt * 0.85, { st: 'bold', c: PDF_MUTE });
     }
@@ -1075,7 +1163,10 @@ function pdfPageSVG(pg) {
   let h = `<svg class="pdfsv" viewBox="0 0 ${PDF_W} ${PDF_H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Aperçu de la page"><rect width="${PDF_W}" height="${PDF_H}" fill="#ffffff"/>`;
   pg.ops.forEach((op, i) => {
     if (op.t === 'tx') {
-      const fam = op.f === 'courier' ? 'Courier New, Courier, monospace' : 'Helvetica, Arial, sans-serif';
+      const fam =
+        op.f === 'courier'
+          ? 'Courier New, Courier, monospace'
+          : PDF_CSS[op.f] || 'Helvetica, Arial, sans-serif';
       h += `<text x="${pdfN(op.x)}" y="${pdfN(op.y)}" font-family="${fam}" font-size="${pdfN(op.s * PDF_PT)}"${/bold/.test(op.st) ? ' font-weight="700"' : ''}${/italic/.test(op.st) ? ' font-style="italic"' : ''} fill="${esc(op.c)}" textLength="${pdfN(op.w)}" lengthAdjust="spacingAndGlyphs" xml:space="preserve">${esc(op.txt)}</text>`;
     } else if (op.t === 'rc')
       h += `<rect x="${pdfN(op.x)}" y="${pdfN(op.y)}" width="${pdfN(op.w)}" height="${pdfN(op.h)}"${op.r ? ` rx="${pdfN(op.r)}"` : ''} fill="${op.fill ? esc(op.fill) : 'none'}"${op.stroke ? ` stroke="${esc(op.stroke)}" stroke-width="${pdfN(op.lw || 0.2)}"` : ''}/>`;
@@ -1116,6 +1207,7 @@ function pdfFillStaffs(root, pg) {
 async function pdfMake(lay, meta) {
   const J = await loadPdfLibs();
   const d = new J({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+  pdfFontsApply(d);
   d.setProperties({ title: pdfTx(meta.title), subject: pdfTx(meta.subject || ''), creator: 'Mélod’Book' });
   for (let i = 0; i < lay.pages.length; i++) {
     if (i) d.addPage('a4', 'portrait');
@@ -1270,7 +1362,11 @@ async function pdfRender() {
   const run = ++pdfRun;
   try {
     const J = await loadPdfLibs();
-    if (!pdfM) pdfM = new J({ unit: 'mm', format: 'a4' });
+    await pdfFontsLoad();
+    if (!pdfM) {
+      pdfM = new J({ unit: 'mm', format: 'a4' });
+      pdfFontsApply(pdfM);
+    }
   } catch (e) {
     if (run !== pdfRun) return;
     box.innerHTML = `<p class="sm pdfmsg">Impossible de préparer le PDF : l’outil d’export ne s’est pas chargé. Vérifie la connexion puis réessaie.</p><button class="btn" data-a="pdfretry">Réessayer</button>`;
