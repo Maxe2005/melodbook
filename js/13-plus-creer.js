@@ -529,6 +529,18 @@ async function rMoreSec() {
        : ''
    }
    ${prefBlock(
+     'Mettre en évidence la partie atteinte',
+     prefSegm(
+       'partFlash',
+       [
+         ['1', 'Activé'],
+         ['0', 'Désactivé']
+       ],
+       P.partFlash !== false ? '1' : '0'
+     ),
+     'Après un toucher dans le plan, la partie s’éclaire brièvement de sa couleur.'
+   )}
+   ${prefBlock(
      'Mode scène : la pédale avance',
      prefSegm(
        'stageNav',

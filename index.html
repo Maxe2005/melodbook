@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="css/16-vues.css">
 <link rel="stylesheet" href="css/17-aide.css">
 <link rel="stylesheet" href="css/18-filtres.css">
+<link rel="stylesheet" href="css/19-pdf.css">
 <script src="js/affichage-initial.js"></script>
 </head>
 <body>
@@ -73,6 +74,7 @@
 </main>
 
 <aside id="rail" aria-label="Plan et outils" hidden></aside>
+<div id="railr" role="separator" aria-orientation="vertical" aria-label="Largeur du volet Plan et outils (Alt+← / Alt+→, double-clic : largeur par défaut)" aria-valuemin="220" aria-valuemax="480" tabindex="0" hidden></div>
 <button id="railo" data-a="sidetog" title="Afficher le volet Plan et outils (\)" aria-label="Afficher le volet Plan et outils" hidden></button>
 <div id="stagebar" hidden><button class="btn" data-a="stageoff" title="Quitter la scène (Échap)">Quitter la scène</button></div>
 <div id="tools" hidden></div>
@@ -82,7 +84,6 @@
 <div id="modal" hidden></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="fin" accept=".txt,.cho,.chordpro,.chopro,.crd,.pro,.json,text/plain,application/json" hidden>
-<div id="print"></div>
 
 <script src="js/00-noyau.js"></script>
 <script src="js/01-accords.js"></script>
@@ -116,6 +117,7 @@
 <script src="js/27-vues.js"></script>
 <script src="js/30-aide.js"></script>
 <script src="js/31-filtres.js"></script>
+<script src="js/33-pdf.js"></script>
 <script src="js/17-demarrage.js"></script>
 </body>
 </html>

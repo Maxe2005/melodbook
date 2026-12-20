@@ -144,7 +144,7 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 - **Analyser** : tonalité détectée, degrés, progressions et suggestions de correction.
 - **Annoter** : touche une ligne pour y ajouter une note.
 - **Versions** : l’historique des modifications (voir [Modifier une chanson](#aide/modifier)).
-- **PDF** : la fenêtre d’impression s’ouvre, choisis « Enregistrer au format PDF ».
+- **PDF** : un vrai fichier PDF, fait dans l’app. Choisis la taille du texte, « Tenir sur une page », les voix secondaires, les annotations perso et les diagrammes, regarde l’aperçu, puis **Télécharger** ou **Partager**. Depuis une liste, un seul PDF avec un sommaire.
 - **Envoyer** : partage la chanson en fichier à un ami.
 - **Mode scène** : plein écran pour jouer (voir [Listes et mode scène](#aide/listes)).
 
@@ -225,7 +225,8 @@ Chaque enregistrement garde la version précédente (les 30 dernières). Menu �
 
 ## Qui chante quoi
 - ⋯ d’une partie › **Voix de la partie** : toute la partie pour une voix, ou pour Tous.
-- ⋯ d’une ligne › **Voix et indication** : la voix de cette ligne, et une indication (solo, tutti, bouche fermée…).
+- ⋯ d’une ligne › **Voix de la ligne** : Aucune, Tous, ou une voix de la liste.
+- Beaucoup de lignes à attribuer ? Dans l’éditeur (modes Accords ou Paroles), le bouton ⋯ du haut › **Attribuer les voix** : choisis une voix dans la barre de pastilles, puis touche les lignes (un second toucher retire la voix) ou l’en-tête d’une partie pour toute la partie. \`Maj\`+clic attribue une plage de lignes, les touches \`1\` à \`9\` choisissent une voix. **Terminé** ou \`Échap\` pour sortir.
 
 ## Lignes de voix
 Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix**. En mode Paroles, touche sous les paroles, à l’endroit voulu, pour écrire les mots. Ils s’affichent en petit et en gris sous les paroles, avec le nom de la voix.
@@ -346,7 +347,7 @@ Sur ordinateur (Chrome, Edge), choisis un dossier de sauvegardes : **Sauvegarder
     titre: 'Grand écran',
     mots: 'ordinateur tablette pc grand écran volet plan outils vertical horizontal colonnes raccourcis clavier touches souris clic droit affichage',
     corps: `## Le volet Plan et outils
-Sur ordinateur, et sur tablette en paysage, un volet sur le côté montre le plan en haut et les outils en bas, en lecture comme dans l’éditeur. Le bouton ⇄ le passe de l’autre côté ; › le masque, et un petit bouton au bord de l’écran le rouvre.
+Sur ordinateur, et sur tablette en paysage, un volet sur le côté montre le plan en haut et les outils en bas, en lecture comme dans l’éditeur. Le bouton ⇄ le passe de l’autre côté ; › le masque, et un petit bouton au bord de l’écran le rouvre. Tire son bord intérieur pour l’élargir (de 220 à 480 px ; double-clic : retour à 260 px ; \`Alt+←\` et \`Alt+→\` changent la largeur de 20 px) : la largeur est retenue pour chaque affichage.
 
 Plus › Affichage › **Outils sur tablette** : Auto (volet en paysage, barre du plan en bas en portrait), Volet, ou Barre en bas.
 

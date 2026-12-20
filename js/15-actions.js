@@ -28,7 +28,7 @@ const A = {
   },
   lopts: () => {
     modal(
-      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Envoyer dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${(((S.lists.get(S.curList) || {}).songIds) || []).some(id => S.songs.has(id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Envoyer dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltog: () => {
@@ -491,6 +491,7 @@ const A = {
           ($('.ehead') || { offsetHeight: 0 }).offsetHeight -
           6;
         window.scrollTo({ top: y, behavior: 'smooth' });
+        partFlash(el);
       }
       return;
     }
@@ -503,11 +504,12 @@ const A = {
       rSong();
     }
     const el = document.getElementById('p-' + p.id);
-    if (el && flowGoto(el)) return;
-    if (el) {
+    if (!el) return;
+    if (!flowGoto(el)) {
       const y = el.getBoundingClientRect().top + window.scrollY - $('#stk').offsetHeight - 6;
       window.scrollTo({ top: y, behavior: 'smooth' });
     }
+    partFlash(el);
   },
   play: b => playAt(b.dataset.t),
   vclose: () => closeVideo(),
@@ -683,7 +685,6 @@ const A = {
     closeModal();
     pdfModal();
   },
-  pdfgo: () => doPrint(),
   sharesong: async () => {
     closeModal();
     const s = cur(),
@@ -1054,7 +1055,6 @@ const A = {
       if (to !== 'l') {
         delete ln.vx;
         delete ln.voice;
-        delete ln.tag;
       }
       ln.k = to;
     }, false);
@@ -1969,7 +1969,7 @@ const A = {
   pref: b => {
     const k = b.dataset.k,
       v = b.dataset.v;
-    S.prefs[k] = ['click', 'rpBan', 'rpNext'].includes(k) ? v === '1' : v;
+    S.prefs[k] = ['click', 'rpBan', 'rpNext', 'partFlash'].includes(k) ? v === '1' : v;
     if (k === 'gtLvl') S.gtFold = null;
     if (['rpBan', 'vx', 'gtLvl', 'vxOnly', 'voice'].includes(k) && S.cur && cur()) rSong();
     savePrefs();
