@@ -275,11 +275,12 @@ const A = {
     S.bulk = null;
     resetImport();
     toast(plural(n, 'chanson') + ' créée' + (n > 1 ? 's' : '') + ' : complète-les une par une');
-    S.filter = 'todo';
+    // les nouvelles chansons ont une grille à compléter : filtre « Grille à compléter : avec »
+    sfSearch().grid = 1;
+    savePrefs();
     S.artist = null;
     S.smode = 'songs';
     S.q = '';
-    $('#q').value = '';
     show('search');
   },
   fillpaste: async () => {
@@ -342,20 +343,9 @@ const A = {
     if (prev) keyChanged(prev, v);
     else E.keyPrev = v;
   },
-  todosub: b => {
-    S.todoSub = b.dataset.k;
-    S.limit = 200;
-    rSearch();
-  },
-  filt: b => {
-    S.filter = b.dataset.f;
-    S.limit = 200;
-    rSearch();
-  },
   smode: b => {
     S.smode = b.dataset.m;
     S.q = '';
-    $('#q').value = '';
     S.limit = 200;
     rSearch();
   },
@@ -381,7 +371,6 @@ const A = {
     S.artist = b.dataset.k;
     S.smode = 'songs';
     S.q = '';
-    $('#q').value = '';
     S.limit = 200;
     rSearch();
     window.scrollTo(0, 0);
@@ -394,8 +383,6 @@ const A = {
     S.artist = b.dataset.k;
     S.smode = 'songs';
     S.q = '';
-    $('#q').value = '';
-    S.filter = 'all';
     show('search');
   },
   artpick: b => {
@@ -405,10 +392,6 @@ const A = {
     inp.dispatchEvent(new Event('input', { bubbles: true }));
     $('.arts', w).innerHTML = '';
     updArt(inp, false);
-  },
-  morerows: () => {
-    S.limit += 200;
-    rSearch();
   },
   open: b => openSong(b.dataset.id),
   favrow: b => {
@@ -724,7 +707,9 @@ const A = {
     const v = (S.vlist || []).find(x => x.vid === b.dataset.id);
     if (!v) return;
     ask(
-      'Restaurer la version du ' + dateLong(v.at) + ' ? La version actuelle sera gardée dans l’historique.',
+      'Restaurer la version du ' +
+        dateLong(dfVerAt('l:' + v.vid, v.at)) +
+        ' ? La version actuelle sera gardée dans l’historique.',
       'Restaurer',
       async () => {
         const curS = cur();
@@ -1952,12 +1937,14 @@ const A = {
   bexport: () => {
     const d = bkStamp();
     downloadFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'application/json');
+    bkMark();
     toast('Sauvegarde exportée dans tes téléchargements');
   },
   bshare: async () => {
     const d = bkStamp();
-    if (!(await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book')))
-      A.bexport();
+    const r = await shareFile(`melodbook-sauvegarde-${d}.json`, backupJSON(), 'Sauvegarde Mélod’Book');
+    if (!r) A.bexport();
+    else if (r !== 'abort') bkMark();
   },
   reload: () => {
     try {

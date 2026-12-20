@@ -494,11 +494,14 @@ addEventListener('resize', () => {
 
 /* ---------- historique des versions : comparer ---------- */
 /* version → { snap, at, lbl } ; k = 'l:vid' (sur l'appareil) ou 'o:i' (en ligne) */
+/* la date est celle de la ligne de la liste (la plus ancienne quand local et en ligne sont fusionnés) */
+const dfVerAt = (k, at) => ((S.vrows || []).find(r => r.k === k) || { at }).at;
 function dfVer(k) {
   if (k === 'cur') return { snap: cur(), at: (cur() || {}).updated, lbl: 'Actuelle' };
   if (k[0] === 'l') {
-    const v = (S.vlist || []).find(x => x.vid === k.slice(2));
-    return v && { snap: v.snap, at: v.at, lbl: dateLong(v.at), act: { a: 'vrest', id: v.vid } };
+    const v = (S.vlist || []).find(x => x.vid === k.slice(2)),
+      at = v && dfVerAt(k, v.at);
+    return v && { snap: v.snap, at, lbl: dateLong(at), act: { a: 'vrest', id: v.vid } };
   }
   const i = +k.slice(2),
     v = (S.vonl || [])[i];

@@ -299,9 +299,6 @@ nav.tabs button.on .i {
 .chips > * {
   flex: 0 0 auto;
 }
-#todosub {
-  margin-top: 6px;
-}
 .chips button {
   border: 0;
   background: none;
