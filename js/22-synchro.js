@@ -39,7 +39,8 @@ const FB_LIBS = [
 const CLOUD_ON = !!(typeof FIREBASE_CONFIG === 'object' && FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const GROUP = { id: 'melodimt', name: 'Mélod’IMT' };
 /* couche personnelle d'une chanson (jamais envoyée au groupe) */
-const PERSO = ['fav', 'opened', 'shift', 'fl', 'voice', 'ann', 'gcapo'];
+/* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
+const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo'];
 /* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
 const PERSO_UP = PERSO.filter(f => f !== 'opened');
 const LIBS = ['me', 'g'];
@@ -580,7 +581,7 @@ function normList(l0) {
 /* couche personnelle d'une chanson, telle qu'elle part en ligne (clés triées). Sans la date d'ouverture :
    ouvrir une chanson ne coûte plus d'écriture, « Récemment ouvertes » est propre à chaque appareil. */
 function clPersoOf(x) {
-  const o = { fav: !!x.fav, fl: !!x.fl, shift: x.shift || 0 };
+  const o = { fav: !!x.fav, shift: x.shift || 0 };
   if (x.voice) o.voice = x.voice;
   if (x.gcapo) o.gcapo = x.gcapo;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
@@ -597,7 +598,7 @@ function clPersoApply(x, p) {
     ann = sanAnn(p.ann);
   x.fav = p.fav === true;
   x.shift = Number.isFinite(sh) ? clamp(sh, -11, 11) : 0;
-  x.fl = p.fl === true;
+  x.fl = autoFl({ ...x, fl: false }); // ♯/♭ : affichage automatique, jamais reçu
   // date d'ouverture : celle de l'appareil (une couche écrite avant la 4.05 peut encore en porter une)
   if (+p.opened > 0) x.opened = Math.max(+x.opened || 0, +p.opened);
   if (v) x.voice = v;
@@ -988,7 +989,7 @@ async function clTake(lb, k, id, r, L) {
       // couche personnelle : celle de l'appareil, du renvoi, ou des valeurs neutres pour une nouvelle chanson
       if (L) clPersoApply(x, clPersoOf(L));
       else if (ref) clPersoApply(x, ref);
-      else clPersoApply(x, { fl: x.fl0 });
+      else clPersoApply(x, {});
     } else if (L && L.scope === 'c') {
       // ma version perso, gardée après une suppression par le groupe : ce n'est plus une chanson du groupe
       CL.meta.b.g.s[id] = 0;

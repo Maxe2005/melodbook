@@ -414,7 +414,7 @@ function lineChordEdit(ln, pi, li) {
     const cs = map[p],
       chr = p < t.length ? t[p] : null,
       tg = pk && pk.pi === pi && pk.li === li && pk.p === p;
-    h += `<span class="ec${chr === ' ' ? ' sp' : ''}${chr === null ? ' end' : ''}${cs ? ' has' : ''}${tg ? ' tg' : ''}" data-p="${p}">${cs ? `<b>${esc(cs.map(i => ln.ch[i].c).join(' '))}</b>` : ''}${chr === null ? '+' : chr === ' ' ? '·' : esc(chr)}</span>`;
+    h += `<span class="ec${chr === ' ' ? ' sp' : ''}${chr === null ? ' end' : ''}${cs ? ' has' : ''}${tg ? ' tg' : ''}" data-p="${p}">${cs ? `<b${cs.every(i => isNC(ln.ch[i].c)) ? ' class="x"' : ''}>${esc(cs.map(i => ln.ch[i].c).join(' '))}</b>` : ''}${chr === null ? '+' : chr === ' ' ? '·' : esc(chr)}</span>`;
   }
   return `<div class="el" ${at}><div style="flex:1"><div class="ecl">${h}</div>${note}</div>${lmBtn(pi, li)}</div>`;
 }
@@ -584,14 +584,10 @@ function rPicker(first) {
     szl = ['Petite', 'Moyenne', 'Grande'];
   const h = `<div class="pk"><div class="pktop"><div class="pkgrab"><button class="ib" data-a="pksize" data-d="-1" aria-label="Réduire la fenêtre" ${sz <= 0 ? 'aria-disabled="true"' : ''}>${ic('down')}</button><button class="hb" data-a="pksize" data-d="0" aria-label="Changer la taille de la fenêtre (${szl[sz]})"><span></span></button><button class="ib" data-a="pksize" data-d="1" aria-label="Agrandir la fenêtre" ${sz >= 2 ? 'aria-disabled="true"' : ''}>${ic('up')}</button></div><div class="pkh"><button class="ib" data-a="pkl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="pkr" aria-label="Une lettre à droite">${ic('right')}</button></div>
   <input type="text" id="pkv" value="${esc(P.val)}" placeholder="Accord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
-  ${
-    used.length
-      ? `<div class="pkc">${used
-          .slice(0, 18)
-          .map(c => `<button data-a="pkuse" data-c="${esc(c)}">${esc(c)}</button>`)
-          .join('')}</div>`
-      : ''
-  }
+  <div class="pkc"><button data-a="pkuse" data-c="N.C." style="color:var(--mute)" aria-label="N.C., aucun accord">N.C.</button>${used
+    .slice(0, 18)
+    .map(c => `<button data-a="pkuse" data-c="${esc(c)}">${esc(c)}</button>`)
+    .join('')}</div>
   <div class="pkr">${ROOTS.map(r => `<button data-a="pkroot" data-r="${r}" class="${P.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>
   <div class="pkq">${QUALS.map(q => `<button data-a="pkq" data-q="${q}" class="${P.q === q && P.root ? 'on' : ''}">${q || 'maj'}</button>`).join('')}</div>
   <p class="pkl" id="pkbassl">Basse</p><div class="pkb" role="group" aria-labelledby="pkbassl">${['', ...ROOTS].map(r => `<button data-a="pkbass" data-r="${r}" class="${P.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
@@ -623,7 +619,7 @@ function placeChord(c) {
     toast('Choisis un accord');
     return;
   }
-  c = c.slice(0, 16);
+  c = normNC(c.slice(0, 16));
   mut(() => {
     const ln = lineOf(P.pi, P.li);
     if (P.idx >= 0) {
