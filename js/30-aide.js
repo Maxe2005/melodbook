@@ -339,6 +339,15 @@ Plus › Sauvegardes › **Exporter** télécharge un fichier daté qui contient
 ## Dossier sur ordinateur
 Sur ordinateur (Chrome, Edge), choisis un dossier de sauvegardes : **Sauvegarder maintenant**, et une sauvegarde automatique facultative (un fichier par jour, écrit quand tu quittes l’app ou toutes les 10 minutes). Un dossier synchronisé (Google Drive, OneDrive…) les met à l’abri.
 
+## Espace utilisé
+Plus › Sauvegardes › **Espace utilisé** détaille ce que l’app garde sur cet appareil, avec une action par ligne :
+- **Chansons et listes** : taille de ta bibliothèque. Si tu es connecté, **Passer en ligne seulement** retire les chansons de cet appareil (elles restent en ligne).
+- **Anciennes versions** : **Ne garder que les 5 dernières par chanson** ou **Tout vider**. Les versions en ligne restent.
+- **Chansons supprimées gardées pour la synchro** : **Nettoyer** oublie les suppressions déjà envoyées et vues en ligne.
+- **Fichiers de l’app (cache)** : nécessaires pour ouvrir l’app, aucune action.
+
+Les tailles sont des estimations. Chaque action demande confirmation et dit ce qui est perdu et ce qui reste ailleurs.
+
 ## Stockage persistant
 **Protéger mes données** demande au navigateur de ne jamais vider l’espace de l’app, même s’il manque de place.`
   },
