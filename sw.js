@@ -22,6 +22,7 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/33-pdf.js',
   './js/34-recherche-texte.js',
   './js/35-copier.js',
+  './js/35-propositions.js',
   './js/theme-initial.js',
   './css/01-base.css',
   './css/02-recherche.css',
