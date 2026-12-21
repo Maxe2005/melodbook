@@ -104,7 +104,7 @@ function verTagHTML(s) {
     n = famVers(fam).length,
     sp = spaceOf(s),
     lab = verLabel(s, rr && rr.s === s ? rr.ref : '');
-  return `<p class="vtag"><button class="vtagb ${sp === 'me' ? 'me' : sp === 'officiel' ? 'of' : 'gr'}" data-a="vermenu" aria-haspopup="dialog" aria-label="Version affichée : ${esc(lab)}. Autres versions">${esc(lab)}${n > 1 ? `<small>${n} versions</small>` : ''}${ic('down')}</button></p>`;
+  return `<p class="vtag"><button class="vtagb ${sp === 'me' ? 'me' : sp === 'officiel' ? 'of' : 'gr'}" data-a="vermenu" aria-haspopup="dialog" aria-label="Version affichée : ${esc(lab)}. Autres versions">${typeof verDot === 'function' ? verDot(s) : ''}${esc(lab)}${n > 1 ? `<small>${n} versions</small>` : ''}${ic('down')}</button></p>`;
 }
 /* menu de l'étiquette : les versions accessibles de la famille (date, auteur), Comparer, et les emplacements
    des tâches suivantes (VER_SLOTS : AD2 Revenir à la version suivie, Provenance ; AD3 Nouvelle version,
