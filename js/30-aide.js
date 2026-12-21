@@ -8,7 +8,7 @@
      > astuce                      | cellule | cellule | : tableau (1re rangée = en-tête)
      !!nom : illustration SVG de AIDE_SVG (seule sur sa ligne)
    Lien direct vers une page : #aide/<id>. Boutons « ? » en contexte : aideBtn(id). Visite guidée facultative
-   en 6 étapes : TOUR (état retenu dans S.prefs.tour : 'new', 'later', 'done', 'never').
+   en 8 étapes : TOUR (état retenu dans S.prefs.tour : 'new', 'later', 'done', 'never').
    Règle (specs 4.1, 2.6) : une PR qui change un comportement décrit ici met à jour la page concernée. */
 ICONS.help =
   'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.8M12 17v.01';
@@ -784,7 +784,7 @@ function rAide() {
   }
   v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Aide et guide</h1>
   <div class="sbq" style="margin-top:14px"><div class="srch">${ic('search')}<input type="search" id="aidq" placeholder="Chercher dans le guide" autocomplete="off" aria-label="Chercher dans le guide" value="${esc(S.aide.q)}"></div></div>
-  <div class="card2 aidtour"><span>${ic('help')}</span><span class="pt"><b>Faire le tour de l’app</b><small>Six étapes, une minute, rien n’est enregistré.</small></span><button class="btn acc" data-a="tourgo">${ic('play', 1)}Commencer</button></div>
+  <div class="card2 aidtour"><span>${ic('help')}</span><span class="pt"><b>Faire le tour de l’app</b><small>Huit étapes, une minute, rien n’est enregistré.</small></span><button class="btn acc" data-a="tourgo">${ic('play', 1)}Commencer</button></div>
   <div id="aidres">${aideResHTML(S.aide.q)}</div>`;
   $('#aidq').addEventListener('input', e => {
     S.aide.q = e.target.value;
@@ -904,7 +904,7 @@ Object.assign(A, {
 }
 
 /* ---------- visite guidée facultative (specs 4.1, 2.5) ----------
-   Six étapes en bulles pointées sur l'élément. La chanson d'exemple est ouverte pour l'occasion, sans être
+   Huit étapes en bulles pointées sur l'élément. La chanson d'exemple est ouverte pour l'occasion, sans être
    enregistrée (_demo : jamais écrite, ni synchronisée, ni sauvegardée), et retirée dès que la visite est en
    pause ou finie. Échap ou un toucher hors de la bulle met la visite en pause ; elle reprend à la même
    étape. Rien d'autre n'est enregistré que l'état de la visite (S.prefs.tour). */
@@ -959,6 +959,27 @@ const TOUR_STEPS = [
       tourDemo(false);
       S.curList = null;
       show('lists');
+    }
+  },
+  {
+    t: 'Compte et groupes',
+    x: () =>
+      'Sans compte, tout reste sur ton appareil. Dans **Compte et groupes**, connecte-toi avec Google ou par un lien reçu par e-mail : un administrateur accepte ton compte, puis tu peux **créer un groupe**, **inviter** des personnes (Lecteur, Éditeur ou Administrateur) et, si tu veux, **synchroniser ta bibliothèque perso** sur tes autres appareils.',
+    at: ['#v-more [data-a=msec][data-k=compte]', '#nav [data-v=more]'],
+    prep: () => {
+      tourDemo(false);
+      show('more');
+    }
+  },
+  {
+    t: 'Espaces et versions',
+    x: () =>
+      'Une chanson vit dans un espace : **Perso**, un **groupe** ou le catalogue **Officiel**. Les pastilles en haut de la recherche choisissent l’espace. Sous le titre d’une chanson, l’**étiquette de version** dit laquelle tu regardes ; tes changements restent à toi, et tu peux les **proposer** au groupe ou au catalogue. Les pastilles n’apparaissent que si tu fais partie d’un groupe.',
+    at: ['#v-search .spspace', '#v-search .srch', '#v-search #q'],
+    prep: () => {
+      tourDemo(false);
+      if (S.view !== 'search') show('search');
+      window.scrollTo(0, 0);
     }
   },
   {
