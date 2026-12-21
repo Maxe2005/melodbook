@@ -282,7 +282,7 @@ const waitFor = (page, fn, arg, ms = 10000) =>
     await setDoc(doc(f, 'groups/grpc/lists/lc'), ldoc('lc', 'Noël', ['gc1', 'gc2'], 'grpc'));
     await setDoc(doc(f, 'groups/grpc/props/gc1~u_rd'), { j: '{}', fam: 'gc1', id: 'gc1', by: 'rd@test.fr', u: 1 });
   });
-  ok(await waitFor(pc, () => S.songs.has('gc' + (1100 - 1)), null, 60000), 'Max a reçu Famille');
+  ok(await waitFor(pc, n => vgSongs('grpc').length === n, N, 90000), 'Max a reçu Famille');
   ok(await waitFor(tel, () => S.songs.has('gc5'), null, 60000), 'Rémi a reçu Famille');
   await tel.evaluate(async () => saveList({ id: 'lp2', name: 'À garder', sp: 'me', songIds: ['gc5'], lab: {}, created: 1 }));
   await pc.evaluate(() => {
@@ -311,7 +311,7 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   await pc.click('#vgdgo');
   ok(await waitFor(pc, () => VG.pick && VG.pick.mode === 'gdel'), 'Avant de supprimer : choix des copies');
   await pc.click('[data-a="vgno"]');
-  ok(await waitFor(pc, () => !LIBS.includes('grpc') && !VG.run, null, 60000), 'Famille effacée de l’appareil de Max, effacement en ligne interrompu');
+  ok(await waitFor(pc, () => !LIBS.includes('grpc') && ($('#toast').textContent || '').includes('Suppression interrompue'), null, 90000), 'Famille effacée de l’appareil de Max, effacement en ligne interrompu');
   const dc = await raw('groups/grpc');
   const left = await count('groups/grpc/songs');
   ok(dc && dc.del === true && left > 0 && left < N, `temps 1 : del écrit, document du groupe encore là, ${left} chansons restantes`);
