@@ -959,17 +959,13 @@ function rCell(first) {
   });
   const h = `<div class="pk"><div class="pktop"><div class="pkxrow"><p class="sm">${C.ci < 0 ? 'Nouvel accord dans la grille' : 'Accord ' + (C.ci + 1) + ' de la grille'} · mesure à ${sig} temps</p>${pkCloseBtn()}</div>
   <input type="text" id="cellv" value="${esc(C.val)}" placeholder="Accord (ou N.C.)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
-  ${
-    used.length
-      ? `<div class="pkc">${used
-          .slice(0, 18)
-          .map(
-            c =>
-              `<button data-a="celluse" data-c="${esc(c)}" ${c === C.val ? 'style="background:var(--ch);color:var(--bg)"' : ''}>${esc(c)}</button>`
-          )
-          .join('')}</div>`
-      : ''
-  }
+  <div class="pkc"><button data-a="celluse" data-c="N.C." aria-label="N.C., aucun accord" style="${C.val === 'N.C.' ? 'background:var(--ch);color:var(--bg)' : 'color:var(--mute)'}">N.C.</button>${used
+    .slice(0, 18)
+    .map(
+      c =>
+        `<button data-a="celluse" data-c="${esc(c)}" ${c === C.val ? 'style="background:var(--ch);color:var(--bg)"' : ''}>${esc(c)}</button>`
+    )
+    .join('')}</div>
   <div class="pkr">${ROOTS.map(r => `<button data-a="cellroot" data-r="${r}" class="${C.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>
   <div class="pkq">${QUALS.map(q => `<button data-a="cellq" data-q="${q}" class="${C.q === q && C.root ? 'on' : ''}">${q || 'maj'}</button>`).join('')}</div>
   <p class="pkl" id="cellbassl">Basse</p><div class="pkb" role="group" aria-labelledby="cellbassl">${['', ...ROOTS].map(r => `<button data-a="cellbass" data-r="${r}" class="${C.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
@@ -1023,7 +1019,8 @@ function pmenu(pi) {
     pi > 0 && !staff && ps[pi - 1].kind !== 'staff'
       ? tile('pmerge', 'merge', 'Fusionner avec la précédente')
       : '',
-    tile('pinsstaff', 'music', 'Partition en dessous')
+    tile('pinsstaff', 'music', 'Partition en dessous'),
+    !staff ? tile('pgrid', 'layers', 'Toute la partie en grille') : ''
   ])}
   <div class="sgrp">
   ${srow('Répéter', repChips('prepseg', 'prep', p.rep, 'p'))}

@@ -855,3 +855,16 @@ body.pdg * {
 .splm .mi:last-child {
   border-bottom: 0;
 }
+
+/* Rechercher et remplacer (4.11) : la ligne de l'occurrence courante */
+.fsh {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 12%, transparent);
+}
+#fsp mark {
+  background: color-mix(in srgb, var(--acc) 35%, transparent);
+  color: inherit;
+  border-radius: 3px;
+}
