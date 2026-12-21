@@ -25,6 +25,7 @@ function famIdx() {
 function verOk(s) {
   const sp = spaceOf(s);
   if (sp === 'me' || sp === 'officiel') return true;
+  if (typeof VG === 'object' && VG.lost.has(sp)) return false; // exclu ou groupe supprimé, ménage en attente (VG1)
   const g = CL.grps.get(sp);
   return !g || (g.st !== 'out' && !(g.data && g.data.del));
 }

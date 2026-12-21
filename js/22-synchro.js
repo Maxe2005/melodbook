@@ -270,8 +270,9 @@ function clRPut(lb, k, id, r) {
 function clFlush() {
   clearTimeout(clMetaT);
   for (const key of clRDirty) {
-    const [lb, k, id] = key.split('|'),
-      X = CL.meta.rx[lb][k],
+    const [lb, k, id] = key.split('|');
+    if (!CL.meta.rx[lb] || !CL.R[lb]) continue; // groupe effacé de l'appareil entre-temps (VG1)
+    const X = CL.meta.rx[lb][k],
       old = X[id],
       r = CL.R[lb][k].get(id);
     if (!r) {
@@ -535,6 +536,7 @@ function clAccStart() {
   for (const lb of LIBS) if (lb !== 'me') clWatchGroup(lb);
   acctListen();
   stoAskCheck();
+  if (typeof vgResume === 'function') vgResume(); // suppression de groupe interrompue (js/36-vie-groupe.js)
   if (isSuperUser()) clReqCount();
 }
 /* arrête toutes les écoutes (la copie en ligne connue reste en mémoire et sur l'appareil) */
@@ -605,9 +607,13 @@ function clDiscover() {
         if (snap.metadata.fromCache && !CL.discOk) return; // on attend la réponse du serveur
         const ids = [],
           inv = [],
+          dels = new Set(),
+          names = {},
           old = CL.meta.gl || [];
         for (const d of snap.docs) {
           const x = d.data() || {};
+          if (x.del) dels.add(d.id);
+          names[d.id] = String(x.name || '').slice(0, 60);
           if (d.id === 'officiel' || !lbOk(d.id) || x.del) continue;
           ids.push(d.id);
           const g = CL.grps.get(d.id);
@@ -616,6 +622,14 @@ function clDiscover() {
           if (CL.meta.dsc && !old.includes(d.id) && x.owner !== me) inv.push({ g: d.id, name: String(x.name || '').slice(0, 60) });
         }
         if (inv.length && typeof inboxInvites === 'function') inboxInvites(inv); // js/35-propositions.js
+        // groupes quittés, exclu, supprimés, revenus (js/36-vie-groupe.js, VG1) : seulement sur une réponse du serveur
+        if (!snap.metadata.fromCache && typeof vgDiscovered === 'function')
+          vgDiscovered(
+            old.filter(g => !ids.includes(g)),
+            dels,
+            ids.filter(g => !old.includes(g)),
+            names
+          );
         CL.discOk = true;
         CL.meta.dsc = true; // la première découverte sur cet appareil n'annonce rien
         CL.meta.gl = ids;
@@ -770,7 +784,13 @@ function clSnap(lb, k, snap) {
   if (!snap.metadata.fromCache || CL.ready[lb][k]) {
     // (pas encore de réponse du serveur : on attend avant de comparer, pour ne rien prendre pour une suppression)
     let w = CL.meta.su[lb][k];
-    for (const ch of snap.docChanges({ includeMetadataChanges: true })) {
+    // première réponse du serveur : tous les documents de la requête. Une écoute relancée dans la même session
+    // (groupe quitté puis retrouvé) reçoit sinon ses documents dans une réponse du cache, ignorée plus haut, et
+    // le serveur n'envoie plus que ce qui a changé depuis.
+    const chs = CL.ready[lb][k]
+      ? snap.docChanges({ includeMetadataChanges: true })
+      : snap.docs.map(doc => ({ type: 'added', doc }));
+    for (const ch of chs) {
       const d = ch.doc;
       if (d.metadata.hasPendingWrites) continue;
       if (ch.type === 'removed') {
@@ -827,7 +847,7 @@ function clQueue(lb, k, ids) {
   return CL.chain;
 }
 const clAll = () => {
-  for (const lb of LIBS) for (const k of ['s', 'l']) if (CL.ready[lb][k]) clQueue(lb, k, null);
+  for (const lb of LIBS) for (const k of ['s', 'l']) if (CL.ready[lb] && CL.ready[lb][k]) clQueue(lb, k, null);
   return CL.chain;
 };
 /* après une modification locale : on compare tout, un peu plus tard (les saisies s'enchaînent) */
@@ -1601,7 +1621,7 @@ async function clHistPrune(lb, id) {
    pas la chanson, ou la reprend à sa prochaine lecture complète. */
 async function clPurge() {
   if (!CL.user || Date.now() - (CL.meta.purge || 0) < DAY) return;
-  const libs = LIBS.filter(lb => CL.ready[lb].s && CL.ready[lb].l && spCanWrite(lb));
+  const libs = LIBS.filter(lb => CL.ready[lb] && CL.ready[lb].s && CL.ready[lb].l && spCanWrite(lb));
   if (!libs.includes('me')) return;
   CL.meta.purge = Date.now();
   clSaveMeta();
@@ -1756,7 +1776,7 @@ async function pkBuild(entries) {
    force : pour les essais). L'appareil doit être à jour : écoutes prêtes, rien en cours d'envoi. */
 async function clPackCheck(lb, force) {
   const now = Date.now();
-  if (!CL.user || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
+  if (!CL.user || !CL.ready[lb] || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
     return;
   if (!spCanWrite(lb)) return; // un Lecteur ne refait pas les paquets du groupe (les règles le refusent)
   if (!force && now - (CL.meta.pk[lb] || 0) < DAY) return;
@@ -2178,6 +2198,7 @@ function clRefresh() {
   grpRefresh(); // carte et page des groupes (js/25-groupe.js)
   stoPrefRefresh(); // Données sur cet appareil (js/32-stockage.js)
   plusFootRefresh();
+  if (typeof VG === 'object' && VG.rj.size) setTimeout(vgRejoinCheck, 800); // groupe revenu (js/36-vie-groupe.js)
 }
 Object.assign(A, {
   clin: async () => {

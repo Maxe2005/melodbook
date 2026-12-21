@@ -31,6 +31,7 @@
     persoBoot(perso);
     refsBoot(refs);
     cpBoot(); // familles disparues, travail de copie interrompu (js/35-copier.js)
+    await vgBoot(); // groupes perdus, quittés, suppressions en cours (js/36-vie-groupe.js)
     if (prefs) Object.assign(S.prefs, prefs);
     delete S.prefs.pane; // ancien volet de gauche (supprimé en 4.0)
     if ('cols' in S.prefs) {

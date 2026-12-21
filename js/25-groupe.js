@@ -603,7 +603,7 @@ A.annpickx = () => {
    d'un groupe : nom (modifiable par un admin), membres et rôles, inviter par adresse et rôle, changer un rôle,
    retirer un membre. Tout s'écrit dans groups/{gid} ({ name, owner, m, emails, u }, specs § 3.3) ; les règles
    Firestore font foi, l'app n'affiche les boutons qu'à ceux qui y ont droit. Quitter, transférer la propriété et
-   supprimer le groupe arrivent avec VG1. */
+   supprimer le groupe : js/36-vie-groupe.js (VG1, vgGroupCardsHTML). */
 const GP = { open: null, busy: false };
 const GP_ROLES = [
   ['a', 'Administrateur'],
@@ -638,7 +638,7 @@ function groupsCardHTML() {
           return `<li class="lrow"><button class="o" data-a="grpopen" data-id="${esc(g)}"><span style="color:var(--ch)">${ic('user')}</span><span><span class="t1">${esc(spName(g))}</span><span class="a1">${esc(gpRoleName(gpRoleOf(d, me)))} · ${plural(n, 'membre')}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
         }).join('')}</ul>`
       : '<p class="sm">Tu ne fais partie d’aucun groupe. Crée-en un pour partager des chansons et des listes avec des amis, ou attends qu’un admin t’invite avec ton adresse e-mail.</p>'
-  }<button class="btn acc" style="margin-top:10px" data-a="grpnew">${ic('plus')}Créer un groupe</button></div>`;
+  }<button class="btn acc" style="margin-top:10px" data-a="grpnew">${ic('plus')}Créer un groupe</button>${vgDelHTML()}</div>`;
 }
 /* après un changement de groupe (synchro, écriture) : remet la carte et la page du groupe à jour */
 function grpRefresh() {
@@ -677,7 +677,7 @@ function gpRender(keep) {
         own = em === d.owner;
       return `<li class="gpm"><div class="gpw"><span class="t1">${esc(em)}${em === me ? ' <small>(toi)</small>' : ''}</span><span class="a1">${own ? 'Propriétaire · administrateur' : esc(gpRoleName(r))}</span></div>${
         adm && !own
-          ? `<div class="row"><select class="gpr" data-em="${esc(em)}" aria-label="Rôle de ${esc(em)}"${busy}>${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === r ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn dan" data-a="grprm" data-em="${esc(em)}"${busy}>Retirer</button></div>`
+          ? `<div class="row"><select class="gpr" data-em="${esc(em)}" aria-label="Rôle de ${esc(em)}"${busy}>${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === r ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn dan" data-a="grprm" data-em="${esc(em)}"${busy}>Exclure</button></div>`
           : ''
       }</li>`;
     })
@@ -685,7 +685,7 @@ function gpRender(keep) {
   v.innerHTML = `<button class="btn back" data-a="grpback">${ic('back')}Compte et groupes</button><h1>${esc(d.name || spName(gid))}</h1>
   <div class="card2 gpg"><h2>Mon rôle</h2><p class="sm">${esc(gpRoleName(gpRoleOf(d, me)))}${d.owner === me ? ' (propriétaire)' : ''}. ${
     adm
-      ? 'Tu peux modifier le nom, inviter des personnes, changer leur rôle et les retirer.'
+      ? 'Tu peux modifier le nom, inviter des personnes, changer leur rôle et les exclure.'
       : 'Seuls les administrateurs du groupe peuvent modifier ses membres.'
   }</p></div>
   ${
@@ -698,7 +698,8 @@ function gpRender(keep) {
     adm
       ? `<div class="card2 gpg"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div><div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
       : ''
-  }`;
+  }
+  ${vgGroupCardsHTML(gid, d)}`;
   if (keepV) {
     if ($('#gpem')) $('#gpem').value = keepV.em;
     if ($('#gper')) $('#gper').value = keepV.ro;
@@ -726,6 +727,7 @@ async function gpEdit(gid, fn) {
       }
       const o = { m, emails: Object.keys(m), u: Date.now() };
       if (r && typeof r.name === 'string') o.name = r.name;
+      if (r && typeof r.owner === 'string') o.owner = r.owner; // transfert de propriété (VG1)
       tx.update(ref, o);
     });
     clCount(1, err ? 0 : 1);
@@ -821,14 +823,14 @@ Object.assign(A, {
       em = b.dataset.em;
     if (!gid || !em) return;
     ask(
-      `Retirer ${em} du groupe ? Sa copie perso de chaque chanson reste chez lui ; il perd l’accès aux chansons et aux listes du groupe.`,
-      'Retirer',
+      `Exclure ${em} du groupe ? Son accès en ligne est coupé tout de suite. À sa prochaine synchro, son appareil efface les chansons et les listes du groupe, après lui avoir proposé d’en garder une copie perso. Ce qu’un appareil resté hors ligne a déjà reçu ne peut pas être repris.`,
+      'Exclure',
       () =>
         gpEdit(gid, (m, x) => {
           if (em === x.owner) return 'Le propriétaire ne peut pas être retiré';
           if (!m[em]) return em + ' ne fait plus partie du groupe';
           delete m[em];
-        }).then(ok => ok && toast(em + ' retiré·e du groupe'))
+        }).then(ok => ok && toast(em + ' exclu·e du groupe'))
     );
   }
 });
