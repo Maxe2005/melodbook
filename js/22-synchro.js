@@ -4,7 +4,7 @@
      - « me » (perso)  : users/{uid}/songs/{id} et users/{uid}/lists/{id}, visibles par soi seul ;
      - un groupe (gid) : groups/{gid}/songs/{id} et …/lists/{id}, partagées par les membres du groupe ;
      - « officiel »    : groups/officiel/…, le catalogue (un groupe spécial).
-   LIBS = ['me', puis un identifiant par groupe connu] (clSetGroups, appelé par js/25-groupe.js). Tout ce qui
+   LIBS = ['me', puis un identifiant par groupe connu, puis 'officiel' pour un compte accepté] (clSetGroups). Tout ce qui
    est indexé par bibliothèque (bases, dates su, index des documents, paquets, meta « cb:lb:… ») l'est par espace.
 
    Chaque document de chanson ou de liste : { j: JSON, u: date de modification, d: true si supprimée,
@@ -238,7 +238,7 @@ async function cloudBoot() {
     }
   } catch (e) {}
   for (const lb of LIBS) clEnsure(lb);
-  if (CL.meta.gl && CL.meta.gl.length) clSetGroups(CL.meta.gl);
+  if ((CL.meta.gl && CL.meta.gl.length) || offWanted()) clSetGroups(CL.meta.gl || []);
   await psBoot(); // effacement de la copie en ligne interrompu (js/37-compte.js)
   // stockage mixte (js/32-stockage.js) : espaces lus en ligne relus en entier, bases reprises de la file
   if (DB.mix) stoBootMeta();
@@ -512,7 +512,9 @@ function clAccSet(st) {
       // accès retiré : comme une exclusion de tous les groupes (copie proposée puis ménage, js/36-vie-groupe.js) ;
       // les chansons perso de l'appareil restent
       if (was === 'ok') {
-        if (st === 'no') for (const g of LIBS.slice(1)) if (!VG.lost.has(g)) vgLose(g, 'acc', VG.nm[g] || spName(g));
+        if (st === 'no') for (const g of grpLibs()) if (!VG.lost.has(g)) vgLose(g, 'acc', VG.nm[g] || spName(g));
+        // le catalogue quitte l'appareil ; les renvois perso vers lui deviennent des adaptations (js/38-catalogue.js)
+        if (st === 'no' && typeof offPurge === 'function') offPurge();
         CL.meta.gl = [];
         clSetGroups([]);
       }
@@ -538,6 +540,7 @@ function clAccStart() {
   clState('sync');
   clDiscover();
   for (const lb of LIBS) if (lb !== 'me') clWatchGroup(lb);
+  if (!LIBS.includes('officiel')) clSetGroups(grpLibs()); // le catalogue, sans attendre la découverte (CO1)
   psCheck(); // bibliothèque perso et réglages du compte, si la synchro perso est activée (js/37-compte.js)
   if (PS.wipe) setTimeout(psWipeRun, 1500); // effacement de la copie en ligne interrompu
   stoAskCheck();
@@ -594,7 +597,8 @@ function reqBadge() {
 /* ---------- découverte des groupes (specs 5.0, § 3.3) ----------
    groups where emails array-contains mon adresse : chaque groupe trouvé devient une bibliothèque synchronisée
    (clSetGroups). Un groupe en cours de suppression (del) ou dont je ne fais plus partie n'est plus écouté ; ses
-   chansons restent sur l'appareil (le ménage arrive avec VG1). « officiel » n'est pas découvert ici (CO1). */
+   chansons restent sur l'appareil (le ménage arrive avec VG1). « officiel » n'est pas découvert ici : clSetGroups
+   l'ajoute pour tout compte accepté (CO1). */
 function clDiscover() {
   if (CL.disc) CL.disc();
   CL.disc = null;
@@ -651,9 +655,15 @@ function clDiscover() {
 }
 /* groupes connus (specs 5.0 : la découverte des groupes vient de js/25-groupe.js) : chacun devient une
    bibliothèque synchronisée. Un groupe retiré de la liste n'est plus écouté ; ses chansons restent sur
-   l'appareil. */
+   l'appareil. Le catalogue (specs 5.0, § 10.1, CO1) est ajouté en dernier pour tout compte accepté (avant la
+   connexion, d'après l'état gardé sur l'appareil, pour qu'il marche hors ligne). */
+const offWanted = () =>
+  CLOUD_ON && (CL.user ? CL.acc === 'ok' : !!(CL.meta && CL.meta.on && CL.meta.acc === 'ok'));
+/* groupes (sans le catalogue) */
+const grpLibs = () => LIBS.filter(g => g !== 'me' && g !== 'officiel');
 function clSetGroups(gids) {
-  const want = [...new Set((gids || []).filter(g => g !== 'me' && lbOk(g)))];
+  const want = [...new Set((gids || []).filter(g => g !== 'me' && g !== 'officiel' && lbOk(g)))];
+  if (offWanted()) want.push('officiel');
   for (const lb of LIBS.slice(1))
     if (!want.includes(lb)) {
       clStop(lb);
@@ -674,6 +684,14 @@ function clSetGroups(gids) {
 }
 /* le document du groupe dit qui en fait partie : on l'écoute pour savoir si on est membre */
 function clWatchGroup(gid) {
+  if (gid === 'officiel') {
+    // le catalogue n'a pas de document de membres (§ 3.3) : tout compte accepté le lit
+    const g = CL.grps.get(gid),
+      was = g && g.st;
+    CL.grps.set(gid, { st: 'in', data: { name: 'Officiel', m: {} }, n: 0 });
+    if (was !== 'in' || !(CL.unsub[gid] || []).length) clListen(gid);
+    return;
+  }
   const old = CL.gdoc.get(gid);
   if (old) old();
   if (!CL.grps.has(gid)) CL.grps.set(gid, { st: '?', data: null, n: 0 });
@@ -737,6 +755,23 @@ function clGroupOut(gid) {
   CL.gdoc.delete(gid);
   clOpenDone();
   clRefresh();
+}
+/* journal des opérations sensibles (specs 5.0, § 10.4) : log/{id} = { k, g?, fam?, by, n?, txt?, u }, lu par le
+   super admin seulement (Administration › Journal) ; une écriture refusée ou hors ligne est seulement notée */
+function logAdd(k, o) {
+  if (!CL.user || !CL.fs || CL.acc !== 'ok') return;
+  const me = ((CL.user && CL.user.email) || '').toLowerCase(),
+    n = String(CL.user.displayName || '').trim().slice(0, 100),
+    d = { k: String(k).slice(0, 30), by: me, u: Date.now() };
+  if (n) d.n = n;
+  for (const f of ['g', 'fam', 'txt']) if (o && typeof o[f] === 'string' && o[f]) d[f] = o[f].slice(0, f === 'txt' ? 2000 : f === 'g' ? 40 : 200);
+  CL.fs
+    .collection('log')
+    .add(d)
+    .then(
+      () => clCount(0, 1),
+      e => console.warn('journal', e && e.code)
+    );
 }
 /* rôle dans un espace (§ 3.3 et 4) : 'a' administrateur, 'e' éditeur, 'r' lecteur, '' aucun.
    « me » : tous les droits. « officiel » : administrateur pour le super admin, lecteur pour les autres.
@@ -2126,7 +2161,7 @@ function setAcctPref(k, v) {
 
 /* ---------- groupe ---------- */
 /* membre d'au moins un groupe ? */
-const inGroup = () => [...CL.grps.values()].some(g => g.st === 'in');
+const inGroup = () => [...CL.grps].some(([k, g]) => k !== 'officiel' && g.st === 'in');
 /* liste du groupe, ou chanson présente dans la bibliothèque du groupe (commune ou groupe seulement) */
 const isGrp = x => !!x && spaceOf(x) !== 'me';
 /* bandeau de la page chanson quand une fusion attend un choix */
@@ -2140,7 +2175,9 @@ function cfBanner(s) {
   return `<div class="cfban">${ic('merge')}<span>Modifiée ici et ${esc(other)} : des passages se chevauchent.</span><button class="btn acc" data-a="cfopen" data-id="${esc(s.id)}">Fusionner</button></div>`;
 }
 /* historique partagé d'une chanson (20 dernières versions envoyées), pour la fenêtre Versions */
-const onlineVersionsOn = s => !!(CL.user && CL.fs && (spaceOf(s) === 'me' || grpIn(spaceOf(s))));
+// historique du catalogue : super admin seulement (§ 10.1)
+const onlineVersionsOn = s =>
+  !!(CL.user && CL.fs && (spaceOf(s) === 'me' || (grpIn(spaceOf(s)) && (spaceOf(s) !== 'officiel' || isSuperUser()))));
 async function onlineVersions(s) {
   if (!onlineVersionsOn(s)) return null;
   const lb = libOf(s);

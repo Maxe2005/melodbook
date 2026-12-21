@@ -350,7 +350,7 @@ En mode Complètes, **Garder le catalogue officiel sur cet appareil** (Non, lire
   {
     id: 'groupe',
     titre: 'Groupes',
-    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure exclu quitter partir avant de partir réintégrer transférer propriété supprimer le groupe suppression sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer nouvelle version source récupérer éléments proposer proposition propositions accepter refuser passages notification notifications boîte de réception copier copie suivre déplacer revenir provenance chanson indisponible reprise',
+    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure exclu quitter partir avant de partir réintégrer transférer propriété supprimer le groupe suppression sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer nouvelle version source récupérer éléments proposer proposition propositions accepter refuser passages notification notifications boîte de réception copier copie suivre déplacer revenir provenance chanson indisponible reprise catalogue officiel proposer au catalogue nouvelle chanson remplacer suivre la version officielle',
     corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel. Tu peux faire partie de plusieurs groupes.
 
 ## Créer un groupe
@@ -424,6 +424,16 @@ Ta version perso d’une chanson de groupe (une adaptation) ne bouge pas quand l
 Depuis ta version perso, menu de l’étiquette › **Proposer à Chorale**. Lecteur dans le groupe, l’éditeur te propose aussi **Proposer au groupe ?** : tes changements partent en proposition, et tu peux les garder aussi dans Perso. Un message est facultatif.
 
 Les Éditeurs et les Admins voient les propositions dans la page du groupe (Plus › Compte et groupes), rubrique **Propositions**, et un rappel dans la recherche. Pour chacune : **Voir les différences**, **Tout accepter**, **Choisir des passages** (passage par passage) ou **Refuser** (avec un message facultatif).
+
+## Le catalogue officiel
+Dès que ton compte est accepté, le catalogue officiel arrive sur ton appareil, comme un groupe : pastille **Officiel** du sélecteur, et il marche hors ligne. Tu le lis, sans le modifier : enregistrer une chanson officielle crée ta version dans Perso. Seul l’administrateur de Mélod’Book l’écrit.
+
+**Proposer au catalogue** (menu de l’étiquette de version) :
+- depuis ta version perso d’une chanson officielle : une modification, examinée comme une proposition de groupe ;
+- depuis une chanson perso que le catalogue n’a pas : une nouvelle chanson. Acceptée, elle entre au catalogue et tu en es le créateur ; ta chanson perso suit alors la version officielle (favori, annotations et listes restent) ;
+- depuis une chanson d’un groupe dont tu es admin. Acceptée en entier, l’app te propose **Remplacer la version du groupe par la version officielle** : le groupe la suit ensuite. Rien n’est fait sans toi ; la ligne **Suivre la version officielle** reste aussi dans le menu des versions.
+
+La réponse (acceptée, en partie, refusée avec un message) s’affiche dans la recherche.
 
 ## Les réponses et les invitations
 Les réponses arrivent dans un bandeau discret en haut de la recherche, même sans synchroniser ta bibliothèque perso : acceptée, acceptée en partie, refusée (avec le message). Acceptée en entier, ta version perso redevient celle du groupe, sauf si tu l’as modifiée depuis. Le bandeau dit aussi quand tu fais partie d’un nouveau groupe. Touche × pour le fermer.
