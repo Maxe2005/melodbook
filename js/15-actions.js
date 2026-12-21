@@ -1079,6 +1079,18 @@ const A = {
       cplRenum(E.draft.parts);
     });
   },
+  pgrid: () => {
+    const pi = S.pm,
+      sig = E.draft.sig || 4,
+      todo = E.draft.parts[pi].lines.filter(l => l.k === 'l' && (l.ch.length || isGrid(lineRaw(l))));
+    closeModal();
+    if (!todo.length) {
+      toast('Aucune ligne avec des accords à passer en grille');
+      return;
+    }
+    mut(() => todo.forEach(l => lineToBarsLine(l, sig)));
+    toast(todo.length === 1 ? '1 ligne passée en grille (annulable)' : todo.length + ' lignes passées en grille (annulable)');
+  },
   pmerge: () => {
     const pi = S.pm;
     closeModal();

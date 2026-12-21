@@ -446,6 +446,7 @@ function modal(h, light) {
 }
 function closeModal() {
   const m = $('#modal');
+  if (m.querySelector('.fsp')) fsEnd();
   const wasInfo = !!m.querySelector('.infom');
   if (S.anBack && !m.hidden && m.querySelector('.pno,.gtm') && cur()) {
     S.anBack = false;
