@@ -143,7 +143,7 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 
 ### Mise en ligne de la 5.0 (ES2) : publier les règles
 
-**À faire à la fusion de ES2 :** coller [`firestore.rules`](firestore.rules) dans Firestore › Règles ›
+**À faire à la mise en ligne de la 5.00 (ES2, déjà fusionné) :** coller [`firestore.rules`](firestore.rules) dans Firestore › Règles ›
 Publier, après avoir vidé `groups/melodimt` (voir plus haut). Les règles 5.0 n'ont aucune compatibilité avec
 l'ancien format du groupe. Le compte de Max (super admin) n'a besoin d'aucun document `access` ; tout autre
 compte devra être accepté dans Plus › Administration. Tests : `tests/es2-regles.js` (émulateur, chaque ligne
