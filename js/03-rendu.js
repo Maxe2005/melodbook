@@ -219,6 +219,15 @@ function lineRaw(ln) {
 /* Passe une ligne en grille sans rien perdre : grille reconnue, sinon un accord par mesure ; les paroles éventuelles vont dans la note de la ligne */
 function lineToBarsLine(ln, sig) {
   sig = sig || 4;
+  /* Paroles qui ne sont en fait que des accords (« D#m A#m C# G# ») : ce sont les accords de la grille, pas une note */
+  const tx0 = ln.text || '';
+  if (tx0.trim() && isChordLine(tx0)) {
+    const own = [],
+      re = /\S+/g;
+    let m;
+    while ((m = re.exec(tx0))) own.push({ p: m.index, c: normNC(m[0]) });
+    ln = Object.assign(ln, { text: '', ch: [...(ln.ch || []), ...own].sort((a, b) => a.p - b.p) });
+  }
   const raw = lineRaw(ln);
   let cells,
     rp = 0,
@@ -348,7 +357,7 @@ function partToBars(p, sig) {
   p.lines = p.lines
     .filter(l => !(l.k === 'l' && lineEmpty(l)))
     .map(l => {
-      if (l.k !== 'l' || !(l.ch.length || isGrid(l.text))) return l;
+      if (l.k !== 'l' || !(l.ch.length || isGrid(l.text) || isChordLine(l.text))) return l;
       n++;
       return lineToBarsLine({ ...l }, sig);
     });
