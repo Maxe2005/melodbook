@@ -92,12 +92,15 @@ const ic = (n, f) =>
   `<svg class="i${f ? ' f' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
 
 /* ---------- stockage (IndexedDB) ----------
-   Mode « en ligne seulement » (js/32-stockage.js, DB.online) : stockage mixte. songs, lists, versions et les
-   clés de meta hors de la liste blanche STO_DISK restent en mémoire (DB.mem) ; le reste va sur le disque.
+   Stockage mixte (js/32-stockage.js, DB.mix : mode « en ligne seulement », catalogue lu en ligne) : DB.mem
+   contient toutes les chansons, listes et versions, et chaque écriture va aussi sur le disque si l'élément doit
+   y être (stoDisk) ; une clé de meta est soit sur le disque, soit en mémoire (stoMetaDisk). DB.online : mode
+   en ligne seulement avec la bibliothèque perso (rien de perso sur le disque).
    Sans IndexedDB, tout est en mémoire (DB.db vide). */
 const DB = {
   db: null,
   mem: null,
+  mix: false,
   online: false,
   open() {
     const memOnly = () => {
@@ -128,7 +131,7 @@ const DB = {
   /* magasin en mémoire pour st (et la clé k de meta), ou null s'il est sur le disque */
   memOf(st, k) {
     if (!this.db) return this.mem[st];
-    if (this.online && (st !== 'meta' || !STO_DISK.includes(k))) return this.mem[st];
+    if (this.mix && (st !== 'meta' || !stoMetaDisk(k))) return this.mem[st];
     return null;
   },
   /* transaction IndexedDB (sur le disque, quel que soit le mode) */
@@ -152,19 +155,20 @@ const DB = {
   },
   put(st, v, k) {
     const m = this.memOf(st, k);
-    if (this.online && (st === 'songs' || st === 'lists')) stoTouch(st === 'songs' ? 's' : 'l', v.id, v);
+    if (this.mix && (st === 'songs' || st === 'lists')) stoTouch(st === 'songs' ? 's' : 'l', v.id, v);
     if (m) {
-      m.set(k ?? (v.id || v.vid), v);
-      return Promise.resolve();
+      const key = k ?? (v.id || v.vid);
+      m.set(key, v);
+      return this.mix && st !== 'meta' ? stoDisk(st, key, v) : Promise.resolve();
     }
     return this.tx(st, 'readwrite', s => (k === undefined ? s.put(v) : s.put(v, k)));
   },
   del(st, k) {
     const m = this.memOf(st, k);
-    if (this.online && (st === 'songs' || st === 'lists')) stoTouch(st === 'songs' ? 's' : 'l', k, null);
+    if (this.mix && (st === 'songs' || st === 'lists')) stoTouch(st === 'songs' ? 's' : 'l', k, null);
     if (m) {
       m.delete(k);
-      return Promise.resolve();
+      return this.mix && st !== 'meta' ? stoDisk(st, k, null) : Promise.resolve();
     }
     return this.tx(st, 'readwrite', s => s.delete(k));
   },

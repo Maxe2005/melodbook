@@ -1,20 +1,42 @@
-/* ---------- données sur cet appareil : mode « en ligne seulement » (specs 4.1, § 3) ----------
-   Réglage par appareil S.prefs.dataMode = 'full' (défaut) | 'online', lu avant l'ouverture des données.
-   En ligne seulement, le stockage est mixte (DB.online, js/00-noyau.js) :
-     - en mémoire : songs, lists, versions, et toutes les clés de meta hors de STO_DISK (bases de fusion
-       « cb:… », copies en ligne « cr:… », « from:… », history, tabs, mig40…) ;
-     - sur le disque : seulement STO_DISK, c'est-à-dire les réglages, l'état du compte (meta › cloud, sans
-       les bases ni l'index des documents en ligne) et la file d'envoi meta › pending.
-   À chaque ouverture, la bibliothèque est relue en entier (pas de base locale, cache Firestore désactivé).
+/* ---------- données sur cet appareil : mode « en ligne seulement » (specs 4.1, § 3 ; specs 5.0, § 9.4) ----------
+   Réglage par appareil S.prefs.dataMode, lu avant l'ouverture des données :
+     - 'full' (défaut, « Complètes ») : tout est sur l'appareil ;
+     - 'groups' (en ligne seulement, synchro perso désactivée) : les groupes et le catalogue sont lus en ligne,
+       la bibliothèque perso reste sur l'appareil ;
+     - 'online' (en ligne seulement, synchro perso activée) : la bibliothèque perso aussi est lue en ligne.
 
-   File d'envoi (meta › pending) : un élément y entre dès qu'il est enregistré sur l'appareil et diffère de
-   la version en ligne connue, avec son JSON complet et la base de chaque bibliothèque (date et JSON de la
-   dernière version identique en ligne). Il en sort quand Firestore a confirmé l'envoi (ou quand l'appareil
-   reprend la version en ligne). À l'ouverture connectée, la file est rejouée : l'élément et sa base sont
-   remis en mémoire, et la synchro applique ses règles habituelles (envoi, fusion automatique, écran de
-   fusion si les mêmes lignes ont changé des deux côtés). */
+   Place d'un espace sur l'appareil (stoPlace) :
+     - 'disk' : tout l'espace est gardé sur le disque (IndexedDB), comme avant ;
+     - 'keep' : groupes et catalogue en ligne seulement (et le catalogue en mode Complètes quand « Garder le
+       catalogue officiel sur cet appareil » est décoché, S.prefs.offKeep === false, specs 5.0 § 10.1) :
+       seules restent sur le disque les chansons d'une liste, suivies par un renvoi, ouvertes en onglet ou
+       ouvertes ces STO_DAYS derniers jours, et toutes les listes de l'espace. Le reste est lu en ligne à
+       l'ouverture et gardé en mémoire ;
+     - 'mem' : rien sur le disque (la bibliothèque perso en mode 'online').
+
+   Stockage mixte (DB.mix, js/00-noyau.js) dès qu'un espace n'est pas 'disk' : DB.mem contient toutes les
+   chansons, listes et versions ; chaque écriture va en mémoire, et aussi sur le disque si l'élément doit y être
+   (stoDisk). Les clés de meta sont soit sur le disque, soit en mémoire (stoMetaDisk) : les bases et copies en
+   ligne « cb:… » et « cr:… » d'un espace qui n'est pas 'disk' restent en mémoire ; en mode 'online', tout ce
+   qui n'est pas dans STO_DISK aussi. Dans meta › cloud, un espace qui n'est pas 'disk' ne garde que les dates
+   de base des éléments présents sur le disque, sans date serveur ni index : il est relu en entier à chaque
+   ouverture, et un élément absent du disque ne passe jamais pour une suppression faite sur l'appareil.
+
+   File d'envoi (meta › pending), pour les éléments qui ne vivent qu'en mémoire : un élément y entre dès qu'il
+   est enregistré sur l'appareil et diffère de la version en ligne connue, avec son JSON complet et la base de
+   chaque bibliothèque (date et JSON de la dernière version identique en ligne). Il en sort quand Firestore a
+   confirmé l'envoi (ou quand l'appareil reprend la version en ligne). À l'ouverture connectée, la file est
+   rejouée : l'élément et sa base sont remis en mémoire, et la synchro applique ses règles habituelles. */
 const STO_DISK = ['prefs', 'cloud', 'pending'];
+const STO_DAYS = 30; // « ouvertes récemment » : chansons gardées sur l'appareil en mode en ligne seulement
 const STO = {
+  mode: 'full', // S.prefs.dataMode, fixé à l'ouverture (et par les bascules)
+  ok: true, // S.prefs.offKeep (garder le catalogue officiel), fixé à l'ouverture et par stoReplace
+  dk: { songs: new Set(), lists: new Set(), versions: new Set() }, // identifiants présents sur le disque
+  read: false, // la lecture en ligne de l'ouverture est finie : on sait ce qui peut quitter le disque
+  inl: null, // familles et chansons des listes et des renvois (cache de stoKept)
+  inlAt: 0,
+  pt: 0, // rangement différé (stoPruneSoon)
   pend: new Map(), // 'k:id' → { k, id, at, x: élément ou null (supprimé), b: { me?: {u, j}, g?: {u, j} } }
   gate: '', // écran qui couvre l'app : '' | load | off | welcome
   out: false, // déconnexion demandée : tout est effacé
@@ -31,17 +53,87 @@ const stoMo = n =>
     .toFixed(1)
     .replace('.', ',') + ' Mo';
 const stoNum = n => n.toLocaleString('fr-FR');
-/* état du compte tel qu'il est gardé sur le disque en ligne seulement : sans les bases ni l'index */
+const stoModeOk = m => (m === 'online' || m === 'groups' ? m : 'full');
+
+/* ---------- place de chaque espace et de chaque élément ---------- */
+function stoPlace(lb, mode = STO.mode, ok = STO.ok) {
+  if (lb === 'me') return mode === 'online' ? 'mem' : 'disk';
+  if (mode !== 'full') return 'keep';
+  return lb === 'officiel' && !ok ? 'keep' : 'disk';
+}
+/* faut-il le stockage mixte ? */
+const stoMixNeeded = (mode = STO.mode, ok = STO.ok) => mode !== 'full' || !ok;
+/* familles et chansons gardées par une liste ou suivies par un renvoi (recalculé au plus une fois par seconde) */
+function stoInl() {
+  const now = Date.now();
+  if (STO.inl && now - STO.inlAt < 1000) return STO.inl;
+  const o = new Set();
+  for (const l of S.lists.values()) for (const f of l.songIds || []) o.add(f);
+  for (const r of S.refs.values()) if (r && r.ref && r.ref.id) o.add(r.ref.id);
+  STO.inl = o;
+  STO.inlAt = now;
+  return o;
+}
+/* une chanson d'un espace 'keep' reste-t-elle sur l'appareil ? */
+function stoKept(s) {
+  if (!s || s._demo) return false;
+  if (+s.opened > Date.now() - STO_DAYS * DAY) return true;
+  if (S.tabs.some(t => t.id === s.id)) return true;
+  const L = stoInl();
+  return L.has(s.id) || L.has(famOf(s.id));
+}
+/* l'élément v du magasin st doit-il être sur le disque ? */
+function stoWant(st, v, mode = STO.mode, ok = STO.ok) {
+  if (!v) return false;
+  if (st === 'versions') return stoPlace(spaceOf(v.snap), mode, ok) === 'disk';
+  const pl = stoPlace(spaceOf(v), mode, ok);
+  if (pl !== 'keep') return pl === 'disk';
+  if (st === 'lists') return true;
+  // avant la fin de la lecture en ligne, les listes ne sont peut-être pas toutes là : rien ne quitte le disque
+  return stoKept(v) || (!STO.read && mode === STO.mode && STO.dk.songs.has(v.id));
+}
+/* une clé de meta va-t-elle sur le disque ? */
+function stoMetaDisk(k, mode = STO.mode, ok = STO.ok) {
+  if (STO_DISK.includes(k)) return true;
+  const m = typeof k === 'string' && /^c[rb]:([^:]+):/.exec(k);
+  if (m) return stoPlace(m[1], mode, ok) === 'disk';
+  return mode !== 'online';
+}
+/* écrit (ou retire) sur le disque l'élément key du magasin st, en stockage mixte */
+function stoDisk(st, key, v) {
+  if (!DB.db) return Promise.resolve();
+  const D = STO.dk[st];
+  if (v && stoWant(st, v)) {
+    D.add(key);
+    return DB.tx(st, 'readwrite', s => s.put(v));
+  }
+  if (!D.has(key)) return Promise.resolve();
+  D.delete(key);
+  return DB.tx(st, 'readwrite', s => s.delete(key));
+}
+/* état du compte tel qu'il est gardé sur le disque : un espace qui n'est pas 'disk' ne garde que les dates de
+   base des éléments présents sur le disque, sans date serveur ni index des documents en ligne */
 function stoCloudOut(m) {
-  const o = { ...m };
-  delete o.b;
-  delete o.su;
-  delete o.rx;
+  const o = { ...m, b: {}, su: {}, rx: {} },
+    pick = (X, D) => Object.fromEntries(Object.entries(X || {}).filter(([id]) => D.has(id)));
+  for (const lb of new Set([
+    ...Object.keys(m.b || {}),
+    ...Object.keys(m.su || {}),
+    ...Object.keys(m.rx || {})
+  ])) {
+    const pl = stoPlace(lb);
+    if (pl === 'disk') {
+      if (m.b && m.b[lb]) o.b[lb] = m.b[lb];
+      if (m.su && m.su[lb]) o.su[lb] = m.su[lb];
+      if (m.rx && m.rx[lb]) o.rx[lb] = m.rx[lb];
+    } else if (pl === 'keep' && m.b && m.b[lb])
+      o.b[lb] = { s: pick(m.b[lb].s, STO.dk.songs), l: pick(m.b[lb].l, STO.dk.lists) };
+  }
   return o;
 }
 
 /* ---------- ouverture ---------- */
-/* avant la lecture des données : passe en stockage mixte si le réglage le demande, efface du disque ce qui
+/* avant la lecture des données : passe en stockage mixte si le réglage le demande, retire du disque ce qui
    ne doit pas y être et remet en mémoire les éléments de la file d'envoi */
 async function stoBoot() {
   if (!DB.db || !CLOUD_ON) return false;
@@ -49,10 +141,10 @@ async function stoBoot() {
   try {
     p = await DB.get('meta', 'prefs');
   } catch (e) {}
-  if (!p || p.dataMode !== 'online') return false;
-  DB.online = true;
-  DB.mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
-  await stoWipeDisk();
+  STO.mode = stoModeOk(p && p.dataMode);
+  STO.ok = !(p && p.offKeep === false);
+  if (!stoMixNeeded()) return false;
+  await stoMixStart();
   let pend = null;
   try {
     pend = await DB.get('meta', 'pending');
@@ -65,37 +157,111 @@ async function stoBoot() {
   }
   return true;
 }
-/* garantit qu'aucune chanson, liste, version ou base ne reste sur le disque */
-async function stoWipeDisk() {
+/* passe en stockage mixte : le disque est relu en mémoire, puis ce qui ne doit plus y être en est retiré
+   (les chansons gardées d'un espace 'keep' n'en partent qu'après la lecture en ligne : stoPrune) */
+async function stoMixStart() {
+  DB.online = STO.mode === 'online';
+  if (DB.mix) return;
+  const mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
+  for (const st of ['songs', 'lists', 'versions']) {
+    let all = [];
+    try {
+      all = (await DB.tx(st, 'readonly', s => s.getAll())) || [];
+    } catch (e) {}
+    for (const v of all) {
+      const key = st === 'versions' ? v.vid : v.id;
+      mem[st].set(key, v);
+      STO.dk[st].add(key);
+    }
+  }
+  DB.mem = mem;
+  DB.mix = true;
+  await stoPrune();
+}
+/* range le disque selon la place de chaque élément : écrit ce qui doit y être, retire le reste ; déplace les
+   clés de meta entre le disque et la mémoire */
+async function stoPrune() {
+  if (!DB.mix || !DB.db) return;
+  STO.inl = null;
   try {
-    for (const st of ['songs', 'lists', 'versions']) await DB.tx(st, 'readwrite', s => s.clear());
+    for (const st of ['songs', 'lists', 'versions']) {
+      const D = STO.dk[st],
+        put = [],
+        del = [];
+      for (const [key, v] of DB.mem[st]) {
+        const w = stoWant(st, v);
+        if (w) put.push(v);
+        else if (D.has(key)) del.push(key);
+      }
+      // élément retiré de la mémoire mais resté sur le disque (ne devrait pas arriver)
+      for (const key of D) if (!DB.mem[st].has(key)) del.push(key);
+      const nw = put.filter(v => !D.has(st === 'versions' ? v.vid : v.id));
+      if (nw.length || del.length)
+        await DB.tx(st, 'readwrite', s => {
+          for (const v of nw) s.put(v);
+          for (const key of del) s.delete(key);
+        });
+      for (const v of nw) D.add(st === 'versions' ? v.vid : v.id);
+      for (const key of del) D.delete(key);
+    }
     const keys = (await DB.tx('meta', 'readonly', s => s.getAllKeys())) || [],
-      out = keys.filter(k => !STO_DISK.includes(k));
-    if (out.length)
-      await DB.tx('meta', 'readwrite', s => {
-        for (const k of out) s.delete(k);
+      toMem = keys.filter(k => !stoMetaDisk(k)),
+      toDisk = [...DB.mem.meta.keys()].filter(k => stoMetaDisk(k));
+    if (toMem.length) {
+      const vals = await Promise.all(toMem.map(k => DB.tx('meta', 'readonly', s => s.get(k))));
+      toMem.forEach((k, i) => {
+        if (!DB.mem.meta.has(k)) DB.mem.meta.set(k, vals[i]);
       });
+    }
+    if (toMem.length || toDisk.length)
+      await DB.tx('meta', 'readwrite', s => {
+        for (const k of toMem) s.delete(k);
+        for (const k of toDisk) s.put(DB.mem.meta.get(k), k);
+      });
+    for (const k of toDisk) DB.mem.meta.delete(k);
     const c = await DB.tx('meta', 'readonly', s => s.get('cloud'));
-    if (c && (c.b || c.su || c.rx)) await DB.tx('meta', 'readwrite', s => s.put(stoCloudOut(c), 'cloud'));
+    if (c && typeof c === 'object') await DB.tx('meta', 'readwrite', s => s.put(stoCloudOut(c), 'cloud'));
   } catch (e) {
     console.error(e);
   }
 }
-/* après la lecture de meta › cloud (js/22-synchro.js) : pas de base, lecture complète ; les bases des
-   éléments en attente sont reprises de la file */
+/* rangement différé : après une liste modifiée, une chanson ouverte, un renvoi… */
+function stoPruneSoon() {
+  if (!DB.mix || !STO.read) return;
+  clearTimeout(STO.pt);
+  STO.pt = setTimeout(() => {
+    stoPrune().then(() => {
+      if (typeof clSaveMeta === 'function') clSaveMeta();
+    });
+  }, 1500);
+}
+/* après la lecture de meta › cloud (js/22-synchro.js) : un espace qui n'est pas 'disk' est relu en entier et
+   ne garde que les bases des éléments présents sur le disque ; les bases des éléments en attente sont
+   reprises de la file */
 function stoBootMeta() {
-  CL.meta.b = newB();
-  CL.meta.su = newSU();
-  CL.meta.rx = newRX();
+  const M = CL.meta;
+  for (const lb of new Set([...LIBS, ...Object.keys(M.b || {})])) {
+    const pl = stoPlace(lb);
+    if (pl === 'disk') continue;
+    M.su[lb] = { s: null, l: null };
+    M.rx[lb] = { s: {}, l: {} };
+    const B = M.b[lb] || { s: {}, l: {} };
+    M.b[lb] = { s: {}, l: {} };
+    if (pl === 'keep')
+      for (const k of ['s', 'l']) {
+        const D = STO.dk[k === 's' ? 'songs' : 'lists'];
+        for (const [id, u] of Object.entries(B[k] || {})) if (D.has(id)) M.b[lb][k][id] = u;
+      }
+  }
   for (const e of STO.pend.values())
     for (const lb of LIBS) {
       const b = e.b && e.b[lb];
-      if (!b || !(+b.u >= 0)) continue;
+      if (!b || !(+b.u >= 0) || stoPlace(lb) === 'disk') continue;
       clEnsure(lb);
       CL.meta.b[lb][e.k][e.id] = +b.u;
       if (typeof b.j === 'string') clBaseSet(lb, e.k, e.id, b.j);
     }
-  if (!CL.meta.on) stoGate('welcome');
+  if (DB.online && !CL.meta.on) stoGate('welcome');
 }
 /* écran d'attente du démarrage (appelé par js/17-demarrage.js) */
 function stoBootGate() {
@@ -104,32 +270,36 @@ function stoBootGate() {
 }
 
 /* ---------- file d'envoi ---------- */
+/* bibliothèques dont les éléments peuvent ne vivre qu'en mémoire */
+const stoLibsMem = () => LIBS.filter(lb => stoPlace(lb) !== 'disk');
 /* l'élément x est-il identique en ligne, dans la bibliothèque où il vit ? (mêmes critères que clRec :
    même date, ou même contenu) */
 function stoSame(k, x) {
   for (const lb of LIBS) {
     if (!inLib(x, lb, k)) continue;
-    const r = CL.R[lb][k].get(x.id);
+    const r = CL.R[lb] && CL.R[lb][k].get(x.id);
     if (!r || r.d) return false;
     if ((+x.updated || 1) !== r.u && r.j !== clJSON(lb, k, x)) return false;
   }
   return true;
 }
 /* un élément vient d'être enregistré (v) ou supprimé (null) sur l'appareil : il entre dans la file s'il
-   diffère de l'en-ligne, il en sort sinon */
+   diffère de l'en-ligne et vit dans un espace qui n'est pas gardé en entier sur le disque, il en sort sinon */
 function stoTouch(k, id, v) {
-  if (!DB.online || typeof id !== 'string') return;
+  if (!DB.mix || typeof id !== 'string') return;
+  if (k === 'l') stoPruneSoon();
   const key = k + ':' + id,
     x = v ? (k === 's' ? S.songs : S.lists).get(id) || v : null,
+    libs = stoLibsMem(),
     need = x
-      ? !stoSame(k, x)
-      : LIBS.some(lb => {
+      ? stoPlace(spaceOf(x)) !== 'disk' && !stoSame(k, x)
+      : libs.some(lb => {
           const r = CL.R[lb] && CL.R[lb][k].get(id);
           return !!r && !r.d;
         });
   if (need) {
     const b = {};
-    for (const lb of LIBS) {
+    for (const lb of libs) {
       const u = CL.meta.b[lb] && CL.meta.b[lb][k][id];
       if (u !== undefined) b[lb] = { u, j: CLB.get(clBKey(lb, k, id)) || null };
     }
@@ -143,12 +313,12 @@ function stoSave() {
 }
 /* après une réponse du serveur : l'élément est-il maintenant identique en ligne ? */
 function stoRecheck(k, id) {
-  if (!DB.online || !STO.pend.has(k + ':' + id)) return;
+  if (!DB.mix || !STO.pend.has(k + ':' + id)) return;
   const x = (k === 's' ? S.songs : S.lists).get(id);
   stoTouch(k, id, x || null);
 }
 function stoRecheckAll(k) {
-  if (!DB.online) return;
+  if (!DB.mix) return;
   for (const e of [...STO.pend.values()]) if (e.k === k) stoRecheck(k, e.id);
 }
 /* compte changé : la file appartenait à l'autre compte, on la retire de l'appareil */
@@ -161,7 +331,7 @@ function stoDropPending() {
   stoSave();
 }
 addEventListener('beforeunload', e => {
-  if (!DB.online || !STO.pend.size || STO.leave) return;
+  if (!DB.mix || !STO.pend.size || STO.leave) return;
   e.preventDefault();
   e.returnValue = 'Des modifications ne sont pas encore envoyées';
 });
@@ -193,9 +363,10 @@ function stoGate(st) {
   let h = '';
   if (st === 'load')
     h = `<div class="stosk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p class="stot" role="status">Chargement de ta bibliothèque…</p><p class="sm">Mode en ligne seulement</p>`;
-  else if (st === 'off')
-    h = `<span class="stoic">${ic('cloud')}</span><p class="stot">Hors ligne : en mode en ligne seulement, tes chansons ne sont pas sur ${esc(DEVICE)}.</p>${CL.st === 'err' && CL.err ? `<p class="sm">Problème : ${esc(CL.err)}</p>` : ''}${pend}<button class="btn acc" data-a="storetry">${ic('refresh')}Réessayer</button>`;
-  else {
+  else if (st === 'off') {
+    const kn = [...S.songs.values()].filter(x => STO.dk.songs.has(x.id)).length;
+    h = `<span class="stoic">${ic('cloud')}</span><p class="stot">Hors ligne : en mode en ligne seulement, ${kn ? 'seules les chansons gardées sont' : 'tes chansons ne sont pas'} sur ${esc(DEVICE)}.</p>${kn ? `<p class="sm">${plural(kn, 'chanson')} de tes groupes et du catalogue : celles de tes listes et celles ouvertes ces ${STO_DAYS} derniers jours.</p>` : ''}${CL.st === 'err' && CL.err ? `<p class="sm">Problème : ${esc(CL.err)}</p>` : ''}${pend}<div class="stob"><button class="btn acc" data-a="storetry">${ic('refresh')}Réessayer</button>${kn ? `<button class="btn" data-a="stokept">Ouvrir les chansons gardées</button>` : ''}</div>`;
+  } else {
     if (!CL.auth && CLOUD_ON)
       cloudInit().then(() => {
         if (STO.gate === 'welcome') stoGate('welcome');
@@ -208,6 +379,16 @@ function stoGate(st) {
 }
 /* toutes les écoutes ont répondu (clOpenDone) : la synchro a fini de comparer, on montre l'app */
 function stoOpened() {
+  if (!DB.mix) return;
+  // on sait maintenant tout ce que l'appareil doit garder : le reste quitte le disque
+  setTimeout(
+    () =>
+      CL.chain.then(() => {
+        STO.read = true;
+        stoPruneSoon();
+      }),
+    0
+  );
   if (!DB.online || STO.gate !== 'load') return;
   setTimeout(
     () =>
@@ -243,7 +424,8 @@ function stoRestore() {
   S.tabs = t.tabs.filter(x => x && S.songs.has(x.id)).map(x => ({ id: x.id, pin: !!x.pin, y: 0 }));
   S.cur = S.tabs.some(x => x.id === t.cur) ? t.cur : (S.tabs[0] || {}).id || null;
 }
-/* sans session Google : écran de bienvenue ; après « Se déconnecter » : tout disparaît de l'appareil */
+/* sans session Google : écran de bienvenue ; après « Se déconnecter » : tout disparaît de l'appareil (mode
+   'online' ; en mode 'groups', la bibliothèque perso et les chansons gardées restent, comme en mode Complètes) */
 function stoSignedOut() {
   if (!DB.online) return;
   if (!STO.out) return stoGate('welcome');
@@ -251,6 +433,8 @@ function stoSignedOut() {
   S.songs.clear();
   S.lists.clear();
   for (const m of Object.values(DB.mem)) m.clear();
+  for (const D of Object.values(STO.dk)) D.clear();
+  for (const st of ['songs', 'lists', 'versions']) DB.tx(st, 'readwrite', s => s.clear()).catch(() => {});
   CL.meta = { ...CL.meta, uid: '', email: '', on: false, acct: null, hAt: {}, at: 0, purge: 0 };
   STO.leave = true;
   Promise.all([DB.put('meta', [], 'pending'), DB.put('meta', stoCloudOut(clone(CL.meta)), 'cloud')])
@@ -275,22 +459,28 @@ async function stoSyncAll() {
   await clAll();
   return !CL.fly.size && CL.st !== 'err';
 }
-/* ce qui n'est pas identique en ligne : chansons à fusionner et éléments pas encore envoyés */
-function stoLeft() {
-  const cf = [...CL.cfl.values()].filter(c => S.songs.has(c.id)).length;
+/* mode visé par « En ligne seulement » : la bibliothèque perso ne quitte l'appareil qu'avec la synchro perso
+   (specs 5.0, § 9.4 ; CP1), sinon seuls les groupes et le catalogue sont lus en ligne */
+const stoTarget = () => (psOn() ? 'online' : 'groups');
+/* ce qui n'est pas identique en ligne parmi ce qui quittera l'appareil : chansons à fusionner et éléments pas
+   encore envoyés */
+function stoLeft(mode) {
+  const out = x => stoPlace(spaceOf(x), mode) !== 'disk',
+    cf = [...CL.cfl.values()].filter(c => S.songs.has(c.id) && out(S.songs.get(c.id))).length;
   let un = 0;
   for (const k of ['s', 'l'])
     for (const x of (k === 's' ? S.songs : S.lists).values())
-      if (!x._demo && !CL.cfl.has(libOf(x) + x.id) && !stoSame(k, x)) un++;
+      if (!x._demo && out(x) && !CL.cfl.has(libOf(x) + x.id) && !stoSame(k, x)) un++;
   return { cf, un };
 }
-/* Complètes → En ligne seulement (aussi pour O2 : Plus › Sauvegardes › Espace utilisé) */
+/* Complètes → En ligne seulement, ou groupes seulement → tout (aussi pour O2 : Plus › Sauvegardes › Espace
+   utilisé) */
 async function stoGoOnline() {
   if (DB.online) return;
+  const mode = stoTarget();
+  if (STO.mode === mode) return;
   if (!DB.db) return toast('Stockage de l’appareil indisponible');
   if (!CL.user) return toast('Connecte-toi d’abord : Plus › Compte et groupes');
-  // la bibliothèque perso n'existerait plus nulle part sans la synchro perso (specs 5.0, § 9.4 ; CP1)
-  if (!psOn()) return toast('Active d’abord « Synchroniser ma bibliothèque perso » dans Plus › Compte et groupes');
   if (!navigator.onLine)
     return toast('Pas de réseau : il faut une synchro complète avant de changer de mode');
   modal(
@@ -301,7 +491,7 @@ async function stoGoOnline() {
     closeModal();
     return toast('Synchro incomplète : réessaie quand le réseau est revenu');
   }
-  const { cf, un } = stoLeft();
+  const { cf, un } = stoLeft(mode);
   if (cf || un) {
     const what = [
       cf ? `${plural(cf, 'chanson')} à fusionner` : '',
@@ -318,49 +508,82 @@ async function stoGoOnline() {
 }
 /* récapitulatif chiffré, puis confirmation */
 async function stoRecap() {
+  const mode = stoTarget();
   let vs = [];
   try {
     vs = await DB.all('versions');
   } catch (e) {}
-  const songs = [...S.songs.values()].filter(x => !x._demo),
-    lists = [...S.lists.values()],
-    size =
-      new Blob([JSON.stringify(songs.map(strip))]).size +
-      new Blob([JSON.stringify(lists)]).size +
-      new Blob([JSON.stringify(vs)]).size;
-  const parts = [plural(songs.length, 'chanson'), plural(lists.length, 'liste')];
-  if (vs.length) parts.push(stoNum(vs.length) + ' ancienne' + (vs.length > 1 ? 's versions' : ' version'));
+  // ce qui quitte le disque dans le mode visé (en lecture complète : on sait tout ce qui est gardé)
+  const was = STO.read;
+  STO.read = true;
+  const gone = (st, v) => stoWant(st, v) && !stoWant(st, v, mode),
+    songs = [...S.songs.values()].filter(x => !x._demo && gone('songs', strip(x))),
+    kept = [...S.songs.values()].filter(
+      x => !x._demo && spaceOf(x) !== 'me' && stoWant('songs', x, mode)
+    ).length,
+    lists = [...S.lists.values()].filter(x => gone('lists', x)),
+    vers = vs.filter(v => gone('versions', v));
+  STO.read = was;
+  const size =
+    new Blob([JSON.stringify(songs.map(strip))]).size +
+    new Blob([JSON.stringify(lists)]).size +
+    new Blob([JSON.stringify(vers)]).size;
+  const parts = [plural(songs.length, 'chanson')];
+  if (lists.length) parts.push(plural(lists.length, 'liste'));
+  if (vers.length)
+    parts.push(stoNum(vers.length) + ' ancienne' + (vers.length > 1 ? 's versions' : ' version'));
+  const what = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0];
   const txt =
-    parts.slice(0, -1).join(', ') +
-    ' et ' +
-    parts[parts.length - 1] +
-    ` (${stoMo(size)}) seront retirées de ${DEVICE}. Tout reste en ligne : tes chansons, tes listes et leurs 20 dernières versions.`;
-  S.mfn = stoApplyOnline;
+    mode === 'groups'
+      ? `${what} de tes groupes et du catalogue (${stoMo(size)}) seront retirées de ${DEVICE}. Elles restent en ligne. Ta bibliothèque perso reste sur ${DEVICE}.`
+      : `${what} (${stoMo(size)}) seront retirées de ${DEVICE}. Tout reste en ligne : tes chansons, tes listes et leurs 20 dernières versions.`;
+  const keep = kept
+    ? ` ${plural(kept, 'chanson')} de tes groupes et du catalogue ${kept > 1 ? 'restent' : 'reste'} aussi : celles de tes listes et celles ouvertes ces ${STO_DAYS} derniers jours.`
+    : '';
+  S.mfn = () => stoApplyOnline(mode);
   modal(
-    `<h2>Passer en ligne seulement</h2><p class="mq">${esc(txt)}</p><p class="sm">À chaque ouverture, l’app lira ta bibliothèque en ligne. Sans réseau, tes chansons ne seront pas disponibles ici.</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="mok">Passer en ligne seulement</button></div>`
+    `<h2>Passer en ligne seulement</h2><p class="mq">${esc(txt)}</p><p class="sm">À chaque ouverture, l’app lira ${mode === 'groups' ? 'tes groupes et le catalogue' : 'ta bibliothèque'} en ligne.${esc(keep)} Sans réseau, les autres ne seront pas disponibles ici.</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="mok">Passer en ligne seulement</button></div>`
   );
 }
-/* efface songs, lists, versions et les bases, puis redémarre en ligne seulement */
-async function stoApplyOnline() {
+/* passe au mode visé : retire du disque ce qui n'y a plus sa place, puis redémarre */
+async function stoApplyOnline(mode) {
   modal(
     `<h2>En ligne seulement</h2><p class="sm" role="status">Effacement des données de ${esc(DEVICE)}…</p>`
   );
-  clFlush();
-  // désormais, tout ce que l'app écrit (bases, index) reste en mémoire
-  DB.online = true;
-  DB.mem = { songs: new Map(), lists: new Map(), versions: new Map(), meta: new Map() };
-  S.prefs.dataMode = 'online';
+  await clFlush();
+  STO.mode = stoModeOk(mode);
+  S.prefs.dataMode = STO.mode;
   S.prefs.dataAsk = 1;
   try {
     await DB.put('meta', clone(S.prefs), 'prefs');
-    await DB.put('meta', [], 'pending');
+    if (!DB.mix) await DB.put('meta', [], 'pending');
   } catch (e) {}
-  await stoWipeDisk();
+  await stoMixStart();
+  // l'app tourne avec tout en mémoire : on sait déjà ce qui reste sur le disque
+  STO.read = true;
+  await stoPrune();
   stoReload('more:compte');
+}
+/* « Garder le catalogue officiel sur cet appareil » (specs 5.0, § 10.1) a changé : range le disque, et passe
+   en stockage mixte (redémarrage) s'il le faut */
+async function stoReplace() {
+  STO.ok = S.prefs.offKeep !== false;
+  try {
+    await DB.put('meta', clone(S.prefs), 'prefs');
+  } catch (e) {}
+  if (!DB.db) return;
+  if (!DB.mix) {
+    if (stoMixNeeded()) stoReload('more:compte');
+    return;
+  }
+  STO.read = true;
+  await stoPrune();
+  if (typeof clSaveMeta === 'function') clSaveMeta();
+  stoPrefRefresh();
 }
 /* En ligne seulement → Complètes : toute la bibliothèque est écrite dans IndexedDB, puis redémarrage */
 async function stoGoFull() {
-  if (!DB.online) return;
+  if (STO.mode === 'full') return;
   const songs = [...S.songs.values()].filter(x => !x._demo).map(x => strip(clone(x))),
     lists = [...S.lists.values()].map(clone),
     vers = [...DB.mem.versions.values()],
@@ -429,15 +652,38 @@ function stoReload(resume) {
 /* ---------- Plus › Compte et groupes › Données sur cet appareil ---------- */
 function stoPrefHTML() {
   if (!CLOUD_ON || !CL.user || !DB.db) return '<div id="stocard" hidden></div>';
-  const on = DB.online,
-    n = STO.pend.size;
+  const m = STO.mode,
+    on = m !== 'full',
+    n = STO.pend.size,
+    wait = n ? ` ${plural(n, 'modification')} en attente d’envoi.` : '',
+    keep = `Seules les chansons de tes listes et celles ouvertes ces ${STO_DAYS} derniers jours restent sur ${esc(DEVICE)}, pour jouer sans réseau.`;
+  let txt;
+  if (m === 'online')
+    txt = `Ta bibliothèque, tes groupes et le catalogue sont lus en ligne à chaque ouverture. ${keep} Ta bibliothèque perso n’y est pas : sans réseau, elle n’est pas disponible ici.${wait}`;
+  else if (m === 'groups')
+    txt = `Tes groupes et le catalogue sont lus en ligne à chaque ouverture. ${keep} Ta bibliothèque perso reste sur ${esc(DEVICE)}${psOn() ? '.' : ' : sans synchro perso, elle n’existe que là.'}${wait}`;
+  else
+    txt = `Tout est sur ${esc(DEVICE)} et l’app marche sans réseau. « En ligne seulement » convient à un appareil qui manque de place, à un ordinateur d’édition ou à un appareil emprunté${psOn() ? '' : ' (sans synchro perso, seuls tes groupes et le catalogue sont concernés : ta bibliothèque perso reste ici)'}.`;
+  const more =
+      m === 'groups' && psOn()
+        ? `<div class="row" style="margin-top:8px"><button class="btn" data-a="stoall">Retirer aussi ma bibliothèque perso</button></div>`
+        : '',
+    // catalogue officiel en mode Complètes (specs 5.0, § 10.1)
+    off =
+      m === 'full' && LIBS.includes('officiel')
+        ? prefBlock(
+            'Garder le catalogue officiel sur cet appareil',
+            `<div class="segm"><button data-a="stooffkeep" data-v="1" class="${STO.ok ? 'on' : ''}">Oui</button><button data-a="stooffkeep" data-v="0" class="${STO.ok ? '' : 'on'}">Non, lire en ligne</button></div>`,
+            STO.ok
+              ? `Tout le catalogue est sur ${esc(DEVICE)} et marche sans réseau.`
+              : `Seules les chansons officielles de tes listes, suivies ou ouvertes ces ${STO_DAYS} derniers jours restent sur ${esc(DEVICE)} ; les autres sont lues en ligne.`
+          )
+        : '';
   return `<div class="card2 psets" id="stocard">${prefBlock(
     'Données sur cet appareil' + aideBtn('compte', 'données sur cet appareil'),
     `<div class="segm"><button data-a="stomode" data-v="full" class="${on ? '' : 'on'}">Complètes</button><button data-a="stomode" data-v="online" class="${on ? 'on' : ''}">En ligne seulement</button></div>`,
-    on
-      ? `Rien n’est gardé sur ${esc(DEVICE)} : tes chansons et tes listes sont lues en ligne à chaque ouverture. Sans réseau, elles ne sont pas disponibles ici.${n ? ` ${plural(n, 'modification')} en attente d’envoi.` : ''}`
-      : `Tout est sur ${esc(DEVICE)} et l’app marche sans réseau. « En ligne seulement » convient à un ordinateur d’édition ou à un appareil emprunté : rien n’y reste.`
-  )}</div>`;
+    txt + more
+  )}${off}</div>`;
 }
 /* redessine le réglage quand l'état du compte change (appelé par clRefresh) */
 function stoPrefRefresh() {
@@ -474,7 +720,7 @@ function stoAskCheck() {
 }
 function stoInfo() {
   modal(
-    `<h2 class="hlph2">${ic('cloud')} En ligne seulement</h2><p class="sm">Sur ${esc(DEVICE)}, tes chansons et tes listes sont lues en ligne à chaque ouverture et gardées en mémoire, pas sur le disque. Sans réseau, elles ne sont pas disponibles ici.</p><p class="sm" style="margin-top:6px">Une modification pas encore envoyée est gardée sur ${esc(DEVICE)} et part à la prochaine ouverture connectée.${STO.pend.size ? ` En ce moment : ${plural(STO.pend.size, 'modification')} en attente.` : ''}</p><div class="row stomb"><button class="btn" data-a="stoset">Changer de mode</button><button class="btn" data-a="stoguide">${ic('help')}Guide</button><button class="btn acc" data-a="mclose">Fermer</button></div>`
+    `<h2 class="hlph2">${ic('cloud')} En ligne seulement</h2><p class="sm">Sur ${esc(DEVICE)}, ${STO.mode === 'online' ? 'tes chansons et tes listes' : 'les chansons de tes groupes et du catalogue'} sont lues en ligne à chaque ouverture et gardées en mémoire, pas sur le disque. Seules celles de tes listes et celles ouvertes ces ${STO_DAYS} derniers jours restent sur ${esc(DEVICE)} ; sans réseau, les autres ne sont pas disponibles ici.${STO.mode === 'groups' ? ' Ta bibliothèque perso reste sur ' + esc(DEVICE) + '.' : ''}</p><p class="sm" style="margin-top:6px">Une modification pas encore envoyée est gardée sur ${esc(DEVICE)} et part à la prochaine ouverture connectée.${STO.pend.size ? ` En ce moment : ${plural(STO.pend.size, 'modification')} en attente.` : ''}</p><div class="row stomb"><button class="btn" data-a="stoset">Changer de mode</button><button class="btn" data-a="stoguide">${ic('help')}Guide</button><button class="btn acc" data-a="mclose">Fermer</button></div>`
   );
 }
 Object.assign(A, {
@@ -489,10 +735,28 @@ Object.assign(A, {
     aideShow('compte');
   },
   storetry: () => stoReload(),
+  stokept: () => {
+    // hors ligne en mode 'online' : on ouvre l'app avec les chansons gardées sur l'appareil
+    clearTimeout(STO.t);
+    stoGate('');
+    stoRestore();
+    render();
+    toast('Hors ligne : seules les chansons gardées sont disponibles');
+  },
+  stoall: () => stoGoOnline(),
+  stooffkeep: b => {
+    const v = b.dataset.v === '1';
+    if (v === STO.ok) return;
+    if (v) delete S.prefs.offKeep;
+    else S.prefs.offKeep = false;
+    stoReplace();
+  },
   stomode: b => {
     const v = b.dataset.v;
-    if (v === 'online' && !DB.online) stoGoOnline();
-    else if (v === 'full' && DB.online)
+    if (v === 'online' && STO.mode === 'full') {
+      if (!psOn()) toast('Sans synchro perso, seuls tes groupes et le catalogue passent en ligne seulement');
+      stoGoOnline();
+    } else if (v === 'full' && STO.mode !== 'full')
       ask(
         `Garder une copie complète de ta bibliothèque sur ${DEVICE} ? L’app la télécharge, puis redémarre.`,
         'Télécharger',
@@ -617,7 +881,7 @@ function stoExtra(vers) {
 async function stoDelVersions(vids) {
   if (!vids.length) return;
   if (DB.mem) {
-    for (const v of vids) DB.mem.versions.delete(v);
+    for (const v of vids) await DB.del('versions', v);
     return;
   }
   await DB.tx('versions', 'readwrite', s => {
@@ -634,14 +898,13 @@ function stoCardHTML() {
   let body;
   if (!m) body = `<p class="sm">Mesure en cours…</p>`;
   else {
-    const online =
-      typeof CL !== 'undefined' && CL.user && CL.meta && CL.meta.on;
+    const online = typeof CL !== 'undefined' && CL.user && CL.meta && CL.meta.on;
     body = [
       stoRow(
         'Chansons et listes',
         stoMo(m.sl),
         plural(m.ns, 'chanson') + ' · ' + plural(m.nl, 'liste'),
-        online && !DB.online
+        online && (STO.mode === 'full' || (STO.mode === 'groups' && psOn()))
           ? `<button class="btn" data-a="stoonline">Passer en ligne seulement</button>`
           : ''
       ),

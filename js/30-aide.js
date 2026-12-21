@@ -327,15 +327,21 @@ La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors 
 ## Données sur cet appareil
 Connecté, Plus › Compte et groupes propose deux modes, propres à chaque appareil :
 - **Complètes** (par défaut) : tout est sur l’appareil et l’app marche sans réseau. C’est le bon choix pour le téléphone et la tablette de scène.
-- **En ligne seulement** : rien n’est gardé sur l’appareil. Tes chansons et tes listes sont lues en ligne à chaque ouverture, puis gardées en mémoire. Pratique sur un ordinateur d’édition ou un appareil emprunté. Une petite icône nuage le rappelle en haut de la recherche.
+- **En ligne seulement** : pour un appareil qui manque de place, un ordinateur d’édition ou un appareil emprunté. Les chansons de tes groupes et du catalogue sont lues en ligne à chaque ouverture, puis gardées en mémoire. Seules celles de tes listes, celles que tu suis et celles ouvertes ces 30 derniers jours restent sur l’appareil, pour jouer sans réseau. Une petite icône nuage le rappelle en haut de la recherche.
+
+Ta bibliothèque perso suit la synchro perso :
+- **synchro perso activée** : elle aussi est lue en ligne, rien de perso ne reste sur l’appareil ;
+- **synchro perso désactivée** : elle reste sur l’appareil (sinon elle ne serait plus nulle part). Si tu actives la synchro plus tard, le bouton **Retirer aussi ma bibliothèque perso** la fait passer en ligne seulement.
 
 En ligne seulement :
 - chaque enregistrement part tout de suite en ligne ;
 - une modification pas encore envoyée (réseau coupé, onglet fermé) reste sur l’appareil et part à la prochaine ouverture connectée, avec les fusions habituelles ;
-- sans réseau, l’app affiche « Hors ligne » et un bouton **Réessayer** : tes chansons ne sont pas sur l’appareil ;
-- se déconnecter efface tout de l’appareil. L’écran d’accueil propose alors de se reconnecter, ou de passer en mode Complètes pour utiliser l’app sans compte.
+- sans réseau, tu retrouves ta bibliothèque perso si elle est sur l’appareil, et les chansons gardées. Avec la synchro perso, l’app affiche « Hors ligne », un bouton **Réessayer** et **Ouvrir les chansons gardées** ;
+- avec la synchro perso, se déconnecter efface tout de l’appareil. L’écran d’accueil propose alors de se reconnecter, ou de passer en mode Complètes pour utiliser l’app sans compte.
 
-Le mode en ligne seulement demande que ta bibliothèque perso soit synchronisée (sinon elle ne serait plus nulle part). Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil, et redémarre. Pour revenir en mode Complètes, elle télécharge toute ta bibliothèque, avec une barre de progression.
+Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil et ce qui reste, et redémarre. Pour revenir en mode Complètes, elle télécharge tout, avec une barre de progression.
+
+En mode Complètes, **Garder le catalogue officiel sur cet appareil** (Non, lire en ligne) applique la même règle au seul catalogue.
 
 À la première connexion sur un ordinateur, une carte propose de choisir.
 

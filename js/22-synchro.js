@@ -240,8 +240,8 @@ async function cloudBoot() {
   for (const lb of LIBS) clEnsure(lb);
   if (CL.meta.gl && CL.meta.gl.length) clSetGroups(CL.meta.gl);
   await psBoot(); // effacement de la copie en ligne interrompu (js/37-compte.js)
-  // en ligne seulement (js/32-stockage.js) : lecture complète, bases reprises de la file d'envoi
-  if (DB.online) stoBootMeta();
+  // stockage mixte (js/32-stockage.js) : espaces lus en ligne relus en entier, bases reprises de la file
+  if (DB.mix) stoBootMeta();
   if (CL.meta.on) {
     clState('load');
     cloudInit();
@@ -295,7 +295,7 @@ function clFlush() {
   clRDirty.clear();
   const now = Date.now();
   for (const [key, t] of Object.entries(CL.meta.hAt)) if (!(now - t < 15 * 60000)) delete CL.meta.hAt[key];
-  return saveMeta('cloud', DB.online ? stoCloudOut(CL.meta) : CL.meta);
+  return saveMeta('cloud', DB.mix ? stoCloudOut(CL.meta) : CL.meta);
 }
 /* relit sur l'appareil la copie en ligne connue d'une bibliothèque. Sans date su (premier passage, ancienne
    version, compte changé) ou si un JSON manque (base perdue), la collection sera relue en entier. */
@@ -412,7 +412,7 @@ function cloudUser(u) {
     stoSignedOut();
     return;
   }
-  if (DB.online) {
+  if (DB.mix) {
     if (CL.meta.uid && CL.meta.uid !== u.uid && STO.pend.size) stoDropPending();
     if (STO.gate) stoGate('load');
   }
