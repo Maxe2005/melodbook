@@ -185,6 +185,8 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
     mots: 'éditeur modifier accords paroles texte chordpro choix d’accord volet d’accords épingler fermer basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo historique versions restaurer comparer annuler rétablir enregistrer',
     corps: `Dans la chanson : outils › **Modifier**. Rien n’est gardé tant que tu ne touches pas **Enregistrer**, et les flèches annulent ou rétablissent.
 
+Si tu fais partie d’un groupe, le bouton dit où tu enregistres (« Enregistrer dans Perso », « dans Chorale ») et sa flèche propose les autres espaces et **Dupliquer en nouvelle chanson…** : voir [Groupes](#aide/groupe).
+
 ## Trois modes
 - **Accords** : touche une lettre (ou un « · » pour un espace) pour poser un accord pile sur la syllabe. Touche un accord pour le changer, le déplacer ou le retirer.
 - **Paroles** : corrige le texte, les accords suivent. Entrée crée une ligne ; retour arrière en début de ligne la fusionne avec la précédente. Pour une harmonie ou un chœur : ⋯ de la ligne → « Ligne de voix », puis touche sous les paroles pour placer les mots.
@@ -333,7 +335,7 @@ Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S�
   {
     id: 'groupe',
     titre: 'Groupes',
-    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0',
+    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer',
     corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel. Tu peux faire partie de plusieurs groupes.
 
 ## Créer un groupe
@@ -345,7 +347,7 @@ Connecté, avec ton compte accepté : Plus › Compte et groupes › **Créer un
 Touche le groupe pour ouvrir sa page, puis **Inviter** : saisis l’adresse e-mail de la personne et choisis son rôle. Elle n’a rien à accepter : le groupe apparaît chez elle à sa prochaine connexion, à condition que son compte Mélod’Book soit accepté.
 
 ## Les rôles
-- **Lecteur** : lit les chansons et les listes du groupe, et peut les copier dans son espace perso. Il ne modifie rien.
+- **Lecteur** : lit les chansons et les listes du groupe, et peut les copier dans son espace perso. Il ne modifie rien dans le groupe : ses changements vont dans Perso.
 - **Éditeur** : lit, ajoute et modifie les chansons et les listes du groupe. Il ne supprime pas de chanson et ne verrouille pas.
 - **Administrateur** : tout ce que fait un éditeur, plus supprimer et verrouiller des chansons, inviter, changer le rôle des membres et les retirer.
 - **Propriétaire** : l’administrateur qui a créé le groupe. Il ne peut pas être retiré.
@@ -353,7 +355,25 @@ Touche le groupe pour ouvrir sa page, puis **Inviter** : saisis l’adresse e-ma
 Un administrateur change un rôle depuis la liste des membres de la page du groupe, ou touche **Retirer** pour exclure quelqu’un : son accès en ligne est coupé tout de suite. Les chansons déjà reçues sur son appareil ne peuvent pas être reprises à distance.
 
 ## Choisir l’espace dans la recherche
-Dès que tu fais partie d’un groupe, des pastilles apparaissent en haut de la recherche : **Tout**, **Perso**, chaque groupe, puis **Officiel** quand le catalogue n’est pas vide. Elles filtrent les résultats ; ton choix est retenu sur l’appareil.
+Dès que tu fais partie d’un groupe, des pastilles apparaissent en haut de la recherche : **Tout**, **Perso**, chaque groupe, puis **Officiel** quand le catalogue n’est pas vide. Ton choix est retenu sur l’appareil.
+
+Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, celle du catalogue. La recherche n’en montre qu’une ligne, avec l’étiquette « 2 versions » quand il y en a plusieurs, et choisit la version selon l’espace :
+- **Perso** : ta version, sinon celle que tu suis, sinon l’officielle ;
+- **un groupe** : la version du groupe, sinon l’officielle (jamais celle d’un autre groupe) ;
+- **Tout** : ta version, sinon celle du seul groupe qui l’a (s’il y en a plusieurs : celle que tu as ouverte en dernier), sinon l’officielle ;
+- **Officiel** : l’officielle.
+
+Une liste fait pareil avec l’espace auquel elle appartient.
+
+## L’étiquette de version
+Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « suivie » quand l’espace la suit sans en avoir sa propre version. Touche-la pour voir les autres versions (date, auteur), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
+
+## Où vont tes modifications
+Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale ». C’est l’espace de la liste ouverte, sinon celui choisi dans la recherche, sinon Perso (avec **Tout** ou **Officiel**).
+- Si la version affichée est d’un autre espace, ta version à toi naît dans cet espace au premier enregistrement (une adaptation) ; l’autre version ne change pas. S’il en a déjà une, tes changements y sont fusionnés (l’écran de fusion s’ouvre s’ils touchent les mêmes passages).
+- La flèche du bouton propose les autres espaces où tu peux écrire, et **Dupliquer en nouvelle chanson…** (une nouvelle chanson avec un autre titre, sans lien).
+- **Lecteur** dans le groupe : tes changements vont dans Perso, et l’éditeur te le dit.
+- **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
 
 ## Ce qu’est devenu Mélod’IMT
 Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions). Une sauvegarde complète d’avant le passage est dans Plus › Sauvegardes.

@@ -2,17 +2,13 @@
    Specs 5.0, § 2.5 : une liste appartient à un espace (sp : 'me' ou un groupe) et contient des familles
    (songIds). listSong résout une famille en chanson, de préférence la version de l'espace de la liste ;
    lab garde « Titre — Artiste » de chaque famille, pour afficher une entrée indisponible. */
-/* version d'une famille montrée par une liste : celle de son espace (adaptation, sinon originale), sinon
-   l'originale, sinon une autre version présente sur l'appareil */
+/* version d'une famille montrée par une liste : résolue comme la recherche sur l'espace de la liste
+   (famVersion, js/08-chanson.js, § 5.4), ou la version choisie dans le menu de l'étiquette tant qu'on reste dans
+   la liste (§ 5.3) ; à défaut, une autre version présente sur l'appareil (une famille ajoutée avant la 5.1) */
 function listSong(l, fam) {
   if (!fam) return null;
-  const sp = (l && l.sp) || 'me',
-    a = S.songs.get(fam + '__' + sp);
-  if (a) return a;
-  const o = S.songs.get(fam);
-  if (o) return o;
-  for (const x of S.songs.values()) if (x.fam === fam) return x;
-  return null;
+  const r = famVersion(fam, (l && l.sp) || 'me', { loose: true, pick: listPick(l, fam) });
+  return r ? r.s : null;
 }
 /* une chanson enregistrée : les listes de son espace qui la montrent mettent son titre à jour dans lab */
 function labTouch(s) {

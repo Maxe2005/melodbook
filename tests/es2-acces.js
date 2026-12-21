@@ -312,23 +312,25 @@ const goMore = async (page, k) => {
     'rôles lus : Lecteur dans A, Éditeur dans B'
   );
   await RD.evaluate(() => {
+    S.prefs.spc = 'grpa'; // recherche sur le groupe : la cible d'enregistrement serait le groupe (AD1, § 6.1)
     openSong('ga1');
   });
   await RD.waitForTimeout(400);
   await RD.evaluate(() => openEditor(S.songs.get('ga1'), false));
   await RD.waitForTimeout(500);
+  // depuis AD1 : un Lecteur enregistre dans Perso (adaptation), avec la mention « Proposer au groupe ? »
   ok(
     await RD.evaluate(
       () =>
         !!E &&
-        E.ro === 'grpa' &&
+        E.tgt.sp === 'me' &&
+        E.tgt.why === 'ro' &&
         !!document.querySelector('.banner.ero') &&
-        !document.querySelector('[data-a=esave]:not([disabled])')
+        /dans Perso/.test(document.querySelector('[data-a=esave]').textContent)
     ),
-    'Lecteur : éditeur en lecture seule, sans Enregistrer'
+    'Lecteur : cible Perso avec la mention, rien vers le groupe'
   );
   await shot(RD, 'telephone-lecteur-lecture-seule.png');
-  await RD.evaluate(() => saveEditor());
   await RD.evaluate(() => {
     E.leaving = true;
     E = null;

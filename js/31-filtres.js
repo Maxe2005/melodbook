@@ -393,7 +393,7 @@ function spUpdate(P) {
         can = !check || !o.sendable || o.sendable(s),
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '';
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s)}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s)}${o.space ? verCountTag(s) + (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;
@@ -433,8 +433,8 @@ function spUpdate(P) {
 /* ---------- sélecteur d'espace (specs 5.0, § 5.1) ----------
    En haut de la recherche : Tout, Perso, un groupe par pastille, puis Officiel (si le catalogue n'est pas vide).
    Retenu sur l'appareil (prefs.spc). Sans groupe ni catalogue, il n'apparaît pas : l'app est une app perso.
-   Il filtre la recherche ; l'ouverture d'une chanson suit encore la règle actuelle (la résolution complète des
-   versions vient avec AD1) et la cible d'enregistrement ne change pas. */
+   Il filtre la recherche et choisit la version de chaque famille (famVersion, js/08-chanson.js) : une ligne par
+   famille ; il donne aussi la cible d'enregistrement d'une chanson ouverte hors d'une liste (§ 6.1, saveTgt). */
 function spaceChoices() {
   const G = LIBS.slice(1)
     .filter(g => grpIn(g) && !(CL.grps.get(g).data || {}).del)
@@ -453,10 +453,16 @@ function spaceCur() {
   const c = S.prefs.spc || 'all';
   return c === 'all' || spaceChoices().some(x => x[0] === c) ? c : 'all';
 }
+/* une ligne par famille : la version que choisit famVersion pour l'espace du sélecteur (§ 5.2, AD1) */
 const spaceKeep = s => {
-  const c = spaceCur();
-  return c === 'all' || spaceOf(s) === c;
+  const r = famVersion(s.fam || famOf(s.id), spaceCur());
+  return !!r && r.s === s;
 };
+/* étiquette « 2 versions » d'une ligne de la recherche */
+function verCountTag(s) {
+  const n = famVers(s.fam || famOf(s.id)).length;
+  return n > 1 ? `<span class="tag v2">${n} versions</span>` : '';
+}
 function spaceBarHTML() {
   const L = spaceChoices(),
     c = spaceCur();
