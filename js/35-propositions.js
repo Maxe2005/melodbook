@@ -149,15 +149,23 @@ function propGrpOf(s) {
 let PQ = null; // proposition en cours d'écriture : { g, fam, id, song, fromEd }
 function propAsk(q) {
   if (!CL.user || !CL.fs || CL.acc !== 'ok')
-    return toast('Connecte-toi pour proposer une modification au groupe');
+    return toast('Connecte-toi pour proposer une modification' + (q.g === 'officiel' ? ' au catalogue' : ' au groupe'));
   PQ = q;
-  const nm = spName(q.g);
+  const off = q.g === 'officiel',
+    nm = spName(q.g);
   modal(
-    `${mhead('Proposer à ' + esc(nm), 'Un Éditeur ou un Admin du groupe pourra tout accepter, en garder des passages ou refuser. La réponse s’affichera dans la recherche.')}<label class="f" for="prmsg">Message (facultatif)</label><textarea id="prmsg" rows="3" maxlength="500" placeholder="Ex. j’ai corrigé les accords du refrain"></textarea>${
+    `${mhead(
+      off ? 'Proposer au catalogue' : 'Proposer à ' + esc(nm),
+      off
+        ? q.id
+          ? 'L’administrateur du catalogue officiel pourra tout accepter, en garder des passages ou refuser. La réponse s’affichera dans la recherche.'
+          : 'L’administrateur du catalogue officiel pourra l’ajouter au catalogue, où tu seras crédité, ou refuser. La réponse s’affichera dans la recherche.'
+        : 'Un Éditeur ou un Admin du groupe pourra tout accepter, en garder des passages ou refuser. La réponse s’affichera dans la recherche.'
+    )}<label class="f" for="prmsg">Message (facultatif)</label><textarea id="prmsg" rows="3" maxlength="500" placeholder="Ex. j’ai corrigé les accords du refrain"></textarea>${
       q.fromEd
         ? `<label class="prck"><input type="checkbox" id="prkeep" checked> Garder aussi mes changements dans Perso</label>`
         : ''
-    }<div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="propsend">Envoyer à ${esc(nm)}</button></div>`
+    }<div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="propsend">${off ? 'Envoyer au catalogue' : 'Envoyer à ' + esc(nm)}</button></div>`
   );
   setTimeout(() => $('#prmsg') && $('#prmsg').focus(), 50);
 }
@@ -203,13 +211,15 @@ async function propSend() {
   const me = gpMe(),
     song = { ...q.song, id: q.fam + '__me', fam: q.fam },
     j = clJSON(q.g, 's', song), // sans la couche perso ni l'espace
-    d = { j, fam: q.fam, id: q.id, by: me, u: Date.now() },
+    d = { j, fam: q.fam, by: me, u: Date.now() },
     n = myName(),
     ref = CL.fs
       .collection('groups')
       .doc(q.g)
       .collection('props')
       .doc(q.fam + '~' + CL.user.uid);
+  if (q.id) d.id = q.id; // sans id : nouvelle chanson proposée au catalogue (CO1)
+  if (q.s) d.s = q.s; // espace d'où part la proposition (catalogue : 'me' ou un groupe dont je suis admin)
   if (n) d.n = n;
   if (msg) d.txt = msg;
   if (j.length >= 900000) return toast('Chanson trop longue pour être proposée');
@@ -232,14 +242,14 @@ async function propSend() {
       A.ecancel();
     }
   }
-  const a = S.songs.get(q.fam + '__me');
+  const a = S.songs.get(q.mine || q.fam + '__me');
   if (a && (!q.fromEd || keep)) {
     rec.id = a.id;
     rec.upd = +a.updated || 0;
   }
   PRS.m[q.g + '/' + q.fam] = rec;
   propRecSave();
-  toast('Proposition envoyée à ' + spName(q.g));
+  toast(q.g === 'officiel' ? 'Proposition envoyée au catalogue' : 'Proposition envoyée à ' + spName(q.g));
 }
 
 /* ---------- § 7.3 propositions : examen (Éditeurs et Admins) ---------- */
@@ -247,7 +257,7 @@ const PR = { L: new Map(), P: new Map() }; // gid → arrêt de l'écoute ; gid 
 /* écoute les propositions des groupes où j'écris (appelée à chaque clRefresh) */
 function propWatch() {
   const on = !!(CL.user && CL.fs && CL.acc === 'ok'),
-    want = on ? LIBS.slice(1).filter(g => g !== 'officiel' && grpIn(g) && spCanWrite(g)) : [];
+    want = on ? LIBS.slice(1).filter(g => (g !== 'officiel' || isSuperUser()) && grpIn(g) && spCanWrite(g)) : [];
   for (const [g, f] of PR.L)
     if (!want.includes(g)) {
       if (f) f();
@@ -276,7 +286,8 @@ function propWatch() {
                     i = d.id.indexOf('~');
                   return { ...x, pid: d.id, uid: i > 0 ? d.id.slice(i + 1) : '' };
                 })
-                .filter(x => typeof x.j === 'string' && typeof x.id === 'string')
+                // sans id : nouvelle chanson proposée au catalogue
+                .filter(x => typeof x.j === 'string' && (typeof x.id === 'string' || (g === 'officiel' && !x.id)))
                 .sort((a, b) => (+a.u || 0) - (+b.u || 0))
             );
             propRefresh();
@@ -292,7 +303,8 @@ function propWatch() {
 }
 const propList = g => PR.P.get(g) || [];
 function propRefresh() {
-  if (GP.open && S.view === 'mset' && S.moreSec === 'compte' && gpData(GP.open)) gpRender(true);
+  if (GP.open && S.view === 'mset' && S.moreSec === 'compte' && gpData(GP.open) && GP.open !== 'officiel') gpRender(true);
+  if (typeof catListRefresh === 'function') catListRefresh(); // liste des propositions au catalogue (js/38-catalogue.js)
   if (S.view === 'search') inboxHead();
 }
 /* contenu proposé (une chanson normalisée) */
@@ -325,9 +337,18 @@ async function propCtx(g, pid) {
     toast('Cette proposition n’est plus en attente');
     return null;
   }
-  const src = S.songs.get(p.id),
-    ok = !!src && spaceOf(src) === g && !src._demo;
-  return { g, p, prop, src: ok ? src : null, base: ok ? await adBase(src, prop.up && prop.up.u) : null };
+  let src = p.id ? S.songs.get(p.id) : null;
+  if (!(src && spaceOf(src) === g && !src._demo) && g === 'officiel' && p.fam)
+    src = famVers(p.fam).find(v => spaceOf(v) === 'officiel') || null; // la famille est entrée au catalogue depuis
+  const ok = !!src && spaceOf(src) === g && !src._demo;
+  return {
+    g,
+    p,
+    prop,
+    src: ok ? src : null,
+    nw: !ok && g === 'officiel' && !p.id, // nouvelle chanson proposée au catalogue (CO1)
+    base: ok ? await adBase(src, prop.up && prop.up.u) : null
+  };
 }
 async function propOpen(g, pid) {
   const c = await propCtx(g, pid);
@@ -335,13 +356,14 @@ async function propOpen(g, pid) {
   const { p, prop, src } = c,
     who = p.n || String(p.by || '').split('@')[0],
     moved = src && +src.updated !== +((prop.up && prop.up.u) || 0);
+  if (c.nw && typeof catNewOpen === 'function') return catNewOpen(c, who); // js/38-catalogue.js
   modal(
     `${mhead('Proposition de ' + esc(who), esc(prop.title || 'Sans titre') + (prop.artist ? ' — ' + esc(prop.artist) : ''))}<p class="sm">Envoyée ${esc(ago(+p.u))}${p.by ? ' par ' + esc(p.by) : ''}.${
       src
         ? moved
-          ? ` La version de ${esc(spName(g))} a changé depuis que la proposition est partie : ${c.base ? 'ses changements à elle sont gardés.' : 'la version de départ n’est plus dans l’historique, chaque différence sera un choix.'}`
-          : ` Elle part de la version actuelle de ${esc(spName(g))}.`
-        : ` Cette chanson n’est plus dans ${esc(spName(g))} : la proposition ne peut qu’être refusée.`
+          ? ` La version ${g === 'officiel' ? 'officielle' : 'de ' + esc(spName(g))} a changé depuis que la proposition est partie : ${c.base ? 'ses changements à elle sont gardés.' : 'la version de départ n’est plus dans l’historique, chaque différence sera un choix.'}`
+          : ` Elle part de la version ${g === 'officiel' ? 'officielle actuelle' : 'actuelle de ' + esc(spName(g))}.`
+        : ` Cette chanson n’est plus ${g === 'officiel' ? 'au catalogue' : 'dans ' + esc(spName(g))} : la proposition ne peut qu’être refusée.`
     }</p>${p.txt ? `<blockquote class="prmsg">${esc(p.txt)}</blockquote>` : ''}${
       src
         ? `<div class="mrows" style="margin-top:10px">${snav('propdiff', 'layers', 'Voir les différences', '', `data-g="${esc(g)}" data-p="${esc(pid)}"`)}</div>`
@@ -459,9 +481,13 @@ function propNo(g, pid) {
   setTimeout(() => $('#prno') && $('#prno').focus(), 50);
 }
 /* notification à l'auteur (users/{uid}/inbox), puis la proposition est effacée */
-async function propDone(c, k, msg) {
+async function propDone(c, k, msg, id) {
   const t = (c.prop && c.prop.title) || 'Sans titre',
-    gn = spName(c.g),
+    off = c.g === 'officiel',
+    gn = off ? 'le catalogue officiel' : spName(c.g),
+    // catalogue : une chanson de groupe acceptée en entier va à l'admin qui l'a proposée, avec le groupe d'origine
+    // (« Remplacer la version du groupe par la version officielle ? », CDC § 11.5)
+    og = off && k === 'prop-ok' && c.p.s && c.p.s !== 'me' && lbOk(c.p.s) ? c.p.s : '',
     txt =
       k === 'prop-ok'
         ? `Ta proposition pour « ${t} » a été acceptée dans ${gn}.`
@@ -469,16 +495,19 @@ async function propDone(c, k, msg) {
           ? `Ta proposition pour « ${t} » a été acceptée en partie dans ${gn}.`
           : `Ta proposition pour « ${t} » a été refusée dans ${gn}.` + (msg ? ` Message : ${msg}` : ''),
     d = {
-      k,
-      g: c.g,
+      k: og ? 'cat-grp' : k,
+      g: og || c.g,
       fam: String(c.p.fam || famOf(c.p.id)).slice(0, 200),
-      id: c.p.id,
+      id: id || (c.src && c.src.id) || c.p.id || '',
       by: gpMe(),
       txt: txt.slice(0, 2000),
       u: Date.now()
     },
     n = myName();
   if (n) d.n = n;
+  if (!d.id) delete d.id;
+  if (off && k !== 'prop-non' && typeof logAdd === 'function')
+    logAdd('cat-ok', { fam: d.fam, txt: `${k === 'prop-ok' ? 'Acceptée' : 'Acceptée en partie'} au catalogue : « ${t} », proposée par ${c.p.n || c.p.by || '?'}` });
   let sent = true;
   try {
     if (!c.p.uid) throw { code: 'sans destinataire' };
@@ -543,7 +572,7 @@ function inboxWatch() {
       e => console.warn('boîte de réception', e && e.code)
     );
 }
-const IB_K = ['prop-ok', 'prop-part', 'prop-non', 'invit', 'cat'];
+const IB_K = ['prop-ok', 'prop-part', 'prop-non', 'invit', 'cat', 'cat-grp'];
 async function inboxTake(id, x) {
   if (IB.N.some(y => y.id === id)) {
     // déjà reçue, mais pas encore effacée en ligne : on réessaie si elle a été montrée
@@ -554,15 +583,16 @@ async function inboxTake(id, x) {
   let txt = typeof x.txt === 'string' ? x.txt.slice(0, 500) : '';
   if (!txt) txt = k === 'invit' ? 'Tu fais maintenant partie d’un groupe.' : 'Nouvelle notification.';
   if (k === 'prop-ok') txt += await propFollow(x);
+  else if (k === 'cat-grp' && typeof catGrpTxt === 'function') txt += catGrpTxt(x); // js/38-catalogue.js
   else if (k === 'prop-part' && typeof x.fam === 'string' && S.songs.has(x.fam + '__me'))
     txt += ' Ta version perso reste ; la nouvelle version du groupe y est signalée.';
   if (
-    ['prop-ok', 'prop-part', 'prop-non'].includes(k) &&
+    ['prop-ok', 'prop-part', 'prop-non', 'cat-grp'].includes(k) &&
     typeof x.g === 'string' &&
     typeof x.fam === 'string' &&
     PRS.m
   ) {
-    delete PRS.m[x.g + '/' + x.fam];
+    delete PRS.m[(k === 'cat-grp' ? 'officiel' : x.g) + '/' + x.fam];
     propRecSave();
   }
   IB.N.unshift({
@@ -571,6 +601,7 @@ async function inboxTake(id, x) {
     txt,
     g: typeof x.g === 'string' ? x.g : '',
     fam: typeof x.fam === 'string' ? x.fam : '',
+    ...(k === 'cat-grp' && typeof x.id === 'string' ? { sid: x.id } : {}),
     u: +x.u || Date.now(),
     on: false
   });
@@ -582,6 +613,8 @@ async function inboxTake(id, x) {
 async function propFollow(x) {
   const fam = typeof x.fam === 'string' ? x.fam : '',
     a = fam && S.songs.get(fam + '__me');
+  // chanson perso originale entrée au catalogue : elle devient un renvoi vers l'officielle (js/38-catalogue.js)
+  if (x.g === 'officiel' && typeof catFollow === 'function' && (!a || !a.up || a.up.s !== 'officiel')) return catFollow(x);
   if (!a || !a.up || a.up.s !== x.g) return '';
   const rec = propRecOf(x.g, fam),
     src = S.songs.get(x.id),
@@ -600,7 +633,7 @@ async function propFollow(x) {
     else show('search');
   } else render();
   clSoon();
-  return ` Ta version perso suit maintenant celle de ${spName(x.g)}.`;
+  return x.g === 'officiel' ? ' Ta version perso suit maintenant la version officielle.' : ` Ta version perso suit maintenant celle de ${spName(x.g)}.`;
 }
 function inboxDel(id) {
   if (!CL.user || !CL.fs || CL.acc !== 'ok' || /^loc:/.test(id)) return;
@@ -651,10 +684,13 @@ function inboxHead() {
   const N = IB.N.slice(0, 4),
     P = [...PR.P.entries()].filter(([g, L]) => L.length && spCanWrite(g)),
     rows = [
-      ...N.map(x => `<li>${esc(x.txt)}</li>`),
+      ...N.map(
+        x =>
+          `<li>${esc(x.txt)}${x.k === 'cat-grp' && x.sid && typeof catGrpCan === 'function' && catGrpCan(x) ? ` <button class="lnk" data-a="catrepl" data-i="${esc(x.id)}">Remplacer…</button>` : ''}</li>`
+      ),
       ...P.map(
         ([g, L]) =>
-          `<li>${L.length > 1 ? L.length + ' propositions' : 'Une proposition'} à examiner dans ${esc(spName(g))} · <button class="lnk" data-a="propgo" data-g="${esc(g)}">Voir</button></li>`
+          `<li>${L.length > 1 ? L.length + ' propositions' : 'Une proposition'} à examiner ${g === 'officiel' ? 'pour le catalogue' : 'dans ' + esc(spName(g))} · <button class="lnk" data-a="propgo" data-g="${esc(g)}">Voir</button></li>`
       )
     ];
   if (!rows.length) {
@@ -743,6 +779,7 @@ Object.assign(A, {
   },
   propgo: b => {
     const g = b.dataset.g;
+    if (g === 'officiel' && typeof catListOpen === 'function') return catListOpen(); // js/38-catalogue.js
     if (!gpData(g)) return;
     S.moreSec = 'compte';
     GP.open = g;
