@@ -78,3 +78,8 @@
 .vgdel {
   margin-top: 10px;
 }
+/* le titre (« Tu ne fais plus partie de … ») passe à la ligne au lieu d'être coupé */
+.vgcard .mhd h2 {
+  white-space: normal;
+  overflow: visible;
+}
