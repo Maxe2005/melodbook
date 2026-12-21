@@ -620,7 +620,7 @@ const gpMembers = d => (d && d.m && typeof d.m === 'object' ? Object.keys(d.m) :
 const gpRoleOf = (d, em) => (d.owner === em ? 'a' : d.m && ['a', 'e', 'r'].includes(d.m[em]) ? d.m[em] : 'r');
 /* groupes que je vois (membre, groupe vivant), dans l'ordre des noms */
 const gpList = () =>
-  LIBS.slice(1)
+  grpLibs()
     .filter(g => gpData(g))
     .sort((a, b) => spName(a).localeCompare(spName(b), 'fr', { sensitivity: 'base' }));
 const gpReady = () => !!(CL.user && CL.fs && CL.acc === 'ok');

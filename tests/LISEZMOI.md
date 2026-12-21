@@ -55,6 +55,11 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   pour le super admin, membres, contenus), secours (changer le propriétaire, supprimer en deux temps), règles (journal
   illisible pour les autres, faux auteur refusé), écritures du journal par l'app (groupe créé, rôle, exclusion, transfert,
   groupe supprimé), Journal par lots de 50, hors ligne. Captures dans `CAP` (`/tmp/co2a`).
+- `node tests/co1-catalogue.js` : CO1 (specs 5.0, § 7.3 et 10.1) avec les vraies règles, trois comptes (Max super admin,
+  Edith Lectrice de Chorale et propriétaire de Quartet, Lucie sans groupe) : catalogue synchronisé pour tout compte
+  accepté, écriture refusée, propositions au catalogue (adaptation perso acceptée en entier, nouvelle chanson ajoutée
+  avec sa créatrice et devenue renvoi, chanson de groupe et « Remplacer… »), règle « admin du groupe », refus avec
+  message, journal, accès retiré. Captures dans `CAP` (`/tmp/co1`).
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

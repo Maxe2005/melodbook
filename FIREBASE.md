@@ -190,11 +190,27 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   si un changement interdit a quand même été fait sur l'appareil, la synchro reprend la version du groupe (celle
   de l'appareil reste dans l'historique).
 - **Catalogue** `groups/officiel` (sans document de membres) : tout compte accepté y est Lecteur, le super admin
-  Administrateur ; historique lisible par le super admin seulement. Synchronisé avec CO1.
+  Administrateur ; historique lisible par le super admin seulement. Synchronisé depuis CO1 comme un groupe
+  (lecture différentielle et paquets ; le document `groups/officiel` n'est pas lu). Coût : la première ouverture
+  d'un compte accepté lit le catalogue entier (paquets du super admin, quelques documents), puis seulement ce
+  qui change.
 - **Autres chemins des règles 5.0** : `groups/{gid}/props/{id}` (propositions : créées par tout rôle avec
   `by` = son adresse, lues par `a`, `e` et l'auteur), `users/{uid}/inbox/{id}` (notifications : déposées par
   tout compte accepté, taille bornée, lues et effacées par le destinataire seulement), `users/{uid}` (profil,
   CP1), `log/{id}` (journal, créé par tout compte accepté, lu par le super admin seulement, jamais modifié).
+
+### Vague 5.3 (CO1) : catalogue synchronisé, propositions au catalogue
+
+**À faire à la fusion de CO1 :** publier `firestore.rules` (Firestore › Règles › Publier).
+
+- Propositions au catalogue `groups/officiel/props/{fam}~{uid}` = `{ j, fam, id?, s?, by, n?, txt?, u }` : `id`
+  absent pour une nouvelle chanson ; `s` = l'espace d'où elle part (`me` ou un groupe). Règles : `okProp`
+  accepte `s` ; au catalogue, `s` = un groupe exige d'en être admin (groupe vivant), `okPropOff()`.
+- Une nouvelle chanson acceptée devient `groups/officiel/songs/{fam}__officiel` (même famille, `ctb` = l'auteur
+  `cree`) ; la chanson perso de l'auteur devient un renvoi `users/{uid}/songs/{fam}` = `{ ref }`. Une chanson de
+  groupe acceptée en entier : notification `k: 'cat-grp'` (avec `g` = le groupe), l'admin peut remplacer la version
+  du groupe par un renvoi `groups/{gid}/songs/{fam}` vers l'officielle.
+- Journal : `log` reçoit `{ k: 'cat-ok', fam, by, n, txt, u }` à chaque acceptation (en entier ou en partie).
 
 ### Vague 5.2 (CP1) : lien de connexion par e-mail, synchro perso facultative
 

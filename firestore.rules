@@ -112,11 +112,13 @@ service cloud.firestore {
         && (!('txt' in d) || str(d.txt, 2000));
     }
 
-    // proposition à un groupe (§ 7.3) : le JSON proposé et qui propose
+    // proposition à un groupe ou au catalogue (§ 7.3) : le JSON proposé, qui propose, et d'où (s : 'me' ou un
+    // groupe ; au catalogue, une proposition venant d'un groupe exige d'en être admin, CDC § 11.5)
     function okProp() {
       let d = request.resource.data;
       return verified()
-        && d.keys().hasOnly(['j', 'fam', 'id', 'by', 'n', 'txt', 'u'])
+        && d.keys().hasOnly(['j', 'fam', 'id', 's', 'by', 'n', 'txt', 'u'])
+        && (!('s' in d) || str(d.s, 40))
         && d.j is string && d.j.size() < 900000
         && d.by == me() && d.u is number
         && (!('fam' in d) || str(d.fam, 200))
@@ -220,6 +222,14 @@ service cloud.firestore {
           && (!('del' in d) || d.del == true);
       }
       function amAdmin(o) { return o.owner == me() || o.m.get(me(), '') == 'a'; }
+      // proposition au catalogue depuis un groupe : seulement par un admin de ce groupe (vivant)
+      function okPropOff() {
+        let s = request.resource.data.get('s', 'me');
+        return s == 'me' || (s != 'officiel'
+          && exists(/databases/$(database)/documents/groups/$(s))
+          && get(/databases/$(database)/documents/groups/$(s)).data.get('del', false) != true
+          && amAdmin(get(/databases/$(database)/documents/groups/$(s)).data));
+      }
 
       // découverte : where('emails', 'array-contains', moi) ; le super admin liste tous les groupes
       allow list: if ok() && (isSuper() || (verified() && me() in resource.data.emails));
@@ -283,7 +293,7 @@ service cloud.firestore {
         allow create: if ok() && (
           (col in ['songs', 'lists'] && canW() && okItem() && okLock() && okTomb())
           || (col == 'packs' && canW() && okPack(id))
-          || (col == 'props' && role() != '' && okProp()));
+          || (col == 'props' && role() != '' && okProp() && (!off() || okPropOff())));
         allow update: if ok() && (
           (col in ['songs', 'lists'] && canW() && okItem() && okLock() && okTomb())
           || (col == 'packs' && canW() && okPack(id)));
