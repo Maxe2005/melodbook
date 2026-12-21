@@ -30,6 +30,7 @@
     // couche perso par famille et renvois reçus (js/22-synchro.js)
     persoBoot(perso);
     refsBoot(refs);
+    cpBoot(); // familles disparues, travail de copie interrompu (js/35-copier.js)
     if (prefs) Object.assign(S.prefs, prefs);
     delete S.prefs.pane; // ancien volet de gauche (supprimé en 4.0)
     if ('cols' in S.prefs) {

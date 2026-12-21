@@ -335,7 +335,7 @@ Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S�
   {
     id: 'groupe',
     titre: 'Groupes',
-    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer',
+    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer copier copie suivre déplacer revenir provenance chanson indisponible reprise',
     corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel. Tu peux faire partie de plusieurs groupes.
 
 ## Créer un groupe
@@ -374,6 +374,18 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 - La flèche du bouton propose les autres espaces où tu peux écrire, et **Dupliquer en nouvelle chanson…** (une nouvelle chanson avec un autre titre, sans lien).
 - **Lecteur** dans le groupe : tes changements vont dans Perso, et l’éditeur te le dit.
 - **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
+
+## Copier, suivre, déplacer
+- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** en haut de la recherche et dans le menu d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une adaptation à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
+- **Ajouter à Perso / à Chorale** (menu ⋯ d’une chanson officielle ou d’un groupe) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « suivie ». Pour la modifier, enregistre : ta version naît à ce moment-là.
+- **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson suivie. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
+- **Revenir à la version de Chorale** (étiquette de version) : ton adaptation est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ton adaptation est différente.
+- **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs, avec **Ouvrir** pour chaque source accessible.
+
+## Listes et chansons disparues
+- Une chanson devenue inaccessible (supprimée, groupe quitté…) reste dans la liste, grisée, avec son titre et la raison. Son menu propose **Retirer de la liste**.
+- Ajouter à la liste d’un groupe une chanson que le groupe n’a pas : l’app propose de la copier dans le groupe (impossible si tu y es Lecteur).
+- Quand l’originale d’une chanson que tu suis est supprimée, ton renvoi perso devient une adaptation perso de la dernière version connue, et l’app te le dit. Dans un groupe, la chanson devient indisponible dans les listes ; un Éditeur ou un Admin peut **Garder une copie dans le groupe**.
 
 ## Ce qu’est devenu Mélod’IMT
 Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions). Une sauvegarde complète d’avant le passage est dans Plus › Sauvegardes.

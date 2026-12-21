@@ -191,6 +191,7 @@ async function saveSong(s) {
   s.fam = famOf(s.id);
   S.songs.set(s.id, s);
   IX.delete(s.id);
+  refDrop(s); // une version de l'espace remplace son renvoi (js/35-copier.js)
   try {
     await DB.put('songs', strip(clone(s)));
   } catch (e) {
@@ -210,6 +211,7 @@ async function saveList(l) {
   }
 }
 async function delSong(id) {
+  await refOrph(S.songs.get(id)); // renvois qui menaient à cette chanson (js/35-copier.js, § 6.6)
   S.songs.delete(id);
   IX.delete(id);
   await DB.del('songs', id);

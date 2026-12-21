@@ -42,7 +42,7 @@ const A = {
   },
   lopts: () => {
     modal(
-      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${((S.lists.get(S.curList) || {}).songIds || []).some(id => listSong(S.lists.get(S.curList), id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${cpDests().length > 1 && (S.lists.get(S.curList) || {}).songIds.length ? `<button class="mi" data-a="cplist">${ic('copy')}Copier ou déplacer ses chansons…</button>` : ''}${((S.lists.get(S.curList) || {}).songIds || []).some(id => listSong(S.lists.get(S.curList), id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltog: () => {
@@ -680,6 +680,7 @@ const A = {
     if (!l || !s) return;
     // une liste contient des familles (specs 5.0, § 2.5)
     const fam = s.fam || famOf(s.id);
+    if (!l.songIds.includes(fam) && listAddOrCopy(l, s, () => S.mdraw && S.mdraw())) return;
     l.songIds = l.songIds.includes(fam) ? l.songIds.filter(x => x !== fam) : [...l.songIds, fam];
     saveList(l);
     S.mdraw && S.mdraw();
@@ -688,6 +689,7 @@ const A = {
     const l = S.lists.get(S.curList);
     if (!l) return;
     const id = famOf(b.dataset.id);
+    if (!l.songIds.includes(id) && listAddOrCopy(l, S.songs.get(b.dataset.id), () => { S.mdraw && S.mdraw(); rList(); })) return;
     l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
     saveList(l);
     S.mdraw && S.mdraw();
@@ -865,6 +867,10 @@ const A = {
       i = +b.dataset.i,
       so = listSong(l, l.songIds[i]),
       n = l.songIds.length;
+    if (!so)
+      return modal(
+        `<h2>${esc((l.lab || {})[l.songIds[i]] || 'Chanson indisponible')}</h2><p class="sm">${esc(listWhy(l, l.songIds[i]))}</p>${keepOk(l, l.songIds[i]) ? `<button class="mi" data-a="lkeep" data-i="${i}">${ic('copy')}Garder une copie dans le groupe</button>` : ''}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      );
     modal(
       `<h2>${esc(so ? so.title : 'Chanson')}</h2>${i > 0 ? `<button class="mi" data-a="ltop" data-i="${i}">${ic('up')}Monter tout en haut</button>` : ''}${i < n - 1 ? `<button class="mi" data-a="lbot" data-i="${i}">${ic('down')}Descendre tout en bas</button>` : ''}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );

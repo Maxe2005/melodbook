@@ -83,11 +83,11 @@ function rList() {
   <ul class="ll">${ids
     .map((id, i) => {
       const s = listSong(l, id);
-      if (!s) return '';
+      if (!s) return listGoneRow(l, i, id);
       return `<li class="lrow" data-i="${i}"><span class="lgrip" aria-hidden="true" title="Glisser pour changer l’ordre">${ic('grip')}</span><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title)}${grpTag(s)}</span><span class="a1">${esc(s.artist || '')}</span></span></button><button class="ib" data-a="lsmenu" data-i="${i}" aria-label="Options de la chanson">${ic('dots')}</button></li>`;
     })
     .join('')}</ul>
-  ${has ? '' : '<div class="empty"><p>Liste vide. Touche « Ajouter » pour y mettre des chansons.</p></div>'}`;
+  ${ids.length ? '' : '<div class="empty"><p>Liste vide. Touche « Ajouter » pour y mettre des chansons.</p></div>'}`;
 }
 function addSongsModal() {
   const l = S.lists.get(S.curList);
