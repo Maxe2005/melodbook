@@ -282,13 +282,18 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
   {
     id: 'compte',
     titre: 'Compte et synchro',
-    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes nuage ordinateur emprunté stockage effacer',
+    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes nuage ordinateur emprunté stockage effacer demande accès attente accepté refusé administrateur',
     corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
 
 ## Se connecter
 Plus › Compte et groupe › **Se connecter avec Google**.
 
 [[Ouvrir Compte et groupe|msec:compte]]
+
+## Demande d’accès
+La première fois qu’un compte se connecte, l’app envoie une **demande d’accès** à l’administrateur de Mélod’Book. En attendant sa réponse, la carte Synchronisation affiche « Demande d’accès en attente » et l’app marche normalement sur l’appareil : tes chansons y restent, sans synchronisation, sans groupes ni catalogue.
+
+Dès que l’accès est accordé, l’appareil le voit tout seul (ou avec **Vérifier**) et la synchro démarre : tes chansons de l’appareil partent en ligne et les groupes dont tu fais partie arrivent. Si l’accès est refusé ou retiré, l’app reste locale ; les chansons de l’appareil ne sont jamais touchées.
 
 ## Ce qui est synchronisé
 - Tes chansons et tes listes.

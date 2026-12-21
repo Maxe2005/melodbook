@@ -37,6 +37,10 @@ const FB_LIBS = [
   ]
 ];
 const CLOUD_ON = !!(typeof FIREBASE_CONFIG === 'object' && FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
+/* super admin (specs 5.0, D1 et D15) : le même uid est écrit en dur dans firestore.rules (isSuper()). Ici, il ne
+   sert qu'à l'affichage (Plus › Administration, Détails techniques) : la protection est dans les règles. */
+const SUPER_UID = 'GeDNGiXphddxGP0eaERwTyDByKn2';
+const isSuperUser = () => !!(CL.user && CL.user.uid === SUPER_UID);
 /* couche personnelle d'une chanson (jamais envoyée dans un groupe) */
 /* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
 const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd'];
@@ -96,6 +100,13 @@ const CL = {
   gen: { me: 0 },
   ready: { me: { s: false, l: false } },
   unsub: { me: [], acct: null },
+  // accès au compte (specs 5.0, § 9.1) : ? (pas encore su) | ok (accepté) | wait (demande envoyée) | no (refusé)
+  acc: '?',
+  accOn: false, // écoutes lancées (compte accepté)
+  accU: null, // arrêt de l'écoute de access/{uid}
+  disc: null, // arrêt de la découverte des groupes
+  discOk: false, // la découverte a répondu (serveur)
+  reqN: 0, // demandes d'accès en attente (super admin, pastille « Demandes · N »)
   // groupes connus : gid → { st: ? | out (pas membre, ou groupe absent) | in, data: document du groupe, n: essais }
   grps: new Map(),
   gdoc: new Map(), // gid → arrêt de l'écoute du document du groupe
@@ -141,6 +152,7 @@ function clOpenDone() {
 /* toutes les écoutes ont répondu : « me », et chaque groupe dont on est membre (état connu pour les autres) */
 function clAllReady() {
   if (!CL.ready.me || !CL.ready.me.s || !CL.ready.me.l) return false;
+  if (!CL.discOk) return false; // la liste des groupes n'est pas encore connue
   for (const lb of LIBS) {
     if (lb === 'me') continue;
     const g = CL.grps.get(lb);
@@ -220,9 +232,12 @@ async function cloudBoot() {
       }
       if (!m.hAt || typeof m.hAt !== 'object') CL.meta.hAt = {};
       delete CL.meta.gids;
+      // groupes découverts à la dernière visite (ES2) : synchronisés dès la connexion, avant la découverte
+      CL.meta.gl = Array.isArray(m.gl) ? m.gl.filter(g => g !== 'me' && lbOk(g)) : [];
     }
   } catch (e) {}
   for (const lb of LIBS) clEnsure(lb);
+  if (CL.meta.gl && CL.meta.gl.length) clSetGroups(CL.meta.gl);
   // en ligne seulement (js/32-stockage.js) : lecture complète, bases reprises de la file d'envoi
   if (DB.online) stoBootMeta();
   if (CL.meta.on) {
@@ -353,7 +368,7 @@ function clStop(lb) {
    Démarrage complet (pas de date su) : les paquets (P3) donnent la collection d'un coup, puis l'écoute ne
    demande que ce qui a changé depuis eux. */
 async function clListen(lb) {
-  if (!LIBS.includes(lb)) return;
+  if (!LIBS.includes(lb) || CL.acc !== 'ok') return;
   clStop(lb);
   const gen = CL.gen[lb];
   await clRLoad(lb);
@@ -379,12 +394,10 @@ async function clListen(lb) {
   }
 }
 function cloudUser(u) {
-  for (const lb of Object.keys(CL.unsub)) if (lb !== 'acct') clStop(lb);
-  for (const f of CL.gdoc.values()) f();
-  CL.gdoc.clear();
-  if (CL.unsub.acct) CL.unsub.acct();
-  CL.unsub.acct = null;
-  for (const g of CL.grps.values()) g.st = '?';
+  clAccStop();
+  if (CL.accU) CL.accU();
+  CL.accU = null;
+  CL.acc = '?';
   CL.user = u || null;
   if (!u) {
     if (CL.meta.on) {
@@ -415,16 +428,200 @@ function cloudUser(u) {
     CL.rl = byLib(() => false);
     clRDirty.clear();
     CL.meta.at = 0;
+    CL.meta.acc = '';
+    CL.meta.gl = [];
+    clSetGroups([]);
   }
   CL.meta.uid = u.uid;
   CL.meta.email = u.email || '';
   CL.meta.on = true;
   clSaveMeta();
   clState('sync');
+  // accès (specs 5.0, § 9.1) : le super admin est toujours accepté ; un compte déjà accepté sur cet appareil
+  // repart tout de suite (hors ligne compris), l'écoute de access/{uid} confirme ou coupe
+  if (isSuperUser() || CL.meta.acc === 'ok') clAccSet('ok');
+  if (!isSuperUser()) clAccWatch(u);
+}
+
+/* ---------- accès au compte (specs 5.0, § 9.1, D13) ----------
+   Un compte connecté ne lit ni n'écrit rien en ligne tant que le super admin ne l'a pas accepté (les règles
+   l'exigent partout). À la première connexion, l'app écrit requests/{uid} = { email, name, prov, u } ; le super
+   admin répond dans access/{uid} = { ok, email, u } (Plus › Administration). L'app écoute access/{uid} : accepté,
+   elle lance la synchro (perso, découverte des groupes, réglages du compte) ; en attente ou refusé, elle reste
+   locale, sans rien toucher aux chansons de l'appareil. Un accès retiré se comporte comme une exclusion de tous
+   les groupes (ils ne sont plus écoutés, leurs chansons restent sur l'appareil). */
+function clAccWatch(u) {
+  CL.accU = CL.fs
+    .collection('access')
+    .doc(u.uid)
+    .onSnapshot(
+      d => {
+        if (!d.metadata.fromCache) clCount(1, 0);
+        if (d.metadata.fromCache && (!d.exists || CL.acc === 'ok')) return; // on attend le serveur
+        if (!CL.user || CL.user.uid !== u.uid) return;
+        const x = d.exists ? d.data() || {} : null;
+        if (x && x.ok === true) clAccSet('ok');
+        else if (x) clAccSet('no');
+        else {
+          clAccSet('wait');
+          clRequest(u);
+        }
+      },
+      e => console.warn('accès', e && e.code)
+    );
+}
+/* première connexion : la demande d'accès (une seule fois, les règles refusent de la réécrire) */
+function clRequest(u) {
+  const ref = CL.fs.collection('requests').doc(u.uid);
+  ref
+    .get()
+    .then(d => {
+      clCount(1, 0);
+      if (d.exists || !CL.user || CL.user.uid !== u.uid) return;
+      const pv = (u.providerData && u.providerData[0] && u.providerData[0].providerId) || 'google.com';
+      clCount(0, 1);
+      return ref
+        .set({
+          email: (u.email || '').toLowerCase(),
+          name: String(u.displayName || '').slice(0, 100),
+          prov: String(pv).slice(0, 40),
+          u: Date.now()
+        })
+        .then(() =>
+          toast('Ta demande d’accès est envoyée. En attendant, l’app marche normalement sur cet appareil.')
+        );
+    })
+    .catch(e => console.warn('demande d’accès', e && e.code));
+}
+function clAccSet(st) {
+  const was = CL.acc;
+  CL.acc = st;
+  if (CL.meta.acc !== st) {
+    CL.meta.acc = st;
+    clSaveMeta();
+  }
+  if (st === 'ok') clAccStart();
+  else {
+    if (was === 'ok' || CL.accOn) {
+      clAccStop();
+      // accès retiré : comme une exclusion de tous les groupes (les chansons de l'appareil restent)
+      if (was === 'ok') {
+        CL.meta.gl = [];
+        clSetGroups([]);
+      }
+    }
+    CL.discOk = true;
+    // mode en ligne seulement : rien à lire en ligne, l'app s'ouvre (vide) et reste locale
+    if (DB.online && STO.gate === 'load') {
+      clearTimeout(STO.t);
+      stoGate('');
+      render();
+    }
+    clState('ok');
+  }
+  if (was !== st) {
+    clRefresh();
+    if (typeof rMore === 'function' && (S.view === 'more' || S.view === 'mset')) rMore();
+  }
+}
+/* compte accepté : écoutes de la bibliothèque perso, des groupes et des réglages du compte */
+function clAccStart() {
+  if (CL.accOn || !CL.user) return;
+  CL.accOn = true;
+  clState('sync');
   clListen('me');
+  clDiscover();
   for (const lb of LIBS) if (lb !== 'me') clWatchGroup(lb);
   acctListen();
   stoAskCheck();
+  if (isSuperUser()) clReqCount();
+}
+/* arrête toutes les écoutes (la copie en ligne connue reste en mémoire et sur l'appareil) */
+function clAccStop() {
+  CL.accOn = false;
+  for (const lb of Object.keys(CL.unsub)) if (lb !== 'acct') clStop(lb);
+  for (const f of CL.gdoc.values()) f();
+  CL.gdoc.clear();
+  if (CL.unsub.acct) CL.unsub.acct();
+  CL.unsub.acct = null;
+  if (CL.disc) CL.disc();
+  CL.disc = null;
+  CL.discOk = false;
+  for (const g of CL.grps.values()) g.st = '?';
+}
+/* super admin : demandes d'accès en attente, comptées à l'ouverture de l'app en ligne (pastille) */
+function clReqCount() {
+  if (!isSuperUser() || !navigator.onLine) return;
+  CL.fs
+    .collection('requests')
+    .limit(100)
+    .get()
+    .then(q => {
+      clCount(Math.max(1, q.size), 0);
+      CL.reqN = q.size;
+      reqBadge();
+    })
+    .catch(e => console.warn('demandes', e && e.code));
+}
+/* pastille « Demandes · N » : onglet Plus et ligne Administration */
+function reqBadge() {
+  const n = isSuperUser() ? CL.reqN : 0,
+    b = $('#nav [data-v=more]');
+  if (b) {
+    let x = b.querySelector('.nbadge');
+    if (n && !x) {
+      b.insertAdjacentHTML('beforeend', '<span class="nbadge"></span>');
+      x = b.querySelector('.nbadge');
+    }
+    if (x && !n) x.remove();
+    else if (x) {
+      x.textContent = n > 99 ? '99+' : String(n);
+      b.setAttribute('aria-label', 'Plus · Demandes · ' + n);
+    }
+    if (!n) b.removeAttribute('aria-label');
+  }
+  if (S.view === 'more') rMore();
+}
+
+/* ---------- découverte des groupes (specs 5.0, § 3.3) ----------
+   groups where emails array-contains mon adresse : chaque groupe trouvé devient une bibliothèque synchronisée
+   (clSetGroups). Un groupe en cours de suppression (del) ou dont je ne fais plus partie n'est plus écouté ; ses
+   chansons restent sur l'appareil (le ménage arrive avec VG1). « officiel » n'est pas découvert ici (CO1). */
+function clDiscover() {
+  if (CL.disc) CL.disc();
+  CL.disc = null;
+  const me = ((CL.user && CL.user.email) || '').toLowerCase();
+  if (!me) {
+    CL.discOk = true;
+    return;
+  }
+  CL.disc = CL.fs
+    .collection('groups')
+    .where('emails', 'array-contains', me)
+    .onSnapshot(
+      snap => {
+        clCountSnap(snap, !CL.discOk);
+        if (snap.metadata.fromCache && !CL.discOk) return; // on attend la réponse du serveur
+        const ids = [];
+        for (const d of snap.docs) {
+          const x = d.data() || {};
+          if (d.id === 'officiel' || !lbOk(d.id) || x.del) continue;
+          ids.push(d.id);
+          const g = CL.grps.get(d.id);
+          if (g && g.st === 'in') g.data = x;
+        }
+        CL.discOk = true;
+        CL.meta.gl = ids;
+        clSaveMeta();
+        clSetGroups(ids);
+        clOpenDone();
+      },
+      e => {
+        console.warn('découverte des groupes', e && e.code);
+        CL.discOk = true;
+        clOpenDone();
+      }
+    );
 }
 /* groupes connus (specs 5.0 : la découverte des groupes vient de js/25-groupe.js) : chacun devient une
    bibliothèque synchronisée. Un groupe retiré de la liste n'est plus écouté ; ses chansons restent sur
@@ -444,7 +641,7 @@ function clSetGroups(gids) {
     clEnsure(lb);
     if (!CL.grps.has(lb)) {
       CL.grps.set(lb, { st: '?', data: null, n: 0 });
-      if (CL.user) clWatchGroup(lb);
+      if (CL.user && CL.accOn) clWatchGroup(lb);
     }
   }
   clRefresh();
@@ -516,18 +713,38 @@ function clGroupOut(gid) {
   clRefresh();
 }
 /* rôle dans un espace (§ 3.3 et 4) : 'a' administrateur, 'e' éditeur, 'r' lecteur, '' aucun.
-   « me » : tous les droits. Les rôles complets (lecteur, éditeur) sont appliqués par ES2. */
+   « me » : tous les droits. « officiel » : administrateur pour le super admin, lecteur pour les autres.
+   Les règles Firestore appliquent les mêmes rôles : l'app ne fait qu'éviter des écritures refusées. */
 function spRole(sp) {
   if (!sp || sp === 'me') return 'a';
+  if (sp === 'officiel') return CL.user && CL.acc === 'ok' ? (isSuperUser() ? 'a' : 'r') : '';
   const g = CL.grps.get(sp),
     me = ((CL.user && CL.user.email) || '').toLowerCase();
   if (!g || g.st !== 'in' || !me) return '';
   const d = g.data || {};
+  if (d.del) return '';
   if (d.owner === me) return 'a';
   const r = d.m && typeof d.m === 'object' ? d.m[me] : '';
   return ['a', 'e', 'r'].includes(r) ? r : '';
 }
 const clIsAdmin = sp => spRole(sp) === 'a';
+/* droit d'écrire dans un espace : ajouter, modifier (Éditeur et Admin) */
+const spCanWrite = sp => ['a', 'e'].includes(spRole(sp));
+/* nom affiché d'un espace */
+const spName = sp =>
+  sp === 'me'
+    ? 'Perso'
+    : sp === 'officiel'
+      ? 'Officiel'
+      : (CL.grps.get(sp) && CL.grps.get(sp).data && CL.grps.get(sp).data.name) || sp;
+/* l'appareil peut-il envoyer cet élément (L absent : une suppression) ? Lecteur : rien ; Éditeur : pas de
+   suppression de chanson ; Admin : tout (§ 4) */
+function clMayWrite(lb, k, L) {
+  if (lb === 'me') return true;
+  const r = spRole(lb);
+  if (!['a', 'e'].includes(r)) return false;
+  return !(k === 's' && !L && r !== 'a');
+}
 const grpIn = gid => !!CL.grps.get(gid) && CL.grps.get(gid).st === 'in';
 function clFail(e) {
   console.error(e);
@@ -989,7 +1206,7 @@ async function clRec(lb, k, ids) {
     if (!L && all.has(id)) continue;
     const hadCf = k === 's' && CL.cfl.delete(lb + id);
     if (!r) {
-      if (L) clPush(lb, k, id, L);
+      if (L && clMayWrite(lb, k, L)) clPush(lb, k, id, L);
       else if (b !== undefined) {
         delete B[id];
         clBaseSet(lb, k, id, null);
@@ -1005,7 +1222,12 @@ async function clRec(lb, k, ids) {
     }
     const lc = b === undefined ? !!L : ls !== b,
       rc = b === undefined ? rs !== 0 : rs !== b;
-    if (lc && L && k === 's' && clLockedFor(lb, r)) {
+    if (lc && lb !== 'me' && !clMayWrite(lb, k, L) && !(L && L._ref)) {
+      // modifiée (ou supprimée) ici sans en avoir le droit (Lecteur, ou Éditeur qui supprime) : on reprend la
+      // version du groupe ; celle de l'appareil reste dans l'historique des versions
+      if (!L || clJSON(lb, k, L) !== r.j) CL.roleRev = (CL.roleRev || 0) + 1;
+      if (await clTake(lb, k, id, r, L)) touched.push(id);
+    } else if (lc && L && k === 's' && clLockedFor(lb, r)) {
       // modifiée ici alors qu'un admin l'a verrouillée : on reprend la version du groupe
       // (celle de l'appareil reste dans l'historique des versions)
       if (clJSON(lb, k, L) !== r.j) CL.lockRev++;
@@ -1239,6 +1461,8 @@ async function clTake(lb, k, id, r, L) {
 }
 /* envoie la version de l'appareil (ou la suppression) */
 function clPush(lb, k, id, L) {
+  // dernier garde-fou : les règles refuseraient l'écriture (et l'app croirait être sortie du groupe)
+  if (!clMayWrite(lb, k, L)) return;
   const R = CL.R[lb][k],
     r0 = R.get(id),
     p0 = r0 ? r0.u : 0,
@@ -1357,7 +1581,7 @@ async function clHistPrune(lb, id) {
    pas la chanson, ou la reprend à sa prochaine lecture complète. */
 async function clPurge() {
   if (!CL.user || Date.now() - (CL.meta.purge || 0) < DAY) return;
-  const libs = LIBS.filter(lb => CL.ready[lb].s && CL.ready[lb].l);
+  const libs = LIBS.filter(lb => CL.ready[lb].s && CL.ready[lb].l && spCanWrite(lb));
   if (!libs.includes('me')) return;
   CL.meta.purge = Date.now();
   clSaveMeta();
@@ -1514,6 +1738,7 @@ async function clPackCheck(lb, force) {
   const now = Date.now();
   if (!CL.user || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
     return;
+  if (!spCanWrite(lb)) return; // un Lecteur ne refait pas les paquets du groupe (les règles le refusent)
   if (!force && now - (CL.meta.pk[lb] || 0) < DAY) return;
   CL.meta.pk[lb] = now;
   clSaveMeta();
@@ -1908,6 +2133,13 @@ function cloudCardHTML() {
     const busy = !CL.auth && CL.st !== 'err';
     return `${h}<p class="sm">Connecte-toi avec ton compte Google pour retrouver tes chansons et tes listes sur tous tes appareils. Elles restent aussi sur cet appareil et l’app marche toujours sans réseau.</p>${CL.st === 'err' ? `<p class="err">Problème : ${esc(CL.err)}</p>` : ''}<button class="btn acc" style="margin-top:10px" data-a="clin"${busy ? ' disabled' : ''}>${busy ? 'Chargement…' : 'Se connecter avec Google'}</button></div>`;
   }
+  // accès pas encore accordé (specs 5.0, § 9.1) : l'app reste locale
+  if (CL.acc === 'wait' || CL.acc === 'no')
+    return `${h}<p class="sm">Connecté avec <b>${esc(CL.user.email || CL.meta.email)}</b></p><div class="accst ${CL.acc}" role="status"><b>${CL.acc === 'wait' ? 'Demande d’accès en attente' : 'Accès refusé'}</b><p class="sm">${
+      CL.acc === 'wait'
+        ? 'Ta demande d’accès est envoyée à l’administrateur de Mélod’Book. En attendant, l’app marche normalement sur cet appareil : tes chansons y restent, sans synchronisation ni groupes.'
+        : 'L’administrateur de Mélod’Book n’a pas accordé l’accès à ce compte. L’app reste locale : tes chansons restent sur cet appareil.'
+    }</p></div><div class="row" style="margin-top:10px"><button class="btn" data-a="clnow">${ic('refresh')}Vérifier</button><button class="btn" data-a="clout">Se déconnecter</button></div></div>`;
   const n = CL.fly.size;
   const line = {
     load: 'Connexion…',
@@ -1975,6 +2207,12 @@ Object.assign(A, {
       // repartir de zéro : on relance l'écoute
       cloudUser(CL.user);
       return;
+    }
+    if (CL.acc !== 'ok') {
+      // en attente ou refusé : on redemande l'état de l'accès au serveur
+      if (CL.accU) CL.accU();
+      clAccWatch(CL.user);
+      return toast(CL.acc === 'no' ? 'Accès refusé : l’app reste locale' : 'Demande d’accès en attente');
     }
     clState('sync');
     for (const [gid, g] of CL.grps) if (g.st === 'out') clWatchGroup(gid);
@@ -2044,6 +2282,7 @@ Object.assign(A, {
 
 /* ---------- Plus › À propos › Détails techniques (P5) ---------- */
 function techHTML() {
-  if (!CLOUD_ON) return '';
+  // réservés au super admin (D15) : simple confort d'affichage, ces informations ne sont pas secrètes
+  if (!CLOUD_ON || !isSuperUser()) return '';
   return `<details class="card2 tech"><summary>Détails techniques</summary><p class="sm">Accès à la base en ligne (Firestore) depuis l’ouverture de l’app, pour suivre son coût. L’offre gratuite permet 50 000 lectures et 20 000 écritures par jour, pour tous les membres ensemble.</p><ul class="sm" id="clops">${clOpsHTML()}</ul>${CL.user ? `<p class="sm" style="margin-top:8px">À l’ouverture, l’app ne relit que ce qui a changé depuis sa dernière visite.</p><button class="btn" style="margin-top:8px" data-a="clfull">${ic('refresh')}Tout relire depuis le serveur</button>` : ''}</details>`;
 }

@@ -1,0 +1,43 @@
+/* Plus › Administration (js/40-admin.js, chargé à la demande ; specs 5.0, § 10.3) */
+.adm .admh {
+  margin: 18px 0 6px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.adm .adml li.admr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm .adml li.admr:last-child {
+  border-bottom: 0;
+}
+.adm .admw {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.adm .admw .a1 {
+  overflow-wrap: anywhere;
+}
+.adm .adminv {
+  font-size: 13px;
+  color: var(--noteink);
+  background: var(--note);
+  border-radius: 6px;
+  padding: 2px 6px;
+  align-self: flex-start;
+}
+.adm .admr .row {
+  margin: 0;
+  flex-wrap: wrap;
+}

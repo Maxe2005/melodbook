@@ -68,6 +68,8 @@ const signIn = page =>
       } catch (x) {
         await CL.auth.signInWithEmailAndPassword(e, p);
       }
+      // ES2 : compte accepté (open.rules laisse l'app écrire access/{uid} elle-même)
+      await CL.fs.collection('access').doc(CL.auth.currentUser.uid).set({ ok: true, u: 1 });
       for (let i = 0; i < 100 && !(CL.user && CL.ready.me.s && CL.ready.me.l); i++)
         await new Promise(r => setTimeout(r, 100));
       return CL.user.uid;

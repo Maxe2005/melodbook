@@ -868,3 +868,24 @@ body.pdg * {
   color: inherit;
   border-radius: 3px;
 }
+/* éditeur en lecture seule (Lecteur dans le groupe de la chanson, specs 5.0, § 4) */
+.ebar .tag.ero {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.ebar .tag.ero .i,
+.banner.ero > .i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.banner.ero {
+  justify-content: flex-start;
+}
+.banner.ero > span {
+  flex: 1;
+}

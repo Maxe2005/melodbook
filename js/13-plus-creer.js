@@ -218,8 +218,48 @@ const MORE_SECS = [
   ['lecture', 'Lecture et scène', 'play'],
   ['sons', 'Sons', 'sound'],
   ['aide', 'Aide et guide', 'help'], // js/30-aide.js (specs 4.1, § 2)
-  ['apropos', 'À propos', 'info']
+  ['apropos', 'À propos', 'info'],
+  // specs 5.0, § 10.3 : visible seulement pour le super admin (js/40-admin.js, chargé à l'ouverture)
+  ['admin', 'Administration', 'lock']
 ];
+/* sections affichées : Administration seulement pour le super admin (simple confort : la protection est dans
+   les règles Firestore) */
+const moreSecs = () =>
+  MORE_SECS.filter(x => x[0] !== 'admin' || (typeof isSuperUser === 'function' && isSuperUser()));
+/* Plus › Administration : js/40-admin.js et css/40-admin.css sont ajoutés à la page seulement à l'ouverture,
+   hors de FILES (sw.js) et de index.html (specs 5.0, § 10.3) */
+let ADMIN_LD = null;
+function adminOpen() {
+  if (!isSuperUser()) {
+    S.moreSec = null;
+    return show('more');
+  }
+  if (typeof rAdmin === 'function') return rAdmin();
+  $('#v-mset').innerHTML =
+    `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Administration</h1><div class="card2"><p class="sm" role="status">${navigator.onLine ? 'Chargement…' : 'Administration disponible en ligne seulement'}</p></div>`;
+  if (!navigator.onLine) return;
+  if (!ADMIN_LD)
+    ADMIN_LD = new Promise((res, rej) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'css/40-admin.css';
+      document.head.appendChild(l);
+      const sc = document.createElement('script');
+      sc.src = 'js/40-admin.js';
+      sc.onload = res;
+      sc.onerror = () => {
+        sc.remove();
+        l.remove();
+        ADMIN_LD = null;
+        rej(new Error('js/40-admin.js'));
+      };
+      document.head.appendChild(sc);
+    });
+  ADMIN_LD.then(
+    () => S.view === 'mset' && S.moreSec === 'admin' && rAdmin(),
+    () => toast('Administration indisponible : vérifie le réseau')
+  );
+}
 const THEMES = [
   ['auto', 'Auto'],
   ['light', 'Clair'],
@@ -434,6 +474,8 @@ function moreSub(k) {
   if (k === 'compte') {
     if (!CLOUD_ON) return 'Synchronisation non disponible';
     if (!CL.user) return 'Non connecté';
+    if (CL.acc === 'wait') return (CL.user.email || CL.meta.email) + ' · demande d’accès en attente';
+    if (CL.acc === 'no') return (CL.user.email || CL.meta.email) + ' · accès refusé';
     const cf = [...CL.cfl.values()].filter(c => S.songs.has(c.id)).length;
     return (
       (CL.user.email || CL.meta.email || 'Connecté') +
@@ -457,15 +499,18 @@ function moreSub(k) {
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
   if (k === 'aide') return 'Guide en ' + AIDE.length + ' chapitres, recherche, visite guidée';
   if (k === 'apropos') return 'Mélod’Book ' + APPV;
+  if (k === 'admin') return 'Utilisateurs, demandes d’accès · en ligne seulement';
   return '';
 }
 /* page Plus : la liste des sections. rMore() redessine aussi la sous-page ouverte */
 function rMore() {
   if (S.view === 'mset') return rMoreSec();
-  $('#v-more').innerHTML = `<div class="top"><h1>Plus</h1></div><div class="plist">${MORE_SECS.map(
-    ([k, l, i]) =>
-      `<button class="prow" data-a="msec" data-k="${k}">${ic(i)}<span class="pt"><b>${l}</b><small>${esc(moreSub(k))}</small></span>${ic('right')}</button>`
-  ).join('')}</div>
+  $('#v-more').innerHTML = `<div class="top"><h1>Plus</h1></div><div class="plist">${moreSecs()
+    .map(
+      ([k, l, i]) =>
+        `<button class="prow" data-a="msec" data-k="${k}">${ic(i)}<span class="pt"><b>${l}</b><small>${esc(moreSub(k))}</small></span>${k === 'admin' && CL.reqN ? `<span class="pbadge">Demandes · ${CL.reqN}</span>` : ''}${ic('right')}</button>`
+    )
+    .join('')}</div>
   ${plusFootHTML()}`;
 }
 /* ---------- bas de la page Plus : une information par ligne (specs 4.1, 1.3) ---------- */
@@ -500,6 +545,15 @@ function plusState() {
     return [
       `Synchro en erreur · <button class="hlink lnk" data-a="msec" data-k="compte">voir Compte et groupe</button>`,
       known
+    ];
+  if (CL.user && (CL.acc === 'wait' || CL.acc === 'no'))
+    return [
+      esc(
+        (CL.acc === 'wait' ? 'Demande d’accès en attente' : 'Accès refusé') +
+          ' : tes données restent sur ' +
+          DEVICE
+      ),
+      file
     ];
   if (!CL.user || CL.st === 'load') return [esc('Connexion à ton compte…'), known];
   if (CL.st === 'sync' || CL.fly.size) return [esc('Connecté · envoi en cours…'), known];
@@ -558,6 +612,7 @@ async function rMoreSec() {
   const k = S.moreSec || 'compte',
     sec = MORE_SECS.find(x => x[0] === k) || MORE_SECS[0];
   if (k === 'aide') return rAide(); // sous-page du guide : js/30-aide.js
+  if (k === 'admin') return adminOpen(); // Administration : js/40-admin.js, chargé à la demande
   const P = S.prefs,
     url = location.href.replace(/[?#].*$/, '');
   if (k === 'sauve') {

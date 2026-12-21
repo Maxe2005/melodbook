@@ -168,6 +168,44 @@ async function bk5Download() {
 }
 A.bk5 = () => bk5Download();
 
+/* ---------- rôles appliqués dans l'app (specs 5.0, § 4) ----------
+   Lecteur : lit, ne modifie rien (l'éditeur s'ouvre en lecture seule) ; Éditeur : ajoute et modifie, ne supprime
+   pas de chanson et ne verrouille pas ; Administrateur : tout. Les règles Firestore appliquent les mêmes droits ;
+   l'app évite les écritures refusées et le dit. La synchro reprend la version du groupe si un changement interdit
+   a été fait ici (js/22-synchro.js, clMayWrite). */
+/* élément d'un groupe où je n'ai pas le droit d'écrire (Lecteur, ou groupe dont je ne connais pas encore le rôle) */
+const grpRO = x => !!x && spaceOf(x) !== 'me' && !spCanWrite(spaceOf(x));
+const grpROMsg = x =>
+  spRole(spaceOf(x)) === 'r'
+    ? `Tu es Lecteur dans ${spName(spaceOf(x))} : tu ne peux pas modifier ses chansons ni ses listes`
+    : `Tu ne peux pas modifier les chansons de ${spName(spaceOf(x))} pour l’instant`;
+/* supprimer une chanson d'un groupe : admin seulement */
+const grpNoDel = s => !!s && spaceOf(s) !== 'me' && !clIsAdmin(spaceOf(s));
+
+/* listes d'un groupe : un Lecteur ne les modifie pas (l'objet modifié en mémoire est remis comme sur l'appareil) */
+{
+  const sl0 = saveList;
+  saveList = l => {
+    if (!grpRO(l)) return sl0(l);
+    toast(grpROMsg(l));
+    return DB.get('lists', l.id)
+      .then(o => {
+        if (o) S.lists.set(l.id, o);
+        render();
+      })
+      .catch(() => {});
+  };
+  const ldel0 = A.ldel;
+  A.ldel = (...a) => {
+    const l = S.lists.get(S.curList);
+    if (grpRO(l)) {
+      closeModal();
+      return toast(grpROMsg(l));
+    }
+    return ldel0(...a);
+  };
+}
+
 /* ---------- verrou des admins (D10) ---------- */
 /* chanson d'un groupe verrouillée, et je n'en suis pas admin */
 const grpLocked = s => !!s && spaceOf(s) !== 'me' && !!s.lock && !clIsAdmin(spaceOf(s));
@@ -188,6 +226,16 @@ function toastAct(m, label, a) {
 }
 S.gupd = [];
 function grpAnnounce() {
+  if (CL.roleRev) {
+    toast(
+      CL.roleRev > 1
+        ? CL.roleRev + ' modifications d’un groupe refusées (rôle insuffisant) : elles sont dans l’historique'
+        : 'Modification d’un groupe refusée (rôle insuffisant) : elle est dans l’historique'
+    );
+    CL.roleRev = 0;
+    CL.upd.clear();
+    return;
+  }
   if (CL.lockRev) {
     toast(
       CL.lockRev > 1
@@ -230,10 +278,15 @@ function grpUpdModal() {
   const del0 = A.delsong,
     annot0 = A.annot,
     oe0 = openEditor;
-  // une chanson verrouillée ne se modifie pas (sauf par un admin)
+  // une chanson verrouillée ne se modifie pas (sauf par un admin) ; un Lecteur ouvre l'éditeur en lecture seule
   openEditor = (s, isNew) => {
     if (!isNew && grpLocked(s)) return toast('Chanson verrouillée par un admin du groupe');
-    return oe0(s, isNew);
+    const ro = !isNew && grpRO(s);
+    oe0(s, isNew);
+    if (ro && E) {
+      E.ro = spaceOf(s);
+      rEdit();
+    }
   };
   Object.assign(A, {
     annot: (...a) => {
@@ -248,6 +301,10 @@ function grpUpdModal() {
       if (s && grpLocked(s)) {
         closeModal();
         return toast('Chanson verrouillée par un admin du groupe');
+      }
+      if (grpNoDel(s)) {
+        closeModal();
+        return toast(`Seuls les admins de ${spName(spaceOf(s))} peuvent supprimer une chanson`);
       }
       return del0(...a);
     },
@@ -398,7 +455,7 @@ const annGrpLabel = s => (spaceOf(s) !== 'me' ? 'Pour le groupe' : 'Pour la chan
 function ledHTML(s, ln) {
   const ch = annChoice(s),
     k = ch ? S.ed.k || 'me' : 'g',
-    lk = grpLocked(s),
+    lk = grpLocked(s) || grpRO(s),
     now = k === 'me' ? annNotes(s, ln).join('\n') : ln.note || '',
     v = S.ed.dr && S.ed.dr[k] != null ? S.ed.dr[k] : now,
     ph =
@@ -409,7 +466,7 @@ function ledHTML(s, ln) {
           : 'Ta note pour cette ligne';
   return `<div class="led${k === 'me' ? ' me' : ''}">${
     ch
-      ? `<div class="segm ledk" role="group" aria-label="Pour qui"><button data-a="ledk" data-k="me" class="${k === 'me' ? 'on' : ''}" aria-pressed="${k === 'me'}">${ic('me')}Pour moi</button><button data-a="ledk" data-k="g" class="${k === 'g' ? 'on' : ''}" aria-pressed="${k === 'g'}"${lk ? ' disabled title="Chanson verrouillée par un admin"' : ''}>${lk ? ic('lock') : ''}${annGrpLabel(s)}</button></div>`
+      ? `<div class="segm ledk" role="group" aria-label="Pour qui"><button data-a="ledk" data-k="me" class="${k === 'me' ? 'on' : ''}" aria-pressed="${k === 'me'}">${ic('me')}Pour moi</button><button data-a="ledk" data-k="g" class="${k === 'g' ? 'on' : ''}" aria-pressed="${k === 'g'}"${lk ? ` disabled title="${grpRO(s) ? 'Tu es Lecteur dans ce groupe' : 'Chanson verrouillée par un admin'}"` : ''}>${lk ? ic('lock') : ''}${annGrpLabel(s)}</button></div>`
       : ''
   }<textarea id="led" rows="2" placeholder="${ph}">${esc(v)}</textarea><div class="row" style="margin-top:6px"><button class="btn acc" data-a="ledsave">Enregistrer</button>${now ? '<button class="btn dan" data-a="leddel">Supprimer</button>' : ''}<button class="btn" data-a="ledx">Annuler</button></div></div>`;
 }
@@ -464,8 +521,8 @@ function annTap(pi, li) {
   Object.assign(A, {
     annot: (...a) => {
       S.annPick = null;
-      // chanson verrouillée : les annotations perso restent possibles (elles ne touchent pas au contenu)
-      if (!S.annot && grpLocked(cur())) {
+      // chanson verrouillée, ou Lecteur : les annotations perso restent possibles (elles ne touchent pas au contenu)
+      if (!S.annot && (grpLocked(cur()) || grpRO(cur()))) {
         closeModal();
         S.annot = true;
         S.ed = null;
@@ -494,6 +551,7 @@ function annTap(pi, li) {
       if (!s || !S.ed) return;
       if (S.ed.k !== 'me') {
         if (grpLocked(s)) return toast('Chanson verrouillée par un admin du groupe');
+        if (grpRO(s)) return toast(grpROMsg(s));
         return ledsave0(...a);
       }
       annSet(s, S.ed.pi, S.ed.li, $('#led').value.trim());
@@ -506,6 +564,7 @@ function annTap(pi, li) {
       if (!s || !S.ed) return;
       if (S.ed.k !== 'me') {
         if (grpLocked(s)) return toast('Chanson verrouillée par un admin du groupe');
+        if (grpRO(s)) return toast(grpROMsg(s));
         return leddel0(...a);
       }
       annSet(s, S.ed.pi, S.ed.li, '');
