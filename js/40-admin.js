@@ -10,9 +10,11 @@
    onglets (table ADM_SECS, que CO2b complète avec le Catalogue), les comptes en détail (profil, bibliothèque
    synchronisée en lecture seule et son historique), les groupes (membres, contenus en lecture, secours D16 :
    changer le propriétaire, supprimer) et le Journal (log, § 10.4). Une chanson ouverte ici est seulement affichée
-   dans une fenêtre : rien n'est ajouté à la bibliothèque ni gardé sur l'appareil. */
+   dans une fenêtre : rien n'est ajouté à la bibliothèque ni gardé sur l'appareil.
+   CO2b : section Catalogue (propositions, chansons du catalogue, versions en ligne et restauration journalisée,
+   contributeurs, provenance) et « Publier au catalogue » depuis une bibliothèque ou un groupe ouverts en lecture. */
 const ADM = {
-  sec: 'users',
+  sec: S.admSec || 'users', // S.admSec : section demandée avant le chargement (bandeau des propositions)
   st: 'load',
   req: [],
   acc: [],
@@ -21,7 +23,8 @@ const ADM = {
   busy: new Set(),
   lib: null, // bibliothèque ouverte en lecture (compte ou groupe) : voir admLibOpen
   gl: { st: 'load', rows: [], err: '' }, // groupes
-  lg: { st: 'load', rows: [], last: null, end: false, err: '' } // journal
+  lg: { st: 'load', rows: [], last: null, end: false, err: '' }, // journal
+  cat: { q: '', n: 50, open: '', h: {} } // catalogue : recherche, nombre affiché, chanson ouverte, versions en ligne
 };
 const ADM_PAGE = 50;
 
@@ -96,16 +99,10 @@ function admAccHTML(a) {
       : `<button class="btn" data-a="admok" data-uid="${esc(a.uid)}"${busy}>${ic('check')}Accepter</button>`
   }</div></li>`;
 }
-/* ---------- sections (CO2b ajoute le Catalogue : soon: false et html) ---------- */
+/* ---------- sections ---------- */
 const ADM_SECS = [
   { k: 'users', l: 'Utilisateurs', html: () => admUsersHTML(), load: () => admLoad() },
-  {
-    k: 'cat',
-    l: 'Catalogue',
-    soon: true,
-    html: () =>
-      '<h2>Catalogue</h2><p class="sm">Propositions, chansons du catalogue, versions et restauration, contributeurs : cette section arrive bientôt. En attendant, le catalogue s’édite dans l’app, comme un groupe.</p>'
-  },
+  { k: 'cat', l: 'Catalogue', html: () => admCatHTML() },
   { k: 'groups', l: 'Groupes', html: () => admGroupsHTML(), load: () => admGLoad() },
   { k: 'log', l: 'Journal', html: () => admLogHTML(), load: () => admLogLoad(true) }
 ];
@@ -218,6 +215,7 @@ Object.assign(A, {
     ADM.gl.st = 'load';
     ADM.lg = { st: 'load', rows: [], last: null, end: false, err: '' };
     ADM.lib = null;
+    ADM.cat.h = {};
     rAdmin();
   }
 });
@@ -378,7 +376,7 @@ function admSongOpen(id) {
           : '<p class="sm">Aucune version gardée dans l’historique.</p>'
       : `<button class="btn" data-a="admhist" data-id="${esc(id)}">${ic('clock')}Historique des versions</button>`;
   modal(
-    `${mhead(esc(x.s.title || 'Sans titre'), 'Lecture seule · ' + esc(ADM.lib.title))}${admSongHTML(x.s, `<div style="margin:8px 0">${hist}</div>`)}`
+    `${mhead(esc(x.s.title || 'Sans titre'), 'Lecture seule · ' + esc(ADM.lib.title))}${admSongHTML(x.s, `<div style="margin:8px 0">${hist}</div>${admPubBtn(x)}`)}`
   );
 }
 async function admHist(id) {
@@ -542,7 +540,7 @@ async function admLogLoad(first) {
 }
 function admLogHTML() {
   const G = ADM.lg;
-  return `<h2>Journal</h2><p class="sm">Les opérations sensibles, des plus récentes aux plus anciennes : groupes créés ou supprimés, rôles, exclusions, transferts, secours. Lu par toi seul.</p>${
+  return `<h2>Journal</h2><p class="sm">Les opérations sensibles, des plus récentes aux plus anciennes : groupes créés ou supprimés, rôles, exclusions, transferts, secours, publications, acceptations et restaurations au catalogue. Lu par toi seul.</p>${
     G.rows.length
       ? `<ul class="hl adml admlog">${G.rows
           .map(
@@ -556,8 +554,9 @@ function admLogHTML() {
 
 Object.assign(A, {
   admsec: b => {
-    ADM.sec = b.dataset.k;
+    ADM.sec = S.admSec = b.dataset.k;
     ADM.lib = null;
+    ADM.cat.open = '';
     rAdmin();
   },
   admuser: b => {
@@ -598,4 +597,317 @@ Object.assign(A, {
     await admLogLoad(false);
     rAdmin();
   }
+});
+
+/* ---------- Catalogue (CO2b ; specs 5.0, § 10.2 à 10.4) ----------
+   Propositions (la liste de CO1, catPropsHTML, à jour en direct), chansons du catalogue (celles de cet appareil :
+   le super admin garde le catalogue, comme tout compte, sauf réglage contraire), et pour chacune la provenance, les
+   contributeurs (ctb) et l'historique en ligne (20 versions, …/h) avec Restaurer, écrit dans le journal. Le
+   catalogue lui-même s'édite dans l'app normale, comme un groupe (§ 10.3). */
+const admOffSongs = () =>
+  [...S.songs.values()]
+    .filter(s => spaceOf(s) === 'officiel' && !s._demo)
+    .sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'fr', { sensitivity: 'base' }));
+const admCtbTxt = s =>
+  (Array.isArray(s.ctb) ? s.ctb : [])
+    .map(x => x.n)
+    .filter((n, i, a) => a.indexOf(n) === i)
+    .join(', ');
+function admCatHTML() {
+  const C = ADM.cat;
+  if (C.open) return admCatSongHTML(C.open);
+  const all = admOffSongs(),
+    q = norm(C.q).trim(),
+    L = q ? all.filter(s => norm(s.title + ' ' + (s.artist || '') + ' ' + admCtbTxt(s)).includes(q)) : all,
+    np = propList('officiel').length,
+    rows = L.slice(0, C.n)
+      .map(
+        s =>
+          `<li class="lrow"><button class="o" data-a="admcat" data-id="${esc(s.id)}"><span><span class="t1">${esc(s.title || 'Sans titre')}</span><span class="a1">${esc(s.artist || '')}${s.artist ? ' · ' : ''}${admCtbTxt(s) ? esc(admCtbTxt(s)) + ' · ' : ''}${esc(ago(+s.updated || +s.created || Date.now()))}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`
+      )
+      .join('');
+  return `<h2>Catalogue</h2><p class="sm">Le catalogue officiel s’édite dans l’app, comme un groupe dont tu es administrateur. Ici : les propositions des autres comptes, l’historique en ligne de chaque chanson avec la restauration, les contributeurs et la provenance.</p><h3 class="admh">Propositions${np ? ` <span class="pbadge">${np}</span>` : ''}</h3>${catPropsHTML()}<h3 class="admh">Chansons du catalogue (${all.length})</h3><div class="row admcatbar"><input type="search" id="admcatq" value="${esc(C.q)}" placeholder="Titre, artiste, contributeur" aria-label="Chercher dans le catalogue" autocomplete="off"><button class="btn" data-a="admcatmove">${ic('copy')}Déplacer depuis Perso…</button></div>${
+    L.length
+      ? `<ul class="hl gpl" id="admcatl">${rows}</ul>${L.length > C.n ? `<button class="btn" style="margin-top:8px" data-a="admcatmore">Afficher la suite (${L.length - C.n})</button>` : ''}`
+      : `<p class="sm">${all.length ? 'Aucune chanson ne correspond.' : 'Le catalogue est vide sur cet appareil. Remplis-le depuis Perso : sélection multiple › Déplacer vers Officiel.'}</p>`
+  }`;
+}
+function admCatSongHTML(id) {
+  const s = S.songs.get(id),
+    back = `<button class="btn" data-a="admcatback">${ic('back')}Catalogue</button>`;
+  if (!s || spaceOf(s) !== 'officiel') return back + '<p class="sm">Cette chanson n’est plus dans le catalogue.</p>';
+  const C = ADM.cat,
+    hs = C.h[id];
+  if (hs === undefined) admCatHist(id);
+  let vers;
+  if (hs === undefined || hs === 'load') vers = '<p class="sm" role="status">Chargement de l’historique en ligne…</p>';
+  else if (!hs) vers = `<p class="err">Historique illisible.</p><button class="btn" data-a="admcathist" data-id="${esc(id)}">${ic('refresh')}Réessayer</button>`;
+  else if (!hs.length) vers = '<p class="sm">Aucune version dans l’historique en ligne pour l’instant.</p>';
+  else
+    vers = `<ul class="hl adml" id="admvers">${hs
+      .map((v, i) => {
+        const same = admVerSame(v, s);
+        return `<li class="admr"><div class="admw"><span class="t1">${esc(dateLong(+v.u))}</span><span class="a1">${esc(String(v.by || '').split('@')[0])}${same ? ' · identique à l’actuelle' : ''}</span></div><div class="row"><button class="btn" data-a="admcatver" data-id="${esc(id)}" data-i="${i}">Voir</button>${same ? '' : `<button class="btn" data-a="admcatresto" data-id="${esc(id)}" data-i="${i}">${ic('undo')}Restaurer</button>`}</div></li>`;
+      })
+      .join('')}</ul>`;
+  return `${back}<h2>${esc(s.title || 'Sans titre')}</h2><p class="sm">${esc(s.artist || '')}${s.artist ? ' · ' : ''}modifiée ${esc(ago(+s.updated || Date.now()))}</p><div class="row" style="margin-top:8px"><button class="btn" data-a="admcatopen" data-id="${esc(id)}">${ic('right')}Ouvrir dans l’app</button></div><h3 class="admh">Provenance et contributeurs</h3>${provHTML(s, false)}<h3 class="admh">Versions en ligne (20 dernières)</h3><p class="sm">Restaurer remplace la version officielle par celle-ci pour tous ; l’actuelle reste dans l’historique. Écrit dans le Journal.</p>${vers}`;
+}
+const admVerSnap = v => {
+  try {
+    return normalizeSong({ ...JSON.parse(v.j), sp: 'officiel' });
+  } catch (e) {
+    return null;
+  }
+};
+const admVerSame = (v, s) => {
+  const x = admVerSnap(v);
+  return !!x && propSame(x, s);
+};
+async function admCatHist(id) {
+  const C = ADM.cat,
+    s = S.songs.get(id);
+  if (!s || C.h[id] === 'load') return;
+  C.h[id] = 'load';
+  const r = await onlineVersions(s); // historique du catalogue : super admin seulement (js/22-synchro.js)
+  C.h[id] = r || null;
+  if (ADM.sec === 'cat' && C.open === id) rAdmin();
+}
+function admCatVer(id, i) {
+  const v = (ADM.cat.h[id] || [])[i],
+    x = v && admVerSnap(v),
+    s = S.songs.get(id);
+  if (!x || !s) return toast('Version illisible');
+  modal(
+    `${mhead(esc(x.title || 'Sans titre'), 'Version du ' + esc(dateLong(+v.u)) + ' · lecture seule')}${admSongHTML(x)}<div class="row" style="margin-top:12px">${admVerSame(v, s) ? '' : `<button class="btn" data-a="admcatresto" data-id="${esc(id)}" data-i="${i}">${ic('undo')}Restaurer cette version</button>`}<button class="btn" data-a="admcatdiff" data-id="${esc(id)}" data-i="${i}">${ic('layers')}Comparer avec l’actuelle</button></div>`
+  );
+}
+function admCatResto(id, i) {
+  const v = (ADM.cat.h[id] || [])[i];
+  if (!v) return;
+  ask(
+    `Restaurer la version du ${dateLong(+v.u)} dans le catalogue ? Tous les comptes la recevront ; la version actuelle reste dans l’historique. Écrit dans le Journal.`,
+    'Restaurer',
+    async () => {
+      const curS = S.songs.get(id),
+        x = v && admVerSnap(v);
+      if (!curS || spaceOf(curS) !== 'officiel') return toast('Cette chanson n’est plus dans le catalogue');
+      if (!x) return toast('Version illisible');
+      if (!spCanWrite('officiel')) return toast('Seul l’administrateur du catalogue peut restaurer');
+      const n = normalizeSong({ ...strip(x), ...spKeep(curS) });
+      await addVersion(curS);
+      clPersoApply(n, clPersoOf(curS));
+      await saveSong(n);
+      clSendNow(n.id);
+      offRestoLog(n, v.u); // js/38-catalogue.js
+      toast('Version restaurée dans le catalogue');
+      // l'historique en ligne gagne une ligne une fois l'envoi fait
+      setTimeout(() => {
+        delete ADM.cat.h[id];
+        rAdmin();
+      }, 2500);
+      rAdmin();
+    },
+    false
+  );
+}
+/* liste à jour en direct (propositions reçues ou traitées) */
+function admCatRefresh() {
+  if (S.view === 'mset' && S.moreSec === 'admin' && ADM.sec === 'cat' && !ADM.cat.open) rAdmin();
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'admcatq') return;
+  ADM.cat.q = e.target.value;
+  ADM.cat.n = 50;
+  const pos = e.target.selectionStart;
+  rAdmin();
+  const q = $('#admcatq');
+  if (q) {
+    q.focus();
+    try {
+      q.setSelectionRange(pos, pos);
+    } catch (er) {}
+  }
+});
+
+/* ---------- Publier au catalogue (§ 10.2) ----------
+   Depuis la bibliothèque synchronisée d'un autre compte ou un groupe, ouverts en lecture : chanson entière si la
+   famille n'est pas au catalogue (elle y entre avec sa famille, fam__officiel), sinon passages choisis par l'écran de
+   fusion. L'auteur est ajouté aux contributeurs (ctb) et prévenu (users/{uid}/inbox, k: 'cat', D6) ; sa version
+   n'est jamais modifiée. Chaque publication va dans le journal (« pub »). */
+function admPubBtn(x) {
+  if (!x || !x.s || !ADM.lib || !LIBS.includes('officiel')) return '';
+  const off = offOf(x.s.fam || famOf(x.id));
+  return `<div class="admpub"><button class="btn acc" data-a="admpub" data-id="${esc(x.id)}">${ic('share')}Publier au catalogue</button><span class="sm">${off ? 'Déjà au catalogue : tu choisis les passages à reprendre.' : 'La chanson entière entre au catalogue.'} Sa version n’est pas modifiée.</span></div>`;
+}
+/* l'auteur : le compte ouvert, ou pour un groupe le dernier à avoir écrit la chanson (by) ; son uid sert à le prévenir */
+async function admAuthor(L, x) {
+  let uid = '',
+    email = '',
+    n = '';
+  if (L.k === 'u') {
+    const a = ADM.acc.find(y => y.uid === L.id) || {},
+      p = L.prof || {};
+    uid = L.id;
+    email = p.email || a.email || '';
+    n = p.name || a.name || '';
+  } else {
+    email = String(x.by || '').toLowerCase();
+    if (!ADM.acc.length) await admLoad();
+    const a = ADM.acc.find(y => String(y.email || '').toLowerCase() === email);
+    if (a) {
+      uid = a.uid;
+      try {
+        const p = await CL.fs.collection('users').doc(uid).get();
+        clCount(1, 0);
+        n = (p.exists && (p.data() || {}).name) || '';
+      } catch (e) {}
+    }
+  }
+  return { uid, email, n: String(n || email.split('@')[0] || 'auteur').trim().slice(0, 60) };
+}
+/* contributeurs : l'auteur (créateur s'il n'y en a pas), puis moi qui publie */
+function admPubCtb(c0, au, k) {
+  let c = sanCtb(Array.isArray(c0) ? c0 : []);
+  if (!c.some(x => x.n === au.n)) c.push({ n: au.n, k: k === 'cree' && c.some(x => x.k === 'cree') ? 'adapte' : k });
+  const me = myName();
+  if (me && !c.some(x => x.n === me && x.k === 'publie')) c = ctbAdd(c, 'publie');
+  return sanCtb(c);
+}
+async function admPub(id) {
+  const L = ADM.lib,
+    x = L && L.songs.find(y => y.id === id);
+  if (!x || !x.s) return;
+  if (!spCanWrite('officiel')) return toast('Le catalogue n’est pas encore prêt sur cet appareil');
+  const fam = String(x.s.fam || famOf(x.id));
+  if (!/^[\w-]+$/.test(fam)) return toast('Chanson illisible');
+  const au = await admAuthor(L, x),
+    t = x.s.title || 'Sans titre',
+    off = offOf(fam);
+  if (off) {
+    closeModal();
+    const a = clone(strip(off));
+    return mergeModal({
+      title: t,
+      h2: 'Publier des passages au catalogue',
+      o: a,
+      a,
+      b: x.s,
+      all: true,
+      la: 'Catalogue',
+      lb: au.n,
+      ok: 'Publier ces choix',
+      intro: `« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de la version de ${au.n}. Sa version n’est pas modifiée.`,
+      done: song => admPubMerge(off.id, song, L, x, fam, au)
+    });
+  }
+  // la famille est-elle au catalogue sans être sur cet appareil ? (réglage « Garder le catalogue » désactivé)
+  try {
+    const d = await CL.fs.collection('groups').doc('officiel').collection('songs').doc(fam + '__officiel').get();
+    clCount(1, 0);
+    if (d.exists && !(d.data() || {}).d)
+      return toast('Cette chanson est au catalogue mais pas sur cet appareil : ouvre-la d’abord depuis la recherche');
+  } catch (e) {}
+  const cree = !(Array.isArray(x.s.ctb) && x.s.ctb.some(y => y.k === 'cree' && y.n !== au.n));
+  ask(
+    `Publier « ${t} » au catalogue ? Elle y entre telle quelle, avec ${au.n} comme ${cree ? 'créateur' : 'contributeur'}. Sa version n’est pas modifiée${au.uid ? ` ; ${au.n} est prévenu` : ''}.`,
+    'Publier',
+    () => admPubNew(L, x, fam, au),
+    false
+  );
+}
+async function admPubNew(L, x, fam, au) {
+  if (offOf(fam)) return toast('La chanson vient d’entrer au catalogue : publie de nouveau pour choisir les passages');
+  const n = clone(strip(x.s));
+  for (const f of ['up', 'from', 'cp', 'lock', 'opened', '_demo', 'd', ...PERSO]) delete n[f];
+  Object.assign(n, { id: fam + '__officiel', fam, sp: 'officiel', created: Date.now(), ctb: admPubCtb(x.s.ctb, au, 'cree') });
+  await saveSong(n);
+  clSendNow(n.id);
+  await admPubDone(L, n, au, true);
+}
+async function admPubMerge(oid, song, L, x, fam, au) {
+  const s0 = S.songs.get(oid);
+  if (!s0 || spaceOf(s0) !== 'officiel') return toast('Cette chanson n’est plus dans le catalogue');
+  const n = clone(song);
+  for (const f of ['up', 'from', 'cp', 'ctb', 'lock']) delete n[f];
+  Object.assign(n, spKeep(s0), { created: s0.created, fam });
+  for (const f of PERSO)
+    if (s0[f] !== undefined) n[f] = clone(s0[f]);
+    else delete n[f];
+  closeModal();
+  if (propSame(n, s0)) return toast('Aucun passage repris : rien n’est publié');
+  n.ctb = admPubCtb(s0.ctb, au, 'adapte');
+  await addVersion(s0);
+  await saveSong(n);
+  clSendNow(n.id);
+  await admPubDone(L, n, au, propSame(n, x.s));
+}
+/* prévient l'auteur, écrit le journal */
+async function admPubDone(L, n, au, whole) {
+  const t = n.title || 'Sans titre',
+    from = L.k === 'u' ? 'ta bibliothèque' : 'le groupe ' + L.title,
+    txt = whole
+      ? `« ${t} » a été publiée au catalogue officiel depuis ${from}, avec toi comme contributeur. Ta version n’est pas modifiée.`
+      : `Des passages de « ${t} » (${from}) ont été repris dans le catalogue officiel, avec toi comme contributeur. Ta version n’est pas modifiée.`;
+  let sent = false;
+  if (au.uid && au.uid !== (CL.user && CL.user.uid)) {
+    const d = { k: 'cat', g: 'officiel', fam: n.fam, id: n.id, by: gpMe(), txt: txt.slice(0, 2000), u: Date.now() },
+      me = myName();
+    if (me) d.n = me;
+    try {
+      await CL.fs.collection('users').doc(au.uid).collection('inbox').add(d);
+      clCount(0, 1);
+      sent = true;
+    } catch (e) {
+      console.warn('notification', e && e.code);
+    }
+  }
+  await logAdd('pub', {
+    fam: n.fam,
+    n: t,
+    txt: `${whole ? 'Publiée' : 'Passages repris'} depuis ${L.k === 'u' ? 'la bibliothèque de ' + (au.email || L.title) : 'le groupe ' + L.title} · auteur ${au.n}${au.email ? ' (' + au.email + ')' : ''}`
+  });
+  ADM.lg.st = 'load'; // le journal a une ligne de plus
+  toast(`« ${t} » ${whole ? 'publiée' : 'mise à jour'} dans le catalogue` + (sent ? ` · ${au.n} est prévenu` : au.uid ? ' (l’auteur n’a pas pu être prévenu)' : ''));
+  rAdmin();
+}
+
+Object.assign(A, {
+  admcat: b => {
+    ADM.cat.open = b.dataset.id;
+    rAdmin();
+    window.scrollTo(0, 0);
+  },
+  admcatback: () => {
+    ADM.cat.open = '';
+    rAdmin();
+  },
+  admcatmore: () => {
+    ADM.cat.n += 50;
+    rAdmin();
+  },
+  admcatmove: () => cpOpen({ dest: 'officiel', mode: 'move' }),
+  admcatopen: b => openSong(b.dataset.id),
+  admcathist: b => {
+    delete ADM.cat.h[b.dataset.id];
+    rAdmin();
+  },
+  admcatver: b => admCatVer(b.dataset.id, +b.dataset.i),
+  admcatresto: b => admCatResto(b.dataset.id, +b.dataset.i),
+  admcatdiff: b => {
+    const id = b.dataset.id,
+      i = +b.dataset.i,
+      v = (ADM.cat.h[id] || [])[i],
+      x = v && admVerSnap(v),
+      s = S.songs.get(id);
+    if (!x || !s) return;
+    diffModal({
+      title: s.title,
+      a: clone(strip(s)),
+      b: x,
+      la: 'Version actuelle',
+      lb: 'Version du ' + dateLong(+v.u),
+      back: () => admCatVer(id, i)
+    });
+  },
+  admpub: b => admPub(b.dataset.id)
 });

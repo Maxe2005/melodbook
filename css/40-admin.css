@@ -79,3 +79,45 @@
   max-height: 60vh;
   overflow: auto;
 }
+/* Catalogue (CO2b) */
+.adm .admcatbar {
+  gap: 8px;
+  margin: 4px 0 8px;
+  flex-wrap: wrap;
+}
+.adm .admcatbar input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.admpub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 10px 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+/* provenance (js/35-copier.js) dans la section : neutralise les .prow, .pk et .pv de la page Plus et de l'import */
+.adm .prov .prow {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  cursor: default;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.adm .prov .prow:hover {
+  background: none;
+}
+.adm .prov .pk {
+  display: block;
+}
+.adm .prov .pv {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}

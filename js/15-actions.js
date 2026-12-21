@@ -747,6 +747,7 @@ const A = {
         const s = normalizeSong({ ...v.snap, ...spKeep(curS) });
         clPersoApply(s, clPersoOf(curS));
         await saveSong(s);
+        offRestoLog(s, dfVerAt('l:' + v.vid, v.at));
         rSong();
         toast('Version restaurée');
       },
@@ -772,6 +773,7 @@ const A = {
         await addVersion(curS);
         clPersoApply(s, clPersoOf(curS));
         await saveSong(s);
+        offRestoLog(s, v.u);
         rSong();
         toast('Version restaurée');
       },

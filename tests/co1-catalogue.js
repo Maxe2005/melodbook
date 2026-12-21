@@ -280,10 +280,13 @@ const text = (page, id) =>
   await P.waitForTimeout(500);
   ok(/3 propositions à examiner pour le catalogue/.test(await P.textContent('#ibc')), 'bandeau : « 3 propositions à examiner pour le catalogue »');
   await P.click('#ibc [data-a="propgo"]');
-  await P.waitForTimeout(400);
-  ok(/Propositions au catalogue · 3/.test(await P.textContent('#modal')), 'fenêtre des propositions au catalogue');
+  // CO2b : le bandeau mène à Plus › Administration › Catalogue
+  ok(
+    await waitFor(P, () => S.moreSec === 'admin' && typeof ADM !== 'undefined' && ADM.sec === 'cat' && $$('#v-mset [data-a=propopen]').length === 3),
+    'Administration › Catalogue : les trois propositions'
+  );
   await shot(P, 'ordinateur-propositions-catalogue.png');
-  await P.click('#modal [data-p="o1~u_ed"]');
+  await P.click('#v-mset [data-p="o1~u_ed"]');
   await P.waitForTimeout(400);
   ok(/Faute dans le premier vers/.test(await P.textContent('#modal')), 'examen : le message');
   await P.click('#modal [data-a="propall"]');
@@ -295,8 +298,8 @@ const text = (page, id) =>
   ok(/acceptée dans le catalogue officiel/.test(await T.evaluate(() => IB.N.map(x => x.txt).join(' '))), 'notification : « acceptée dans le catalogue officiel »');
 
   await P.evaluate(() => catListOpen());
-  await P.waitForTimeout(300);
-  await P.click('#modal [data-p="n1~u_ed"]');
+  await waitFor(P, () => !!$('#v-mset [data-p="n1~u_ed"]'));
+  await P.click('#v-mset [data-p="n1~u_ed"]');
   await P.waitForTimeout(400);
   ok(/Nouvelle chanson pour le catalogue/.test(await P.textContent('#modal')) && /n un a/.test(await P.textContent('#modal .catprev')), 'nouvelle chanson : aperçu, Ajouter au catalogue');
   await shot(P, 'ordinateur-nouvelle-chanson.png');
