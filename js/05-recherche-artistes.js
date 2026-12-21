@@ -127,14 +127,14 @@ function searchPicker() {
     onClear: () => (S.artist = null),
     head: P => {
       if (S.artist !== null) return '';
-      if (P.q.trim()) return '';
+      if (P.q.trim()) return cpEntryHTML();
       const rec = S.hist
         .map(h => S.songs.get(h.id))
         .filter(Boolean)
         .slice(0, 10);
-      return rec.length
+      return cpEntryHTML() + (rec.length
         ? `<p class="sm" style="margin-top:8px">Récemment ouvertes</p><div class="recent">${rec.map(s => `<button data-a="open" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.artist || '—')}</small></button>`).join('')}</div>`
-        : '';
+        : '');
     },
     tail: P => ugCardHTML(P.q.trim(), P.rows.length),
     empty: () =>

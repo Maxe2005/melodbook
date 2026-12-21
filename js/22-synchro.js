@@ -1029,7 +1029,7 @@ function refsBoot(saved) {
   for (const r of Array.isArray(saved) ? saved : []) {
     const ref = r && spRefOk(r.ref);
     if (!ref || !spOk(r.sp) || !idOk(r.fam) || r.fam.includes('__')) continue;
-    S.refs.set(refKey(r.sp, r.fam), { sp: r.sp, fam: r.fam, ref, u: +r.u || 0 });
+    S.refs.set(refKey(r.sp, r.fam), { sp: r.sp, fam: r.fam, ref, u: +r.u || 0, ...(r.f ? { f: 1 } : {}) });
   }
 }
 /* version locale qui porte le contenu de la famille hors de « me » (celle que montre un renvoi perso) */
@@ -1043,12 +1043,17 @@ function refTarget(fam) {
 function clRefs(lb) {
   const m = new Map();
   if (lb === 'me') {
-    const mine = new Set();
+    const mine = new Set(),
+      fams = new Set();
     for (const y of S.songs.values()) if (y.sp === 'me') mine.add(y.fam || famOf(y.id));
-    for (const [fam, p] of S.perso) {
-      if (mine.has(fam) || persoEmpty(p)) continue;
+    // la couche perso non vide porte un renvoi ; un renvoi voulu (« suivre », « revenir », « déplacer ») existe seul (f)
+    for (const [fam, p] of S.perso) if (!persoEmpty(p)) fams.add(fam);
+    for (const r of S.refs.values()) if (r.sp === 'me' && r.f) fams.add(r.fam);
+    for (const fam of fams) {
+      if (mine.has(fam)) continue;
       const kept = S.refs.get(refKey('me', fam)),
-        ref = refTarget(fam) || (kept && kept.ref);
+        pick = kept && kept.f && S.songs.has(kept.ref.id) ? kept.ref : null,
+        ref = pick || refTarget(fam) || (kept && kept.ref);
       if (ref) m.set(fam, { id: fam, fam, sp: 'me', _ref: ref, updated: (kept && kept.u) || 0 });
     }
     return m;
@@ -1279,7 +1284,7 @@ async function clRecRef(lb, id, L, r, b) {
       return false;
     }
     // reçu d'un autre appareil ou d'un autre membre : on le garde, et sa couche perso
-    S.refs.set(key, { sp: lb, fam: id, ref: ref.ref, u: r.u });
+    S.refs.set(key, { sp: lb, fam: id, ref: ref.ref, u: r.u, ...(lb === 'me' ? { f: 1 } : {}) });
     refsSave();
     await base();
     if (lb === 'me' && ref.perso) await persoSet(id, ref.perso);
@@ -1302,6 +1307,13 @@ async function clRecRef(lb, id, L, r, b) {
     return true;
   }
   if (!ref) {
+    // la chanson entière en ligne n'a pas bougé depuis la dernière synchro : c'est ici qu'elle est devenue un
+    // renvoi (« Déplacer vers… », « Revenir à la version suivie ») : le renvoi la remplace
+    // (ou elle date d'avant le moment où le renvoi a été posé ici : ce renvoi vient d'un déplacement fait ici)
+    if (L && L._ref && (known || (L.updated && r.u <= L.updated))) {
+      clPush(lb, 's', id, L);
+      return false;
+    }
     // une chanson entière sous cet identifiant (version créée ailleurs) : elle remplace le renvoi
     S.refs.delete(key);
     refsSave();
@@ -1311,7 +1323,7 @@ async function clRecRef(lb, id, L, r, b) {
   if (clRefSame(lj, r.j)) {
     await base();
     if (!S.refs.has(key) || S.refs.get(key).u !== r.u) {
-      S.refs.set(key, { sp: lb, fam: id, ref: ref.ref, u: r.u });
+      S.refs.set(key, { sp: lb, fam: id, ref: ref.ref, u: r.u, ...(lb === 'me' ? { f: 1 } : {}) });
       refsSave();
     }
     return false;
@@ -1325,7 +1337,7 @@ async function clRecRef(lb, id, L, r, b) {
   // changé ailleurs (et peut-être ici) : champ par champ, ce qui a changé ici l'emporte
   const mine = clRefOf({ j: lj }),
     tgt = bo && !bo.old && !jeq(mine.ref, bo.ref) ? mine.ref : ref.ref;
-  S.refs.set(key, { sp: lb, fam: id, ref: tgt, u: r.u });
+  S.refs.set(key, { sp: lb, fam: id, ref: tgt, u: r.u, ...(lb === 'me' ? { f: 1 } : {}) });
   refsSave();
   if (lb === 'me') {
     const mp = mine.perso || {},
@@ -1420,6 +1432,7 @@ async function clApplyMerge(lb, id, r, L, song) {
 }
 /* enlève une chanson de l'appareil (suivie d'une suppression faite ailleurs) */
 async function clDrop(id) {
+  await refOrph(S.songs.get(id)); // renvois qui menaient à cette chanson (js/35-copier.js, § 6.6)
   S.songs.delete(id);
   IX.delete(id);
   persoDrop(id);
@@ -1545,7 +1558,7 @@ function clPush(lb, k, id, L) {
         // renvoi envoyé (ou retiré) : S.refs le retient, pour les prochaines comparaisons
         if (k === 's' && (ref || data.d) && (ref || S.refs.has(refKey(lb, id)))) {
           if (data.d) S.refs.delete(refKey(lb, id));
-          else S.refs.set(refKey(lb, id), { sp: lb, fam: id, ref: L._ref, u: data.u });
+          else S.refs.set(refKey(lb, id), { sp: lb, fam: id, ref: L._ref, u: data.u, ...(lb === 'me' ? { f: 1 } : {}) });
           refsSave();
         }
         if (ref || (L2 && L2._ref) ? !L2 || clJSON(lb, k, L2) !== data.j : (L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id])

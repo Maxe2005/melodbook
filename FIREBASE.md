@@ -91,6 +91,14 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   avait pour la famille disparaît de `clRefs` et sa pierre tombale est envoyée à la synchro suivante. Deux
   appareils qui adaptent la même famille hors ligne écrivent le même identifiant : la seconde synchro passe par la
   fusion (écran de fusion si les changements se touchent), jamais deux documents.
+- **Renvois voulus (AD2)** : « Ajouter à… », « Revenir à la version suivie » et « Déplacer vers… » posent un renvoi
+  dans `S.refs` (`f: 1` dans « me » : un renvoi perso voulu existe seul, même sans couche perso ; `clRefs('me')`
+  l'ajoute à ceux que porte la couche perso, et préfère sa cible à `refTarget`). Document en ligne :
+  `{ ref: { s, id } }` à l'identifiant de la famille ; il remplace la chanson complète de même identifiant
+  (`clRecRef` : la chanson en ligne n'a pas bougé depuis la dernière synchro, ou date d'avant le renvoi). Un
+  déplacement n'envoie rien avant la fin du lot de chansons (une seule passe de synchro) ; sa progression est dans
+  meta `cpjob`. Les familles dont l'originale a disparu sont dans meta `gone` (150 au plus ; `snap` : dernière
+  version connue quand un renvoi de groupe y menait).
 - **Avance automatique** : une chanson suivie avance toute seule, annoncée (« 3 chansons mises à jour · Voir
   les changements »).
 - **Verrou** : un admin verrouille une chanson d'un groupe (menu ⋯ › Verrouiller, champ `lk: true` du

@@ -196,7 +196,7 @@ function infoShow() {
   const d = E.draft;
   E.info = true;
   modal(
-    `<div class="infom"><h2>Infos de la chanson</h2>${infoGridHTML(d)}${
+    `<div class="infom"><h2>Infos de la chanson</h2>${infoGridHTML(d)}${E.isNew ? '' : `<details class="provd"><summary>Provenance</summary>${provHTML(d, E.infoOnly && !E.dirty)}</details>`}${
       E.infoOnly
         ? `<div class="g2" style="margin-top:14px"><button class="big" data-a="infocancel">Annuler</button>${saveBtnHTML('infosave', 'big acc')}</div>`
         : `<button class="big acc w" style="margin-top:14px" data-a="mclose">${ic('check')}OK</button>`

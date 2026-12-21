@@ -25,6 +25,12 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   flèche, adaptations perso (depuis un groupe, depuis l'officiel), adaptation de groupe, fusion avec la version de
   la cible, Lecteur, chanson verrouillée, Dupliquer, unicité `fam__espace` entre deux appareils. Captures dans
   `CAP` (`/tmp/ad1`).
+- `node tests/ad2-copier.js` : AD2 (specs 5.0, § 5.4, 6.2 à 6.6) avec les vraies règles, Max Admin de deux groupes :
+  Copier vers… (menu ⋯, « déjà dans », Voir les différences), Suivre (renvois perso et de groupe, rechargement,
+  envoi en ligne), Revenir à la version suivie (avec et sans confirmation, historique gardé), Provenance,
+  déplacement de 300 chansons avec interruption et reprise, entrées indisponibles des listes, « Garder une copie
+  dans le groupe », renvoi perso devenu adaptation quand l'originale est supprimée en ligne, copie proposée pour
+  une liste de groupe. Dure environ 3 minutes. Captures dans `CAP` (`/tmp/ad2`).
 - `node tests/ad3-propositions.js` : AD3 (specs 5.0, § 7.1 à 7.4) avec les vraies règles, deux comptes (Lectrice dans
   Chorale, Éditrice dans Quartet) : signal et Récupérer des éléments sur une adaptation perso d'une chanson de groupe
   (base lue dans l'historique en ligne de la source), proposition d'une Lectrice acceptée en entier (son adaptation
