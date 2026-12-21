@@ -1,24 +1,47 @@
 rules_version = '2';
-// Règles d'accès de la base Mélod’Book (à coller dans Firestore › Règles, puis Publier).
-//  - users/{uid}/… : chaque personne connectée ne lit et n'écrit que ses propres chansons et listes ;
-//  - groups/{g}    : le document du groupe { name, admins: [uid], members: [adresses Gmail] } ;
-//    seuls les membres (ou admins) lisent et écrivent ses chansons et listes, seul un admin change les membres.
-// Une écriture de chanson ou de liste doit dire quelle version en ligne elle remplace (champ p) : si quelqu'un
-// l'a modifiée entre-temps, elle est refusée et l'app compare les deux versions avant de réessayer.
-// Chaque version envoyée d'une chanson est aussi gardée dans …/songs/{id}/h/{date} (historique partagé).
-// 4.0 : une chanson commune vaut dans users/{uid}/songs/{id} un simple renvoi (j = { perso, ref: 'g' }) ;
-// un admin peut verrouiller une chanson du groupe (lk: true) : les autres membres ne peuvent plus l'écrire ;
-// les réglages du compte (vue, voix) sont dans users/{uid}/prefs/compte = { j, u }.
-// 4.07 : ils comptent aussi les couleurs (surlignage, types de parties) et les artistes favoris (300 au plus) :
-// taille du JSON portée à 40 000 caractères.
-// 4.05 (coût) : chaque écriture de chanson ou de liste porte su = date du serveur (request.time). Les appareils
-// ne relisent que les documents écrits depuis la dernière su vue. Ménage : une pierre tombale (d: true) de plus de
-// 90 jours peut être effacée, et l'historique d'une chanson est limité à 20 versions (les plus anciennes effacées).
-// 4.06 (paquets de démarrage) : …/packs/{k}{i} regroupe une collection (k : s chansons, l listes) en quelques
-// documents, lus d'un coup par un appareil qui n'a pas de copie (premier passage, mode en ligne seulement).
-// Lisibles par le propriétaire ou les membres ; écrits avec su = request.time et une taille bornée.
+// Règles d'accès de la base Mélod’Book 5.0 (specs 5.0, § 3.4 et 4). À coller dans Firestore › Règles, puis Publier.
+//
+// Comptes (§ 9.1, D13) : un compte connecté ne lit ni n'écrit rien tant que le super admin ne l'a pas accepté
+// (ok()). À sa première connexion, l'app écrit requests/{uid} ; le super admin répond dans access/{uid} = { ok }.
+// Le super admin (isSuper(), uid écrit en dur, D1) est toujours accepté.
+//
+// Espaces :
+//  - users/{uid}/…  : la bibliothèque perso (chansons, listes, paquets, réglages du compte, historique) : lue et
+//                     écrite par soi seul ; lue aussi par le super admin (bibliothèques synchronisées) ;
+//                     users/{uid}/inbox : notifications reçues, écrites par tout compte accepté (by == son adresse),
+//                     lues et effacées par le destinataire seulement ;
+//  - groups/{g}     : le document du groupe { name, owner, m: { adresse: 'a' | 'e' | 'r' }, emails, del?, u } (§ 3.3)
+//                     et ses chansons, listes, paquets, historique et propositions ;
+//                     groups/officiel : le catalogue, sans document de membres : tout compte accepté y est Lecteur,
+//                     le super admin Administrateur ;
+//  - log/{id}       : journal des opérations sensibles (§ 10.4), lu par le super admin seulement.
+//
+// Rôles (§ 4) : Lecteur (r) lit et propose ; Éditeur (e) ajoute et modifie chansons et listes ; Administrateur (a)
+// supprime une chanson (pierre tombale), verrouille, change les membres ; le propriétaire (owner, toujours
+// administrateur) transfère la propriété et supprime le groupe. Un groupe marqué del (en cours de suppression)
+// n'est plus lu ni écrit que par son propriétaire, pour le ménage. Secours (D16) : le super admin peut changer le
+// propriétaire (vers un admin du groupe) ou supprimer un groupe, sans en être membre.
+//
+// Rien ne change pour les documents : { j, u, d, p, by, lk?, su } ; une écriture doit dire quelle version en
+// ligne elle remplace (p), porter la date du serveur (su) ; historique …/songs/{id}/h/{date} ; paquets de
+// démarrage …/packs/{k}{i} ; réglages du compte users/{uid}/prefs/compte = { j, u }.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ---------- comptes ----------
+    function signed() { return request.auth != null; }
+    function isSuper() { return signed() && request.auth.uid == 'GeDNGiXphddxGP0eaERwTyDByKn2'; }
+    function ok() {
+      return isSuper()
+        || (signed() && get(/databases/$(database)/documents/access/$(request.auth.uid)).data.ok == true);
+    }
+    // adresse vérifiée (les membres d'un groupe sont désignés par leur adresse)
+    function verified() {
+      return signed() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+    function me() { return request.auth.token.email.lower(); }
+    function str(v, n) { return v is string && v.size() <= n; }
+
+    // ---------- documents ----------
     function okItem() {
       let d = request.resource.data;
       return d.keys().hasOnly(['j', 'u', 'd', 'p', 'by', 'lk', 'su'])
@@ -37,7 +60,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['j', 'u', 'by', 'a'])
         && d.j is string && d.j.size() < 900000 && d.u is number
         && d.by == request.auth.token.email.lower()
-        && (!('a' in d) || (d.a is string && d.a.size() <= 200))
+        && (!('a' in d) || str(d.a, 200))
         && (resource == null || resource.data.j == d.j);
     }
 
@@ -52,7 +75,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['v', 'k', 'i', 'of', 'b', 'n', 'w', 'su', 'by', 'c', 'z', 'j'])
         && d.v is int && d.k in ['s', 'l'] && d.i is int && d.of is int
         && d.i >= 0 && d.i < d.of && d.of <= 60 && id == d.k + string(d.i)
-        && d.b is string && d.b.size() <= 40 && d.n is int
+        && str(d.b, 40) && d.n is int
         && d.w is timestamp && d.w <= request.time
         && d.su == request.time
         && d.by == request.auth.token.email.lower()
@@ -66,62 +89,213 @@ service cloud.firestore {
       return d.keys().hasOnly(['j', 'u']) && d.j is string && d.j.size() < 40000 && d.u is number;
     }
 
-    match /users/{uid}/{col}/{id} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && ((col in ['songs', 'lists'] && okItem() && !('lk' in request.resource.data))
-            || (col == 'prefs' && id == 'compte' && okPrefs())
-            || (col == 'packs' && okPack(id)));
-      allow delete: if request.auth != null && request.auth.uid == uid
-        && ((col in ['songs', 'lists'] && oldTomb()) || col == 'packs');
-      match /h/{hid} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow create, update: if request.auth != null && request.auth.uid == uid && col == 'songs' && okHist();
-        allow delete: if request.auth != null && request.auth.uid == uid && col == 'songs';
+    // profil (écrit seulement si la synchro perso est activée, § 3.1) : { name, email, sync, u }
+    function okProfile() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'email', 'sync', 'u'])
+        && (!('name' in d) || str(d.name, 100))
+        && (!('email' in d) || str(d.email, 200))
+        && (!('sync' in d) || d.sync is bool)
+        && d.u is number;
+    }
+
+    // notification reçue (§ 7.4) : écrite par l'expéditeur, taille bornée
+    function okInbox() {
+      let d = request.resource.data;
+      return verified()
+        && d.keys().hasOnly(['k', 'g', 'fam', 'id', 'by', 'n', 'txt', 'u'])
+        && str(d.k, 30) && d.by == me() && d.u is number
+        && (!('g' in d) || str(d.g, 40))
+        && (!('fam' in d) || str(d.fam, 200))
+        && (!('id' in d) || str(d.id, 200))
+        && (!('n' in d) || str(d.n, 100))
+        && (!('txt' in d) || str(d.txt, 2000));
+    }
+
+    // proposition à un groupe (§ 7.3) : le JSON proposé et qui propose
+    function okProp() {
+      let d = request.resource.data;
+      return verified()
+        && d.keys().hasOnly(['j', 'fam', 'id', 'by', 'n', 'txt', 'u'])
+        && d.j is string && d.j.size() < 900000
+        && d.by == me() && d.u is number
+        && (!('fam' in d) || str(d.fam, 200))
+        && (!('id' in d) || str(d.id, 200))
+        && (!('n' in d) || str(d.n, 100))
+        && (!('txt' in d) || str(d.txt, 2000));
+    }
+
+    // ---------- demandes d'accès et décisions du super admin (§ 9.1) ----------
+    match /requests/{uid} {
+      allow get: if signed() && (request.auth.uid == uid || isSuper());
+      allow list, delete: if isSuper();
+      // une seule fois (jamais modifiée) : { email, name, prov, u }
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'prov', 'u'])
+        && request.resource.data.email == request.auth.token.get('email', '').lower()
+        && (!('name' in request.resource.data) || str(request.resource.data.name, 100))
+        && (!('prov' in request.resource.data) || str(request.resource.data.prov, 40))
+        && request.resource.data.u is number;
+    }
+    match /access/{uid} {
+      allow get: if signed() && (request.auth.uid == uid || isSuper());
+      allow list, delete: if isSuper();
+      allow create, update: if isSuper()
+        && request.resource.data.keys().hasOnly(['ok', 'email', 'u'])
+        && request.resource.data.ok is bool
+        && (!('email' in request.resource.data) || str(request.resource.data.email, 200))
+        && request.resource.data.u is number;
+    }
+
+    // ---------- journal (§ 10.4) ----------
+    match /log/{id} {
+      allow read: if isSuper();
+      allow create: if ok() && verified()
+        && request.resource.data.keys().hasOnly(['k', 'g', 'fam', 'by', 'n', 'txt', 'u'])
+        && str(request.resource.data.k, 30) && request.resource.data.by == me()
+        && request.resource.data.u is number
+        && (!('g' in request.resource.data) || str(request.resource.data.g, 40))
+        && (!('fam' in request.resource.data) || str(request.resource.data.fam, 200))
+        && (!('n' in request.resource.data) || str(request.resource.data.n, 100))
+        && (!('txt' in request.resource.data) || str(request.resource.data.txt, 2000));
+    }
+
+    // ---------- espace perso ----------
+    match /users/{uid} {
+      function self() { return request.auth.uid == uid; }
+      allow get: if ok() && (self() || isSuper());
+      allow list: if isSuper();
+      allow create, update: if ok() && self() && okProfile();
+      allow delete: if ok() && self();
+
+      match /{col}/{id} {
+        function selfWrite() {
+          return self()
+            && ((col in ['songs', 'lists'] && okItem() && !('lk' in request.resource.data))
+                || (col == 'prefs' && id == 'compte' && okPrefs())
+                || (col == 'packs' && okPack(id)));
+        }
+        allow read: if ok() && (self() || (isSuper() && col != 'inbox'));
+        allow create: if ok() && (selfWrite() || (col == 'inbox' && okInbox()));
+        allow update: if ok() && selfWrite();
+        allow delete: if ok() && self()
+          && ((col in ['songs', 'lists'] && oldTomb()) || col in ['packs', 'inbox']);
+        match /h/{hid} {
+          allow read: if ok() && col == 'songs' && (self() || isSuper());
+          allow create, update: if ok() && self() && col == 'songs' && okHist();
+          allow delete: if ok() && self() && col == 'songs';
+        }
       }
     }
 
+    // ---------- groupes ----------
     match /groups/{g} {
-      function grp() { return get(/databases/$(database)/documents/groups/$(g)).data; }
-      function isAdmin() { return request.auth != null && request.auth.uid in grp().admins; }
-      function isMember() {
-        return request.auth != null && (request.auth.uid in grp().admins
-          || (request.auth.token.email_verified == true
-              && request.auth.token.email.lower() in grp().members));
+      function gpath() { return /databases/$(database)/documents/groups/$(g); }
+      function grp() { return get(gpath()).data; }
+      function off() { return g == 'officiel'; }
+      function gone() { return grp().get('del', false) == true; }
+      // rôle dans le groupe : 'a', 'e', 'r', ou '' (pas membre, adresse non vérifiée, groupe en suppression)
+      function role() {
+        return off() ? (isSuper() ? 'a' : 'r')
+          : (verified() && exists(gpath()) && !gone()
+              ? (grp().owner == me() ? 'a' : grp().m.get(me(), ''))
+              : '');
       }
-      function okGroup() {
-        let d = request.resource.data;
-        return d.keys().hasOnly(['name', 'admins', 'members'])
-          && d.name is string && d.name.size() <= 60
-          && d.admins is list && d.members is list && d.members.size() <= 200;
+      function canW() { return role() in ['a', 'e']; }
+      // ménage d'un groupe supprimé : son propriétaire (groupe marqué del), ou le super admin (secours)
+      function cleaner() {
+        return !off() && ((verified() && exists(gpath()) && gone() && grp().owner == me())
+          || (isSuper() && (!exists(gpath()) || gone())));
       }
-      // tout le monde peut voir qu'un groupe n'existe pas encore ; s'il existe, seuls ses membres le lisent
-      allow get: if request.auth != null && (resource == null || isMember());
-      // le créateur devient le seul admin
-      allow create: if request.auth != null && okGroup() && request.resource.data.admins == [request.auth.uid];
-      // un admin change les membres, pas la liste des admins
-      allow update: if isAdmin() && okGroup() && request.resource.data.admins == resource.data.admins;
+      function okGroup(d) {
+        return d.keys().hasOnly(['name', 'owner', 'm', 'emails', 'del', 'u'])
+          && d.keys().hasAll(['name', 'owner', 'm', 'emails', 'u'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+          && d.owner is string && d.m is map && d.emails is list
+          && d.m.size() >= 1 && d.m.size() <= 200
+          && d.emails.size() == d.m.size() && d.emails.hasAll(d.m.keys()) && d.m.keys().hasAll(d.emails)
+          && d.m.values().hasOnly(['a', 'e', 'r'])
+          && d.m.get(d.owner, '') == 'a'
+          && d.u is number
+          && (!('del' in d) || d.del == true);
+      }
+      function amAdmin(o) { return o.owner == me() || o.m.get(me(), '') == 'a'; }
+
+      // découverte : where('emails', 'array-contains', moi) ; le super admin liste tous les groupes
+      allow list: if ok() && (isSuper() || (verified() && me() in resource.data.emails));
+      // lecture : membre (groupe vivant), propriétaire, super admin ; tout compte accepté voit qu'un
+      // identifiant est libre
+      allow get: if ok() && (resource == null || isSuper()
+        || (verified() && (resource.data.owner == me()
+            || (resource.data.get('del', false) != true && me() in resource.data.emails))));
+      // création : le créateur est propriétaire et seul administrateur ; jamais « officiel »
+      allow create: if ok() && verified() && !off() && g.matches('^[a-z0-9]{3,20}$')
+        && okGroup(request.resource.data)
+        && request.resource.data.owner == me()
+        && request.resource.data.m.keys() == [me()] && request.resource.data.m[me()] == 'a'
+        && request.resource.data.emails == [me()]
+        && !('del' in request.resource.data);
+      allow update: if ok() && (
+        // secours du super admin : nouveau propriétaire, choisi parmi les admins du groupe
+        (isSuper()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner', 'u'])
+          && resource.data.m.get(request.resource.data.owner, '') == 'a')
+        || (verified() && resource.data.get('del', false) != true && (
+          // un admin : nom, membres, rôles ; le propriétaire seul peut se choisir un successeur (un admin)
+          (amAdmin(resource.data) && okGroup(request.resource.data)
+            && !('del' in request.resource.data)
+            && (request.resource.data.owner == resource.data.owner || resource.data.owner == me()))
+          // un membre qui part : seule sa clé disparaît ; le propriétaire ne part pas sans transférer
+          || (me() in resource.data.emails && resource.data.owner != me()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['m', 'emails', 'u'])
+            && request.resource.data.m.diff(resource.data.m).affectedKeys() == [me()].toSet()
+            && !(me() in request.resource.data.m)
+            && request.resource.data.emails == resource.data.emails.removeAll([me()])
+            && request.resource.data.u is number)
+          // suppression en deux temps : le propriétaire marque le groupe (del: true)
+          || (resource.data.owner == me()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['del', 'u'])
+            && request.resource.data.del == true))));
+      allow delete: if ok() && (isSuper() || (verified() && resource.data.owner == me()));
 
       match /{col}/{id} {
         // verrou : seul un admin pose ou enlève lk, ou écrit une chanson verrouillée
         function okLock() {
-          return isAdmin()
+          return role() == 'a'
             || ((resource == null || resource.data.get('lk', false) == false)
                 && request.resource.data.get('lk', false) == false);
         }
         function unlocked() {
           let p = /databases/$(database)/documents/groups/$(g)/$(col)/$(id);
-          return isAdmin() || !exists(p) || get(p).data.get('lk', false) == false;
+          return role() == 'a' || !exists(p) || get(p).data.get('lk', false) == false;
         }
-        allow read: if isMember();
-        allow create, update: if isMember()
-          && ((col in ['songs', 'lists'] && okItem() && okLock()) || (col == 'packs' && okPack(id)));
-        allow delete: if isMember() && ((col in ['songs', 'lists'] && oldTomb()) || col == 'packs');
+        // une pierre tombale de chanson (suppression) : admin seulement
+        function okTomb() {
+          return col != 'songs' || request.resource.data.d == false || role() == 'a';
+        }
+        allow read: if ok() && (
+          (col in ['songs', 'lists', 'packs'] && (role() != '' || isSuper() || cleaner()))
+          || (col == 'props' && (role() in ['a', 'e'] || isSuper()
+              || (verified() && role() != '' && resource.data.by == me()))));
+        allow create: if ok() && (
+          (col in ['songs', 'lists'] && canW() && okItem() && okLock() && okTomb())
+          || (col == 'packs' && canW() && okPack(id))
+          || (col == 'props' && role() != '' && okProp()));
+        allow update: if ok() && (
+          (col in ['songs', 'lists'] && canW() && okItem() && okLock() && okTomb())
+          || (col == 'packs' && canW() && okPack(id)));
+        allow delete: if ok() && (
+          (col in ['songs', 'lists'] && canW() && oldTomb())
+          || (col == 'packs' && canW())
+          || (col == 'props' && (canW() || (verified() && resource.data.by == me())))
+          || cleaner());
         match /h/{hid} {
-          allow read: if isMember();
-          allow create, update: if isMember() && col == 'songs' && okHist() && unlocked();
+          // historique : lu par tout rôle (officiel : super admin seulement)
+          allow read: if ok() && col == 'songs'
+            && ((off() ? isSuper() : (role() != '' || isSuper())) || cleaner());
+          allow create, update: if ok() && col == 'songs' && canW() && okHist() && unlocked();
           // ménage : les versions au-delà des 20 dernières, ou celles d'une chanson effacée
-          allow delete: if isMember() && col == 'songs' && unlocked();
+          allow delete: if ok() && col == 'songs' && ((canW() && unlocked()) || cleaner());
         }
       }
     }

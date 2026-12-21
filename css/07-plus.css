@@ -238,3 +238,47 @@ details.tech ul {
   min-width: 0;
   flex: 1 1 220px;
 }
+/* ---------- accès au compte et pastille des demandes (specs 5.0, § 9.1) ---------- */
+.accst {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--note);
+  color: var(--noteink);
+}
+.accst.no {
+  background: var(--s2);
+  color: var(--ink);
+}
+.accst .sm {
+  color: inherit;
+  margin-top: 4px;
+}
+.pbadge {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--bg);
+  white-space: nowrap;
+}
+nav.tabs button {
+  position: relative;
+}
+nav.tabs .nbadge {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}

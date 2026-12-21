@@ -9,4 +9,13 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   perso, adaptation, listes par famille, paquets). Lancer d'abord l'émulateur, dans `tests/emulateur` :
   `firebase emulators:start --only firestore,auth --project demo-melod` (firebase-tools 15 avec Java 21,
   ou 16 avec Java 25). `open.rules` ouvre tout ; avec `firestore.rules` à la place, la partie perso doit
-  passer aussi (`ONLY_ME=1`).
+  passer aussi (`ONLY_ME=1`). Le test accepte lui-même chaque compte (`access/{uid}`, ES2).
+- `node tests/es2-regles.js` : règles Firestore 5.0 (specs 5.0, § 3.4 et 4) : chaque ligne du tableau des
+  rôles, demande d'accès, compte en attente, refusé, exclu, groupe supprimé, catalogue, boîte de réception,
+  journal, super admin. Charge `firestore.rules` dans l'émulateur.
+- `node tests/es2-acces.js` : l'app avec les vraies règles : demande d'accès, Plus › Administration
+  (pastille, Accepter, Retirer), découverte de deux groupes, Lecteur (éditeur en lecture seule, modification
+  reprise), Éditeur (pas de suppression), Détails techniques réservés. Captures dans `CAP` (`/tmp/es2`).
+- Ces deux tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
+  `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
+  `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

@@ -23,6 +23,19 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 ## Fonctionnement
 
 - Plus › Compte et groupe › « Se connecter avec Google » (fenêtre Google). La session reste ouverte.
+- **Approbation des comptes (5.0, ES2, specs 5.0 § 9.1, D13)** : un compte connecté ne lit ni n'écrit rien en
+  ligne tant que le super admin ne l'a pas accepté (`ok()` dans toutes les règles). À sa première connexion,
+  l'app écrit `requests/{uid} = { email, name, prov, u }` (une seule fois) et affiche « Demande d'accès en
+  attente » dans Plus › Compte et groupe ; l'app reste locale. Le super admin répond dans Plus ›
+  Administration › Utilisateurs (`access/{uid} = { ok, email, u }`, la demande est effacée) ; l'appareil
+  écoute `access/{uid}` et démarre la synchro dès l'accord. Refusé ou retiré : plus aucune écoute, les
+  groupes ne sont plus suivis, les chansons de l'appareil restent. Un compte déjà accepté sur un appareil
+  repart tout de suite (meta `cloud` › `acc`), hors ligne compris.
+- **Super admin** : l'uid de Max, `GeDNGiXphddxGP0eaERwTyDByKn2`, écrit en dur dans `firestore.rules`
+  (`isSuper()`) et dans `js/22-synchro.js` (`SUPER_UID`, pour l'affichage seulement : Plus › Administration,
+  Détails techniques). Il est toujours accepté. Il lit tous les groupes et les bibliothèques perso, n'écrit
+  dans aucun espace perso (sauf les boîtes de réception) ni dans un groupe dont il n'est pas membre ; secours
+  (D16) : changer le propriétaire d'un groupe (vers un de ses admins) ou le supprimer.
 - **Espaces (5.0, specs 5.0 § 1 à 3)** : chaque espace est une bibliothèque synchronisée.
   - **perso** (`me`) : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, visibles par soi seul ;
   - **un groupe** (`gid`, `[a-z0-9]{3,20}`) : `groups/{gid}/songs/{id}` et `…/lists/{id}`, partagées par
@@ -84,7 +97,7 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   les meta du groupe `g` disparaissent. En ligne, un ancien renvoi `{ ref: 'g' }` est remplacé par la
   chanson complète par l'appareil qui l'a ; la version perso retirée reçoit une pierre tombale.
 - **Avant de publier la 5.0 :** Max vide `groups/melodimt` dans la console (document, chansons, listes,
-  paquets, historique). Les règles 5.0 arrivent avec ES2.
+  paquets, historique). Les règles 5.0 sont arrivées avec ES2 (voir « Groupes » plus bas).
 
 ## Historique partagé
 
@@ -94,13 +107,47 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   remplacée est gardée, seulement si le contenu change ; les 20 plus récentes restent. Menu ⋯ › Versions les
   affiche (« En ligne », avec l'auteur) en plus de celles de l'appareil, et permet d'en restaurer une.
 
-## Groupes
+## Groupes (5.0, ES2)
 
-- Le document d'un groupe vaudra `{ name, owner, m: { adresse: 'a' | 'e' | 'r' }, emails, del?, u }` (specs 5.0,
-  § 3.3) ; création, membres, rôles et règles arrivent avec ES2, la page Groupes et le sélecteur d'espace avec
-  ES3. En 5.0 (ES1), l'app sait déjà synchroniser plusieurs groupes (`clSetGroups`) et lit les rôles
-  (`spRole`), mais n'en découvre aucun : elle se comporte comme une app perso.
-- Un groupe retiré de la liste n'est plus écouté ; ses chansons restent sur l'appareil, sans synchronisation.
+- Document du groupe `groups/{gid}` = `{ name, owner, m: { adresse: 'a' | 'e' | 'r' }, emails, del?, u }`
+  (specs 5.0, § 3.3) : `m` donne le rôle de chaque adresse en minuscules (Administrateur, Éditeur, Lecteur),
+  `emails` = les clés de `m`, `owner` = le propriétaire (toujours administrateur), `del` = groupe en cours de
+  suppression. Identifiant `[a-z0-9]{3,20}`, jamais `officiel`.
+- **Découverte** : à l'ouverture, une requête `groups where emails array-contains moi` (écoutée) donne les
+  groupes du compte ; chacun devient une bibliothèque synchronisée (`clSetGroups`). Plus de `melodimt` en dur.
+  La liste est retenue sur l'appareil (meta `cloud` › `gl`) pour synchroniser dès la connexion suivante. Un
+  groupe `del`, ou dont on ne fait plus partie, n'est plus écouté ; ses chansons restent sur l'appareil (le
+  ménage arrive avec VG1).
+- **Rôles** (specs 5.0, § 4) :
+
+  | Action | Lecteur | Éditeur | Admin | Propriétaire |
+  |---|:---:|:---:|:---:|:---:|
+  | Lire chansons, listes, historique, paquets | oui | oui | oui | oui |
+  | Proposer une modification (`props`) | oui | oui | oui | oui |
+  | Ajouter, modifier une chanson ou une liste, historique, paquets | — | oui | oui | oui |
+  | Supprimer une chanson (pierre tombale), verrouiller (`lk`) | — | — | oui | oui |
+  | Inviter, changer un rôle, exclure (document du groupe) | — | — | oui | oui |
+  | Transférer la propriété, supprimer le groupe | — | — | — | oui |
+
+  Un membre peut partir (seule sa clé disparaît de `m` et `emails`), sauf le propriétaire. L'app applique les
+  mêmes rôles : un Lecteur ouvre l'éditeur en lecture seule ; un Éditeur ne voit pas Supprimer ni Verrouiller ;
+  si un changement interdit a quand même été fait sur l'appareil, la synchro reprend la version du groupe (celle
+  de l'appareil reste dans l'historique).
+- **Catalogue** `groups/officiel` (sans document de membres) : tout compte accepté y est Lecteur, le super admin
+  Administrateur ; historique lisible par le super admin seulement. Synchronisé avec CO1.
+- **Autres chemins des règles 5.0** : `groups/{gid}/props/{id}` (propositions : créées par tout rôle avec
+  `by` = son adresse, lues par `a`, `e` et l'auteur), `users/{uid}/inbox/{id}` (notifications : déposées par
+  tout compte accepté, taille bornée, lues et effacées par le destinataire seulement), `users/{uid}` (profil,
+  CP1), `log/{id}` (journal, créé par tout compte accepté, lu par le super admin seulement, jamais modifié).
+
+### Mise en ligne de la 5.0 (ES2) : publier les règles
+
+**À faire à la fusion de ES2 :** coller [`firestore.rules`](firestore.rules) dans Firestore › Règles ›
+Publier, après avoir vidé `groups/melodimt` (voir plus haut). Les règles 5.0 n'ont aucune compatibilité avec
+l'ancien format du groupe. Le compte de Max (super admin) n'a besoin d'aucun document `access` ; tout autre
+compte devra être accepté dans Plus › Administration. Tests : `tests/es2-regles.js` (émulateur, chaque ligne
+du tableau ci-dessus, groupe supprimé, exclu, accès retiré, super admin) et `tests/es2-acces.js` (app, trois
+comptes et deux groupes).
 
 ## Coût (4.05, specs 4.1 § 8)
 
@@ -113,7 +160,7 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - **Historique partagé :** au plus une entrée toutes les 15 min par chanson et par auteur (la version d'avant
   la série), 20 versions au plus par chanson.
 - **Ménage :** les pierres tombales de plus de 90 jours sont effacées.
-- **Compteur :** Plus › À propos › Détails techniques donne les lectures et écritures de la session.
+- **Compteur :** Plus › À propos › Détails techniques (super admin seulement depuis la 5.0, D15) donne les lectures et écritures de la session.
 
 ### Mise en ligne de la 4.05 : publier les règles juste après
 

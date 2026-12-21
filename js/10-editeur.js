@@ -248,7 +248,7 @@ function rEdit0() {
   // grand écran avec le volet ouvert : Annuler, Rétablir et les modes passent dans le volet
   const rl = edRailOn();
   $('#v-edit').innerHTML =
-    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}${saveBtnHTML('esave', 'btn acc')}</div>
+    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}${E.ro ? `<span class="tag ero">${ic('lock')}Lecture seule</span>` : saveBtnHTML('esave', 'btn acc')}</div>
   ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button>${aideBtn('modifier', 'modifier une chanson')}</div>`}</div>
   <p class="sm" id="ehint"></p>
   <div id="eext"></div><div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
@@ -265,6 +265,10 @@ function rEditBody0() {
     eh.hidden = true;
   }
   let b = '';
+  // Lecteur dans le groupe de la chanson (specs 5.0, § 4) : l'éditeur s'ouvre en lecture seule
+  // (« Enregistrer dans Perso » et « Proposer au groupe » arrivent avec la cible d'enregistrement, § 6.1)
+  if (E.ro)
+    b += `<div class="banner ero">${ic('lock')}<span>Tu es Lecteur dans ${esc(spName(E.ro))} : tu peux regarder la chanson, pas l’enregistrer.</span></div>`;
   if (E.fromCreate && E.mode === 'chords')
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
   if (E.mode !== 'text' && !E.vt && !edRailOn())
@@ -1094,6 +1098,7 @@ function setMode(m) {
   }
 }
 async function saveEditor() {
+  if (E && E.ro) return toast(`Lecture seule : tu es Lecteur dans ${spName(E.ro)}`);
   // modifiée ailleurs pendant l'édition : on intègre d'abord, pour ne rien écraser
   if (E.ext && !E.isNew) return edIntegrate(true);
   if (E.mode === 'text' && !applyText()) return;
@@ -1121,7 +1126,10 @@ async function saveEditor() {
 }
 
 /* bouton Enregistrer de l'éditeur (a : esave, barre de l'éditeur, ou infosave, fenêtre Infos) */
-const saveBtnHTML = (a, cls) => `<button class="${cls}" data-a="${a}">${ic('check')}Enregistrer</button>`;
+const saveBtnHTML = (a, cls) =>
+  E && E.ro
+    ? `<button class="${cls}" data-a="${a}" disabled>${ic('lock')}Lecture seule</button>`
+    : `<button class="${cls}" data-a="${a}">${ic('check')}Enregistrer</button>`;
 
 /* ---------- répète en direct : intégrer une modification arrivée pendant l'édition (§ 8.4) ---------- */
 function edExtRefresh() {
