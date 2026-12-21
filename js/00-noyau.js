@@ -186,6 +186,9 @@ const strip = s => {
 };
 async function saveSong(s) {
   s.updated = Date.now();
+  // espace et famille (specs 5.0, § 2) : une chanson créée ici est perso, sa famille se lit sur l'identifiant
+  if (!spOk(s.sp)) s.sp = 'me';
+  s.fam = famOf(s.id);
   S.songs.set(s.id, s);
   IX.delete(s.id);
   try {
@@ -194,9 +197,11 @@ async function saveSong(s) {
     console.error(e);
     toast('Enregistrement impossible : ' + ((e && e.name) || 'erreur'));
   }
+  labTouch(s); // js/07-listes.js
 }
 async function saveList(l) {
   l.updated = Date.now();
+  listLab(l); // js/07-listes.js
   S.lists.set(l.id, l);
   try {
     await DB.put('lists', clone(l));
@@ -223,6 +228,9 @@ async function addVersion(prev) {
 const S = {
   songs: new Map(),
   lists: new Map(),
+  // couche perso par famille (specs 5.0, § 2.4) et renvois reçus (§ 2.3) : js/22-synchro.js
+  perso: new Map(),
+  refs: new Map(),
   view: 'search',
   smode: 'songs',
   artist: null,

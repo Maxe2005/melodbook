@@ -4,19 +4,32 @@
   // mode « en ligne seulement » : stockage mixte, avant toute lecture (js/32-stockage.js)
   await stoBoot();
   try {
-    const [songs, lists, prefs, hist, tabs] = await Promise.all([
-      DB.all('songs'),
-      DB.all('lists'),
+    let [songs, lists] = await Promise.all([DB.all('songs'), DB.all('lists')]);
+    // migration 5.0 (specs 5.0, § 11) : une seule fois, avant toute lecture, après une sauvegarde complète
+    try {
+      const m = await mig5(songs || [], lists || []);
+      if (m) [songs, lists] = [m.songs, m.lists.filter(Boolean)];
+    } catch (e) {
+      console.error('migration 5.0', e);
+    }
+    const [prefs, hist, tabs, perso, refs] = await Promise.all([
       DB.get('meta', 'prefs'),
       DB.get('meta', 'history'),
-      DB.get('meta', 'tabs')
+      DB.get('meta', 'tabs'),
+      DB.get('meta', 'perso'),
+      DB.get('meta', 'refs')
     ]);
     for (const s of songs) {
       const n = normalizeSong(s);
       if (n) S.songs.set(n.id, n);
     }
-    for (const l of lists)
-      if (l && l.id) S.lists.set(l.id, { ...l, songIds: Array.isArray(l.songIds) ? l.songIds : [] });
+    for (const l of lists) {
+      const n = normList(l);
+      if (n) S.lists.set(n.id, { ...n, updated: +l.updated || n.updated });
+    }
+    // couche perso par famille et renvois reçus (js/22-synchro.js)
+    persoBoot(perso);
+    refsBoot(refs);
     if (prefs) Object.assign(S.prefs, prefs);
     delete S.prefs.pane; // ancien volet de gauche (supprimé en 4.0)
     if ('cols' in S.prefs) {

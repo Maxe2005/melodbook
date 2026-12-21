@@ -79,8 +79,8 @@ function listCtxOk() {
   const c = S.listCtx;
   if (!c) return null;
   const l = S.lists.get(c.id);
-  // la liste porte la version de son côté ; la bascule Perso | Groupe garde la navigation de la liste
-  if (!l || !grpSameId((l.songIds || [])[c.idx], S.cur)) return null;
+  // la liste contient la famille de la chanson ouverte (specs 5.0, § 2.5)
+  if (!l || (l.songIds || [])[c.idx] !== famOf(S.cur)) return null;
   return { c, l };
 }
 function rMap(s) {
@@ -114,20 +114,20 @@ function listNav() {
   const l = S.lists.get(c.id);
   if (!l) return '';
   const ids = l.songIds || [];
-  if (!grpSameId(ids[c.idx], S.cur)) return '';
+  if (ids[c.idx] !== famOf(S.cur)) return '';
   let p = -1,
     n = -1;
   for (let i = c.idx - 1; i >= 0; i--)
-    if (S.songs.has(ids[i])) {
+    if (listSong(l, ids[i])) {
       p = i;
       break;
     }
   for (let i = c.idx + 1; i < ids.length; i++)
-    if (S.songs.has(ids[i])) {
+    if (listSong(l, ids[i])) {
       n = i;
       break;
     }
-  return `<div class="lnav"><p class="sm" style="margin:0 0 8px">${esc(l.name)} · ${c.idx + 1} sur ${ids.length}</p><div class="g2">${p >= 0 ? `<button class="big" data-a="lgo" data-i="${p}">${ic('back')}<span>${esc(S.songs.get(ids[p]).title)}</span></button>` : '<span></span>'}${n >= 0 ? `<button class="big" data-a="lgo" data-i="${n}"><span>${esc(S.songs.get(ids[n]).title)}</span>${ic('right')}</button>` : '<span></span>'}</div></div>`;
+  return `<div class="lnav"><p class="sm" style="margin:0 0 8px">${esc(l.name)} · ${c.idx + 1} sur ${ids.length}</p><div class="g2">${p >= 0 ? `<button class="big" data-a="lgo" data-i="${p}">${ic('back')}<span>${esc(listSong(l, ids[p]).title)}</span></button>` : '<span></span>'}${n >= 0 ? `<button class="big" data-a="lgo" data-i="${n}"><span>${esc(listSong(l, ids[n]).title)}</span>${ic('right')}</button>` : '<span></span>'}</div></div>`;
 }
 async function fillSong(txt) {
   const s = cur();
@@ -180,7 +180,7 @@ function rSong() {
   const k = s.shift || 0,
     key = songKey(s),
     yt = ytId(s.yt);
-  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s, { no2: true })}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${sndHTML(s)}${grpSideHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 

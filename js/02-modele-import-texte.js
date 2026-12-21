@@ -1431,8 +1431,36 @@ function buildSong(r, over = {}) {
   bakeCapo(s);
   return s;
 }
-const SCOPES = ['c', 'p', 'g'],
-  idOk = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
+const idOk = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
+/* ---------- espaces (specs 5.0, § 1 et 2) ----------
+   Espace : 'me' (perso), un groupe (identifiant [a-z0-9]{3,20}) ou 'officiel' (le catalogue, un groupe spécial).
+   Famille (fam) : identifiant de la toute première chanson. Une originale a id == fam ; une adaptation a
+   l'identifiant fam + '__' + espace (une seule par famille et par espace). */
+const spOk = v => v === 'me' || (typeof v === 'string' && /^[a-z0-9]{3,20}$/.test(v));
+const famOf = id => String(id || '').split('__')[0];
+/* espace d'une adaptation, lu sur son identifiant ('' pour une originale) */
+const adSpOf = id => {
+  const i = String(id || '').indexOf('__');
+  return i < 0 ? '' : String(id).slice(i + 2);
+};
+/* renvoi vers une version : { s: espace, id, u? } (src d'une adaptation, from d'une duplication, ref d'un renvoi) */
+function spRefOk(o, u) {
+  if (!o || typeof o !== 'object' || !spOk(o.s) || !idOk(o.id)) return null;
+  const r = { s: o.s, id: o.id };
+  if (u) r.u = +o.u > 0 ? +o.u : 0;
+  return r;
+}
+const CTB_K = ['cree', 'adapte', 'propose', 'publie'];
+/* noms affichés seulement (jamais d'adresse) : copie ou adaptation (cp) et contributeurs (ctb, 40 au plus) */
+function sanCp(o) {
+  if (!o || typeof o !== 'object' || typeof o.by !== 'string' || !o.by.trim()) return null;
+  return { by: o.by.trim().slice(0, 60), at: +o.at > 0 ? +o.at : 0 };
+}
+const sanCtb = a =>
+  (Array.isArray(a) ? a : [])
+    .filter(x => x && typeof x.n === 'string' && x.n.trim() && CTB_K.includes(x.k))
+    .slice(-40)
+    .map(x => ({ n: x.n.trim().slice(0, 60), k: x.k }));
 /* annotations perso : [{ lid: identifiant de la ligne, part: nom de la partie, txt: texte de la ligne, note }] */
 function sanAnn(a) {
   if (!Array.isArray(a)) return [];
@@ -1499,10 +1527,13 @@ function normalizeSong(s) {
       created: D(out.created) || e.created,
       updated: D(out.updated) || e.updated,
       opened: D(out.opened),
-      // groupe et perso (4.0) : scope c (commune), p (perso seulement), g (groupe seulement) remplace grp ;
-      // twin, l'identifiant de l'autre version d'une chanson à deux versions, remplace from (3.46)
-      scope: SCOPES.includes(s.scope) ? s.scope : s.grp === 'melodimt' ? 'g' : 'p',
-      ...(idOk(s.twin) ? { twin: s.twin } : idOk(s.from) ? { twin: s.from } : {}),
+      // espaces (5.0) : sp remplace scope ; up (source d'une adaptation) remplace twin. scope, twin et grp
+      // (4.x) ne sont lus que par la migration (js/25-groupe.js) : ils disparaissent ici.
+      sp: spOk(s.sp) ? s.sp : 'me',
+      ...(spRefOk(s.up, true) ? { up: spRefOk(s.up, true) } : {}),
+      ...(spRefOk(s.from, true) ? { from: spRefOk(s.from, true) } : {}),
+      ...(sanCp(s.cp) ? { cp: sanCp(s.cp) } : {}),
+      ...(sanCtb(s.ctb).length ? { ctb: sanCtb(s.ctb) } : {}),
       ...(s.lock === true ? { lock: true } : {}),
       // couche personnelle : ma voix, capo de la vue Guitariste et annotations perso (jamais partagés)
       ...(I(s.gcapo, 0, 11, 0) ? { gcapo: I(s.gcapo, 0, 11, 0) } : {}),
@@ -1511,7 +1542,6 @@ function normalizeSong(s) {
       ...(sanAnn(s.ann).length ? { ann: sanAnn(s.ann) } : {}),
       ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices))
     };
-    if (clean.scope === 'c') delete clean.twin;
     // ♯/♭ : toujours l'affichage automatique (autoFl, js/12-partitions.js) ; l'ancien choix à la main est oublié
     clean.fl = autoFl({ ...clean, fl: false });
     out = clean;
@@ -1521,6 +1551,14 @@ function normalizeSong(s) {
     : srcTypeOf({ ...out, srcType: '' });
   out.srcNote = String(out.srcNote || '').slice(0, 120);
   out.id = typeof s.id === 'string' && /^[\w-]{1,60}$/.test(s.id) ? s.id : 's' + gid();
+  // famille et espace lus sur l'identifiant : fam__espace pour une adaptation (ils doivent concorder)
+  {
+    const a = adSpOf(out.id);
+    if (a && !spOk(a)) out.id = famOf(out.id) || 's' + gid();
+    else if (a) out.sp = a;
+    out.fam = famOf(out.id);
+    if (!a) delete out.up; // seule une adaptation a une source
+  }
   out.title = String(out.title || 'Sans titre').slice(0, 120);
   out.artist = String(out.artist || '').slice(0, 120);
   const VX = out.voices || [];

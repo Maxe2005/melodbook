@@ -1293,7 +1293,7 @@ const pdfCanShare = () => {
 };
 function pdfModal(listId) {
   const l = listId ? S.lists.get(listId) : null,
-    songs = l ? (l.songIds || []).map(id => S.songs.get(id)).filter(Boolean) : [cur()].filter(Boolean);
+    songs = l ? (l.songIds || []).map(id => listSong(l, id)).filter(Boolean) : [cur()].filter(Boolean);
   if (!songs.length) {
     toast(l ? 'Liste vide : rien à exporter' : 'Aucune chanson ouverte');
     return;

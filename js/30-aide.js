@@ -31,7 +31,7 @@ const AIDE = [
 - **Tes données t’appartiennent.** Tes chansons sont rangées sur ton appareil, et tu peux les exporter dans un fichier à tout moment.
 - **Hors ligne.** Une fois installée, l’app marche sans réseau, en répète comme sur scène.
 - **Pas de récupération automatique d’UG.** Par respect de leurs conditions d’utilisation, l’app ne va jamais lire les pages d’UG : tu copies le texte et tu le colles ici.
-- **Synchro facultative.** Avec un compte Google, tu retrouves tes chansons sur tous tes appareils et tu partages celles du groupe Mélod’IMT.
+- **Synchro facultative.** Avec un compte Google, tu retrouves tes chansons sur tous tes appareils.
 
 ## Par où commencer
 - [Installer l’app](#aide/installer) sur ton téléphone, ta tablette ou ton ordinateur.
@@ -327,39 +327,18 @@ Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S�
   },
   {
     id: 'groupe',
-    titre: 'Groupe Mélod’IMT',
-    mots: 'groupe melodimt mélod’imt membre membres admin rejoindre commune communes perso deux versions 2 versions envoyer au groupe différences verrou verrouillée annotations pour moi pour le groupe',
-    corps: `Le groupe Mélod’IMT partage une bibliothèque de chansons et de listes entre ses membres.
+    titre: 'Groupes',
+    mots: 'groupe groupes melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0',
+    corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel.
 
-## Rejoindre
-1. Connecte-toi : Plus › Compte et groupe.
-2. Donne ton adresse Gmail à un admin du groupe : il t’ajoute comme membre.
-3. Touche **Vérifier à nouveau** : les chansons du groupe arrivent.
+## Pour l’instant
+Les groupes arrivent dans une prochaine mise à jour : création, membres et sélecteur d’espace. En attendant, l’app fonctionne comme une app perso : toutes tes chansons et toutes tes listes sont à toi.
 
-## Perso, commune ou groupe
-!!groupe
-- **Commune** : une seule version, la même pour toi et pour le groupe.
-- **Perso seulement** : visible par toi seul.
-- **Groupe seulement** : une chanson du groupe que tu n’as pas prise dans ta bibliothèque.
-- **2 versions** : ta version et celle du groupe diffèrent. La bascule Perso | Groupe sous le titre passe de l’une à l’autre.
-
-Les filtres en haut de la recherche trient tout cela.
+## Ce qu’est devenu Mélod’IMT
+Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions). Une sauvegarde complète d’avant le passage est dans Plus › Sauvegardes.
 
 ## Ce qui reste à toi
-Favori, transposition, capo, ma voix et annotations perso ne partent jamais au groupe. En mode Annoter, choisis **Pour moi** ou **Pour le groupe**.
-
-## Envoyer au groupe
-Plus › Compte et groupe › **Envoyer au groupe** : coche des chansons et des listes. L’onglet Chansons a la même recherche par mots et les mêmes filtres que la recherche ; **Tout sélectionner** coche les chansons visibles avec les filtres en cours. Seules tes chansons perso sont à envoyer ; celles qui sont déjà dans la base commune sont rangées, grisées, dans une section repliée (une chanson à deux versions propose **Voir les différences**). L’onglet Listes indique « 8 chansons dont 3 à envoyer ». Les chansons envoyées deviennent communes, les listes sont déplacées dans le groupe. **Sélectionner**, dans Mes listes, envoie des listes de la même façon.
-
-## Modifier une chanson commune
-**Enregistrer** enregistre pour toi et pour le groupe. La flèche à côté propose **Enregistrer seulement pour moi** ou **Enregistrer seulement pour le groupe** : la chanson aura alors deux versions. Le même bouton est dans l’éditeur et dans la fenêtre Infos de la chanson.
-
-## Deux versions : comparer et choisir
-- Menu ⋯ › **Perso et groupe** : comparer, fusionner, ou ne garder qu’une des deux versions.
-- Plus › Compte et groupe › **Différences groupe/perso** : toutes les chansons à deux versions d’un coup. Prends la version du groupe ou envoie la tienne.
-
-## Verrou
-Un admin peut **verrouiller** une chanson : seuls les admins la modifient. Tu peux toujours y ajouter tes annotations perso.`
+Favori, transposition, capo, ma voix et annotations perso ne partent jamais dans un groupe.`
   },
   {
     id: 'sauvegardes',
