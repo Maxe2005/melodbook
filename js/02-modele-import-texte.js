@@ -116,7 +116,7 @@ function frName(n) {
     .replace(/^interlude/i, 'Interlude')
     .replace(/^outro/i, 'Outro')
     .replace(/^intro/i, 'Intro')
-    .replace(/^pre-?chorus/i, 'Pré-refrain')
+    .replace(/^pre[- ]?chorus/i, 'Pré-refrain')
     .replace(/^verse/i, 'Couplet')
     .replace(/^chorus/i, 'Refrain')
     .replace(/^bridge/i, 'Pont')
@@ -206,8 +206,109 @@ function finishParts(parts) {
   return out;
 }
 
+/* Copie depuis Ultimate Guitar : les accords arrivent parfois en liens « [Bm](chord:Bm) » collés dans le texte,
+   chaque saut de ligne remplacé par une espace. On reconstitue les lignes « accords au-dessus des paroles » :
+   les espaces avant un lien donnent la position de l'accord (moins l'espace du saut de ligne). */
+const UGLINK = /(\s*)\[([^\]\s]{1,16})\]\(chord:[^)\s]*\)/g;
+function ugChordLinks(raw) {
+  const t = String(raw || '');
+  if (!/\]\(chord:/.test(t)) return t;
+  return t
+    .split('\n')
+    .map(line => {
+      if (!/\]\(chord:/.test(line)) return line;
+      const out = [];
+      let cur = null,
+        last = 0,
+        m;
+      const lyric = (x, more) => {
+        if (cur != null) {
+          out.push(cur);
+          cur = null;
+          x = x.replace(/^ /, '');
+        }
+        if (x.trim()) out.push(x.replace(/\s+$/, '') + (more ? ' ' : ''));
+      };
+      UGLINK.lastIndex = 0;
+      while ((m = UGLINK.exec(line))) {
+        const before = line.slice(last, m.index),
+          ws = m[1],
+          c = m[2];
+        last = UGLINK.lastIndex;
+        if (before.trim() || (cur == null && m.index > 0)) {
+          lyric(before, ws.length > 0);
+          cur = ' '.repeat(Math.max(0, ws.length - 1)) + c;
+        } else if (cur == null) cur = ws + c;
+        else cur += (ws || ' ') + c;
+      }
+      const tail = line.slice(last);
+      if (tail.trim()) lyric(tail, /\s$/.test(tail));
+      else if (cur != null) out.push(cur);
+      return out.join('\n');
+    })
+    .join('\n');
+}
+/* Lignes coupées par la largeur de la page (copie Ultimate Guitar) : une ligne de paroles longue qui finit
+   par une espace et dont la suite commence par une minuscule est recollée, accords de la suite compris.
+   Les lignes faites seulement d'espaces entre deux lignes (lignes d'accords vides) sont ignorées.
+   Seulement quand le texte porte la marque de cette copie (liens d'accords, longues lignes d'espaces). */
+function ugUnwrap(L, links) {
+  if (!links && !L.some(l => /^ {10,}$/.test(l))) return L;
+  const lyr = l => {
+    const tr = String(l || '').trim();
+    return !!tr && !isChordLine(l) && !secHead(tr) && !isGrid(l) && !isTab(l) && !CHORD_DEF.test(tr);
+  };
+  const low = l => /^\s*[a-zà-ÿœ]/.test(l || '');
+  const lead = l => l.match(/^\s*/)[0].length;
+  const place = arr => {
+    let s = '';
+    for (const x of arr.sort((a, b) => a.p - b.p))
+      s = s.padEnd(s.length ? Math.max(x.p, s.length + 1) : x.p) + x.c;
+    return s;
+  };
+  const o = [];
+  for (let i = 0; i < L.length; i++) {
+    if (/^ {4,}$/.test(L[i]) && o.length && o[o.length - 1].trim() && L[i + 1] && L[i + 1].trim()) continue;
+    o.push(L[i]);
+  }
+  for (let i = 0; i < o.length; i++) {
+    const l = o[i];
+    if (!lyr(l) || !/\S\s+$/.test(l) || l.trim().length < 30 || /[.!?]\s*$/.test(l)) continue;
+    const base = l.replace(/\s+$/, '') + ' ';
+    if (lyr(o[i + 1]) && low(o[i + 1])) {
+      o[i] = base + o[i + 1].trim() + (/\s$/.test(o[i + 1]) ? ' ' : '');
+      o.splice(i + 1, 1);
+      i--;
+      continue;
+    }
+    if (o[i + 1] && isChordLine(o[i + 1]) && lyr(o[i + 2]) && low(o[i + 2])) {
+      const d = lead(o[i + 2]),
+        txt = base + o[i + 2].trimStart(),
+        end = txt.replace(/\s+$/, '').length,
+        lastW = txt.slice(0, end).search(/\S+$/),
+        add = chordsAt(o[i + 1]).map(x => {
+          const p = Math.max(base.length, base.length + x.p - d);
+          return { p: p >= end ? Math.max(base.length, lastW) : p, c: x.c };
+        }),
+        pc = i > 0 && isChordLine(o[i - 1]);
+      const cl = place([...(pc ? chordsAt(o[i - 1]) : []), ...add]);
+      if (pc) {
+        o[i - 1] = cl;
+        o[i] = txt;
+        o.splice(i + 1, 2);
+        i--;
+      } else {
+        o[i] = cl;
+        o[i + 1] = txt;
+        o.splice(i + 2, 1);
+      }
+    }
+  }
+  return o;
+}
+
 /* Import « texte brut » : accords au-dessus des paroles (format UG) */
-function fromPlain(raw) {
+function fromPlain(raw, ugLinks) {
   let t = String(raw || '')
     .replace(/\r/g, '')
     .replace(/\[\/?(ch|tab)\]/gi, '')
@@ -240,6 +341,7 @@ function fromPlain(raw) {
       L.shift();
     }
   }
+  L = ugUnwrap(L, ugLinks);
   const parts = [];
   let cur = null;
   const ens = () => {
@@ -1284,7 +1386,9 @@ function nextTodo(ex) {
     )[0];
 }
 function parseAny(raw) {
-  const r = looksChordPro(raw) ? fromChordPro(raw) : fromPlain(raw);
+  const links = /\]\(chord:/.test(String(raw || ''));
+  if (links) raw = ugChordLinks(raw);
+  const r = looksChordPro(raw) ? fromChordPro(raw) : fromPlain(raw, links);
   chordOnlyToBars(r.parts);
   const link = r.meta.src || (String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i) || [''])[0];
   const ug = ugFromUrl(link);

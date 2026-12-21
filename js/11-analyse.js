@@ -598,6 +598,8 @@ function anLineLabel(l) {
   );
 }
 const anCut = (x, n = 30) => (x.length > n ? x.slice(0, n) + '…' : x);
+/* Le groupe (lignes a à b exclues) est-il tout le contenu de la partie, à part des lignes vides ? */
+const anWhole = (L, a, b) => L.every((x, j) => (j >= a && j < b) || (x.k === 'l' && lineEmpty(x)));
 function anRepeats(s) {
   const out = [];
   s.parts.forEach((p, pi) => {
@@ -634,7 +636,24 @@ function anRepeats(s) {
           if (!eq) break;
           k++;
         }
-        if (k) {
+        if (anWhole(L, i, i + B * (k + 1))) {
+          /* Le groupe (avec ses copies éventuelles) est toute la partie : la répétition va sur la partie */
+          const tot = (p.rep || 1) * (l.brep + k);
+          out.push({
+            k: 'rep',
+            sev: 0,
+            mode: 'whole',
+            pi,
+            li: i,
+            L: B,
+            n: k + 1,
+            tot,
+            title: `Toute la partie ${p.name} se répète`,
+            txt: k
+              ? `Le groupe de ${B} lignes ×${l.brep} est recopié juste après et rien d’autre n’est dans la partie. Garder un seul exemplaire et jouer la partie ×${tot}.`
+              : `Le groupe de ${B} lignes ×${l.brep} forme toute la partie. Mettre la répétition sur la partie (×${tot}).`
+          });
+        } else if (k) {
           out.push({
             k: 'rep',
             sev: 0,
@@ -706,6 +725,20 @@ function anRepeats(s) {
             tot,
             title: `« ${anCut(anLineLabel(l))} » ${k} fois d’affilée`,
             txt: `Dans ${p.name}, ligne${k > 1 ? 's' : ''} ${i + 1} à ${i + k}. Garder une seule ligne jouée ×${tot}.`
+          });
+        } else if (anWhole(L, i, i + B * k)) {
+          const tot = (p.rep || 1) * k;
+          out.push({
+            k: 'rep',
+            sev: 0,
+            mode: 'whole',
+            pi,
+            li: i,
+            L: B,
+            n: k,
+            tot,
+            title: `Toute la partie ${p.name} se répète`,
+            txt: `Les lignes ${i + 1} à ${i + B} (« ${anCut(anLineLabel(l), 24)} »…) sont recopiées ${k} fois et rien d’autre n’est dans la partie. Garder un seul exemplaire et jouer la partie ×${tot}.`
           });
         } else
           out.push({
@@ -1155,7 +1188,7 @@ function anModal() {
           else if (x.k === 'mod')
             act = `<button class="btn acc" data-a="anfix" data-i="${i}">Ajouter le repère ${esc(kd(x.toKey))}${x.back ? ` (et retour en ${esc(kd(x.back.key))})` : ''}</button>`;
           else if (x.k === 'rep')
-            act = `<button class="btn acc" data-a="anfix" data-i="${i}">${x.mode === 'grpx' ? 'Passer à ×' + x.nb : 'Regrouper en ×' + (x.mode === 'grp' ? x.n : x.tot)}</button>`;
+            act = `<button class="btn acc" data-a="anfix" data-i="${i}">${x.mode === 'grpx' ? 'Passer à ×' + x.nb : x.mode === 'whole' ? 'Jouer la partie ×' + x.tot : 'Regrouper en ×' + (x.mode === 'grp' ? x.n : x.tot)}</button>`;
           else if (x.k === 'name')
             act = `<button class="btn acc" data-a="anfix" data-i="${i}">Renommer en ${esc(x.nm)}</button>`;
           const T = x.k === 'typo' || x.k === 'inc' ? trT(x.title) : x.title;
@@ -1220,6 +1253,14 @@ async function anApply(i) {
         f.brep = x.n;
         L.splice(x.li + x.L, x.L * (x.n - 1));
         msg = x.L + ' lignes regroupées ×' + x.n;
+      } else if (x.mode === 'whole') {
+        /* Le groupe forme toute la partie : un seul exemplaire, la répétition passe sur la partie */
+        const keep = L.slice(x.li, x.li + x.L);
+        delete keep[0].blk;
+        delete keep[0].brep;
+        s.parts[x.pi].lines = keep;
+        s.parts[x.pi].rep = x.tot;
+        msg = 'Partie jouée ×' + x.tot;
       } else if (x.mode === 'grpx') {
         f.brep += x.extra;
         L.splice(x.li + x.L, x.L * x.extra);
