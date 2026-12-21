@@ -288,7 +288,7 @@ function stoLeft() {
 async function stoGoOnline() {
   if (DB.online) return;
   if (!DB.db) return toast('Stockage de l’appareil indisponible');
-  if (!CL.user) return toast('Connecte-toi d’abord : Plus › Compte et groupe');
+  if (!CL.user) return toast('Connecte-toi d’abord : Plus › Compte et groupes');
   if (!navigator.onLine)
     return toast('Pas de réseau : il faut une synchro complète avant de changer de mode');
   modal(
@@ -308,7 +308,7 @@ async function stoGoOnline() {
       .filter(Boolean)
       .join(' et ');
     modal(
-      `<h2>Pas encore</h2><p class="mq">${esc(what)} d’abord.</p><p class="sm">Ils ne sont pas en ligne : en passant en mode en ligne seulement, ils seraient perdus. ${cf ? 'Ouvre les chansons à fusionner depuis Plus › Compte et groupe. ' : ''}Tu peux aussi exporter un fichier de sauvegarde avant de continuer.</p><div class="row stomb"><button class="btn" data-a="mclose">Annuler</button><button class="btn acc" data-a="stoexp">${ic('download')}Exporter une sauvegarde</button><button class="btn dan" data-a="stogo2" id="stogo2" hidden>Continuer quand même</button></div>`
+      `<h2>Pas encore</h2><p class="mq">${esc(what)} d’abord.</p><p class="sm">Ils ne sont pas en ligne : en passant en mode en ligne seulement, ils seraient perdus. ${cf ? 'Ouvre les chansons à fusionner depuis Plus › Compte et groupes. ' : ''}Tu peux aussi exporter un fichier de sauvegarde avant de continuer.</p><div class="row stomb"><button class="btn" data-a="mclose">Annuler</button><button class="btn acc" data-a="stoexp">${ic('download')}Exporter une sauvegarde</button><button class="btn dan" data-a="stogo2" id="stogo2" hidden>Continuer quand même</button></div>`
     );
     return;
   }
@@ -424,7 +424,7 @@ function stoReload(resume) {
   location.reload();
 }
 
-/* ---------- Plus › Compte et groupe › Données sur cet appareil ---------- */
+/* ---------- Plus › Compte et groupes › Données sur cet appareil ---------- */
 function stoPrefHTML() {
   if (!CLOUD_ON || !CL.user || !DB.db) return '<div id="stocard" hidden></div>';
   const on = DB.online,

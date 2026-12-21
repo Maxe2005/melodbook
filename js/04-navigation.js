@@ -22,6 +22,7 @@ function show(v, fromPop) {
   if (S.view === 'mset' && v !== 'mset') S.moreY = scrollY;
   // la page principale de Plus oublie la sous-page ouverte
   if (v === 'more') S.moreSec = null;
+  if (typeof GP !== 'undefined' && v !== 'mset') GP.open = null;
   if (v !== 'song') {
     stopScroll();
     S.tools = false;

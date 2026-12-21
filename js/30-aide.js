@@ -286,9 +286,9 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
     corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
 
 ## Se connecter
-Plus › Compte et groupe › **Se connecter avec Google**.
+Plus › Compte et groupes › **Se connecter avec Google**.
 
-[[Ouvrir Compte et groupe|msec:compte]]
+[[Ouvrir Compte et groupes|msec:compte]]
 
 ## Demande d’accès
 La première fois qu’un compte se connecte, l’app envoie une **demande d’accès** à l’administrateur de Mélod’Book. En attendant sa réponse, la carte Synchronisation affiche « Demande d’accès en attente » et l’app marche normalement sur l’appareil : tes chansons y restent, sans synchronisation, sans groupes ni catalogue.
@@ -314,7 +314,7 @@ Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, l
 La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors ligne ». **Synchroniser** relance une comparaison complète.
 
 ## Données sur cet appareil
-Connecté, Plus › Compte et groupe propose deux modes, propres à chaque appareil :
+Connecté, Plus › Compte et groupes propose deux modes, propres à chaque appareil :
 - **Complètes** (par défaut) : tout est sur l’appareil et l’app marche sans réseau. C’est le bon choix pour le téléphone et la tablette de scène.
 - **En ligne seulement** : rien n’est gardé sur l’appareil. Tes chansons et tes listes sont lues en ligne à chaque ouverture, puis gardées en mémoire. Pratique sur un ordinateur d’édition ou un appareil emprunté. Une petite icône nuage le rappelle en haut de la recherche.
 
@@ -328,16 +328,32 @@ Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S�
 
 À la première connexion sur un ordinateur, une carte propose de choisir.
 
-[[Ouvrir Compte et groupe|msec:compte]]`
+[[Ouvrir Compte et groupes|msec:compte]]`
   },
   {
     id: 'groupe',
     titre: 'Groupes',
-    mots: 'groupe groupes melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0',
-    corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel.
+    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0',
+    corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel. Tu peux faire partie de plusieurs groupes.
 
-## Pour l’instant
-Les groupes arrivent dans une prochaine mise à jour : création, membres et sélecteur d’espace. En attendant, l’app fonctionne comme une app perso : toutes tes chansons et toutes tes listes sont à toi.
+## Créer un groupe
+Connecté, avec ton compte accepté : Plus › Compte et groupes › **Créer un groupe**. Donne-lui un nom : tu en es le propriétaire et l’administrateur.
+
+[[Ouvrir Compte et groupes|msec:compte]]
+
+## Inviter des personnes
+Touche le groupe pour ouvrir sa page, puis **Inviter** : saisis l’adresse e-mail de la personne et choisis son rôle. Elle n’a rien à accepter : le groupe apparaît chez elle à sa prochaine connexion, à condition que son compte Mélod’Book soit accepté.
+
+## Les rôles
+- **Lecteur** : lit les chansons et les listes du groupe, et peut les copier dans son espace perso. Il ne modifie rien.
+- **Éditeur** : lit, ajoute et modifie les chansons et les listes du groupe. Il ne supprime pas de chanson et ne verrouille pas.
+- **Administrateur** : tout ce que fait un éditeur, plus supprimer et verrouiller des chansons, inviter, changer le rôle des membres et les retirer.
+- **Propriétaire** : l’administrateur qui a créé le groupe. Il ne peut pas être retiré.
+
+Un administrateur change un rôle depuis la liste des membres de la page du groupe, ou touche **Retirer** pour exclure quelqu’un : son accès en ligne est coupé tout de suite. Les chansons déjà reçues sur son appareil ne peuvent pas être reprises à distance.
+
+## Choisir l’espace dans la recherche
+Dès que tu fais partie d’un groupe, des pastilles apparaissent en haut de la recherche : **Tout**, **Perso**, chaque groupe, puis **Officiel** quand le catalogue n’est pas vide. Elles filtrent les résultats ; ton choix est retenu sur l’appareil.
 
 ## Ce qu’est devenu Mélod’IMT
 Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions). Une sauvegarde complète d’avant le passage est dans Plus › Sauvegardes.

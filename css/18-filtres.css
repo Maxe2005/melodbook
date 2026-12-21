@@ -482,6 +482,9 @@ html[data-lay='phone'] body.sb #v-search .spbar > .sppanel {
 html[data-lay='phone'] body.sb #v-search .spbar > .spmode {
   order: 2;
 }
+html[data-lay='phone'] body.sb #v-search .spbar > .spspace {
+  order: 2;
+}
 html[data-lay='phone'] body.sb #v-search .spbar > .sppills {
   order: 3;
   margin-bottom: 6px;
@@ -568,4 +571,39 @@ html[data-lay='phone'] #modal .card.gscard > .gsres {
   min-height: 0;
   max-height: none;
   flex-shrink: 1;
+}
+
+/* sélecteur d'espace de la recherche (specs 5.0, § 5.1) */
+.spspace:empty {
+  display: none;
+}
+.spsp {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 0 8px;
+  scrollbar-width: none;
+}
+.spsp button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  color: var(--ink);
+  font-size: 14px;
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spsp button.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #1b1530;
+  font-weight: 600;
+}
+html[data-lay='phone'] body.sb #v-search .spsp {
+  padding: 0 0 6px;
 }

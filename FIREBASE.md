@@ -41,7 +41,8 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   - **un groupe** (`gid`, `[a-z0-9]{3,20}`) : `groups/{gid}/songs/{id}` et `…/lists/{id}`, partagées par
     ses membres ; `groups/officiel` est le catalogue.
   `LIBS` = `['me', …groupes connus]` (`clSetGroups(gids)` dans `js/22-synchro.js` : la découverte des
-  groupes arrive avec ES2). Tout l'état de synchro (bases, `su`, index `rx`, paquets, meta `cb:lb:…`) est
+  groupes vient d'ES2 ; la page Groupes d'ES3, `js/25-groupe.js`, crée et modifie `groups/{gid}` : création par le
+  propriétaire, puis nom, `m` et `emails` par un admin, dans une transaction, sans nouvelle règle). Tout l'état de synchro (bases, `su`, index `rx`, paquets, meta `cb:lb:…`) est
   indexé par espace.
 - Chaque document vaut `{ j: JSON, u: date de modification, d: supprimée ?, p: date de la version remplacée,
   by: adresse de l'auteur, lk?: verrou, su: date du serveur }`. Le JSON n'a pas la date (elle est dans `u`)
