@@ -499,9 +499,10 @@ const ok = (c, m) => {
   // un groupe retiré n'est plus écouté
   await C.evaluate(() => clSetGroups([]));
   a = await C.evaluate(() => [LIBS.join(','), CL.grps.size, S.songs.has('k1')]);
+  // le catalogue (CO1) reste pour un compte accepté : seuls les groupes partent
   ok(
-    a[0] === 'me' && a[1] === 0 && a[2],
-    'clSetGroups([]) : plus d’écoute, les chansons restent sur l’appareil'
+    a[0] === 'me,officiel' && a[1] === 1 && a[2],
+    'clSetGroups([]) : plus d’écoute des groupes (le catalogue reste), les chansons restent sur l’appareil'
   );
 
   const errs = [...A.errs, ...B.errs, ...C.errs].filter(

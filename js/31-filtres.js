@@ -436,7 +436,7 @@ function spUpdate(P) {
    Il filtre la recherche et choisit la version de chaque famille (famVersion, js/08-chanson.js) : une ligne par
    famille ; il donne aussi la cible d'enregistrement d'une chanson ouverte hors d'une liste (§ 6.1, saveTgt). */
 function spaceChoices() {
-  const G = LIBS.slice(1)
+  const G = grpLibs()
     .filter(g => grpIn(g) && !(CL.grps.get(g).data || {}).del)
     .map(g => [g, spName(g)])
     .sort((x, y) => x[1].localeCompare(y[1], 'fr', { sensitivity: 'base' }));
