@@ -1,6 +1,6 @@
 # Fiche projet — Mélod’Book
 
-Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **5.00** (21 décembre 2026), vague 5.0 (fondations : ES1 modèle d'espaces et migration, ES2 comptes, rôles et règles, ES3 page Groupes et sélecteur d'espace). Suite : vague 5.1 (adaptations, AD1 à AD3).
+Fiche de référence pour reprendre le travail dans une nouvelle conversation. À jour à la version **5.01** (21 décembre 2026), vague 5.0 (fondations : ES1 modèle d'espaces et migration, ES2 comptes, rôles et règles, ES3 page Groupes et sélecteur d'espace) et vague 5.1 (adaptations : AD1 version ouverte et cible d'enregistrement, AD2 copier, suivre, déplacer, provenance, listes, AD3 nouvelle version de la source, propositions, boîte de réception). Aucun changement de `firestore.rules` depuis la 5.00.
 
 > **Specs 5.0, ES1 (modèle d'espaces et migration locale) :** chansons `sp`, `fam`, `up`, `from`, `cp`, `ctb` ; adaptations `fam__espace` ; renvois `{ ref: { s, id } }` ; bibliothèques dynamiques (`LIBS`, `clSetGroups`) ; couche perso par famille (`S.perso`, champ `perso` en ligne) ; listes `sp`, `lab`, familles dans `songIds` (`listSong`) ; migration `mig5` (tout devient perso, sauvegarde `bk5`) ; plus de bascule Perso | Groupe ni d'écrans Mélod'IMT. ES3 (page Groupes, sélecteur d'espace) : voir ci-dessous.
 >
