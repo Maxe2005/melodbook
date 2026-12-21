@@ -211,18 +211,18 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const p = S.songs.get('p1');
     p.title = 'Perso modifiée';
     await saveSong(p);
-    const o = S.songs.get('oa');
-    o.title = 'Catalogue modifié';
+    const o = S.songs.get('gb');
+    o.title = 'Groupe modifiée';
     await saveSong(o);
   });
   await page.waitForTimeout(300);
   d = await disk(page);
   const pk = d.pending.map(e => e.k + ':' + e.id);
   ok(
-    pk.includes('s:oa') && !pk.includes('s:p1'),
+    pk.includes('s:gb') && !pk.includes('s:p1'),
     'file d’envoi : la chanson en mémoire y entre, la perso non'
   );
-  ok(!d.songs.includes('oa'), 'chanson du catalogue modifiée : toujours pas sur le disque');
+  ok(!d.songs.includes('gb'), 'chanson du groupe modifiée : toujours pas sur le disque');
   await page.evaluate(async () => {
     await delSong('ga');
   });
@@ -231,7 +231,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await page.reload();
   await page.waitForTimeout(800);
   ok(
-    await page.evaluate(() => S.songs.get('oa') && S.songs.get('oa').title === 'Catalogue modifié'),
+    await page.evaluate(() => S.songs.get('gb') && S.songs.get('gb').title === 'Groupe modifiée'),
     'redémarrage : la modification en attente est remise en mémoire'
   );
 
