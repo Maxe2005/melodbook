@@ -50,6 +50,14 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   retiré (groupes effacés, perso intact), deuxième compte sur le même appareil, compte déjà synchronisé avant la
   5.02. Captures dans `CAP` (`/tmp/cp1`). Les autres tests activent la synchro perso d'office (`psCheck` remplacé
   dans leur `signIn`).
+- `node tests/o1-groupes.js` : mode « en ligne seulement » étendu aux groupes et au catalogue (specs 5.0, § 9.4 ;
+  § 10.1 pour le catalogue en mode Complètes), sans émulateur : stockage mixte par élément dans chaque mode
+  (groupes seulement, tout, Complètes sans le catalogue), chansons gardées (listes, renvois, ouvertes ces 30 jours),
+  bases et copies en ligne en mémoire, meta › cloud filtrée, file d'envoi, bascules aller et retour.
+- `node tests/o1-groupes-synchro.js` : le même mode avec l'émulateur et les vraies règles : passage en ligne seulement
+  sans synchro perso (récapitulatif), groupe relu en entier, chansons gardées sur le disque, suppression en ligne
+  d'une chanson gardée suivie (jamais renvoyée), modification envoyée, ouverture sans serveur. Captures dans `CAP`
+  (`/tmp/o1g`).
 - `node tests/co2a-admin.js` : CO2a (specs 5.0, § 10.3, 10.4, 4 D16) avec les vraies règles : onglets de l'Administration, compte
   en détail (profil, chansons et listes lues sans rien garder sur l'appareil, historique, renvoi), groupes (liste complète
   pour le super admin, membres, contenus), secours (changer le propriétaire, supprimer en deux temps), règles (journal

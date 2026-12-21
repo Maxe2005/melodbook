@@ -565,9 +565,11 @@ function plusState() {
 /* ligne Stockage : la tâche O1 (mode en ligne seulement) la complète */
 let STORE_MO = null;
 function storeLine() {
-  if (DB.online)
+  if (STO.mode !== 'full')
     return (
-      'En ligne seulement : rien n’est gardé sur ' +
+      (DB.online
+        ? 'En ligne seulement : rien de perso n’est gardé sur '
+        : 'En ligne seulement pour les groupes et le catalogue : ta bibliothèque perso reste sur ') +
       DEVICE +
       (STO.pend.size ? ' · ' + plural(STO.pend.size, 'modification') + ' en attente' : '')
     );

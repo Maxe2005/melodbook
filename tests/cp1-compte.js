@@ -3,7 +3,7 @@
    profil, désactivation avec effacement de la copie en ligne par lots (interrompu puis repris au redémarrage, boîte
    de réception jamais touchée), deuxième compte sur le même appareil (question reposée, rien d'envoyé), compte que l'appareil
    synchronisait déjà (synchro gardée sans question), accès retiré (groupes effacés, perso intact), mode « en ligne
-   seulement » refusé sans synchro perso. Vraies règles. Mêmes prérequis que tests/vg1-groupes.js. Captures dans
+   seulement » limité aux groupes et au catalogue sans synchro perso. Vraies règles. Mêmes prérequis que tests/vg1-groupes.js. Captures dans
    CAP (/tmp/cp1). */
 const fs = require('fs');
 const path = require('path');
@@ -233,9 +233,10 @@ const pwIn = (page, k) =>
   await tel.waitForTimeout(3000);
   ok((await count('users/' + annUid + '/songs')) === 0, 'désactivée : une nouvelle chanson ne part pas');
 
-  // ---- 4. mode en ligne seulement refusé sans synchro perso
+  // ---- 4. sans synchro perso, le mode en ligne seulement ne concerne que les groupes et le catalogue (§ 9.4)
   await tel.evaluate(() => stoGoOnline());
-  ok((await tel.textContent('#toast')).includes('Synchroniser ma bibliothèque perso'), 'en ligne seulement : il faut la synchro perso');
+  ok(await waitFor(tel, () => /Passer en ligne seulement/.test(($('#modal') || document.body).textContent) && /bibliothèque perso reste/.test(document.body.textContent), null, 30000), 'en ligne seulement sans synchro perso : groupes et catalogue seulement, la perso reste');
+  await tel.evaluate(() => closeModal());
 
   // ---- 5. accès retiré : comme une exclusion de tous les groupes
   await W(f => setDoc(doc(f, 'access', annUid), { ok: false, email: 'ann@test.fr', u: 2 }));
