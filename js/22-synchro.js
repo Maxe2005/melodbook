@@ -560,6 +560,28 @@ function clAccStop() {
   CL.discOk = false;
   for (const g of CL.grps.values()) g.st = '?';
 }
+/* journal (specs 5.0, § 10.4) : log/{auto} = { k, g?, fam?, by, n, txt, u }, lu par le super admin seul (Administration
+   › Journal). Écrit par l'app pour les opérations sensibles : création et suppression de groupe, changement de rôle,
+   exclusion, transfert de propriété, secours du super admin (CO2a) ; publication, acceptation au catalogue et
+   restauration s'y ajoutent (CO1, CO2b). Au mieux : une opération faite hors ligne n'est pas journalisée (toutes
+   ces opérations se font en ligne). o = { g?, fam?, n?, txt? } ; ne lève jamais d'erreur. */
+async function logAdd(k, o = {}) {
+  if (!CL.user || !CL.fs || CL.acc !== 'ok' || !navigator.onLine) return false;
+  const cut = (v, n) => String(v == null ? '' : v).slice(0, n),
+    d = { k: cut(k, 30), by: String(CL.user.email || '').toLowerCase(), u: Date.now() };
+  if (o.g) d.g = cut(o.g, 40);
+  if (o.fam) d.fam = cut(o.fam, 200);
+  if (o.n) d.n = cut(o.n, 100);
+  if (o.txt) d.txt = cut(o.txt, 2000);
+  try {
+    await CL.fs.collection('log').add(d);
+    clCount(0, 1);
+    return true;
+  } catch (e) {
+    console.warn('journal', e && e.code);
+    return false;
+  }
+}
 /* super admin : demandes d'accès en attente, comptées à l'ouverture de l'app en ligne (pastille) */
 function clReqCount() {
   if (!isSuperUser() || !navigator.onLine) return;
@@ -755,23 +777,6 @@ function clGroupOut(gid) {
   CL.gdoc.delete(gid);
   clOpenDone();
   clRefresh();
-}
-/* journal des opérations sensibles (specs 5.0, § 10.4) : log/{id} = { k, g?, fam?, by, n?, txt?, u }, lu par le
-   super admin seulement (Administration › Journal) ; une écriture refusée ou hors ligne est seulement notée */
-function logAdd(k, o) {
-  if (!CL.user || !CL.fs || CL.acc !== 'ok') return;
-  const me = ((CL.user && CL.user.email) || '').toLowerCase(),
-    n = String(CL.user.displayName || '').trim().slice(0, 100),
-    d = { k: String(k).slice(0, 30), by: me, u: Date.now() };
-  if (n) d.n = n;
-  for (const f of ['g', 'fam', 'txt']) if (o && typeof o[f] === 'string' && o[f]) d[f] = o[f].slice(0, f === 'txt' ? 2000 : f === 'g' ? 40 : 200);
-  CL.fs
-    .collection('log')
-    .add(d)
-    .then(
-      () => clCount(0, 1),
-      e => console.warn('journal', e && e.code)
-    );
 }
 /* rôle dans un espace (§ 3.3 et 4) : 'a' administrateur, 'e' éditeur, 'r' lecteur, '' aucun.
    « me » : tous les droits. « officiel » : administrateur pour le super admin, lecteur pour les autres.

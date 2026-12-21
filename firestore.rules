@@ -20,7 +20,7 @@ rules_version = '2';
 // supprime une chanson (pierre tombale), verrouille, change les membres ; le propriétaire (owner, toujours
 // administrateur) transfère la propriété et supprime le groupe. Un groupe marqué del (en cours de suppression)
 // n'est plus lu ni écrit que par son propriétaire, pour le ménage. Secours (D16) : le super admin peut changer le
-// propriétaire (vers un admin du groupe) ou supprimer un groupe, sans en être membre.
+// propriétaire (vers un admin du groupe) ou supprimer un groupe (del: true, ménage, puis document), sans en être membre.
 //
 // Rien ne change pour les documents : { j, u, d, p, by, lk?, su } ; une écriture doit dire quelle version en
 // ligne elle remplace (p), porter la date du serveur (su) ; historique …/songs/{id}/h/{date} ; paquets de
@@ -246,10 +246,13 @@ service cloud.firestore {
         && request.resource.data.emails == [me()]
         && !('del' in request.resource.data);
       allow update: if ok() && (
-        // secours du super admin : nouveau propriétaire, choisi parmi les admins du groupe
-        (isSuper()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner', 'u'])
-          && resource.data.m.get(request.resource.data.owner, '') == 'a')
+        // secours du super admin (D16) : nouveau propriétaire, choisi parmi les admins du groupe ; ou le marquage
+        // del: true (premier temps de la suppression, comme pour le propriétaire : le ménage suit)
+        (isSuper() && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner', 'u'])
+            && resource.data.m.get(request.resource.data.owner, '') == 'a')
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['del', 'u'])
+            && request.resource.data.del == true)))
         || (verified() && resource.data.get('del', false) != true && (
           // un admin : nom, membres, rôles ; le propriétaire seul peut se choisir un successeur (un admin)
           (amAdmin(resource.data) && okGroup(request.resource.data)
