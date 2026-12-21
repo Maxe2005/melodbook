@@ -42,7 +42,7 @@ const A = {
   },
   lopts: () => {
     modal(
-      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${((S.lists.get(S.curList) || {}).songIds || []).some(id => S.songs.has(id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}${inGroup() && !isGrp(S.lists.get(S.curList)) ? `<button class="mi" data-a="ltogrp">${ic('share')}Envoyer dans ${esc(GROUP.name)}</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${((S.lists.get(S.curList) || {}).songIds || []).some(id => listSong(S.lists.get(S.curList), id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltog: () => {
@@ -678,14 +678,16 @@ const A = {
     const l = S.lists.get(b.dataset.id),
       s = S.songs.get(S.addId) || cur();
     if (!l || !s) return;
-    l.songIds = l.songIds.includes(s.id) ? l.songIds.filter(x => x !== s.id) : [...l.songIds, s.id];
+    // une liste contient des familles (specs 5.0, § 2.5)
+    const fam = s.fam || famOf(s.id);
+    l.songIds = l.songIds.includes(fam) ? l.songIds.filter(x => x !== fam) : [...l.songIds, fam];
     saveList(l);
     S.mdraw && S.mdraw();
   },
   msong: b => {
     const l = S.lists.get(S.curList);
     if (!l) return;
-    const id = b.dataset.id;
+    const id = famOf(b.dataset.id);
     l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
     saveList(l);
     S.mdraw && S.mdraw();
@@ -739,14 +741,8 @@ const A = {
       async () => {
         const curS = cur();
         await addVersion(curS);
-        // la version restaurée garde la place de la chanson (perso, groupe, commune) et sa couche personnelle
-        const s = normalizeSong({
-          ...v.snap,
-          id: curS.id,
-          scope: curS.scope,
-          twin: curS.twin,
-          lock: curS.lock
-        });
+        // la version restaurée garde la place de la chanson (espace, source, verrou) et sa couche personnelle
+        const s = normalizeSong({ ...v.snap, ...spKeep(curS) });
         clPersoApply(s, clPersoOf(curS));
         await saveSong(s);
         rSong();
@@ -769,7 +765,7 @@ const A = {
         } catch (e) {}
         const s =
           snap &&
-          normalizeSong({ ...snap, id: curS.id, scope: curS.scope, twin: curS.twin, lock: curS.lock });
+          normalizeSong({ ...snap, ...spKeep(curS) });
         if (!s) return toast('Version illisible');
         await addVersion(curS);
         clPersoApply(s, clPersoOf(curS));
@@ -782,10 +778,15 @@ const A = {
   },
   dupsong: async () => {
     closeModal();
-    const s = clone(strip(cur()));
+    const s0 = cur(),
+      s = clone(strip(s0));
+    // dupliquer en nouvelle chanson : une nouvelle famille, perso, sans lien actif ni verrou ; la
+    // provenance est gardée (specs 5.0, § 1 et 2.2)
     s.id = 's' + gid();
-    s.scope = 'p'; // une copie est toujours perso, sans lien ni verrou
-    delete s.twin;
+    s.fam = s.id;
+    s.sp = 'me';
+    s.from = { s: s0.sp || 'me', id: s0.id, u: +s0.updated || 0 };
+    delete s.up;
     delete s.lock;
     s.title += ' (copie)';
     s.created = Date.now();
@@ -797,17 +798,20 @@ const A = {
     const s = cur();
     ask(
       isGrp(s)
-        ? `Supprimer « ${s.title} » de ${GROUP.name} ? Elle disparaîtra pour tous les membres du groupe.`
+        ? `Supprimer « ${s.title} » du groupe ? Elle disparaîtra pour tous ses membres.`
         : `Supprimer « ${s.title} » ? Cette action est définitive.`,
       'Supprimer',
       async () => {
-        const id = s.id;
+        const id = s.id,
+          fam = s.fam || famOf(id);
         await delSong(id);
-        for (const l of S.lists.values())
-          if (l.songIds.includes(id)) {
-            l.songIds = l.songIds.filter(x => x !== id);
-            saveList(l);
-          }
+        // les listes perdent la famille si plus aucune de ses versions n'est sur l'appareil
+        if (![...S.songs.values()].some(x => x.fam === fam))
+          for (const l of S.lists.values())
+            if (l.songIds.includes(fam)) {
+              l.songIds = l.songIds.filter(x => x !== fam);
+              saveList(l);
+            }
         S.hist = S.hist.filter(h => h.id !== id);
         saveMeta('history', S.hist);
         closeTab(id);
@@ -822,7 +826,7 @@ const A = {
       $('#nl').focus();
       return;
     }
-    const l = newList(n, b && b.dataset.g === '1' && inGroup());
+    const l = newList(n, 'me');
     saveList(l);
     $('#nl').value = '';
     S.curList = l.id;
@@ -835,26 +839,29 @@ const A = {
   laddsongs: () => addSongsModal(),
   lplay: () => {
     const l = S.lists.get(S.curList);
-    const i = l.songIds.findIndex(id => S.songs.has(id));
-    if (i >= 0) openSong(l.songIds[i], { id: l.id, idx: i });
+    const i = l.songIds.findIndex(id => listSong(l, id));
+    if (i >= 0) openSong(listSong(l, l.songIds[i]).id, { id: l.id, idx: i });
   },
   lopen: b => {
     const l = S.lists.get(S.curList),
-      i = +b.dataset.i;
-    openSong(l.songIds[i], { id: l.id, idx: i });
+      i = +b.dataset.i,
+      s = listSong(l, l.songIds[i]);
+    if (s) openSong(s.id, { id: l.id, idx: i });
   },
   lgo: b => {
     const c = S.listCtx,
       l = S.lists.get(c.id),
       i = +b.dataset.i;
-    const pinned = S.tabs.find(t => t.id === S.cur && t.pin);
-    openSong(l.songIds[i], { id: l.id, idx: i });
+    const pinned = S.tabs.find(t => t.id === S.cur && t.pin),
+      s = listSong(l, l.songIds[i]);
+    if (!s) return;
+    openSong(s.id, { id: l.id, idx: i });
     if (pinned) S.listCtx = { id: l.id, idx: i };
   },
   lsmenu: b => {
     const l = S.lists.get(S.curList),
       i = +b.dataset.i,
-      so = S.songs.get(l.songIds[i]),
+      so = listSong(l, l.songIds[i]),
       n = l.songIds.length;
     modal(
       `<h2>${esc(so ? so.title : 'Chanson')}</h2>${i > 0 ? `<button class="mi" data-a="ltop" data-i="${i}">${ic('up')}Monter tout en haut</button>` : ''}${i < n - 1 ? `<button class="mi" data-a="lbot" data-i="${i}">${ic('down')}Descendre tout en bas</button>` : ''}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
@@ -883,7 +890,7 @@ const A = {
   lrm: b => {
     const l = S.lists.get(S.curList),
       i = +b.dataset.i,
-      so = S.songs.get(l.songIds[i]);
+      so = listSong(l, l.songIds[i]);
     ask(
       `Retirer « ${so ? so.title : 'cette chanson'} » de la liste « ${l.name} » ? La chanson reste dans ton Mélod’Book.`,
       'Retirer',
@@ -945,26 +952,7 @@ const A = {
       show(id && S.songs.has(id) ? 'song' : 'search');
     }
   },
-  esave: () => {
-    E.gscope = null;
-    saveEditor();
-  },
-  /* bouton Enregistrer partagé (§ 7.1) : la flèche et son menu */
-  esavearr: b => {
-    const m = b.parentNode.querySelector('.splm');
-    if (!m) return;
-    m.hidden = !m.hidden;
-    b.setAttribute('aria-expanded', String(!m.hidden));
-  },
-  esavev: b => {
-    if (!E) return;
-    E.gscope = b.dataset.v;
-    if (b.dataset.src === 'infosave') {
-      E.info = false;
-      closeModal();
-    }
-    saveEditor();
-  },
+  esave: () => saveEditor(),
   infoopen: () => {
     if (!E) {
       const s = cur();
@@ -975,7 +963,6 @@ const A = {
     infoShow();
   },
   infosave: () => {
-    E.gscope = null;
     E.info = false;
     closeModal();
     saveEditor();

@@ -84,13 +84,14 @@ async function stoWipeDisk() {
 /* après la lecture de meta › cloud (js/22-synchro.js) : pas de base, lecture complète ; les bases des
    éléments en attente sont reprises de la file */
 function stoBootMeta() {
-  CL.meta.b = { me: { s: {}, l: {} }, g: { s: {}, l: {} } };
+  CL.meta.b = newB();
   CL.meta.su = newSU();
   CL.meta.rx = newRX();
   for (const e of STO.pend.values())
     for (const lb of LIBS) {
       const b = e.b && e.b[lb];
       if (!b || !(+b.u >= 0)) continue;
+      clEnsure(lb);
       CL.meta.b[lb][e.k][e.id] = +b.u;
       if (typeof b.j === 'string') clBaseSet(lb, e.k, e.id, b.j);
     }
@@ -103,17 +104,14 @@ function stoBootGate() {
 }
 
 /* ---------- file d'envoi ---------- */
-/* l'élément x est-il identique en ligne, dans chaque bibliothèque où il vit ? (mêmes critères que clRec :
-   même date, ou même contenu ; pour une chanson commune dans « Mes chansons », même couche personnelle) */
+/* l'élément x est-il identique en ligne, dans la bibliothèque où il vit ? (mêmes critères que clRec :
+   même date, ou même contenu) */
 function stoSame(k, x) {
   for (const lb of LIBS) {
     if (!inLib(x, lb, k)) continue;
     const r = CL.R[lb][k].get(x.id);
     if (!r || r.d) return false;
-    const j = clJSON(lb, k, x);
-    if (lb === 'me' && k === 's' && scopeOf(x) === 'c') {
-      if (!clRefSame(r.j, j)) return false;
-    } else if ((+x.updated || 1) !== r.u && r.j !== j) return false;
+    if ((+x.updated || 1) !== r.u && r.j !== clJSON(lb, k, x)) return false;
   }
   return true;
 }
@@ -126,13 +124,13 @@ function stoTouch(k, id, v) {
     need = x
       ? !stoSame(k, x)
       : LIBS.some(lb => {
-          const r = CL.R[lb][k].get(id);
+          const r = CL.R[lb] && CL.R[lb][k].get(id);
           return !!r && !r.d;
         });
   if (need) {
     const b = {};
     for (const lb of LIBS) {
-      const u = CL.meta.b[lb][k][id];
+      const u = CL.meta.b[lb] && CL.meta.b[lb][k][id];
       if (u !== undefined) b[lb] = { u, j: CLB.get(clBKey(lb, k, id)) || null };
     }
     STO.pend.set(key, { k, id, at: Date.now(), x: x ? (k === 's' ? strip(clone(x)) : clone(x)) : null, b });
@@ -264,11 +262,7 @@ function stoSignedOut() {
 /* synchro complète : toutes les écoutes ont répondu, tout est comparé et rien n'est en cours d'envoi */
 async function stoSyncAll() {
   const t0 = Date.now(),
-    ready = () =>
-      CL.ready.me.s &&
-      CL.ready.me.l &&
-      CL.grp.st !== '?' &&
-      (CL.grp.st !== 'in' || (CL.ready.g.s && CL.ready.g.l));
+    ready = () => clAllReady();
   while (!ready()) {
     if (Date.now() - t0 > 20000 || !CL.user) return false;
     await stoWait(300);

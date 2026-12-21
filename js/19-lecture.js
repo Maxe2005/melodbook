@@ -522,22 +522,22 @@ function listNb() {
   let p = -1,
     n = -1;
   for (let i = lc.c.idx - 1; i >= 0; i--)
-    if (S.songs.has(ids[i])) {
+    if (listSong(lc.l, ids[i])) {
       p = i;
       break;
     }
   for (let i = lc.c.idx + 1; i < ids.length; i++)
-    if (S.songs.has(ids[i])) {
+    if (listSong(lc.l, ids[i])) {
       n = i;
       break;
     }
-  return { p, n, ids };
+  return { p, n, ids, l: lc.l };
 }
 /* boutons de fin de chanson, sous la dernière ligne (dans .sb : en horizontal, dans la dernière colonne) */
 function stageEndHTML() {
   if (!S.stage) return '';
   const nb = listNb(),
-    tt = i => esc(S.songs.get(nb.ids[i]).title);
+    tt = i => esc(listSong(nb.l, nb.ids[i]).title);
   if (!nb || (nb.p < 0 && nb.n < 0)) return '<div class="stend"><p class="stfin">Fin</p></div>';
   return `<div class="stend">${nb.p >= 0 ? `<button class="stprev" data-a="lgo" data-i="${nb.p}"><b>‹ Précédente</b><span>${tt(nb.p)}</span></button>` : '<span></span>'}${nb.n >= 0 ? `<button class="stnext" data-a="lgo" data-i="${nb.n}"><b>Suivante ›</b><span>${tt(nb.n)}</span></button>` : '<p class="stfin">Fin</p>'}</div>`;
 }
@@ -675,7 +675,7 @@ function stageGo(dir) {
     if (dir > 0) {
       const n = $('#songc .stend .stnext');
       if (n) {
-        toast(S.songs.get(listNb().ids[+n.dataset.i]).title);
+        toast(listSong(listNb().l, listNb().ids[+n.dataset.i]).title);
         A.lgo(n);
       } else toast('Fin de la chanson');
       return;

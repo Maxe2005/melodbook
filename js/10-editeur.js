@@ -1109,27 +1109,19 @@ async function saveEditor() {
   if (E.isNew) {
     d.fl0 = d.fl = detectFlats(d);
   }
-  let s = clone(d);
-  // chanson commune modifiée « seulement perso » ou « seulement groupe » : séparée en deux versions
-  const sp = await grpEdSave(s);
-  if (sp) s = sp;
-  else await saveSong(s);
+  const s = clone(d);
+  await saveSong(s);
   const wasNew = E.isNew;
   E.dirty = false;
   E.leaving = true;
-  toast(
-    wasNew
-      ? 'Chanson créée'
-      : sp
-        ? scopeOf(sp) === 'p'
-          ? 'Enregistrée dans ta version perso : le groupe ne voit rien'
-          : `Enregistrée pour ${GROUP.name} : ta version perso garde l’ancienne`
-        : 'Modifications enregistrées'
-  );
+  toast(wasNew ? 'Chanson créée' : 'Modifications enregistrées');
   openSong(s.id);
   E = null;
   clSendNow(s.id);
 }
+
+/* bouton Enregistrer de l'éditeur (a : esave, barre de l'éditeur, ou infosave, fenêtre Infos) */
+const saveBtnHTML = (a, cls) => `<button class="${cls}" data-a="${a}">${ic('check')}Enregistrer</button>`;
 
 /* ---------- répète en direct : intégrer une modification arrivée pendant l'édition (§ 8.4) ---------- */
 function edExtRefresh() {

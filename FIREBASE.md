@@ -23,14 +23,23 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 ## Fonctionnement
 
 - Plus › Compte et groupe › « Se connecter avec Google » (fenêtre Google). La session reste ouverte.
-- Deux bibliothèques :
-  - **Mes chansons** : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, visibles par soi seul ;
-  - **Mélod’IMT** : `groups/melodimt/songs/{id}` et `groups/melodimt/lists/{id}`, partagées par les membres.
+- **Espaces (5.0, specs 5.0 § 1 à 3)** : chaque espace est une bibliothèque synchronisée.
+  - **perso** (`me`) : `users/{uid}/songs/{id}` et `users/{uid}/lists/{id}`, visibles par soi seul ;
+  - **un groupe** (`gid`, `[a-z0-9]{3,20}`) : `groups/{gid}/songs/{id}` et `…/lists/{id}`, partagées par
+    ses membres ; `groups/officiel` est le catalogue.
+  `LIBS` = `['me', …groupes connus]` (`clSetGroups(gids)` dans `js/22-synchro.js` : la découverte des
+  groupes arrive avec ES2). Tout l'état de synchro (bases, `su`, index `rx`, paquets, meta `cb:lb:…`) est
+  indexé par espace.
 - Chaque document vaut `{ j: JSON, u: date de modification, d: supprimée ?, p: date de la version remplacée,
-  by: adresse de l'auteur (groupe) }`. Le JSON n'a pas la date (elle est dans `u`) et ses clés sont triées.
-- Une liste du groupe porte `grp: 'melodimt'`. Une chanson porte `scope` (voir « Groupe et perso » plus bas).
-  Son favori, sa transposition (`shift`, `fl`), sa date d'ouverture, « ma voix » et les annotations perso
-  forment la couche personnelle : elle n'est jamais envoyée au groupe.
+  by: adresse de l'auteur, lk?: verrou, su: date du serveur }`. Le JSON n'a pas la date (elle est dans `u`)
+  et ses clés sont triées.
+- Dans un espace, une famille a un seul document principal : l'originale (`id == fam`), l'adaptation
+  (`id = fam__espace`) ou un **renvoi** (`id = fam`, `j = { ref: { s, id }, perso? }`). Le JSON d'une
+  chanson n'a ni `sp` (c'est le chemin) ni `lock` (c'est `lk`). Dans `users/{uid}`, la couche
+  personnelle (favori, transposition, ma voix, capo, vitesse, annotations perso) est dans le champ `perso`
+  du document de la chanson ; pour une famille dont je n'ai pas de version perso, un renvoi
+  `users/{uid}/songs/{fam} = { ref, perso }` la porte tant qu'elle n'est pas vide (§ 3.2). Elle ne va
+  jamais dans un groupe.
 - Pour chaque élément, l'app garde la date (meta `cloud`) et le contenu (meta `cb:lib:type:id`) de la
   dernière version connue identique en ligne, la « base » :
   - seul l'appareil a changé : envoi ;
@@ -55,29 +64,27 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - Listes : fusion sans conflit (ajouts et retraits des deux côtés, nom le plus récent en cas de désaccord).
 - Sans base connue (éléments synchronisés avant la 3.46), tout ce qui diffère devient un choix.
 
-## Groupe et perso (4.0)
+## Espaces, familles et couche perso (5.0)
 
-- Une chanson est **commune** (`scope: 'c'`, une seule version pour moi et pour le groupe), **perso
-  seulement** (`'p'`), **groupe seulement** (`'g'`), ou a **deux versions** (une `'p'` et une `'g'` liées par
-  `twin`).
-- En ligne, une chanson commune est le document du groupe, plus dans `users/{uid}/songs/{id}` (même
-  identifiant) un simple renvoi : `j = { perso: {fav, fl, opened, shift, voice?, ann?}, ref: 'g' }`. Le renvoi
-  se compare champ par champ (ce qui a changé sur l'appareil l'emporte). Une chanson perso garde son
-  document complet, avec `twin` si elle a une version groupe.
-- **Avance automatique** (décision Q10) : une chanson commune suit le groupe toute seule. L'ancienne version
-  va dans l'historique et l'app l'annonce : « 3 chansons mises à jour par le groupe · Voir les changements ».
-- Un membre supprime une chanson commune : je la garde en perso seulement (son document complet part dans
-  « Mes chansons »). Il supprime la version groupe d'une chanson à deux versions : ma version perso reste.
-- **Verrou** : un admin verrouille une chanson du groupe (menu ⋯ › Verrouiller, champ `lk: true` du
+- Champs d'une chanson : `sp` (espace), `fam` (famille, lue sur l'identifiant), `up` (adaptation : `{ s, id, u }`,
+  la source et la date de la version dont elle est partie ; la spec l'appelle `src`, déjà pris par l'adresse
+  de la source), `from` (duplication : provenance), `cp` et `ctb` (noms affichés seulement).
+- `S.perso` (famille → couche) est la référence sur l'appareil (meta `perso`) ; chaque version de la famille
+  en porte le reflet. Un renvoi est comparé champ par champ, comme l'ancien renvoi de chanson commune.
+- **Avance automatique** : une chanson suivie avance toute seule, annoncée (« 3 chansons mises à jour · Voir
+  les changements »).
+- **Verrou** : un admin verrouille une chanson d'un groupe (menu ⋯ › Verrouiller, champ `lk: true` du
   document) ; les règles refusent alors l'écriture des autres membres, et l'app reprend la version du
   groupe si l'un d'eux l'avait modifiée hors ligne.
 - **Réglages du compte** : `users/{uid}/prefs/compte = { j: JSON des réglages, u: date }`, voir plus bas
   « Réglages du compte (4.07) ».
-- **Migration depuis la 3.46** (une fois par appareil) : une copie perso reconnue par `from`, ou par titre et
-  artiste identiques, devient commune si son contenu est le même que celui du groupe, deux versions sinon.
-  Les autres restent séparées : menu ⋯ › Lier au groupe.
-- **Après la fusion de cette évolution, recoller `firestore.rules` dans la console Firebase** (champ `lk`,
-  réglages du compte).
+- **Migration 5.0** (une fois par appareil, meta `mig5`, après une sauvegarde complète dans meta `bk5`,
+  téléchargeable dans Plus › Sauvegardes) : tout devient perso ; une chanson à deux versions garde sa
+  version perso sous l'identifiant de la famille, la version du groupe va dans l'historique de l'appareil ;
+  les meta du groupe `g` disparaissent. En ligne, un ancien renvoi `{ ref: 'g' }` est remplacé par la
+  chanson complète par l'appareil qui l'a ; la version perso retirée reçoit une pierre tombale.
+- **Avant de publier la 5.0 :** Max vide `groups/melodimt` dans la console (document, chansons, listes,
+  paquets, historique). Les règles 5.0 arrivent avec ES2.
 
 ## Historique partagé
 
@@ -87,28 +94,13 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   remplacée est gardée, seulement si le contenu change ; les 20 plus récentes restent. Menu ⋯ › Versions les
   affiche (« En ligne », avec l'auteur) en plus de celles de l'appareil, et permet d'en restaurer une.
 
-## Proposer ses changements au groupe
+## Groupes
 
-- Une version perso liée (`twin`) retient la version du groupe au moment de la séparation (meta `from:id`).
-- Sur la version perso, menu ⋯ › « Proposer au groupe » fusionne ses changements dans la version du groupe
-  depuis cet état : les changements faits entre-temps par le groupe sont gardés, les passages qui se
-  chevauchent passent par l'écran de fusion.
-
-## Groupe Mélod’IMT
-
-- Le document `groups/melodimt` vaut `{ name, admins: [uid], members: [adresses Gmail en minuscules] }`.
-- Plus › Compte et groupe › Groupe : « Créer le groupe » (une seule fois ; le créateur devient le seul admin),
-  puis l'admin ajoute ou retire les membres par leur adresse Gmail. Un membre se connecte avec ce compte.
-- Les règles vérifient l'adresse du compte connecté (`email_verified`) : seuls les membres et admins lisent
-  et écrivent les chansons du groupe ; seul un admin change la liste des membres ; personne ne change
-  la liste des admins depuis l'app (à faire dans la console Firebase si besoin).
-- Partager une chanson : menu ⋯ › « Vers Mélod’IMT » (elle devient commune, sans copie). L'inverse :
-  « Vers mes chansons » sur une chanson du groupe (elle devient commune). Une liste : options de la liste ›
-  « Envoyer dans Mélod’IMT » (elle est déplacée, ses chansons perso deviennent communes), ou « Pour
-  Mélod’IMT » à la création.
-- Recherche : filtre Toutes / Perso / Mélod’IMT dès qu'il y a des chansons du groupe ; étiquette jaune sur
-  les chansons « groupe seulement », cadenas sur les chansons verrouillées.
-- Un membre retiré garde sur son appareil les chansons déjà reçues, sans synchronisation.
+- Le document d'un groupe vaudra `{ name, owner, m: { adresse: 'a' | 'e' | 'r' }, emails, del?, u }` (specs 5.0,
+  § 3.3) ; création, membres, rôles et règles arrivent avec ES2, la page Groupes et le sélecteur d'espace avec
+  ES3. En 5.0 (ES1), l'app sait déjà synchroniser plusieurs groupes (`clSetGroups`) et lit les rôles
+  (`spRole`), mais n'en découvre aucun : elle se comporte comme une app perso.
+- Un groupe retiré de la liste n'est plus écouté ; ses chansons restent sur l'appareil, sans synchronisation.
 
 ## Coût (4.05, specs 4.1 § 8)
 
@@ -135,7 +127,7 @@ Firestore › Règles › Publier. Recharger ensuite l'app sur chaque appareil.
 - **But :** un démarrage complet (premier passage sur un appareil, données locales perdues, mode en ligne
   seulement) lisait un document par chanson. Il lit maintenant les paquets de la bibliothèque, puis seulement
   ce qui a changé depuis eux : une dizaine de lectures pour 700 chansons.
-- **Où :** `users/{uid}/packs/{s0,s1,…,l0}` et `groups/melodimt/packs/…`. Un paquet regroupe jusqu'à 1 000
+- **Où :** `users/{uid}/packs/{s0,s1,…,l0}` et `groups/{gid}/packs/…`. Un paquet regroupe jusqu'à 1 000
   chansons ou listes, en JSON compressé dans l'app (gzip, `CompressionStream`), ou en JSON brut si le
   navigateur ne sait pas compresser, et 800 Ko au plus. Il garde aussi les pierres tombales de moins de 90 jours.
 - **Qui les refait :** un appareil connecté et à jour, au plus une fois par jour, si les paquets ont plus d'un

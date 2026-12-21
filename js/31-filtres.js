@@ -207,7 +207,7 @@ const SF_IN = [
 function sfFix(sf) {
   sf = sf && typeof sf === 'object' ? sf : {};
   for (const k of SF_KEYS) if (![1, -1].includes(sf[k])) sf[k] = 0;
-  if (!GRP_FILTERS.some(f => f[0] === sf.lib)) sf.lib = 'all';
+  delete sf.lib; // filtre Bibliothèque (4.x) : remplacé par le sélecteur d'espace (specs 5.0, § 5.1)
   const i = sf.in && typeof sf.in === 'object' ? sf.in : {};
   sf.in = { t: i.t !== 0 ? 1 : 0, a: i.a !== 0 ? 1 : 0, l: i.l !== 0 ? 1 : 0 };
   if (!sf.in.t && !sf.in.a && !sf.in.l) sf.in = { t: 1, a: 1, l: 1 };
@@ -223,7 +223,7 @@ const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
    opts :
    - key : nom unique (actions des boutons) ; root : élément où dessiner ;
    - mode : 'open' (ouvrir la chanson, étoile des favoris) ou 'check' (cases à cocher, opts.sel : Set d'ids) ;
-   - filters : pastilles proposées (toutes par défaut) ; lib : false pour cacher le filtre Bibliothèque ;
+   - filters : pastilles proposées (toutes par défaut) ;
    - state : {sf, open} où retenir les filtres et l'ouverture du panneau ; save() : après un changement ;
    - q : recherche de départ ; onQ(q) : à chaque frappe ; inputId, placeholder, label ;
    - keep(s) : filtre supplémentaire (doublons, artiste…) ; pills() : pastilles retirables en plus (HTML) ;
@@ -252,12 +252,10 @@ function songPicker(o) {
 }
 const spSf = P => P.o.state.sf;
 const spChips = P => (P.o.filters || SF_KEYS).filter(k => SF_HAS[k]);
-const spLibOn = P => P.o.lib !== false && grpOn();
 /* nombre de filtres actifs (« Filtres · N ») */
 function spActive(P) {
   const sf = spSf(P);
   let n = spChips(P).filter(k => sf[k]).length;
-  if (spLibOn(P) && sf.lib !== 'all') n++;
   if (SF_IN.some(([k]) => !sf.in[k])) n++;
   return n + ((P.o.extra && P.o.extra()) || 0);
 }
@@ -281,13 +279,11 @@ function spCompute(P) {
     Q = q ? srParse(q) : null,
     chips = spChips(P),
     ci = chips.map(k => SF_KEYS.indexOf(k)),
-    lib = spLibOn(P) ? sf.lib : 'all',
     base = [];
   if (o.begin) o.begin(P);
   if (Q && !Q.w.length) return { rows: [], cnt: {} };
   for (const s of S.songs.values()) {
     if (o.keep && !o.keep(s)) continue;
-    if (lib !== 'all' && grpState(s) !== lib) continue;
     let rk = null;
     if (Q) {
       rk = searchRank(Q, s, sf.in);
@@ -352,10 +348,6 @@ function spUpdate(P) {
           ps.push(
             `<button class="pill${sf[c[0]] < 0 ? ' no' : ''}" data-a="sprm" data-pk="${k}" data-k="${c[0]}" aria-label="Retirer le filtre ${esc(sf[c[0]] > 0 ? c[2] : c[3])}">${esc(sf[c[0]] > 0 ? c[2] : c[3])}${ic('x')}</button>`
           );
-      if (spLibOn(P) && sf.lib !== 'all')
-        ps.push(
-          `<button class="pill" data-a="sprm" data-pk="${k}" data-k="lib" aria-label="Retirer le filtre Bibliothèque">${esc(GRP_FILTERS.find(f => f[0] === sf.lib)[1])}${ic('x')}</button>`
-        );
       if (SF_IN.some(([x]) => !sf.in[x]))
         ps.push(
           `<button class="pill" data-a="sprm" data-pk="${k}" data-k="in" aria-label="Chercher partout">Dans : ${esc(
@@ -381,14 +373,7 @@ function spUpdate(P) {
               then = nx > 0 ? w : nx < 0 ? wo : 'indifférent';
             return `<button class="tri${v > 0 ? ' on' : v < 0 ? ' no' : ''}" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)} : ${now}. Toucher pour ${esc(then.toLowerCase())}, ${plural(cnt[x], 'chanson')}" title="Toucher : ${esc(then)} (${plural(cnt[x], 'chanson')})"><span>${esc(l)}</span><small>${cnt[x]}</small></button>`;
           })
-          .join('')}</div>${
-          spLibOn(P)
-            ? `<p class="spl">Bibliothèque</p><div class="segm splib">${GRP_FILTERS.map(
-                ([x, l]) =>
-                  `<button data-a="splib" data-pk="${k}" data-l="${x}" class="${sf.lib === x ? 'on' : ''}" aria-pressed="${sf.lib === x}">${l}</button>`
-              ).join('')}</div>`
-            : ''
-        }<p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
+          .join('')}</div><p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
           const on = !!sf.in[x],
             last = on && SF_IN.filter(([y]) => sf.in[y]).length === 1;
           return `<button class="spck${on ? ' on' : ''}" data-a="spin" data-pk="${k}" data-k="${x}" role="checkbox" aria-checked="${on}"${last ? ' aria-disabled="true" title="Il faut chercher dans au moins un champ"' : ''}><span class="gsck">${on ? ic('check') : ''}</span>${l}</button>`;
@@ -401,13 +386,12 @@ function spUpdate(P) {
   $('.spcount', r).textContent =
     plural(rows.length, 'chanson') + (q ? (rows.length > 1 ? ' trouvées' : ' trouvée') : '');
   const check = o.mode === 'check',
-    gOn = grpOn(),
     row = x => {
       const s = x.s,
         can = !check || !o.sendable || o.sendable(s),
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '';
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s, { on: gOn })}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s)}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;
@@ -475,12 +459,6 @@ Object.assign(A, {
     sf[b.dataset.k] = sfNext(sf[b.dataset.k]);
     spSave(P);
   },
-  splib: b => {
-    const P = spOf(b);
-    if (!P) return;
-    spSf(P).lib = b.dataset.l;
-    spSave(P);
-  },
   spin: b => {
     const P = spOf(b);
     if (!P) return;
@@ -498,8 +476,7 @@ Object.assign(A, {
     if (!P) return;
     const sf = spSf(P),
       k = b.dataset.k;
-    if (k === 'lib') sf.lib = 'all';
-    else if (k === 'in') sf.in = { t: 1, a: 1, l: 1 };
+    if (k === 'in') sf.in = { t: 1, a: 1, l: 1 };
     else sf[k] = 0;
     spSave(P);
   },
@@ -508,7 +485,6 @@ Object.assign(A, {
     if (!P) return;
     const sf = spSf(P);
     for (const k of SF_KEYS) sf[k] = 0;
-    sf.lib = 'all';
     sf.in = { t: 1, a: 1, l: 1 };
     if (P.o.onClear) P.o.onClear();
     spSave(P);

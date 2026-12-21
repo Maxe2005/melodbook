@@ -80,8 +80,7 @@ $('#ipb').innerHTML = ic('clip') + 'Coller';
 $('#ifb').innerHTML = ic('file') + 'Ouvrir un fichier';
 $('#isv').innerHTML = ic('check') + 'Enregistrer la chanson';
 $('#addb').innerHTML = ic('plus');
-let SP = null,
-  spGOn = false;
+let SP = null;
 /* carte « Chercher sur UG » : une recherche tapée et moins de 5 résultats */
 function ugCardHTML(raw, n) {
   if (!raw || n >= 5) return '';
@@ -113,17 +112,7 @@ function searchPicker() {
     },
     save: savePrefs,
     onQ: q => (S.q = q),
-    begin: () => (spGOn = grpOn()),
     keep: s => {
-      // une chanson à deux versions n'a qu'une ligne : la version consultée en dernier
-      if (spGOn && grpState(s) === '2') {
-        const t = grpTwinFast(s);
-        if (
-          (+t.opened || 0) > (+s.opened || 0) ||
-          ((+t.opened || 0) === (+s.opened || 0) && scopeOf(s) === 'g')
-        )
-          return false;
-      }
       return S.artist === null || akey(s.artist || '') === S.artist;
     },
     extra: () => (S.artist !== null ? 1 : 0),
