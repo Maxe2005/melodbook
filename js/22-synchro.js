@@ -430,6 +430,7 @@ function cloudUser(u) {
     CL.meta.at = 0;
     CL.meta.acc = '';
     CL.meta.gl = [];
+    CL.meta.dsc = false;
     clSetGroups([]);
   }
   CL.meta.uid = u.uid;
@@ -602,15 +603,21 @@ function clDiscover() {
       snap => {
         clCountSnap(snap, !CL.discOk);
         if (snap.metadata.fromCache && !CL.discOk) return; // on attend la réponse du serveur
-        const ids = [];
+        const ids = [],
+          inv = [],
+          old = CL.meta.gl || [];
         for (const d of snap.docs) {
           const x = d.data() || {};
           if (d.id === 'officiel' || !lbOk(d.id) || x.del) continue;
           ids.push(d.id);
           const g = CL.grps.get(d.id);
           if (g && g.st === 'in') g.data = x;
+          // invitation (specs 5.0, § 7.4) : un groupe d'un autre propriétaire apparu depuis la dernière découverte
+          if (CL.meta.dsc && !old.includes(d.id) && x.owner !== me) inv.push({ g: d.id, name: String(x.name || '').slice(0, 60) });
         }
+        if (inv.length && typeof inboxInvites === 'function') inboxInvites(inv); // js/35-propositions.js
         CL.discOk = true;
+        CL.meta.dsc = true; // la première découverte sur cet appareil n'annonce rien
         CL.meta.gl = ids;
         clSaveMeta();
         clSetGroups(ids);

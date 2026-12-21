@@ -25,6 +25,11 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   flèche, adaptations perso (depuis un groupe, depuis l'officiel), adaptation de groupe, fusion avec la version de
   la cible, Lecteur, chanson verrouillée, Dupliquer, unicité `fam__espace` entre deux appareils. Captures dans
   `CAP` (`/tmp/ad1`).
+- `node tests/ad3-propositions.js` : AD3 (specs 5.0, § 7.1 à 7.4) avec les vraies règles, deux comptes (Lectrice dans
+  Chorale, Éditrice dans Quartet) : signal et Récupérer des éléments sur une adaptation perso d'une chanson de groupe
+  (base lue dans l'historique en ligne de la source), proposition d'une Lectrice acceptée en entier (son adaptation
+  redevient suivie), en partie (Choisir des passages), refusée avec un message, « Propositions · N » de la page du
+  groupe, boîte de réception (bandeau, effacée une fois vue), invitation. Captures dans `CAP` (`/tmp/ad3`).
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

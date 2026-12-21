@@ -106,6 +106,29 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - **Avant de publier la 5.0 :** Max vide `groups/melodimt` dans la console (document, chansons, listes,
   paquets, historique). Les règles 5.0 sont arrivées avec ES2 (voir « Groupes » plus bas).
 
+## Nouvelle version de la source, propositions, boîte de réception (5.1, AD3)
+
+- **Signal** : calculé sur l'appareil (`up.u` d'une adaptation plus ancien que la date de sa source) ; aucune
+  écriture. **Récupérer des éléments** lit au plus un document : la version de départ dans l'historique en ligne
+  de la source (`…/songs/{id}/h/{up.u}`), si l'historique de l'appareil ne l'a pas ; celui du catalogue n'est
+  lisible que par le super admin (sinon comparaison à deux).
+- **Propositions** `groups/{gid}/props/{fam}~{uid}` = `{ j, fam, id, by, n?, txt?, u }` (règles d'ES2,
+  inchangées) : `j` = le contenu proposé (sans couche perso), avec `up` = la version du groupe dont il part ; `id`
+  = la chanson du groupe ; `txt` = le message de l'auteur. L'identifiant porte l'uid de l'auteur : c'est là que
+  part sa réponse. Une seule par auteur et par famille (une nouvelle remplace l'ancienne : suppression puis
+  création, les règles n'autorisant pas la mise à jour). Les Éditeurs et Admins du groupe écoutent la
+  collection (une lecture par proposition reçue). Après décision, la proposition est effacée.
+- **Boîte de réception** `users/{uid}/inbox/{auto}` = `{ k, g, fam, id, by, n?, txt, u }`, `k` : `prop-ok`,
+  `prop-part`, `prop-non`. Écoutée dès que le compte est accepté, même sans synchro perso ; chaque
+  notification est effacée en ligne une fois montrée dans la recherche (elle reste sur l'appareil, meta `inbox`,
+  jusqu'à « Fermer »). Acceptée en entier : l'appareil de l'auteur retire son adaptation perso si elle n'a pas
+  changé depuis l'envoi (date gardée dans meta `propsent`, sinon contenu identique à la version du groupe), et
+  la famille redevient suivie (D7).
+- **Invitation** : l'inviteur ne connaît que l'adresse e-mail, pas l'uid, et ne peut donc pas écrire dans la
+  boîte de l'invité. L'annonce vient de la découverte des groupes : un groupe d'un autre propriétaire qui
+  apparaît (meta `cloud` › `gl`, après une première découverte sur l'appareil) donne « Tu fais maintenant partie
+  du groupe … ». Le type `invit` de la boîte reste lu s'il arrive un jour.
+
 ## Historique partagé
 
 - Les anciennes versions d'une chanson sont gardées en ligne dans `…/songs/{id}/h/{date}` (`{ j, u, by, a? }` :

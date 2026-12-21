@@ -38,8 +38,9 @@ function lcsHunks(o, x) {
   flush();
   return hunks;
 }
-/* fusion à trois de tableaux de lignes : [{ ok: [...] } | { cf: { o, a, b } }] */
-function merge3Lines(o, a, b) {
+/* fusion à trois de tableaux de lignes : [{ ok: [...] } | { cf: { o, a, b } }].
+   all : un changement de b seul devient aussi un choix (récupérer des éléments, choisir des passages, AD3) */
+function merge3Lines(o, a, b, all) {
   const H = [
     ...lcsHunks(o, a).map(h => ({ ...h, s: 'a' })),
     ...lcsHunks(o, b).map(h => ({ ...h, s: 'b' }))
@@ -71,7 +72,8 @@ function merge3Lines(o, a, b) {
     const sa = side('a', g, st, en),
       sb = side('b', g, st, en);
     if (!g.some(h => h.s === 'b')) out.push({ ok: sa });
-    else if (!g.some(h => h.s === 'a')) out.push({ ok: sb });
+    else if (!g.some(h => h.s === 'a'))
+      out.push(all ? { cf: { o: o.slice(st, en), a: sa, b: sb } } : { ok: sb });
     else if (sa.join('\n') === sb.join('\n')) out.push({ ok: sa });
     else out.push({ cf: { o: o.slice(st, en), a: sa, b: sb } });
     pos = en;
@@ -104,8 +106,10 @@ function songBody(s) {
 }
 /* fusionne a et b depuis la base o (o peut manquer : tout ce qui diffère devient un conflit).
    choices : { idConflit: 'a' | 'b' | 'ab' }. Rend { song, conflicts } ; song part de a (identifiant,
-   champs personnels) avec le contenu fusionné. Les conflits sans choix prennent provisoirement a. */
-function mergeSongs(o, a, b, choices = {}) {
+   champs personnels) avec le contenu fusionné. Les conflits sans choix prennent provisoirement a.
+   all : chaque changement de b (même sans changement de a au même endroit) devient un choix ; les changements de a
+   seul restent gardés (specs 5.0, § 7.2 et 7.3 : rien n'est repris tout seul de la source ou de la proposition). */
+function mergeSongs(o, a, b, choices = {}, all = false) {
   const conflicts = [],
     song = clone(a);
   for (const f of Object.keys(MFIELDS)) {
@@ -113,7 +117,7 @@ function mergeSongs(o, a, b, choices = {}) {
       vb = b[f],
       vo = o ? o[f] : undefined;
     if (jeq(va, vb) || jeq(vb, vo)) song[f] = va;
-    else if (o && jeq(va, vo)) song[f] = vb;
+    else if (o && jeq(va, vo) && !all) song[f] = vb;
     else {
       const id = 'f:' + f;
       conflicts.push({ id, label: MFIELDS[f], a: [String(va ?? '')], b: [String(vb ?? '')], text: false });
@@ -125,12 +129,12 @@ function mergeSongs(o, a, b, choices = {}) {
     B = songBody(b),
     O = o ? songBody(o) : [];
   if (A.join('\n') === B.join('\n')) song.parts = clone(a.parts);
-  else if (o && O.join('\n') === A.join('\n')) song.parts = clone(b.parts);
+  else if (o && !all && O.join('\n') === A.join('\n')) song.parts = clone(b.parts);
   else if (o && O.join('\n') === B.join('\n')) song.parts = clone(a.parts);
   else {
     const out = [];
     let n = 0;
-    for (const c of merge3Lines(O, A, B)) {
+    for (const c of merge3Lines(O, A, B, all)) {
       if (c.ok) {
         out.push(...c.ok);
         continue;
@@ -171,15 +175,15 @@ function mergeLists(o, a, b) {
 }
 
 /* ---------- écran de fusion ---------- */
-/* opts : { title, o, a, b, la, lb, intro, done(song) } */
+/* opts : { title, o, a, b, la, lb, intro, done(song), all?, ch? (choix déjà faits), ok? (libellé du bouton) } */
 function mergeModal(opts) {
-  S.mg = { opts, ch: {} };
+  S.mg = { opts, ch: { ...(opts.ch || {}) } };
   rMerge();
 }
 function rMerge() {
   const g = S.mg,
     { opts } = g,
-    { conflicts } = mergeSongs(opts.o, opts.a, opts.b, g.ch),
+    { conflicts } = mergeSongs(opts.o, opts.a, opts.b, g.ch, !!opts.all),
     left = conflicts.filter(c => !g.ch[c.id]).length;
   /* mots qui diffèrent entre les deux côtés surlignés (comparateur, 24-diff.js) */
   const side = (c, v, lab, lines) => {
@@ -193,7 +197,7 @@ function rMerge() {
     return `<button class="mgo${g.ch[c.id] === v ? ' on' : ''}" data-a="mgpick" data-c="${esc(c.id)}" data-v="${v}"><span class="mgl">${g.ch[c.id] === v ? ic('check') : ''}${esc(lab)}</span><pre>${lines.length ? mk || '(ligne vide)' : '(supprimé)'}</pre></button>`;
   };
   modal(
-    `<h2>Fusionner « ${esc(opts.title)} »</h2><p class="sm">${esc(opts.intro || '')} Les changements qui ne se touchent pas sont déjà fusionnés. Choisis pour chaque différence :</p>
+    `<h2>${esc(opts.h2 || 'Fusionner « ' + opts.title + ' »')}</h2><p class="sm">${esc(opts.intro || '')} ${opts.all ? (conflicts.length ? 'Choisis pour chaque différence :' : 'Aucune différence à choisir.') : 'Les changements qui ne se touchent pas sont déjà fusionnés. Choisis pour chaque différence :'}</p>
     ${conflicts
       .map(
         c =>
@@ -201,7 +205,7 @@ function rMerge() {
       )
       .join('')}
     <div class="row" style="margin:10px 0 4px"><button class="btn" data-a="mgall" data-v="a">Tout : ${esc(opts.la)}</button><button class="btn" data-a="mgall" data-v="b">Tout : ${esc(opts.lb)}</button></div>
-    <div class="g2" style="margin-top:12px"><button class="big" data-a="mclose">Plus tard</button><button class="big acc" data-a="mgok"${left ? ' disabled' : ''}>${left ? 'Encore ' + left + ' choix' : 'Fusionner'}</button></div>`
+    <div class="g2" style="margin-top:12px"><button class="big" data-a="mclose">Plus tard</button><button class="big acc" data-a="mgok"${left ? ' disabled' : ''}>${left ? 'Encore ' + left + ' choix' : esc(opts.ok || 'Fusionner')}</button></div>`
   );
   const m = $('#modal .card');
   if (m) m.classList.add('mgcard');
@@ -216,12 +220,12 @@ Object.assign(A, {
   },
   mgall: b => {
     const { opts } = S.mg;
-    for (const c of mergeSongs(opts.o, opts.a, opts.b).conflicts) S.mg.ch[c.id] = b.dataset.v;
+    for (const c of mergeSongs(opts.o, opts.a, opts.b, {}, !!opts.all).conflicts) S.mg.ch[c.id] = b.dataset.v;
     rMerge();
   },
   mgok: async () => {
     const { opts, ch } = S.mg,
-      r = mergeSongs(opts.o, opts.a, opts.b, ch);
+      r = mergeSongs(opts.o, opts.a, opts.b, ch, !!opts.all);
     if (r.conflicts.some(c => !ch[c.id])) return;
     closeModal();
     S.mg = null;

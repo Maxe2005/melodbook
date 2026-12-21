@@ -556,3 +556,50 @@ body.learn .hint {
 .sndst.ok {
   color: var(--ch);
 }
+/* nouvelle version de la source d'une adaptation (specs 5.0, § 7.1 ; AD3) */
+.vdot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ch);
+}
+.vslots .vnew {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.vslots .vnew small {
+  font-weight: 400;
+  color: var(--mute);
+}
+/* propositions (§ 7.3) */
+.prmsg {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--acc);
+  background: var(--s1);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+.prbtns {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.prck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+#prmsg,
+#prno {
+  width: 100%;
+  box-sizing: border-box;
+}

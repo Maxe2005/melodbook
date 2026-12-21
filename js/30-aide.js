@@ -335,7 +335,7 @@ Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S�
   {
     id: 'groupe',
     titre: 'Groupes',
-    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer',
+    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer nouvelle version source récupérer éléments proposer proposition propositions accepter refuser passages notification notifications boîte de réception',
     corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel. Tu peux faire partie de plusieurs groupes.
 
 ## Créer un groupe
@@ -374,6 +374,19 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 - La flèche du bouton propose les autres espaces où tu peux écrire, et **Dupliquer en nouvelle chanson…** (une nouvelle chanson avec un autre titre, sans lien).
 - **Lecteur** dans le groupe : tes changements vont dans Perso, et l’éditeur te le dit.
 - **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
+
+## Nouvelle version de la source
+Ta version perso d’une chanson de groupe (une adaptation) ne bouge pas quand le groupe change la sienne. Un point apparaît alors sur l’étiquette, et son menu dit « Nouvelle version de Chorale » :
+- **Comparer avec la nouvelle version** montre les différences ;
+- **Récupérer des éléments** ouvre l’écran de fusion : chaque changement du groupe depuis la version dont tu es parti est un choix, tes propres changements sont gardés. Rien n’est repris tout seul. Le résultat devient une nouvelle version de ta chanson, et le point disparaît.
+
+## Proposer tes changements au groupe
+Depuis ta version perso, menu de l’étiquette › **Proposer à Chorale**. Lecteur dans le groupe, l’éditeur te propose aussi **Proposer au groupe ?** : tes changements partent en proposition, et tu peux les garder aussi dans Perso. Un message est facultatif.
+
+Les Éditeurs et les Admins voient les propositions dans la page du groupe (Plus › Compte et groupes), rubrique **Propositions**, et un rappel dans la recherche. Pour chacune : **Voir les différences**, **Tout accepter**, **Choisir des passages** (passage par passage) ou **Refuser** (avec un message facultatif).
+
+## Les réponses et les invitations
+Les réponses arrivent dans un bandeau discret en haut de la recherche, même sans synchroniser ta bibliothèque perso : acceptée, acceptée en partie, refusée (avec le message). Acceptée en entier, ta version perso redevient celle du groupe, sauf si tu l’as modifiée depuis. Le bandeau dit aussi quand tu fais partie d’un nouveau groupe. Touche × pour le fermer.
 
 ## Ce qu’est devenu Mélod’IMT
 Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions). Une sauvegarde complète d’avant le passage est dans Plus › Sauvegardes.
