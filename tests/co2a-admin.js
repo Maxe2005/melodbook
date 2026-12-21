@@ -1,4 +1,4 @@
-/* CO2a (specs 5.0, § 10.3, 10.4, 4 D16) : Administration en onglets (Utilisateurs, Catalogue · bientôt, Groupes,
+/* CO2a (specs 5.0, § 10.3, 10.4, 4 D16) : Administration en onglets (Utilisateurs, Catalogue (CO2b), Groupes,
    Journal), comptes en détail (profil, bibliothèque synchronisée en lecture seule, historique), groupes (membres,
    contenus en lecture, secours : changer le propriétaire, supprimer), Journal (lecture par lots de 50, écritures de
    l'app : groupe créé, rôle, exclusion, transfert, groupe supprimé). Avec l'émulateur et les vraies règles :
@@ -242,12 +242,12 @@ const goMore = async (page, k) => {
   // ---------- onglets ----------
   const tabs = await MX.evaluate(() => [...document.querySelectorAll('.admtabs button')].map(x => x.textContent.trim().replace(/\s+/g, ' ')));
   ok(
-    tabs.length === 4 && tabs[0].startsWith('Utilisateurs') && tabs[1] === 'Catalogue · bientôt' && tabs[2] === 'Groupes' && tabs[3] === 'Journal',
-    'quatre sections, Catalogue « bientôt » : ' + tabs.join(' | ')
+    tabs.length === 4 && tabs[0].startsWith('Utilisateurs') && tabs[1] === 'Catalogue' && tabs[2] === 'Groupes' && tabs[3] === 'Journal',
+    'quatre sections : ' + tabs.join(' | ')
   );
   ok(await MX.evaluate(() => /Nina/.test($('#v-mset').textContent)), 'Utilisateurs : la demande de Nina est là (existant)');
   await MX.click('[data-a=admsec][data-k=cat]');
-  ok(await MX.evaluate(() => /arrive bientôt/.test($('#v-mset').textContent)), 'Catalogue : emplacement « bientôt »');
+  ok(await MX.evaluate(() => /Propositions/.test($('#v-mset').textContent) && /Chansons du catalogue/.test($('#v-mset').textContent)), 'Catalogue : propositions et chansons (CO2b)');
   await MX.click('[data-a=admsec][data-k=users]');
 
   // ---------- utilisateur : profil, bibliothèque en lecture ----------

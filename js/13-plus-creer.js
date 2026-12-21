@@ -499,7 +499,7 @@ function moreSub(k) {
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
   if (k === 'aide') return 'Guide en ' + AIDE.length + ' chapitres, recherche, visite guidée';
   if (k === 'apropos') return 'Mélod’Book ' + APPV;
-  if (k === 'admin') return 'Utilisateurs, demandes d’accès · en ligne seulement';
+  if (k === 'admin') return 'Utilisateurs, catalogue, groupes, journal · en ligne seulement';
   return '';
 }
 /* page Plus : la liste des sections. rMore() redessine aussi la sous-page ouverte */

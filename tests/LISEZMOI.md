@@ -68,6 +68,11 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   accepté, écriture refusée, propositions au catalogue (adaptation perso acceptée en entier, nouvelle chanson ajoutée
   avec sa créatrice et devenue renvoi, chanson de groupe et « Remplacer… »), règle « admin du groupe », refus avec
   message, journal, accès retiré. Captures dans `CAP` (`/tmp/co1`).
+- `node tests/co2b-catalogue.js` : CO2b (specs 5.0, § 10.2 à 10.4) avec les vraies règles : Administration › Catalogue
+  (propositions, chansons, recherche, versions en ligne, restauration journalisée, provenance), Déplacer vers Officiel en
+  masse depuis une liste (ctb, renvoi perso, liste et favori gardés), Copier vers Officiel, Publier au catalogue depuis la
+  bibliothèque d'un compte (chanson entière, puis passages choisis) et depuis un groupe, notifications, journal.
+  Captures dans `CAP` (`/tmp/co2b`).
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

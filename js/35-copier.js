@@ -111,6 +111,13 @@ function cpMake(s, dest, move) {
     n.up = { s: spaceOf(s), id: s.id, u: +s.updated || 0 };
     n.ctb = ctbAdd(s.ctb, 'adapte');
   }
+  if (dest === 'officiel') {
+    // catalogue (§ 10.2) : la version officielle est une originale, sans lien vers une version privée (perso ou
+    // groupe) ; son créateur reste celui de la chanson, sinon c'est moi (le super admin)
+    delete n.up;
+    const c = Array.isArray(s.ctb) ? s.ctb : [];
+    n.ctb = c.some(x => x.k === 'cree') ? sanCtb(c) : ctbAdd(c, 'cree');
+  }
   if (nm) n.cp = { by: nm, at: Date.now() };
   else delete n.cp;
   delete n.lock;

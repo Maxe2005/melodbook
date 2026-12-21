@@ -10,7 +10,7 @@
      - une chanson perso originale que le catalogue n'a pas : nouvelle chanson (proposition sans id) ;
      - une chanson d'un groupe dont je suis admin (CDC § 11.5) : modification ou nouvelle chanson, champ s = groupe.
    Document groups/officiel/props/{fam}~{uid} (js/35-propositions.js, propSend), examiné par le super admin : bandeau
-   de la recherche › Voir (catListOpen, fenêtre que CO2 reprendra dans Administration › Catalogue).
+   de la recherche › Voir (catListOpen : Plus › Administration › Catalogue, CO2b).
    Effets côté auteur (boîte de réception) :
      - adaptation acceptée en entier : elle redevient suivie (D7, propFollow) ;
      - nouvelle chanson acceptée : l'officielle naît avec la même famille (fam__officiel, ctb = l'auteur « cree ») ;
@@ -89,33 +89,60 @@ function catPropFromSong() {
   propAsk({ g: 'officiel', fam: s.fam || famOf(s.id), id: q.id, s: q.s, mine: s.id, song: clone(strip(s)), fromEd: false });
 }
 
-/* ---------- § 7.3 examen par le super admin ---------- */
+/* ---------- § 7.3 examen par le super admin ----------
+   La liste des propositions est dans Plus › Administration › Catalogue (js/40-admin.js, CO2b) : le bandeau de la
+   recherche y mène. catPropsHTML() sert aux deux ; la fenêtre de catListOpen ne reste qu'en secours, hors ligne
+   (l'Administration ne s'ouvre qu'en ligne). */
 let CATL = false; // fenêtre des propositions ouverte
-function catListHTML() {
+function catPropsHTML() {
   const L = propList('officiel');
-  return `<div id="catlist">${mhead('Propositions au catalogue · ' + L.length, 'Envoyées par les comptes acceptés et les admins de groupe.')}${
-    L.length
-      ? `<ul class="hl gpl" id="catprops">${L.map(p => {
-          const s = propSong(p),
-            who = p.n || String(p.by || '').split('@')[0],
-            kind = !p.id ? 'nouvelle chanson' : 'modification',
-            from = p.s && p.s !== 'me' ? ' · depuis ' + (VG.nm[p.s] || spName(p.s)) : '';
-          return `<li class="lrow"><button class="o" data-a="propopen" data-g="officiel" data-p="${esc(p.pid)}"><span><span class="t1">${esc((s && s.title) || 'Sans titre')}<span class="tag ps">${kind}</span></span><span class="a1">par ${esc(who)}${esc(from)} · ${esc(ago(+p.u))}${p.txt ? ' · « ' + esc(p.txt.slice(0, 80)) + ' »' : ''}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
-        }).join('')}</ul>`
-      : '<p class="sm">Aucune proposition en attente.</p>'
-  }<button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button></div>`;
+  return L.length
+    ? `<ul class="hl gpl" id="catprops">${L.map(p => {
+        const s = propSong(p),
+          who = p.n || String(p.by || '').split('@')[0],
+          kind = !p.id ? 'nouvelle chanson' : 'modification',
+          from = p.s && p.s !== 'me' ? ' · depuis ' + (VG.nm[p.s] || spName(p.s)) : '';
+        return `<li class="lrow"><button class="o" data-a="propopen" data-g="officiel" data-p="${esc(p.pid)}"><span><span class="t1">${esc((s && s.title) || 'Sans titre')}<span class="tag ps">${kind}</span></span><span class="a1">par ${esc(who)}${esc(from)} · ${esc(ago(+p.u))}${p.txt ? ' · « ' + esc(p.txt.slice(0, 80)) + ' »' : ''}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
+      }).join('')}</ul>`
+    : '<p class="sm">Aucune proposition en attente.</p>';
+}
+function catListHTML() {
+  return `<div id="catlist">${mhead('Propositions au catalogue · ' + propList('officiel').length, 'Envoyées par les comptes acceptés et les admins de groupe.')}${catPropsHTML()}<button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button></div>`;
 }
 function catListOpen() {
   if (!isSuperUser()) return;
+  closeModal();
+  if (navigator.onLine) {
+    // Administration › Catalogue (CO2b) : la section est retenue, js/40-admin.js la lit au chargement
+    S.admSec = 'cat';
+    if (typeof ADM !== 'undefined') {
+      ADM.sec = 'cat';
+      ADM.lib = null;
+      ADM.cat.open = '';
+    }
+    S.moreSec = 'admin';
+    return show('mset');
+  }
   CATL = true;
   modal(catListHTML());
 }
 /* la liste se met à jour en direct tant qu'elle est ouverte (propRefresh) */
 function catListRefresh() {
+  if (typeof admCatRefresh === 'function') admCatRefresh(); // Administration › Catalogue ouverte
   const m = $('#modal');
   if (!CATL) return;
   if (m && !m.hidden && $('#catlist')) modal(catListHTML());
   else CATL = false;
+}
+/* restauration d'une version officielle (fenêtre Versions de la chanson, ou Administration › Catalogue) : toujours
+   écrite dans le journal (§ 10.4) */
+function offRestoLog(s, at) {
+  if (!s || spaceOf(s) !== 'officiel') return;
+  logAdd('resto', {
+    fam: s.fam || famOf(s.id),
+    n: s.title || 'Sans titre',
+    txt: 'Version du ' + dateLong(+at || Date.now()) + ' restaurée'
+  });
 }
 /* nouvelle chanson proposée : Voir la chanson, Ajouter au catalogue, Refuser */
 function catNewOpen(c, who) {
