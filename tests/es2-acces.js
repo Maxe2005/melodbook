@@ -262,9 +262,9 @@ const goMore = async (page, k) => {
   ok(
     await MX.evaluate(() => {
       const t = $('#v-mset').textContent;
-      return /nouveau@test\.fr/.test(t) && /invité dans Groupe B par ed/.test(t);
+      return /nouveau@test\.fr/.test(t) && /invité dans Groupe B/.test(t);
     }),
-    'Administration › Demandes d’accès : la demande, avec « invité dans Groupe B par ed »'
+    'Administration › Demandes d’accès : la demande, avec « invité dans Groupe B »'
   );
   await shot(MX, 'ordinateur-administration-demandes.png');
   ok(

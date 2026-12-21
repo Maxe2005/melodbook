@@ -43,7 +43,7 @@ async function admLoad() {
                 .filter(d => !(d.data() || {}).del)
                 .map(d => {
                   const x = d.data() || {};
-                  return { name: x.name || d.id, owner: x.owner || '' };
+                  return { name: x.name || d.id };
                 })
             );
           } catch (e) {}
@@ -71,10 +71,7 @@ function admReqHTML(r) {
   const inv = ADM.inv.get(r.uid) || [],
     busy = ADM.busy.has(r.uid) ? ' disabled' : '';
   return `<li class="admr"><div class="admw">${admWho(r)}<span class="a1">${esc(r.prov === 'google.com' ? 'Google' : r.prov || '')}${r.u ? ' · ' + esc(ago(r.u)) : ''}</span>${inv
-    .map(
-      g =>
-        `<span class="adminv">invité dans ${esc(g.name)}${g.owner ? ' par ' + esc(g.owner.split('@')[0]) : ''}</span>`
-    )
+    .map(g => `<span class="adminv">invité dans ${esc(g.name)}</span>`)
     .join(
       ''
     )}</div><div class="row"><button class="btn acc" data-a="admok" data-uid="${esc(r.uid)}"${busy}>${ic('check')}Accepter</button><button class="btn dan" data-a="admno" data-uid="${esc(r.uid)}"${busy}>${ic('x')}Refuser</button></div></li>`;
