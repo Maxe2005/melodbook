@@ -137,6 +137,19 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   apparaît (meta `cloud` › `gl`, après une première découverte sur l'appareil) donne « Tu fais maintenant partie
   du groupe … ». Le type `invit` de la boîte reste lu s'il arrive un jour.
 
+## Administration, secours et journal (5.3, CO2a)
+
+- **Lecture seule, en ligne seulement** : Plus › Administration lit en direct `requests`, `access`, `users/{uid}` (profil,
+  `songs`, `lists`, `…/h`), `groups` (tous, le super admin les liste) et `log` ; rien n'est gardé sur l'appareil. Les
+  chansons sont lues par lots de 50 (`orderBy('u', 'desc')`), une lecture par document.
+- **Secours (D16)** : le super admin n'est ni propriétaire ni membre. `update({ owner, u })` vers un administrateur du
+  groupe ; ou `update({ del: true, u })` (comme le propriétaire, pour que les membres fassent leur ménage), puis
+  `vgDelRun` efface les documents par lots de 500 (chansons et historique, listes, paquets, propositions) et le
+  document du groupe en dernier (règle `cleaner()`).
+- **Journal** `log/{auto}` = `{ k, g?, fam?, by, n, txt, u }`, écrit par l'app (`logAdd`, `js/22-synchro.js`), lu par le
+  super admin seul. Types : `gcree`, `gsup`, `role`, `excl`, `transf`, `secours-prop`, `secours-sup` ; `pub`, `cat`,
+  `resto` viendront avec le catalogue.
+
 ## Historique partagé
 
 - Les anciennes versions d'une chanson sont gardées en ligne dans `…/songs/{id}/h/{date}` (`{ j, u, by, a? }` :

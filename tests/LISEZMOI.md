@@ -50,6 +50,11 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   retiré (groupes effacés, perso intact), deuxième compte sur le même appareil, compte déjà synchronisé avant la
   5.02. Captures dans `CAP` (`/tmp/cp1`). Les autres tests activent la synchro perso d'office (`psCheck` remplacé
   dans leur `signIn`).
+- `node tests/co2a-admin.js` : CO2a (specs 5.0, § 10.3, 10.4, 4 D16) avec les vraies règles : onglets de l'Administration, compte
+  en détail (profil, chansons et listes lues sans rien garder sur l'appareil, historique, renvoi), groupes (liste complète
+  pour le super admin, membres, contenus), secours (changer le propriétaire, supprimer en deux temps), règles (journal
+  illisible pour les autres, faux auteur refusé), écritures du journal par l'app (groupe créé, rôle, exclusion, transfert,
+  groupe supprimé), Journal par lots de 50, hors ligne. Captures dans `CAP` (`/tmp/co2a`).
 - `node tests/co1-catalogue.js` : CO1 (specs 5.0, § 7.3 et 10.1) avec les vraies règles, trois comptes (Max super admin,
   Edith Lectrice de Chorale et propriétaire de Quartet, Lucie sans groupe) : catalogue synchronisé pour tout compte
   accepté, écriture refusée, propositions au catalogue (adaptation perso acceptée en entier, nouvelle chanson ajoutée
