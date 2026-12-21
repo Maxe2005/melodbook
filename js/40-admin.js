@@ -513,6 +513,7 @@ const ADM_LOGK = {
   'secours-sup': 'Secours : groupe supprimé',
   pub: 'Publication au catalogue',
   cat: 'Acceptation au catalogue',
+  'cat-ok': 'Acceptation au catalogue',
   resto: 'Restauration officielle'
 };
 async function admLogLoad(first) {

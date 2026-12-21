@@ -778,23 +778,6 @@ function clGroupOut(gid) {
   clOpenDone();
   clRefresh();
 }
-/* journal des opérations sensibles (specs 5.0, § 10.4) : log/{id} = { k, g?, fam?, by, n?, txt?, u }, lu par le
-   super admin seulement (Administration › Journal) ; une écriture refusée ou hors ligne est seulement notée */
-function logAdd(k, o) {
-  if (!CL.user || !CL.fs || CL.acc !== 'ok') return;
-  const me = ((CL.user && CL.user.email) || '').toLowerCase(),
-    n = String(CL.user.displayName || '').trim().slice(0, 100),
-    d = { k: String(k).slice(0, 30), by: me, u: Date.now() };
-  if (n) d.n = n;
-  for (const f of ['g', 'fam', 'txt']) if (o && typeof o[f] === 'string' && o[f]) d[f] = o[f].slice(0, f === 'txt' ? 2000 : f === 'g' ? 40 : 200);
-  CL.fs
-    .collection('log')
-    .add(d)
-    .then(
-      () => clCount(0, 1),
-      e => console.warn('journal', e && e.code)
-    );
-}
 /* rôle dans un espace (§ 3.3 et 4) : 'a' administrateur, 'e' éditeur, 'r' lecteur, '' aucun.
    « me » : tous les droits. « officiel » : administrateur pour le super admin, lecteur pour les autres.
    Les règles Firestore appliquent les mêmes rôles : l'app ne fait qu'éviter des écritures refusées. */
