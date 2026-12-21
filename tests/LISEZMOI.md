@@ -43,6 +43,13 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   d'un groupe de 1 100 chansons (interrompue après le premier lot, reprise au redémarrage, document du groupe
   effacé en dernier), membre qui garde une copie ; chansons perso et officielles intactes. Dure environ
   3 minutes. Captures dans `CAP` (`/tmp/vg1`).
+- `node tests/cp1-compte.js` : CP1 (specs 5.0, § 9.2 à 9.4) avec les vraies règles : connexion par lien e-mail (codes lus
+  dans l'émulateur d'authentification), question de la première connexion acceptée (rien d'écrit sous `users/{uid}`
+  si Non), activation (consentement, fusion avec une copie en ligne existante, profil), désactivation avec
+  effacement par lots interrompu puis repris au redémarrage, en ligne seulement refusé sans synchro perso, accès
+  retiré (groupes effacés, perso intact), deuxième compte sur le même appareil, compte déjà synchronisé avant la
+  5.02. Captures dans `CAP` (`/tmp/cp1`). Les autres tests activent la synchro perso d'office (`psCheck` remplacé
+  dans leur `signIn`).
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

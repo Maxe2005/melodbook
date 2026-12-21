@@ -289,6 +289,8 @@ async function stoGoOnline() {
   if (DB.online) return;
   if (!DB.db) return toast('Stockage de l’appareil indisponible');
   if (!CL.user) return toast('Connecte-toi d’abord : Plus › Compte et groupes');
+  // la bibliothèque perso n'existerait plus nulle part sans la synchro perso (specs 5.0, § 9.4 ; CP1)
+  if (!psOn()) return toast('Active d’abord « Synchroniser ma bibliothèque perso » dans Plus › Compte et groupes');
   if (!navigator.onLine)
     return toast('Pas de réseau : il faut une synchro complète avant de changer de mode');
   modal(

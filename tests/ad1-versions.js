@@ -73,6 +73,8 @@ const signIn = (page, k) =>
   page.evaluate(
     async ({ e, p }) => {
       await cloudInit();
+      // CP1 : ces tests partent d'une synchro perso activée (la question de la première connexion est testée par cp1-compte.js)
+      if (!window.__psAuto) { const f = psCheck; psCheck = () => (psSet(true), f()); window.__psAuto = 1; }
       await CL.auth.signInWithEmailAndPassword(e, p);
       for (let i = 0; i < 80 && CL.acc === '?'; i++) await new Promise(r => setTimeout(r, 100));
       if (CL.acc === 'ok')

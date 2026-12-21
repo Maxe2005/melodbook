@@ -183,6 +183,25 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   tout compte accepté, taille bornée, lues et effacées par le destinataire seulement), `users/{uid}` (profil,
   CP1), `log/{id}` (journal, créé par tout compte accepté, lu par le super admin seulement, jamais modifié).
 
+### Vague 5.2 (CP1) : lien de connexion par e-mail, synchro perso facultative
+
+**À faire à la fusion de CP1 :**
+1. Firebase › Authentication › Méthode de connexion › **E-mail/Mot de passe** : l'activer, puis activer
+   **Lien envoyé par e-mail (connexion sans mot de passe)**. Le mot de passe n'est pas utilisé par l'app.
+2. Authentication › Paramètres › **Domaines autorisés** : le domaine de l'app y est déjà (connexion Google) ;
+   rien à ajouter. Le lien ramène sur l'adresse de l'app (`location.origin + location.pathname`).
+3. Republier [`firestore.rules`](firestore.rules) : un compte peut désormais effacer lui-même ses `songs`,
+   `lists`, `packs` et `prefs` (« Arrêter et effacer la copie en ligne »), plus seulement les pierres tombales
+   de plus de 90 jours.
+
+Aucun nouveau domaine dans la CSP : l'envoi et la vérification du lien passent par
+`identitytoolkit.googleapis.com`, déjà utilisé par la connexion Google.
+
+Synchro perso : réglage par compte et par appareil (meta `cloud` › `ps`). Désactivée, rien n'est écrit sous
+`users/{uid}` sauf la boîte de réception (écrite par les autres). Activée, le profil `users/{uid}` =
+`{ name, email, sync, u }` est écrit (règle `okProfile`) ; à la désactivation sans effacement, `sync: false`.
+Un appareil qui synchronisait déjà un compte avant la 5.02 garde la synchro sans question.
+
 ### Vague 5.2 (VG1) : republier les règles
 
 **À faire à la fusion de VG1 :** republier [`firestore.rules`](firestore.rules) (Firestore › Règles › Publier).
