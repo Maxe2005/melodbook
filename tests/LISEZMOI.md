@@ -19,6 +19,12 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
 - `node tests/es3-groupes.js` : Plus › Compte et groupes avec les vraies règles : créer un groupe, inviter,
   changer un rôle, retirer, renommer, page d'un éditeur sans boutons d'admin, sélecteur d'espace de la recherche
   (filtre, choix retenu, barre en bas). Captures dans `CAP` (`/tmp/es3`).
+- `node tests/ad1-versions.js` : AD1 (specs 5.0, § 5.2, 5.3, 6.1) avec les vraies règles, deux groupes (Éditrice
+  dans l'un, Lectrice dans l'autre) et deux appareils : tableau 5.2 ligne par ligne, recherche une ligne par
+  famille (« N versions »), étiquette et menu des versions, navigation de liste, « Enregistrer dans … » et sa
+  flèche, adaptations perso (depuis un groupe, depuis l'officiel), adaptation de groupe, fusion avec la version de
+  la cible, Lecteur, chanson verrouillée, Dupliquer, unicité `fam__espace` entre deux appareils. Captures dans
+  `CAP` (`/tmp/ad1`).
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

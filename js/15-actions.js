@@ -855,8 +855,10 @@ const A = {
     const pinned = S.tabs.find(t => t.id === S.cur && t.pin),
       s = listSong(l, l.songIds[i]);
     if (!s) return;
-    openSong(s.id, { id: l.id, idx: i });
-    if (pinned) S.listCtx = { id: l.id, idx: i };
+    // la version choisie pour chaque chanson reste tant qu'on reste dans la liste (specs 5.0, § 5.3)
+    const pick = c.pick;
+    openSong(s.id, { id: l.id, idx: i, pick });
+    if (pinned) S.listCtx = { id: l.id, idx: i, pick };
   },
   lsmenu: b => {
     const l = S.lists.get(S.curList),
@@ -2130,3 +2132,5 @@ function demoTimbre() {
 function savePrefs() {
   saveMeta('prefs', S.prefs);
 }
+/* versions d'une famille et cible d'enregistrement (AD1) : js/08-chanson.js et js/10-editeur.js */
+Object.assign(A, VER_A, TGT_A);

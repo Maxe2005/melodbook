@@ -278,16 +278,9 @@ function grpUpdModal() {
   const del0 = A.delsong,
     annot0 = A.annot,
     oe0 = openEditor;
-  // une chanson verrouillée ne se modifie pas (sauf par un admin) ; un Lecteur ouvre l'éditeur en lecture seule
-  openEditor = (s, isNew) => {
-    if (!isNew && grpLocked(s)) return toast('Chanson verrouillée par un admin du groupe');
-    const ro = !isNew && grpRO(s);
-    oe0(s, isNew);
-    if (ro && E) {
-      E.ro = spaceOf(s);
-      rEdit();
-    }
-  };
+  // cible d'enregistrement (AD1, specs 5.0, § 6.1) : un Lecteur enregistre dans Perso, une chanson verrouillée
+  // garde son bouton Enregistrer fermé (la flèche propose Perso) ; voir saveTgt (js/10-editeur.js)
+  openEditor = (s, isNew) => oe0(s, isNew);
   Object.assign(A, {
     annot: (...a) => {
       if (!S.annot && grpLocked(cur())) {

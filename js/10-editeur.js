@@ -18,7 +18,8 @@ function openEditor(s, isNew) {
     pk: null,
     moving: null,
     leaving: false,
-    typing: false
+    typing: false,
+    tgt: saveTgt(s, isNew) // cible d'enregistrement (§ 6.1)
   };
   stopScroll();
   metStop();
@@ -248,7 +249,7 @@ function rEdit0() {
   // grand écran avec le volet ouvert : Annuler, Rétablir et les modes passent dans le volet
   const rl = edRailOn();
   $('#v-edit').innerHTML =
-    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}${E.ro ? `<span class="tag ero">${ic('lock')}Lecture seule</span>` : saveBtnHTML('esave', 'btn acc')}</div>
+    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}${saveBtnHTML('esave', 'btn acc')}</div>
   ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button>${aideBtn('modifier', 'modifier une chanson')}</div>`}</div>
   <p class="sm" id="ehint"></p>
   <div id="eext"></div><div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
@@ -265,10 +266,8 @@ function rEditBody0() {
     eh.hidden = true;
   }
   let b = '';
-  // Lecteur dans le groupe de la chanson (specs 5.0, § 4) : l'éditeur s'ouvre en lecture seule
-  // (« Enregistrer dans Perso » et « Proposer au groupe » arrivent avec la cible d'enregistrement, § 6.1)
-  if (E.ro)
-    b += `<div class="banner ero">${ic('lock')}<span>Tu es Lecteur dans ${esc(spName(E.ro))} : tu peux regarder la chanson, pas l’enregistrer.</span></div>`;
+  // Lecteur dans le groupe du contexte, ou chanson verrouillée : la mention de la cible (specs 5.0, § 6.1)
+  b += tgtNote();
   if (E.fromCreate && E.mode === 'chords')
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
   if (E.mode !== 'text' && !E.vt && !edRailOn())
@@ -1097,8 +1096,45 @@ function setMode(m) {
     edRestore(a);
   }
 }
+/* ---------- cible d'enregistrement (specs 5.0, § 6.1 ; AD1) ----------
+   La cible est l'espace du contexte : la liste ouverte, sinon le sélecteur d'espace, sinon Perso (« Tout »,
+   « Officiel »). Lecteur dans le groupe du contexte : Perso, avec la mention. Si la version affichée n'est pas
+   dans la cible, une adaptation fam__cible naît au premier enregistrement (up = la version affichée) ; si la cible
+   a déjà sa version, les changements y passent par la fusion (écran de fusion s'ils se touchent). */
+/* espaces où j'écris : Perso, les groupes où je suis Éditeur ou Admin, le catalogue pour le super admin */
+function wSpaces() {
+  const g = LIBS.slice(1)
+    .filter(x => x !== 'officiel' && grpIn(x) && spCanWrite(x))
+    .sort((a, b) => spName(a).localeCompare(spName(b), 'fr', { sensitivity: 'base' }));
+  return ['me', ...g, ...(LIBS.includes('officiel') && spCanWrite('officiel') ? ['officiel'] : [])];
+}
+/* { sp : la cible, why : '' | 'ro' (pas le droit d'écrire dans l'espace du contexte : Perso) | 'lock'
+   (la version affichée est dans la cible mais verrouillée : la flèche propose les autres espaces), ctx } */
+function saveTgt(s, isNew) {
+  let c = ctxSpace();
+  if (c === 'all' || (c === 'officiel' && !spCanWrite('officiel'))) c = 'me';
+  if (c !== 'me' && !spCanWrite(c)) return { sp: 'me', why: 'ro', ctx: c };
+  if (!isNew && s && spaceOf(s) === c && grpLocked(s)) return { sp: c, why: 'lock', ctx: c };
+  return { sp: c, why: '', ctx: c };
+}
+/* version que la cible a déjà de la famille (originale ou adaptation), hors de la version affichée */
+const tgtHas = (fam, sp) => famVers(fam).find(v => spaceOf(v) === sp) || null;
+/* mon nom affiché (jamais l'adresse, § 2.2) */
+const myName = () => String((CL.user && CL.user.displayName) || '').trim().slice(0, 60);
+const ctbAdd = (a, k) => {
+  const n = myName();
+  return sanCtb([...(Array.isArray(a) ? a : []), ...(n ? [{ n, k }] : [])]);
+};
+/* texte de la mention sous la barre de l'éditeur */
+function tgtNote() {
+  const t = E && E.tgt;
+  if (!t || !t.why) return '';
+  if (t.why === 'ro')
+    return `<div class="banner ero" id="etgt">${ic('lock')}<span>${spRole(t.ctx) === 'r' ? `Tu es Lecteur dans ${esc(spName(t.ctx))} : tes changements iront dans Perso.` : `Tu ne peux pas écrire dans ${esc(spName(t.ctx))} pour l’instant : tes changements iront dans Perso.`} <button class="lnk" data-a="vprop">Proposer au groupe ?</button></span></div>`;
+  return `<div class="banner ero" id="etgt">${ic('lock')}<span>Chanson verrouillée par un admin de ${esc(spName(t.sp))}. La flèche du bouton Enregistrer propose Perso.</span></div>`;
+}
 async function saveEditor() {
-  if (E && E.ro) return toast(`Lecture seule : tu es Lecteur dans ${spName(E.ro)}`);
+  if (E && E.tgt && E.tgt.why === 'lock') return toast(`Chanson verrouillée par un admin de ${spName(E.tgt.sp)}`);
   // modifiée ailleurs pendant l'édition : on intègre d'abord, pour ne rien écraser
   if (E.ext && !E.isNew) return edIntegrate(true);
   if (E.mode === 'text' && !applyText()) return;
@@ -1107,29 +1143,181 @@ async function saveEditor() {
   d.artist = (d.artist || '').trim();
   d.parts = d.parts.length ? d.parts : finishParts([]);
   vxEdClean(d);
-  if (!E.isNew) {
-    const prev = S.songs.get(d.id);
-    if (prev) await addVersion(prev);
-  }
+  const tg = (E.tgt && E.tgt.sp) || 'me',
+    prev = E.isNew ? null : S.songs.get(d.id);
+  // la version affichée n'est pas dans la cible : adaptation (ou fusion avec la version de la cible)
+  if (prev && spaceOf(prev) !== tg) return tgtSave(prev, tg);
+  if (prev) await addVersion(prev);
   if (E.isNew) {
     d.fl0 = d.fl = detectFlats(d);
+    d.sp = tg;
+    d.ctb = ctbAdd(d.ctb, 'cree');
   }
   const s = clone(d);
   await saveSong(s);
-  const wasNew = E.isNew;
+  edSaved(s, E.isNew ? 'Chanson créée' : 'Modifications enregistrées');
+}
+/* fin d'un enregistrement : on revient à la lecture de la version enregistrée (la liste ouverte reste) */
+function edSaved(s, msg) {
+  persoTake(s); // la couche perso de la famille suit (js/22-synchro.js)
   E.dirty = false;
   E.leaving = true;
-  toast(wasNew ? 'Chanson créée' : 'Modifications enregistrées');
-  openSong(s.id);
+  toast(msg);
+  const lc = listCtxOk(),
+    ctx = lc ? { ...lc.c, pick: { ...(lc.c.pick || {}), [famOf(s.id)]: s.id } } : null;
+  const t = S.tabs.find(x => x.id === E.orig.id);
+  if (t && t.id !== s.id) {
+    const dup = S.tabs.findIndex(x => x.id === s.id);
+    if (dup >= 0) S.tabs.splice(dup, 1);
+    t.id = s.id;
+  }
   E = null;
+  openSong(s.id, ctx);
   clSendNow(s.id);
 }
+/* enregistrer dans un autre espace que celui de la version affichée (§ 6.1) */
+async function tgtSave(prev, tg) {
+  const fam = famOf(prev.id),
+    have = tgtHas(fam, tg),
+    d = E.draft;
+  if (!have) {
+    // adaptation née au premier enregistrement effectif : fam__cible, partie de la version affichée
+    const n = clone(d);
+    n.id = fam + '__' + tg;
+    n.sp = tg;
+    n.fam = fam;
+    n.up = { s: spaceOf(prev), id: prev.id, u: +E.orig.updated || +prev.updated || 0 };
+    const nm = myName();
+    if (nm) n.cp = { by: nm, at: Date.now() };
+    else delete n.cp;
+    n.ctb = ctbAdd(prev.ctb, 'adapte');
+    delete n.lock;
+    n.created = Date.now();
+    await saveSong(n);
+    return edSaved(n, `Adaptation enregistrée dans ${spName(tg)}`);
+  }
+  if (grpLocked(have)) return toast(`La version de ${spName(tg)} est verrouillée par un admin`);
+  // la cible a déjà sa version : les changements (depuis la version de départ du brouillon) y sont fusionnés
+  const theirs = clone(strip(have)),
+    fin = async song => {
+      if (!E) return;
+      const n = { ...clone(song), ...spKeep(have), created: have.created };
+      for (const f of PERSO) if (d[f] !== undefined) n[f] = clone(d[f]);
+      await addVersion(have);
+      await saveSong(n);
+      edSaved(n, `Modifications fusionnées dans la version de ${spName(tg)}`);
+    },
+    res = mergeSongs(E.orig, clone(d), theirs);
+  if (!res.conflicts.length) return fin(res.song);
+  mergeModal({
+    title: d.title || have.title,
+    o: E.orig,
+    a: clone(d),
+    b: theirs,
+    la: 'Tes changements',
+    lb: 'Version de ' + spName(tg),
+    intro: `${spName(tg)} a déjà sa version de cette chanson, modifiée aux mêmes endroits.`,
+    done: fin
+  });
+}
+/* « Dupliquer en nouvelle chanson… » : une nouvelle famille dans la cible, avec la provenance (from) */
+function dupAsk() {
+  const d = E && E.draft;
+  if (!d) return;
+  modal(
+    `${mhead('Dupliquer en nouvelle chanson', 'Une nouvelle chanson, sans lien avec celle-ci (la provenance est gardée).')}<label class="f" for="dupt">Titre</label><input type="text" id="dupt" value="${esc((d.title || 'Sans titre') + ' (variante)')}"><div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="esdupok">Dupliquer dans ${esc(spName(dupSp()))}</button></div>`
+  );
+  setTimeout(() => $('#dupt') && $('#dupt').select(), 0);
+}
+const dupSp = () => (E && E.tgt && E.tgt.why !== 'lock' ? E.tgt.sp : 'me');
+async function dupSave() {
+  if (!E) return;
+  if (E.mode === 'text' && !applyText()) return;
+  const t = (($('#dupt') && $('#dupt').value) || '').trim(),
+    prev = S.songs.get(E.orig.id) || E.orig,
+    n = clone(E.draft);
+  closeModal();
+  n.id = 's' + gid();
+  n.fam = n.id;
+  n.sp = dupSp();
+  n.title = t || (n.title || 'Sans titre') + ' (variante)';
+  n.from = { s: spaceOf(prev), id: prev.id, u: +E.orig.updated || 0 };
+  delete n.up;
+  delete n.lock;
+  delete n.cp;
+  n.ctb = ctbAdd([], 'cree');
+  n.created = Date.now();
+  // une nouvelle famille : la couche perso repart de zéro, sauf la transposition affichée
+  for (const f of PERSO) if (f !== 'shift') delete n[f];
+  await saveSong(n);
+  E.orig = clone(strip(n)); // l'onglet passe à la nouvelle chanson
+  edSaved(n, 'Nouvelle chanson créée');
+}
 
-/* bouton Enregistrer de l'éditeur (a : esave, barre de l'éditeur, ou infosave, fenêtre Infos) */
-const saveBtnHTML = (a, cls) =>
-  E && E.ro
-    ? `<button class="${cls}" data-a="${a}" disabled>${ic('lock')}Lecture seule</button>`
-    : `<button class="${cls}" data-a="${a}">${ic('check')}Enregistrer</button>`;
+/* bouton Enregistrer de l'éditeur (a : esave, barre de l'éditeur, ou infosave, fenêtre Infos) : il dit la cible ;
+   sa flèche propose les autres espaces où j'écris et « Dupliquer en nouvelle chanson… » (bouton partagé de E2) */
+function saveBtnHTML(a, cls) {
+  const t = (E && E.tgt) || { sp: 'me', why: '' },
+    lock = t.why === 'lock',
+    solo = t.sp === 'me' && !spaceChoices().length, // app sans groupe ni catalogue : « Enregistrer » tout court
+    nm = spName(t.sp),
+    fam = famOf(E.draft.id),
+    cur0 = E.isNew ? null : S.songs.get(E.draft.id),
+    main = lock
+      ? `<button class="${cls}" data-a="${a}" aria-disabled="true" title="Verrouillée par un admin">${ic('lock')}<span class="svl"><span>Verrouillée</span></span></button>`
+      : `<button class="${cls}" data-a="${a}" aria-label="Enregistrer dans ${esc(nm)}">${ic('check')}<span class="svl"><span>Enregistrer</span>${solo ? '' : `<small>dans ${esc(nm)}</small>`}</span></button>`;
+  const it = (act, sp, l, sub) =>
+    `<button class="mi" role="menuitem" data-a="${act}"${sp ? ` data-sp="${esc(sp)}"` : ''}><span><b>${l}</b><small>${sub}</small></span></button>`;
+  const others = wSpaces()
+    .filter(x => x !== t.sp)
+    .map(x => {
+      const h = E.isNew ? null : tgtHas(fam, x),
+        sub = E.isNew
+          ? 'La chanson sera créée dans cet espace.'
+          : cur0 && spaceOf(cur0) === x
+            ? 'Modifie cette version.'
+            : h
+              ? `Tes changements seront fusionnés avec la version de ${esc(spName(x))}.`
+              : `Crée une adaptation dans ${esc(spName(x))} (la version affichée ne change pas).`;
+      return it('esaveto', x, `Enregistrer dans ${esc(spName(x))}`, sub);
+    });
+  if (!E.isNew)
+    others.push(it('esdup', '', 'Dupliquer en nouvelle chanson…', 'Une nouvelle chanson avec un autre titre, sans lien actif.'));
+  return `<span class="splitb${a === 'infosave' ? ' up' : ''}">${main}<button class="${cls} splt" data-a="esavearr" aria-haspopup="true" aria-expanded="false" aria-label="Autres façons d’enregistrer" title="Enregistrer ailleurs ou dupliquer">${ic('down')}</button><div class="splm" role="menu" hidden>${others.join('')}</div></span>`;
+}
+/* ferme le menu de la flèche quand on touche ailleurs */
+document.addEventListener('click', e => {
+  const m = document.querySelector('.splm:not([hidden])');
+  if (!m || m.parentNode.contains(e.target)) return;
+  m.hidden = true;
+  const b = m.parentNode.querySelector('.splt');
+  if (b) b.setAttribute('aria-expanded', 'false');
+});
+/* actions (ajoutées à A par js/15-actions.js, chargé après) */
+const TGT_A = {
+  esavearr: b => {
+    const m = b.parentNode.querySelector('.splm');
+    if (!m) return;
+    m.hidden = !m.hidden;
+    b.setAttribute('aria-expanded', String(!m.hidden));
+  },
+  esaveto: b => {
+    if (!E) return;
+    E.tgt = { sp: b.dataset.sp, why: '', ctx: E.tgt ? E.tgt.ctx : b.dataset.sp };
+    if (E.info) {
+      E.info = false;
+      closeModal();
+    }
+    saveEditor();
+  },
+  esdup: () => {
+    if (E && E.info) E.info = false;
+    dupAsk();
+  },
+  esdupok: () => dupSave(),
+  // « Proposer au groupe » : posé ici, branché par AD3 (propositions, § 7.3)
+  vprop: () => toast('Les propositions au groupe arrivent bientôt')
+};
 
 /* ---------- répète en direct : intégrer une modification arrivée pendant l'édition (§ 8.4) ---------- */
 function edExtRefresh() {

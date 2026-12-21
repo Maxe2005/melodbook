@@ -2117,8 +2117,8 @@ async function onlineVersions(s) {
     return null;
   }
 }
-/* étiquettes : cadenas des chansons verrouillées dans un groupe (l'étiquette de version des specs 5.0, § 5.3,
-   viendra avec le sélecteur d'espace) */
+/* étiquettes : cadenas des chansons verrouillées dans un groupe (l'étiquette de version, specs 5.0, § 5.3, est
+   verTagHTML de js/08-chanson.js) */
 function grpTag(x) {
   if (!x || x.songIds || !x.lock || spaceOf(x) === 'me') return '';
   return `<span class="tag lk" title="Verrouillée par un admin du groupe">${ic('lock')}</span>`;

@@ -85,6 +85,12 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   de la source), `from` (duplication : provenance), `cp` et `ctb` (noms affichés seulement).
 - `S.perso` (famille → couche) est la référence sur l'appareil (meta `perso`) ; chaque version de la famille
   en porte le reflet. Un renvoi est comparé champ par champ, comme l'ancien renvoi de chanson commune.
+- **Adaptation (AD1)** : enregistrer une version d'un autre espace crée, au premier enregistrement, la chanson
+  `fam__cible` dans la bibliothèque de la cible (`up` = la version de départ, `cp`, `ctb` avec le nom affiché) ;
+  elle part comme toute chanson de cet espace (règles : Éditeur ou Admin pour un groupe). Le renvoi que la cible
+  avait pour la famille disparaît de `clRefs` et sa pierre tombale est envoyée à la synchro suivante. Deux
+  appareils qui adaptent la même famille hors ligne écrivent le même identifiant : la seconde synchro passe par la
+  fusion (écran de fusion si les changements se touchent), jamais deux documents.
 - **Avance automatique** : une chanson suivie avance toute seule, annoncée (« 3 chansons mises à jour · Voir
   les changements »).
 - **Verrou** : un admin verrouille une chanson d'un groupe (menu ⋯ › Verrouiller, champ `lk: true` du

@@ -1,5 +1,189 @@
 /* ---------- CHANSON ---------- */
 const cur = () => S.songs.get(S.cur);
+
+/* ---------- versions d'une famille (specs 5.0, § 5.2 et 5.3 ; AD1) ----------
+   Une famille peut avoir une version par espace (originale ou adaptation fam__espace) ; un espace peut aussi la
+   suivre par un renvoi (S.refs, sans contenu). famVersion(fam, ctx) choisit la version montrée dans un contexte
+   (ctx : 'all', 'me', un groupe, 'officiel') ; elle sert à l'ouverture, à la recherche, aux listes et à leur
+   navigation. Index famille → identifiants refait quand S.songs change de taille, et au plus tard à la tâche
+   suivante (une chanson remplacée sous le même identifiant est relue dans S.songs). */
+let FV = null;
+function famIdx() {
+  if (FV && FV.n === S.songs.size) return FV.m;
+  const m = new Map();
+  for (const s of S.songs.values()) {
+    const f = s.fam || famOf(s.id);
+    const a = m.get(f);
+    if (a) a.push(s.id);
+    else m.set(f, [s.id]);
+  }
+  if (!FV) setTimeout(() => (FV = null), 0);
+  FV = { n: S.songs.size, m };
+  return m;
+}
+/* version encore accessible : pas celle d'un groupe quitté ou supprimé (elle reste sur l'appareil) */
+function verOk(s) {
+  const sp = spaceOf(s);
+  if (sp === 'me' || sp === 'officiel') return true;
+  const g = CL.grps.get(sp);
+  return !g || (g.st !== 'out' && !(g.data && g.data.del));
+}
+/* versions accessibles d'une famille, l'originale d'abord */
+function famVers(fam) {
+  const ids = famIdx().get(fam) || [],
+    r = [];
+  for (const id of ids) {
+    const s = S.songs.get(id);
+    if (s && (s.fam || famOf(s.id)) === fam && verOk(s)) r.push(s);
+  }
+  return r.sort((a, b) => (a.id === fam ? -1 : b.id === fam ? 1 : 0));
+}
+/* espace du contexte : celui de la liste ouverte, sinon celui du sélecteur ('all' possible) */
+function ctxSpace() {
+  const lc = listCtxOk();
+  if (lc) return lc.l.sp || 'me';
+  return typeof spaceCur === 'function' ? spaceCur() : 'all';
+}
+/* version que suit le renvoi de l'espace sp (perso : aussi la couche perso non vide, § 3.2) */
+function famRefTo(fam, sp, V) {
+  const r = S.refs && S.refs.get(refKey(sp, fam));
+  let t = r && V.find(v => v.id === r.ref.id);
+  // comme refTarget (js/22-synchro.js), sur les versions déjà trouvées : hors de « me », l'originale d'abord
+  if (!t && sp === 'me' && !persoEmpty(persoOf(fam))) t = V.find(v => spaceOf(v) !== 'me' && !v._demo);
+  return t || null;
+}
+/* rend { s, ref } (ref : espace dont le renvoi mène à s, sinon '') ou null.
+   o.pick : identifiant choisi dans le menu de l'étiquette (gardé tant qu'on reste dans la liste) ;
+   o.loose : si rien ne convient, une autre version (listes : une famille ajoutée avant la 5.1 reste visible). */
+function famVersion(fam, ctx, o) {
+  const V = famVers(fam);
+  if (!V.length) return null;
+  o = o || {};
+  if (o.pick) {
+    const p = V.find(v => v.id === o.pick);
+    if (p) return { s: p, ref: '' };
+  }
+  const by = sp => V.find(v => spaceOf(v) === sp) || null,
+    R = (s, ref) => (s ? { s, ref: ref || '' } : null);
+  let r = null;
+  if (ctx === 'officiel') r = R(by('officiel'));
+  else if (ctx === 'me') r = R(by('me')) || R(famRefTo(fam, 'me', V), 'me') || R(by('officiel'));
+  else if (ctx && ctx !== 'all') r = R(by(ctx)) || R(famRefTo(fam, ctx, V), ctx) || R(by('officiel'));
+  else {
+    r = R(by('me')) || R(famRefTo(fam, 'me', V), 'me');
+    if (!r) {
+      const G = V.filter(v => !['me', 'officiel'].includes(spaceOf(v)));
+      if (G.length === 1) r = R(G[0]);
+      else if (G.length > 1) {
+        // plusieurs groupes : celui de la dernière ouverture, sinon le premier par nom
+        const h = S.hist.find(x => G.some(v => v.id === x.id));
+        r = R(h ? G.find(v => v.id === h.id) : G.sort((a, b) => spName(spaceOf(a)).localeCompare(spName(spaceOf(b)), 'fr'))[0]);
+      }
+    }
+    r = r || R(by('officiel')) || R(V[0]);
+  }
+  return r || (o.loose ? R(V[0]) : null);
+}
+/* choix fait dans le menu de l'étiquette, pour la liste ouverte (§ 5.3) */
+const listPick = (l, fam) => {
+  const c = S.listCtx;
+  return c && l && c.id === l.id && c.pick ? c.pick[fam] : undefined;
+};
+/* nom court de la version affichée : « Perso », « Groupe A », « Officiel », avec « suivie » pour un renvoi */
+function verLabel(s, ref) {
+  return spName(spaceOf(s)) + (ref ? ' · suivie' : '');
+}
+/* l'étiquette n'apparaît que si la famille a plusieurs versions, ou si l'app a des espaces (groupes, catalogue) */
+function verTagOn(s) {
+  return !!s && !s._demo && (spaceOf(s) !== 'me' || famVers(s.fam || famOf(s.id)).length > 1 || spaceChoices().length > 0);
+}
+function verTagHTML(s) {
+  if (!verTagOn(s)) return '';
+  const fam = s.fam || famOf(s.id),
+    rr = famVersion(fam, ctxSpace()),
+    n = famVers(fam).length,
+    sp = spaceOf(s),
+    lab = verLabel(s, rr && rr.s === s ? rr.ref : '');
+  return `<p class="vtag"><button class="vtagb ${sp === 'me' ? 'me' : sp === 'officiel' ? 'of' : 'gr'}" data-a="vermenu" aria-haspopup="dialog" aria-label="Version affichée : ${esc(lab)}. Autres versions">${esc(lab)}${n > 1 ? `<small>${n} versions</small>` : ''}${ic('down')}</button></p>`;
+}
+/* menu de l'étiquette : les versions accessibles de la famille (date, auteur), Comparer, et les emplacements
+   des tâches suivantes (VER_SLOTS : AD2 Revenir à la version suivie, Provenance ; AD3 Nouvelle version,
+   Récupérer, Proposer). Choisir une version l'affiche sans rien enregistrer. */
+const VER_SLOTS = {
+  revenir: () => '', // AD2 : « Revenir à la version de Groupe A » (§ 6.3)
+  provenance: () => '', // AD2 : Provenance (§ 6.5)
+  nouvelle: () => '', // AD3 : « Nouvelle version de la source » (§ 7.1)
+  recuperer: () => '', // AD3 : Comparer et récupérer (§ 7.2)
+  proposer: () => '' // AD3 : Proposer au groupe (§ 7.3)
+};
+/* auteur d'une version : dernière copie ou adaptation, sinon dernier contributeur */
+function verWho(v) {
+  if (v.cp && v.cp.by) return v.cp.by;
+  const c = Array.isArray(v.ctb) && v.ctb.length ? v.ctb[v.ctb.length - 1] : null;
+  return c ? c.n : '';
+}
+function verMenu() {
+  const s = cur();
+  if (!s) return;
+  const fam = s.fam || famOf(s.id),
+    V = famVers(fam),
+    rr = famVersion(fam, ctxSpace()),
+    row = v => {
+      const on = v.id === s.id,
+        who = verWho(v),
+        sub = [v.updated ? ago(+v.updated) : '', who ? 'par ' + who : '', v.up ? 'adaptation' : v.id === fam ? 'originale' : '']
+          .filter(Boolean)
+          .join(' · ');
+      return `<li class="vrow${on ? ' on' : ''}"><button class="o" data-a="verpick" data-id="${esc(v.id)}"${on ? ' aria-current="true"' : ''}><span class="t1">${esc(verLabel(v, rr && rr.s === v ? rr.ref : ''))}${on ? '<span class="tag ps">affichée</span>' : ''}</span><span class="a1">${esc(sub)}</span></button>${on ? '' : `<button class="btn vcmp" data-a="vercmp" data-id="${esc(v.id)}">Comparer</button>`}</li>`;
+    };
+  const slots = Object.values(VER_SLOTS)
+    .map(f => f(s, V))
+    .join('');
+  modal(
+    `${mhead('Versions de la chanson', esc(s.title || ''))}<ul class="hl vlist">${V.map(row).join('')}</ul>${V.length < 2 ? '<p class="sm">Aucune autre version accessible pour l’instant.</p>' : ''}${slots ? `<div class="mrows vslots">${slots}</div>` : ''}<button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+  );
+}
+/* affiche une autre version de la famille sans rien enregistrer ; la liste ouverte la garde (§ 5.3) */
+function verShow(id) {
+  const s = cur(),
+    v = S.songs.get(id);
+  if (!s || !v || (v.fam || famOf(v.id)) !== (s.fam || famOf(s.id))) return;
+  let ctx = null;
+  const lc = listCtxOk();
+  if (lc) ctx = { ...lc.c, pick: { ...(lc.c.pick || {}), [famOf(id)]: id } };
+  // l'onglet de la chanson passe à cette version (il garde sa place et son épingle)
+  const t = S.tabs.find(x => x.id === s.id);
+  if (t && id !== s.id) {
+    const dup = S.tabs.findIndex(x => x.id === id);
+    if (dup >= 0) S.tabs.splice(dup, 1);
+    t.id = id;
+    t.y = 0;
+  }
+  openSong(id, ctx);
+}
+/* actions (ajoutées à A par js/15-actions.js, chargé après) */
+const VER_A = {
+  vermenu: () => verMenu(),
+  verpick: b => {
+    closeModal();
+    verShow(b.dataset.id);
+  },
+  vercmp: b => {
+    const s = cur(),
+      v = S.songs.get(b.dataset.id);
+    if (!s || !v) return;
+    closeModal();
+    diffModal({
+      title: s.title,
+      a: clone(strip(v)),
+      b: clone(strip(s)),
+      la: verLabel(v),
+      lb: verLabel(s) + ' (affichée)',
+      back: verMenu,
+      actions: [{ label: 'Afficher ' + verLabel(v), cls: '', fn: () => verShow(v.id) }]
+    });
+  }
+};
 function rememberScroll() {
   const t = S.tabs.find(x => x.id === S.cur);
   if (t) t.y = window.scrollY;
@@ -24,7 +208,8 @@ function openSong(id, ctx) {
   const s = S.songs.get(id);
   s.opened = Date.now();
   DB.put('songs', strip(clone(s))).catch(() => {});
-  S.hist = [{ id, at: Date.now() }, ...S.hist.filter(h => h.id !== id)].slice(0, 100);
+  // une entrée par famille : la dernière version ouverte (elle départage les groupes, § 5.2)
+  S.hist = [{ id, at: Date.now() }, ...S.hist.filter(h => h.id !== id && famOf(h.id) !== famOf(id))].slice(0, 100);
   saveMeta('history', S.hist);
   saveTabs();
   if (S.view === 'song') {
@@ -180,7 +365,7 @@ function rSong() {
   const k = s.shift || 0,
     key = songKey(s),
     yt = ytId(s.yt);
-  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${verTagHTML(s)}${sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 

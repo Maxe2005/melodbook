@@ -868,16 +868,7 @@ body.pdg * {
   color: inherit;
   border-radius: 3px;
 }
-/* éditeur en lecture seule (Lecteur dans le groupe de la chanson, specs 5.0, § 4) */
-.ebar .tag.ero {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  padding: 6px 10px;
-  font-size: 13px;
-}
-.ebar .tag.ero .i,
+/* mention de la cible d'enregistrement (Lecteur, chanson verrouillée ; specs 5.0, § 6.1) */
 .banner.ero > .i {
   width: 16px;
   height: 16px;
@@ -888,4 +879,39 @@ body.pdg * {
 }
 .banner.ero > span {
   flex: 1;
+}
+
+/* bouton Enregistrer qui dit sa cible (AD1, specs 5.0, § 6.1) : « Enregistrer » et, dessous, « dans Groupe A » */
+.splitb .svl {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  min-width: 0;
+}
+.splitb .svl small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.85;
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ebar .splitb {
+  flex: none;
+  margin-left: 4px;
+}
+.splitb > [aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.banner.ero .lnk {
+  font-weight: 600;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
 }
