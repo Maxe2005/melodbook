@@ -502,6 +502,7 @@ Object.assign(A, {
       if (!(await vgLeave(P.g))) return;
     } else if (P.mode === 'gdel') {
       if (!(await vgDelMark(P.g))) return;
+      logAdd('gsup', { g: P.g, n: P.n });
       VG.del[P.g] = { n: P.n, at: Date.now() };
       vgSave();
     }
@@ -536,7 +537,11 @@ Object.assign(A, {
           if (x.owner !== gpMe()) return 'Tu n’es plus le propriétaire de ce groupe';
           if (m[em] !== 'a') return em + ' doit d’abord être administrateur';
           return { owner: em };
-        }).then(ok => ok && toast(em + ' est maintenant propriétaire')),
+        }).then(ok => {
+          if (!ok) return;
+          logAdd('transf', { g, n: (gpData(g) || {}).name, txt: 'Nouveau propriétaire : ' + em });
+          toast(em + ' est maintenant propriétaire');
+        }),
       false
     );
   },

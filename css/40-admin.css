@@ -41,3 +41,41 @@
   margin: 0;
   flex-wrap: wrap;
 }
+.adm .admtabs {
+  margin: 0 0 12px;
+}
+.adm .admkv {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.adm .admkv li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+.adm .admkv span {
+  color: var(--mute);
+}
+.adm .admkv b {
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.adm .mono,
+.admkv .mono {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.adm .admlog li.admr {
+  align-items: flex-start;
+}
+.admsong {
+  margin-top: 10px;
+  max-height: 60vh;
+  overflow: auto;
+}

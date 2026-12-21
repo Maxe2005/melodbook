@@ -783,6 +783,7 @@ Object.assign(A, {
         .doc(id)
         .set({ name, owner: me, m: { [me]: 'a' }, emails: [me], u: Date.now() });
       clCount(0, 1);
+      logAdd('gcree', { g: id, n: name });
     } catch (e) {
       console.warn('groupe', e && e.code);
       return toast('Impossible de créer le groupe' + (e && e.code ? ' (' + e.code + ')' : ''));
@@ -830,7 +831,11 @@ Object.assign(A, {
           if (em === x.owner) return 'Le propriétaire ne peut pas être retiré';
           if (!m[em]) return em + ' ne fait plus partie du groupe';
           delete m[em];
-        }).then(ok => ok && toast(em + ' exclu·e du groupe'))
+        }).then(ok => {
+          if (!ok) return;
+          logAdd('excl', { g: gid, n: (gpData(gid) || {}).name, txt: em });
+          toast(em + ' exclu·e du groupe');
+        })
     );
   }
 });
@@ -840,9 +845,14 @@ document.addEventListener('change', e => {
   const em = s.dataset.em,
     ro = s.value;
   if (!['a', 'e', 'r'].includes(ro)) return;
-  gpEdit(GP.open, (m, x) => {
+  const gid0 = GP.open;
+  gpEdit(gid0, (m, x) => {
     if (em === x.owner) return 'Le propriétaire reste administrateur';
     if (!m[em]) return em + ' ne fait plus partie du groupe';
     m[em] = ro;
-  }).then(ok => ok && toast('Rôle de ' + em + ' : ' + gpRoleName(ro).toLowerCase()));
+  }).then(ok => {
+    if (!ok) return;
+    logAdd('role', { g: gid0, n: (gpData(gid0) || {}).name, txt: em + ' : ' + gpRoleName(ro) });
+    toast('Rôle de ' + em + ' : ' + gpRoleName(ro).toLowerCase());
+  });
 });
