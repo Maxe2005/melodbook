@@ -209,7 +209,7 @@ Object.assign(ICONS, {
 });
 /* ordre des specs 4.0 (8.1) ; les tâches suivantes ajoutent leurs réglages dans la sous-page voulue */
 const MORE_SECS = [
-  ['compte', 'Compte et groupe', 'user'],
+  ['compte', 'Compte et groupes', 'user'],
   ['biblio', 'Bibliothèque', 'book'],
   ['sauve', 'Sauvegardes', 'download'],
   ['profil', 'Profil', 'user'],
@@ -543,7 +543,7 @@ function plusState() {
     return [esc('Hors ligne : les modifications seront envoyées au retour du réseau'), known];
   if (CL.st === 'err')
     return [
-      `Synchro en erreur · <button class="hlink lnk" data-a="msec" data-k="compte">voir Compte et groupe</button>`,
+      `Synchro en erreur · <button class="hlink lnk" data-a="msec" data-k="compte">voir Compte et groupes</button>`,
       known
     ];
   if (CL.user && (CL.acc === 'wait' || CL.acc === 'no'))
@@ -623,8 +623,10 @@ async function rMoreSec() {
   }
   let h = '';
   if (k === 'compte') {
+    if (GP.open && gpData(GP.open)) return gpRender(); // page d'un groupe (js/25-groupe.js)
+    GP.open = null;
     h =
-      (CLOUD_ON ? cloudCardHTML() + stoPrefHTML() : '') ||
+      (CLOUD_ON ? cloudCardHTML() + groupsCardHTML() + stoPrefHTML() : '') ||
       `<div class="card2"><p class="sm">La synchronisation en ligne n’est pas configurée dans cette version de l’app : tes données restent sur ${DEVICE}.</p></div>`;
   } else if (k === 'biblio') {
     const hl = S.hist.filter(x => S.songs.has(x.id));

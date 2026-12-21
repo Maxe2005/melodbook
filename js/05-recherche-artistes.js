@@ -112,8 +112,9 @@ function searchPicker() {
     },
     save: savePrefs,
     onQ: q => (S.q = q),
+    space: true, // sélecteur d'espace (js/31-filtres.js)
     keep: s => {
-      return S.artist === null || akey(s.artist || '') === S.artist;
+      return spaceKeep(s) && (S.artist === null || akey(s.artist || '') === S.artist);
     },
     extra: () => (S.artist !== null ? 1 : 0),
     pills: () => {

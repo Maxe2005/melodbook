@@ -266,7 +266,7 @@ function spRender(P) {
   if (!r) return;
   if (!r.querySelector(':scope > .spk') || r.querySelector(':scope > .spk').dataset.pk !== o.key) {
     sbUndock();
-    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="spbar"><div class="spmode"></div><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button></div><div class="sppills"></div><div class="sppanel"></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul><div class="spmore"></div></div>`;
+    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="spbar"><div class="spmode"></div><div class="spspace"></div><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button></div><div class="sppills"></div><div class="sppanel"></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul><div class="spmore"></div></div>`;
     $('input', r).value = P.q;
   }
   spUpdate(P);
@@ -339,6 +339,8 @@ function spUpdate(P) {
   fb.classList.toggle('on', open || nAct > 0);
   fb.setAttribute('aria-expanded', open);
   $('.sphead', r).innerHTML = (o.head && o.head(P)) || '';
+  const sps = $('.spspace', r);
+  if (sps) sps.innerHTML = o.space ? spaceBarHTML() : '';
   // pastilles des filtres actifs, panneau replié
   {
     const ps = [];
@@ -428,6 +430,48 @@ function spUpdate(P) {
       : '') + ((o.tail && o.tail(P)) || '');
   sbMeasure();
 }
+/* ---------- sélecteur d'espace (specs 5.0, § 5.1) ----------
+   En haut de la recherche : Tout, Perso, un groupe par pastille, puis Officiel (si le catalogue n'est pas vide).
+   Retenu sur l'appareil (prefs.spc). Sans groupe ni catalogue, il n'apparaît pas : l'app est une app perso.
+   Il filtre la recherche ; l'ouverture d'une chanson suit encore la règle actuelle (la résolution complète des
+   versions vient avec AD1) et la cible d'enregistrement ne change pas. */
+function spaceChoices() {
+  const G = LIBS.slice(1)
+    .filter(g => grpIn(g) && !(CL.grps.get(g).data || {}).del)
+    .map(g => [g, spName(g)])
+    .sort((x, y) => x[1].localeCompare(y[1], 'fr', { sensitivity: 'base' }));
+  const L = [['all', 'Tout'], ['me', 'Perso'], ...G];
+  if (spaceOfficielOn()) L.push(['officiel', 'Officiel']);
+  return L.length > 2 ? L : [];
+}
+const spaceOfficielOn = () => {
+  for (const s of S.songs.values()) if (s.sp === 'officiel') return true;
+  return false;
+};
+/* espace choisi (Tout si le choix n'existe plus : groupe quitté, catalogue vide) */
+function spaceCur() {
+  const c = S.prefs.spc || 'all';
+  return c === 'all' || spaceChoices().some(x => x[0] === c) ? c : 'all';
+}
+const spaceKeep = s => {
+  const c = spaceCur();
+  return c === 'all' || spaceOf(s) === c;
+};
+function spaceBarHTML() {
+  const L = spaceChoices(),
+    c = spaceCur();
+  if (!L.length) return '';
+  return `<div class="spsp" role="group" aria-label="Espace">${L.map(([k, n]) => `<button class="${k === c ? 'on' : ''}" data-a="spspace" data-k="${esc(k)}" aria-pressed="${k === c}">${esc(n)}</button>`).join('')}</div>`;
+}
+A.spspace = b => {
+  const P = PICKERS.search;
+  S.prefs.spc = b.dataset.k;
+  savePrefs();
+  if (P) {
+    P.limit = P.o.limit || 200;
+    P.update();
+  }
+};
 /* une frappe dans le champ d'un songPicker */
 document.addEventListener('input', e => {
   const t = e.target;

@@ -2155,6 +2155,7 @@ function cloudCardHTML() {
 function clRefresh() {
   const c = $('#clcard');
   if (c) c.outerHTML = cloudCardHTML();
+  grpRefresh(); // carte et page des groupes (js/25-groupe.js)
   stoPrefRefresh(); // Données sur cet appareil (js/32-stockage.js)
   plusFootRefresh();
 }
