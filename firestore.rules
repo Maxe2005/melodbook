@@ -178,8 +178,8 @@ service cloud.firestore {
         allow read: if ok() && (self() || (isSuper() && col != 'inbox'));
         allow create: if ok() && (selfWrite() || (col == 'inbox' && okInbox()));
         allow update: if ok() && selfWrite();
-        allow delete: if ok() && self()
-          && ((col in ['songs', 'lists'] && oldTomb()) || col in ['packs', 'inbox']);
+        // soi-même : tout, pour « Effacer aussi ma copie en ligne » (synchro perso désactivée, CP1)
+        allow delete: if ok() && self() && col in ['songs', 'lists', 'packs', 'inbox', 'prefs'];
         match /h/{hid} {
           allow read: if ok() && col == 'songs' && (self() || isSuper());
           allow create, update: if ok() && self() && col == 'songs' && okHist();

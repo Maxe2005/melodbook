@@ -83,3 +83,23 @@
   white-space: normal;
   overflow: visible;
 }
+/* ---------- compte : synchro perso facultative (CP1, js/37-compte.js) ---------- */
+.psrow {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.pst {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.psrow .segm {
+  margin-bottom: 6px;
+}
+.pscons {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.pscons li {
+  margin: 3px 0;
+}

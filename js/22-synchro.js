@@ -151,7 +151,7 @@ function clOpenDone() {
 }
 /* toutes les écoutes ont répondu : « me », et chaque groupe dont on est membre (état connu pour les autres) */
 function clAllReady() {
-  if (!CL.ready.me || !CL.ready.me.s || !CL.ready.me.l) return false;
+  if (psOn() && (!CL.ready.me || !CL.ready.me.s || !CL.ready.me.l)) return false;
   if (!CL.discOk) return false; // la liste des groupes n'est pas encore connue
   for (const lb of LIBS) {
     if (lb === 'me') continue;
@@ -202,6 +202,7 @@ function cloudInit() {
     CL.auth = app.auth();
     CL.fs = app.firestore();
     CL.auth.onAuthStateChanged(u => cloudUser(u));
+    if (linkInUrl()) linkFinish(); // lien de connexion par e-mail (js/37-compte.js)
     return true;
   })().catch(e => {
     console.error(e);
@@ -238,12 +239,13 @@ async function cloudBoot() {
   } catch (e) {}
   for (const lb of LIBS) clEnsure(lb);
   if (CL.meta.gl && CL.meta.gl.length) clSetGroups(CL.meta.gl);
+  await psBoot(); // effacement de la copie en ligne interrompu (js/37-compte.js)
   // en ligne seulement (js/32-stockage.js) : lecture complète, bases reprises de la file d'envoi
   if (DB.online) stoBootMeta();
   if (CL.meta.on) {
     clState('load');
     cloudInit();
-  }
+  } else if (linkInUrl()) cloudInit(); // retour d'un lien de connexion par e-mail (CP1)
 }
 let clMetaT = 0;
 function clSaveMeta() {
@@ -370,6 +372,7 @@ function clStop(lb) {
    demande que ce qui a changé depuis eux. */
 async function clListen(lb) {
   if (!LIBS.includes(lb) || CL.acc !== 'ok') return;
+  if (lb === 'me' && !psOn()) return; // synchro perso désactivée (CP1, js/37-compte.js)
   clStop(lb);
   const gen = CL.gen[lb];
   await clRLoad(lb);
@@ -506,8 +509,10 @@ function clAccSet(st) {
   else {
     if (was === 'ok' || CL.accOn) {
       clAccStop();
-      // accès retiré : comme une exclusion de tous les groupes (les chansons de l'appareil restent)
+      // accès retiré : comme une exclusion de tous les groupes (copie proposée puis ménage, js/36-vie-groupe.js) ;
+      // les chansons perso de l'appareil restent
       if (was === 'ok') {
+        if (st === 'no') for (const g of LIBS.slice(1)) if (!VG.lost.has(g)) vgLose(g, 'acc', VG.nm[g] || spName(g));
         CL.meta.gl = [];
         clSetGroups([]);
       }
@@ -531,10 +536,10 @@ function clAccStart() {
   if (CL.accOn || !CL.user) return;
   CL.accOn = true;
   clState('sync');
-  clListen('me');
   clDiscover();
   for (const lb of LIBS) if (lb !== 'me') clWatchGroup(lb);
-  acctListen();
+  psCheck(); // bibliothèque perso et réglages du compte, si la synchro perso est activée (js/37-compte.js)
+  if (PS.wipe) setTimeout(psWipeRun, 1500); // effacement de la copie en ligne interrompu
   stoAskCheck();
   if (typeof vgResume === 'function') vgResume(); // suppression de groupe interrompue (js/36-vie-groupe.js)
   if (isSuperUser()) clReqCount();
@@ -1622,7 +1627,7 @@ async function clHistPrune(lb, id) {
 async function clPurge() {
   if (!CL.user || Date.now() - (CL.meta.purge || 0) < DAY) return;
   const libs = LIBS.filter(lb => CL.ready[lb] && CL.ready[lb].s && CL.ready[lb].l && spCanWrite(lb));
-  if (!libs.includes('me')) return;
+  if (psOn() ? !libs.includes('me') : !libs.length) return;
   CL.meta.purge = Date.now();
   clSaveMeta();
   const cut = Date.now() - 90 * DAY - DAY; // un jour de marge pour l'horloge de l'appareil
@@ -2171,7 +2176,7 @@ function cloudCardHTML() {
   if (!CL.user) {
     if (!CL.auth) cloudInit().then(clRefresh);
     const busy = !CL.auth && CL.st !== 'err';
-    return `${h}<p class="sm">Connecte-toi avec ton compte Google pour retrouver tes chansons et tes listes sur tous tes appareils. Elles restent aussi sur cet appareil et l’app marche toujours sans réseau.</p>${CL.st === 'err' ? `<p class="err">Problème : ${esc(CL.err)}</p>` : ''}<button class="btn acc" style="margin-top:10px" data-a="clin"${busy ? ' disabled' : ''}>${busy ? 'Chargement…' : 'Se connecter avec Google'}</button></div>`;
+    return `${h}<p class="sm">Connecte-toi pour rejoindre tes groupes et, si tu le souhaites, retrouver ta bibliothèque perso sur tous tes appareils. Tes chansons restent aussi sur cet appareil et l’app marche toujours sans réseau.</p>${CL.st === 'err' ? `<p class="err">Problème : ${esc(CL.err)}</p>` : ''}<div class="row" style="margin-top:10px"><button class="btn acc" data-a="clin"${busy ? ' disabled' : ''}>${busy ? 'Chargement…' : 'Se connecter avec Google'}</button><button class="btn" data-a="lkask"${busy ? ' disabled' : ''}>${ic('link')}Recevoir un lien par e-mail</button></div></div>`;
   }
   // accès pas encore accordé (specs 5.0, § 9.1) : l'app reste locale
   if (CL.acc === 'wait' || CL.acc === 'no')
@@ -2190,7 +2195,7 @@ function cloudCardHTML() {
   }[CL.st];
   const cf = [...CL.cfl.values()].map(c => S.songs.get(c.id)).filter(Boolean);
   return `${h}<p class="sm">Connecté avec <b>${esc(CL.user.email || CL.meta.email)}</b></p><p class="sm${CL.st === 'err' ? ' err' : ''}" style="margin-top:4px">${esc(line || '')}</p>${cf.length ? `<p class="sm" style="margin-top:6px"><b>${plural(cf.length, 'chanson')} à fusionner :</b></p><ul class="hl">${cf.map(x => `<li><button class="o" data-a="cfopen" data-id="${esc(x.id)}"><span class="t1">${esc(x.title)}</span><span class="a1">modifiée ici et ailleurs</span></button></li>`).join('')}</ul>` : ''}
-  <div class="row" style="margin-top:10px"><button class="btn" data-a="clnow">${ic('refresh')}Synchroniser</button><button class="btn" data-a="clout">Se déconnecter</button></div></div>`;
+  ${psCardHTML()}<div class="row" style="margin-top:10px"><button class="btn" data-a="clnow">${ic('refresh')}Synchroniser</button><button class="btn" data-a="clout">Se déconnecter</button></div></div>`;
 }
 function clRefresh() {
   const c = $('#clcard');

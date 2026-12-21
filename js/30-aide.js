@@ -284,21 +284,30 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
   {
     id: 'compte',
     titre: 'Compte et synchro',
-    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes nuage ordinateur emprunté stockage effacer demande accès attente accepté refusé administrateur',
+    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes nuage ordinateur emprunté stockage effacer demande accès attente accepté refusé administrateur lien e-mail mail mot de passe bibliothèque perso synchroniser ma bibliothèque consentement effacer ma copie en ligne profil retiré',
     corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
 
 ## Se connecter
-Plus › Compte et groupes › **Se connecter avec Google**.
+Plus › Compte et groupes › **Se connecter avec Google**, ou **Recevoir un lien par e-mail** : saisis ton adresse (Gmail ou non), puis touche le lien reçu **sur le même appareil**. Pas de mot de passe. Si tu ouvres le lien ailleurs, l’app redemande ton adresse.
 
 [[Ouvrir Compte et groupes|msec:compte]]
 
 ## Demande d’accès
 La première fois qu’un compte se connecte, l’app envoie une **demande d’accès** à l’administrateur de Mélod’Book. En attendant sa réponse, la carte Synchronisation affiche « Demande d’accès en attente » et l’app marche normalement sur l’appareil : tes chansons y restent, sans synchronisation, sans groupes ni catalogue.
 
-Dès que l’accès est accordé, l’appareil le voit tout seul (ou avec **Vérifier**) et la synchro démarre : tes chansons de l’appareil partent en ligne et les groupes dont tu fais partie arrivent. Si l’accès est refusé ou retiré, l’app reste locale ; les chansons de l’appareil ne sont jamais touchées.
+Dès que l’accès est accordé, l’appareil le voit tout seul (ou avec **Vérifier**) : les groupes dont tu fais partie arrivent, et l’app te demande si tu veux synchroniser ta bibliothèque perso (voir plus bas). Si l’accès est refusé, l’app reste locale. S’il est retiré plus tard, c’est comme si tu quittais tous tes groupes : l’app propose de garder dans Perso les chansons que tu suivais, puis efface les groupes de l’appareil. Tes chansons perso ne sont jamais touchées.
 
-## Ce qui est synchronisé
-- Tes chansons et tes listes.
+## Synchroniser ma bibliothèque perso
+Se connecter et synchroniser ta bibliothèque perso sont deux choses distinctes. Le réglage est dans la carte Synchronisation, pour chaque compte et chaque appareil :
+- **Non** (proposé par défaut) : tes chansons perso, tes listes perso, tes réglages et ta couche perso restent seulement sur l’appareil. Tes groupes, le catalogue et les réponses à tes propositions marchent quand même. Si tu perds l’appareil, tes chansons perso sont perdues : exporte une sauvegarde de temps en temps.
+- **Oui** : tout cela est aussi gardé en ligne, et te suit sur tes autres appareils. L’administrateur de Mélod’Book peut lire ta bibliothèque synchronisée et son historique. Si une de tes versions est reprise au catalogue officiel, tu en es prévenu et crédité.
+
+En passant à Oui, ta bibliothèque de l’appareil est fusionnée avec ta copie en ligne s’il y en a une. En repassant à Non, l’app arrête d’écrire en ligne et te propose **Arrêter et effacer la copie en ligne** (fais-le aussi sur tes autres appareils, sinon ils la renverraient).
+
+La question est posée à chaque nouveau compte sur un appareil : se connecter avec le compte de quelqu’un d’autre n’envoie plus tes chansons dans son compte. Un appareil qui synchronisait déjà ta bibliothèque avant la version 5.02 continue sans rien demander.
+
+## Ce qui est synchronisé (bibliothèque perso activée)
+- Tes chansons et tes listes perso.
 - Ce qui t’est propre dans chaque chanson : favori, transposition, capo, ma voix, annotations perso.
 - Ta vue et ta voix par défaut, et tes artistes favoris, qui te suivent sur tous tes appareils. Un artiste ajouté sur un appareil et un autre retiré ailleurs sont gardés tous les deux ; à la première connexion d’un appareil, ses artistes favoris s’ajoutent à ceux du compte.
 
@@ -326,7 +335,7 @@ En ligne seulement :
 - sans réseau, l’app affiche « Hors ligne » et un bouton **Réessayer** : tes chansons ne sont pas sur l’appareil ;
 - se déconnecter efface tout de l’appareil. L’écran d’accueil propose alors de se reconnecter, ou de passer en mode Complètes pour utiliser l’app sans compte.
 
-Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil, et redémarre. Pour revenir en mode Complètes, elle télécharge toute ta bibliothèque, avec une barre de progression.
+Le mode en ligne seulement demande que ta bibliothèque perso soit synchronisée (sinon elle ne serait plus nulle part). Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil, et redémarre. Pour revenir en mode Complètes, elle télécharge toute ta bibliothèque, avec une barre de progression.
 
 À la première connexion sur un ordinateur, une carte propose de choisir.
 
