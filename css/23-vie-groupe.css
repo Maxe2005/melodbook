@@ -1,0 +1,85 @@
+/* ---------- vie d'un groupe (specs 5.0, § 8.3 à 8.5 ; VG1, js/36-vie-groupe.js) ---------- */
+/* écran « Avant de partir » : chansons du groupe à garder dans Perso */
+#modal .vgcard {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.vgq {
+  margin: 4px 0 8px;
+}
+.vgl {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 80px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.vgl li + li {
+  border-top: 1px solid var(--line);
+}
+.vgck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vgck[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+.vgck.on .gsck {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--onacc);
+}
+.vgt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.vgt .t1,
+.vgt .a1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vgt .a1 {
+  color: var(--mute);
+  font-size: 0.85em;
+}
+.vgnone {
+  padding: 12px 4px;
+}
+.vgbt {
+  margin-top: 12px;
+}
+/* confirmation de suppression */
+.vgdl {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.vgdl li {
+  margin: 3px 0;
+}
+.vgdanger {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+}
+.vgdel {
+  margin-top: 10px;
+}
+/* le titre (« Tu ne fais plus partie de … ») passe à la ligne au lieu d'être coupé */
+.vgcard .mhd h2 {
+  white-space: normal;
+  overflow: visible;
+}

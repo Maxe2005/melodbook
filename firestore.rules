@@ -275,7 +275,7 @@ service cloud.firestore {
         }
         allow read: if ok() && (
           (col in ['songs', 'lists', 'packs'] && (role() != '' || isSuper() || cleaner()))
-          || (col == 'props' && (role() in ['a', 'e'] || isSuper()
+          || (col == 'props' && (role() in ['a', 'e'] || isSuper() || cleaner()
               || (verified() && role() != '' && resource.data.by == me()))));
         allow create: if ok() && (
           (col in ['songs', 'lists'] && canW() && okItem() && okLock() && okTomb())

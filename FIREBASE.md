@@ -154,8 +154,9 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 - **Découverte** : à l'ouverture, une requête `groups where emails array-contains moi` (écoutée) donne les
   groupes du compte ; chacun devient une bibliothèque synchronisée (`clSetGroups`). Plus de `melodimt` en dur.
   La liste est retenue sur l'appareil (meta `cloud` › `gl`) pour synchroniser dès la connexion suivante. Un
-  groupe `del`, ou dont on ne fait plus partie, n'est plus écouté ; ses chansons restent sur l'appareil (le
-  ménage arrive avec VG1).
+  groupe `del`, ou dont on ne fait plus partie, n'est plus écouté. Depuis VG1, dès que la découverte (réponse du
+  serveur, jamais du cache) ne le trouve plus, l'appareil cache ses chansons, propose de garder dans Perso celles
+  qu'on suivait ou avait en liste, puis efface tout ce qui vient du groupe (`grpPurge`, `js/36-vie-groupe.js`).
 - **Rôles** (specs 5.0, § 4) :
 
   | Action | Lecteur | Éditeur | Admin | Propriétaire |
@@ -167,7 +168,11 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   | Inviter, changer un rôle, exclure (document du groupe) | — | — | oui | oui |
   | Transférer la propriété, supprimer le groupe | — | — | — | oui |
 
-  Un membre peut partir (seule sa clé disparaît de `m` et `emails`), sauf le propriétaire. L'app applique les
+  Un membre peut partir (seule sa clé disparaît de `m` et `emails`), sauf le propriétaire, qui transfère d'abord
+  la propriété à un admin (`owner`). Suppression en deux temps (VG1) : le propriétaire écrit `del: true` (le
+  groupe disparaît pour tous), puis son appareil efface `songs` (et leur `h`), `lists`, `packs`, `props` par
+  lots de 500 et le document du groupe en dernier (droit de ménage `cleaner()` ; travail repris au démarrage
+  suivant, meta `vg`). L'app applique les
   mêmes rôles : un Lecteur ouvre l'éditeur en lecture seule ; un Éditeur ne voit pas Supprimer ni Verrouiller ;
   si un changement interdit a quand même été fait sur l'appareil, la synchro reprend la version du groupe (celle
   de l'appareil reste dans l'historique).
@@ -177,6 +182,13 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
   `by` = son adresse, lues par `a`, `e` et l'auteur), `users/{uid}/inbox/{id}` (notifications : déposées par
   tout compte accepté, taille bornée, lues et effacées par le destinataire seulement), `users/{uid}` (profil,
   CP1), `log/{id}` (journal, créé par tout compte accepté, lu par le super admin seulement, jamais modifié).
+
+### Vague 5.2 (VG1) : republier les règles
+
+**À faire à la fusion de VG1 :** republier [`firestore.rules`](firestore.rules) (Firestore › Règles › Publier).
+Seul changement : le ménage d'un groupe supprimé (`cleaner()` : son propriétaire, ou le super admin) peut
+maintenant **lire** `groups/{gid}/props`, pour les retrouver et les effacer. Sans republier, la suppression
+d'un groupe qui a des propositions en attente s'arrête sur elles (elle reprend une fois les règles publiées).
 
 ### Mise en ligne de la 5.0 (ES2) : publier les règles
 

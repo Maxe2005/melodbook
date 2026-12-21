@@ -36,6 +36,13 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   (base lue dans l'historique en ligne de la source), proposition d'une Lectrice acceptée en entier (son adaptation
   redevient suivie), en partie (Choisir des passages), refusée avec un message, « Propositions · N » de la page du
   groupe, boîte de réception (bandeau, effacée une fois vue), invitation. Captures dans `CAP` (`/tmp/ad3`).
+- `node tests/vg1-groupes.js` : VG1 (specs 5.0, § 8.3 à 8.5) avec les vraies règles, trois comptes et trois groupes :
+  quitter (Avant de partir, copies dans Perso, seule sa clé disparaît), propriétaire qui ne peut pas quitter,
+  réintégration (copies identiques signalées puis retirées), exclusion constatée à la synchro (copie proposée,
+  ménage, raison dans les listes), rien d'effacé hors ligne, transfert de propriété, suppression en deux temps
+  d'un groupe de 1 100 chansons (interrompue après le premier lot, reprise au redémarrage, document du groupe
+  effacé en dernier), membre qui garde une copie ; chansons perso et officielles intactes. Dure environ
+  3 minutes. Captures dans `CAP` (`/tmp/vg1`).
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

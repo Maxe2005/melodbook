@@ -64,6 +64,9 @@ async function refOrph(s) {
 /* raison pour laquelle une famille d'une liste n'est plus accessible (§ 5.4) */
 function listWhy(l, fam) {
   const g = GONE[fam];
+  // groupe quitté, exclu ou supprimé (VG1, grpPurge) : la raison et le nom du groupe sont gardés
+  if (g && g.why && !famVers(fam).length)
+    return g.why === 'del' ? `groupe ${g.gn || ''} supprimé` : g.why === 'quit' ? `groupe ${g.gn || ''} quitté` : `plus membre de ${g.gn || 'ce groupe'}`;
   if (g && !famVers(fam).length) return g.sp === 'officiel' ? 'retirée du catalogue' : `supprimée par ${spName(g.sp)}`;
   for (const s of S.songs.values()) {
     if ((s.fam || famOf(s.id)) !== fam || verOk(s)) continue;

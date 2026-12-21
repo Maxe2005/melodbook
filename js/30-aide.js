@@ -335,7 +335,7 @@ Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S�
   {
     id: 'groupe',
     titre: 'Groupes',
-    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer nouvelle version source récupérer éléments proposer proposition propositions accepter refuser passages notification notifications boîte de réception copier copie suivre déplacer revenir provenance chanson indisponible reprise',
+    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure exclu quitter partir avant de partir réintégrer transférer propriété supprimer le groupe suppression sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer nouvelle version source récupérer éléments proposer proposition propositions accepter refuser passages notification notifications boîte de réception copier copie suivre déplacer revenir provenance chanson indisponible reprise',
     corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel. Tu peux faire partie de plusieurs groupes.
 
 ## Créer un groupe
@@ -349,10 +349,23 @@ Touche le groupe pour ouvrir sa page, puis **Inviter** : saisis l’adresse e-ma
 ## Les rôles
 - **Lecteur** : lit les chansons et les listes du groupe, et peut les copier dans son espace perso. Il ne modifie rien dans le groupe : ses changements vont dans Perso.
 - **Éditeur** : lit, ajoute et modifie les chansons et les listes du groupe. Il ne supprime pas de chanson et ne verrouille pas.
-- **Administrateur** : tout ce que fait un éditeur, plus supprimer et verrouiller des chansons, inviter, changer le rôle des membres et les retirer.
-- **Propriétaire** : l’administrateur qui a créé le groupe. Il ne peut pas être retiré.
+- **Administrateur** : tout ce que fait un éditeur, plus supprimer et verrouiller des chansons, inviter, changer le rôle des membres et les exclure.
+- **Propriétaire** : l’administrateur qui a créé le groupe, ou à qui il l’a transféré. Il ne peut pas être exclu ; lui seul peut supprimer le groupe.
 
-Un administrateur change un rôle depuis la liste des membres de la page du groupe, ou touche **Retirer** pour exclure quelqu’un : son accès en ligne est coupé tout de suite. Les chansons déjà reçues sur son appareil ne peuvent pas être reprises à distance.
+Un administrateur change un rôle depuis la liste des membres de la page du groupe.
+
+## Quitter un groupe
+Page du groupe › **Quitter le groupe**. L’écran « Avant de partir » liste les chansons du groupe : celles que tu suis ou que tu as dans une liste sont cochées. **Copier et quitter** les garde dans ton espace Perso ; **Quitter sans copier** ne garde rien. Ensuite, les chansons et les listes du groupe sont effacées de l’appareil ; tes copies perso restent. Il faut être en ligne.
+
+Le propriétaire ne peut pas quitter : il transfère d’abord la propriété (rubrique **Propriété** de la page, vers un autre administrateur ; il reste administrateur).
+
+## Exclure quelqu’un
+Un administrateur touche **Exclure** à côté du membre : son accès en ligne est coupé tout de suite. À sa prochaine synchro, son appareil lui dit « Tu ne fais plus partie de Chorale », lui propose de garder dans Perso les chansons qu’il suivait ou avait dans une liste, puis efface le reste du groupe. Soyons honnêtes : ce qu’un appareil resté hors ligne a déjà reçu, ou ce qui est dans une sauvegarde, ne peut pas être repris à distance.
+
+Pour réintégrer quelqu’un, invite à nouveau son adresse. Si ses copies perso sont restées identiques à celles du groupe, l’app lui propose de les retirer pour suivre de nouveau le groupe (elles restent dans l’historique des versions).
+
+## Supprimer un groupe
+Seul le propriétaire peut le faire : page du groupe › **Supprimer le groupe…**. L’app dit ce qui sera effacé (chansons, versions, listes, membres prévenus) et demande d’écrire le nom du groupe. Tu peux ensuite garder des copies dans Perso. Le groupe disparaît tout de suite pour tout le monde ; ton appareil efface ensuite ses documents en ligne, par lots, et reprend tout seul à la prochaine ouverture s’il est interrompu. Chaque membre se voit proposer de garder les chansons qu’il suivait. C’est définitif : rien n’est restauré. Les chansons officielles et les copies perso ne sont jamais touchées.
 
 ## Choisir l’espace dans la recherche
 Dès que tu fais partie d’un groupe, des pastilles apparaissent en haut de la recherche : **Tout**, **Perso**, chaque groupe, puis **Officiel** quand le catalogue n’est pas vide. Ton choix est retenu sur l’appareil.
