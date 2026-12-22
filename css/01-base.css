@@ -415,3 +415,8 @@ label.f {
     scroll-behavior: auto !important;
   }
 }
+
+/* bouton grisé qui garde son message au toucher (data-why, js/16-evenements.js) */
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+}

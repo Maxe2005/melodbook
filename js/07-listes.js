@@ -92,7 +92,11 @@ function rList() {
     has = ids.some(id => listSong(l, id));
   $('#v-list').innerHTML =
     `<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn back" style="margin:0" data-a="lhome">${ic('back')}Listes</button><button class="ib" data-a="lopts" aria-label="Options de la liste">${ic('dots')}</button></div><h1>${esc(l.name)}${grpTag(l)}${spaceOf(l) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(l)))}</span>` : ''}</h1>
-  <div class="row" style="margin:14px 0 6px">${has ? `<button class="btn acc" data-a="lplay">${ic('play', 1)}Jouer la liste</button>` : ''}<button class="btn" data-a="laddsongs">${ic('plus')}Ajouter des chansons</button></div>
+  <div class="row" style="margin:14px 0 6px">${has ? `<button class="btn acc" data-a="lplay">${ic('play', 1)}Jouer la liste</button>` : ''}${
+    grpRO(l)
+      ? `<button class="btn" data-a="laddsongs" aria-disabled="true" data-why="${esc(grpROMsg(l))}">${ic('plus')}Ajouter des chansons</button>`
+      : `<button class="btn" data-a="laddsongs">${ic('plus')}Ajouter des chansons</button>`
+  }</div>
   <ul class="ll">${ids
     .map((id, i) => {
       const s = listSong(l, id);
@@ -100,7 +104,7 @@ function rList() {
       return `<li class="lrow" data-i="${i}"><span class="lgrip" aria-hidden="true" title="Glisser pour changer l’ordre">${ic('grip')}</span><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title)}${grpTag(s)}</span><span class="a1">${esc(s.artist || '')}</span></span></button><button class="ib" data-a="lsmenu" data-i="${i}" aria-label="Options de la chanson">${ic('dots')}</button></li>`;
     })
     .join('')}</ul>
-  ${ids.length ? '' : '<div class="empty"><p>Liste vide. Touche « Ajouter » pour y mettre des chansons.</p></div>'}`;
+  ${ids.length ? '' : '<div class="empty"><p>Liste vide.${grpRO(l) ? '' : ' Touche « Ajouter » pour y mettre des chansons.'}</p></div>'}`;
 }
 /* page « Ajouter des chansons » d'une liste (#v-addsongs) : même recherche et mêmes filtres que l'onglet Recherche
    (songPicker, js/31-filtres.js), une ligne par famille (la version que montrerait la liste) ; toucher une ligne
@@ -108,13 +112,17 @@ function rList() {
 const asState = { sf: null, open: false };
 let AS_P = null;
 function addSongsPage() {
-  if (!S.lists.get(S.curList)) return;
+  const l = S.lists.get(S.curList);
+  if (!l) return;
+  // un Lecteur ne peut pas modifier la liste d'un groupe : la page ne s'ouvre pas
+  if (grpRO(l)) return toast(grpROMsg(l));
   AS_P = null;
   show('addsongs');
 }
 function asToggle(s) {
   const l = S.lists.get(S.curList);
   if (!l || !s) return;
+  if (grpRO(l)) return toast(grpROMsg(l));
   const id = s.fam || famOf(s.id);
   if (!l.songIds.includes(id) && listAddOrCopy(l, s, () => AS_P && AS_P.update())) return;
   l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
@@ -128,6 +136,15 @@ function rAddSongs() {
     $('#v-addsongs').hidden = true;
     $('#v-lists').hidden = false;
     return rLists();
+  }
+  // retour ou avance de l'appareil, ou rôle passé à Lecteur pendant que la page est ouverte : retour à la liste
+  if (grpRO(l)) {
+    toast(grpROMsg(l));
+    S.view = 'list';
+    $('#v-addsongs').hidden = true;
+    $('#v-list').hidden = false;
+    navOn();
+    return rList();
   }
   sbUndock();
   $('#v-addsongs').innerHTML = `<div class="row" style="margin-bottom:8px"><button class="btn back" style="margin:0" data-a="goback">${ic('back')}${esc(l.name)}</button></div><h1>Ajouter des chansons</h1><div id="aspk"></div>`;
