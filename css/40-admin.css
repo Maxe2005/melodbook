@@ -453,16 +453,16 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   gap: 10px;
 }
 .adm li.admc {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px 10px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg);
   cursor: pointer;
+  container-type: inline-size;
 }
 .adm li.admc:active {
   background: var(--s2);
@@ -475,16 +475,25 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   font: inherit;
   text-align: left;
   cursor: pointer;
+  min-width: 0;
+  flex: none;
 }
-.adm li.admc button.admw {
-  flex: 1 1 120px;
-}
+/* deux colonnes : le texte à gauche, les boutons empilés à droite en face ; sous 270 px de large, les boutons passent en ligne sous le texte */
 .adm li.admc .row {
   margin: 0;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  margin-left: auto;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+@container (max-width: 270px) {
+  .adm li.admc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm li.admc .row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 /* popup de tri : l'option choisie est surlignée en entier */
 .tile.on {
