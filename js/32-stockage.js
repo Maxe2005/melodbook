@@ -635,13 +635,13 @@ async function stoGoOnline() {
   const { cf, un } = stoLeft(mode);
   if (cf || un) {
     const what = [
-      cf ? `${plural(cf, 'chanson')} à fusionner` : '',
+      cf ? `${plural(cf, 'chanson')} à départager` : '',
       un ? `${plural(un, 'élément')} pas encore envoyé${un > 1 ? 's' : ''}` : ''
     ]
       .filter(Boolean)
       .join(' et ');
     modal(
-      `<h2>Pas encore</h2><p class="mq">${esc(what)} d’abord.</p><p class="sm">Ils ne sont pas en ligne : en passant en mode en ligne seulement, ils seraient perdus. ${cf ? 'Ouvre les chansons à fusionner depuis Plus › Compte et groupes. ' : ''}Tu peux aussi exporter un fichier de sauvegarde avant de continuer.</p><div class="row stomb"><button class="btn" data-a="mclose">Annuler</button><button class="btn acc" data-a="stoexp">${ic('download')}Exporter une sauvegarde</button><button class="btn dan" data-a="stogo2" id="stogo2" hidden>Continuer quand même</button></div>`
+      `<h2>Pas encore</h2><p class="mq">${esc(what)} d’abord.</p><p class="sm">Ils ne sont pas en ligne : en passant en mode en ligne seulement, ils seraient perdus. ${cf ? 'Ouvre les chansons à départager depuis Plus › Compte et groupes. ' : ''}Tu peux aussi exporter un fichier de sauvegarde avant de continuer.</p><div class="row stomb"><button class="btn" data-a="mclose">Annuler</button><button class="btn acc" data-a="stoexp">${ic('download')}Exporter une sauvegarde</button><button class="btn dan" data-a="stogo2" id="stogo2" hidden>Continuer quand même</button></div>`
     );
     return;
   }
@@ -805,9 +805,9 @@ function stoPrefHTML() {
   if (m === 'online')
     txt = `Ta bibliothèque, tes groupes et le catalogue sont lus en ligne à chaque ouverture. ${keep} Ta bibliothèque perso n’y est pas : sans réseau, elle n’est pas disponible ici.${wait}`;
   else if (m === 'groups')
-    txt = `Tes groupes et le catalogue sont lus en ligne à chaque ouverture. ${keep} Ta bibliothèque perso reste sur ${esc(DEVICE)}${psOn() ? '.' : ' : sans synchro perso, elle n’existe que là.'}${wait}`;
+    txt = `Tes groupes et le catalogue sont lus en ligne à chaque ouverture. ${keep} Ta bibliothèque perso reste sur ${esc(DEVICE)}${psOn() ? '.' : ' : sans sauvegarde en ligne de tes chansons, elle n’existe que là.'}${wait}`;
   else
-    txt = `Tout est sur ${esc(DEVICE)} et l’app marche sans réseau. « En ligne seulement » convient à un appareil qui manque de place, à un ordinateur d’édition ou à un appareil emprunté${psOn() ? '' : ' (sans synchro perso, seuls tes groupes et le catalogue sont concernés : ta bibliothèque perso reste ici)'}.`;
+    txt = `Tout est sur ${esc(DEVICE)} et l’app marche sans réseau. « En ligne seulement » convient à un appareil qui manque de place, à un ordinateur d’édition ou à un appareil emprunté${psOn() ? '' : ' (sans sauvegarde en ligne de tes chansons, seuls tes groupes et le catalogue sont concernés : ta bibliothèque perso reste ici)'}.`;
   const more =
       m === 'groups' && psOn()
         ? `<div class="row" style="margin-top:8px"><button class="btn" data-a="stoall">Retirer aussi ma bibliothèque perso</button></div>`
@@ -902,7 +902,7 @@ Object.assign(A, {
   stomode: b => {
     const v = b.dataset.v;
     if (v === 'online' && STO.mode === 'full') {
-      if (!psOn()) toast('Sans synchro perso, seuls tes groupes et le catalogue passent en ligne seulement');
+      if (!psOn()) toast('Sans sauvegarde en ligne de tes chansons, seuls tes groupes et le catalogue passent en ligne seulement');
       stoGoOnline();
     } else if (v === 'full' && STO.mode !== 'full')
       ask(

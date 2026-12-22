@@ -18,10 +18,10 @@ const AIDE = [
     id: 'bienvenue',
     titre: 'Bienvenue',
     mots: 'accueil présentation but principes données hors ligne ultimate guitar ug gratuit',
-    corps: `Mélod’Book est ton carnet de chansons : grilles d’accords, paroles, partitions, et listes pour les répètes et la scène. Il apporte ce qui manque à la version gratuite d’Ultimate Guitar (UG) : transposer, ranger en favoris et en listes, annoter, retrouver une chanson par ses paroles.
+    corps: `Mélod’Book est ton carnet de chansons : grilles d’accords, paroles, partitions, et listes pour les répètes et la scène. Il apporte ce qui manque à la version gratuite d’Ultimate Guitar, un site de grilles d’accords : transposer, ranger en favoris et en listes, annoter, retrouver une chanson par ses paroles.
 
 ## Ce que tu peux faire
-- **Ajouter** une chanson en collant le texte d’une grille UG, ou la créer de zéro.
+- **Ajouter** une chanson en collant le texte d’une grille Ultimate Guitar, ou la créer de zéro.
 - **Lire** : transposer, replier les parties, faire défiler, lancer le métronome ou la vidéo.
 - **Modifier** : accords sur la bonne syllabe, grilles, reprises, portées.
 - **Jouer** : listes pour une répète ou un concert, mode scène avec une pédale.
@@ -30,7 +30,7 @@ const AIDE = [
 ## Les principes
 - **Tes données t’appartiennent.** Tes chansons sont rangées sur ton appareil, et tu peux les exporter dans un fichier à tout moment.
 - **Hors ligne.** Une fois installée, l’app marche sans réseau, en répète comme sur scène.
-- **Pas de récupération automatique d’UG.** Par respect de leurs conditions d’utilisation, l’app ne va jamais lire les pages d’UG : tu copies le texte et tu le colles ici.
+- **Pas de récupération automatique d’Ultimate Guitar.** Par respect de leurs conditions d’utilisation, l’app ne va jamais lire les pages d’Ultimate Guitar : tu copies le texte et tu le colles ici.
 - **Synchro facultative.** Avec un compte Google, tu retrouves tes chansons sur tous tes appareils.
 
 ## Par où commencer
@@ -53,7 +53,7 @@ const AIDE = [
 2. Touche le menu ⋮ en haut à droite, puis **Installer l’application** (ou « Ajouter à l’écran d’accueil »).
 3. L’icône Mélod’Book rejoint tes autres applications.
 
-> Une fois installée, l’app apparaît dans le menu Partager d’Android : tu peux lui envoyer le texte d’une grille ou un lien UG.
+> Une fois installée, l’app apparaît dans le menu Partager d’Android : tu peux lui envoyer le texte d’une grille ou un lien Ultimate Guitar.
 
 ## Sur iPhone et iPad
 1. Ouvre l’adresse dans **Safari**.
@@ -76,24 +76,24 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
   {
     id: 'premiers-pas',
     titre: 'Premiers pas',
-    mots: 'ajouter importer coller lien ug app ug créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
-    corps: `## Ajouter une chanson depuis UG
-1. Sur UG (le site ou l’app), ouvre la version qui te plaît.
+    mots: 'ajouter importer coller lien ug app ug ultimate guitar créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
+    corps: `## Ajouter une chanson depuis Ultimate Guitar
+1. Sur Ultimate Guitar (le site ou l’app), ouvre la version qui te plaît.
 2. Copie tout le texte de la grille.
 3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**. Pour un fichier .txt ou .cho reçu d’un ami, touche **Ouvrir un fichier**.
 4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
 
 Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
-> Les versions « Official » et « Pro » d’UG ne se copient pas en texte : choisis une version « Chords ».
+> Les versions « Official » et « Pro » d’Ultimate Guitar ne se copient pas en texte : choisis une version « Chords ».
 
 [[Ajouter une chanson|goimp]]
 
-## Avec un lien UG
-Colle le lien d’une page UG (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
+## Avec un lien Ultimate Guitar
+Colle le lien d’une page Ultimate Guitar (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
 
-## Chercher sur UG
-Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : dans l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’UG ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans.
+## Chercher sur Ultimate Guitar
+Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : dans l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’Ultimate Guitar ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans.
 
 ## Créer de zéro
 Le bouton **+** › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
@@ -103,8 +103,8 @@ Dans l’écran d’import, **Essayer avec un exemple** remplit l’import avec 
 
 [[Essayer l’exemple|isample]]
 
-## Importer tes favoris UG
-Plus › Bibliothèque › **Importer mes favoris UG** (ou le menu du bouton **+**) explique comment copier d’un coup les liens de tous tes favoris UG (« My tabs ») avec un favori du navigateur, puis les coller dans l’import.
+## Importer tes favoris Ultimate Guitar
+Plus › Bibliothèque › **Importer mes favoris Ultimate Guitar** (ou le menu du bouton **+**) explique comment copier d’un coup les liens de tous tes favoris Ultimate Guitar (« My tabs ») avec un favori du navigateur, puis les coller dans l’import.
 
 [[Ouvrir Bibliothèque|msec:biblio]]
 
@@ -284,7 +284,7 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
   {
     id: 'compte',
     titre: 'Compte et synchro',
-    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes tout sur l’appareil sans compte copie compressée nuage ordinateur emprunté stockage effacer demande accès attente accepté refusé administrateur lien e-mail mail mot de passe bibliothèque perso synchroniser ma bibliothèque consentement effacer ma copie en ligne profil retiré',
+    mots: 'compte google connexion se connecter synchronisation synchro sauvegarder sauvegarde en ligne départager synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes tout sur l’appareil sans compte copie compressée nuage ordinateur emprunté stockage effacer demande accès attente accepté refusé administrateur lien e-mail mail mot de passe bibliothèque perso synchroniser ma bibliothèque consentement effacer ma copie en ligne profil retiré',
     corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
 
 ## Se connecter
@@ -297,7 +297,7 @@ La première fois qu’un compte se connecte, l’app envoie une **demande d’a
 
 Dès que l’accès est accordé, l’appareil le voit tout seul (ou avec **Vérifier**) : les groupes dont tu fais partie arrivent, et l’app te demande si tu veux synchroniser ta bibliothèque perso (voir plus bas). Si l’accès est refusé, l’app reste locale. S’il est retiré plus tard, c’est comme si tu quittais tous tes groupes : l’app propose de garder dans Perso les chansons que tu suivais, puis efface les groupes de l’appareil. Tes chansons perso ne sont jamais touchées.
 
-## Synchroniser ma bibliothèque perso
+## Sauvegarder mes chansons en ligne (synchro perso)
 Se connecter et synchroniser ta bibliothèque perso sont deux choses distinctes. Le réglage est dans la carte Synchronisation, pour chaque compte et chaque appareil :
 - **Non** (proposé par défaut) : tes chansons perso, tes listes perso, tes réglages et ta couche perso restent seulement sur l’appareil. Tes groupes, le catalogue et les réponses à tes propositions marchent quand même. Si tu perds l’appareil, tes chansons perso sont perdues : exporte une sauvegarde de temps en temps.
 - **Oui** : tout cela est aussi gardé en ligne, et te suit sur tes autres appareils. L’administrateur de Mélod’Book peut lire ta bibliothèque synchronisée et son historique. Si une de tes versions est reprise au catalogue officiel, tu en es prévenu et crédité.
@@ -319,7 +319,7 @@ Connecte-toi avec le même compte : chaque modification part en ligne et arrive 
 Sur un nouvel appareil, ta bibliothèque arrive d’un bloc : l’app lit des paquets qui regroupent tes chansons, puis seulement ce qui a changé depuis. Ils sont refaits tout seuls par un appareil connecté : une fois par jour, dès que plus de 50 chansons ont changé, et juste après une copie ou un déplacement de plusieurs chansons.
 
 ## Chanson modifiée à deux endroits
-Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson apparaît dans « Chansons à fusionner » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
+Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson est marquée « deux versions à départager » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
 
 ## État de la synchro
 La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors ligne ». **Synchroniser** relance une comparaison complète.
@@ -329,9 +329,9 @@ Connecté, Plus › Compte et groupes propose deux modes, propres à chaque appa
 - **Tout sur l’appareil** (par défaut) : tout est sur l’appareil et l’app marche sans réseau. C’est le bon choix pour le téléphone et la tablette de scène.
 - **En ligne seulement** : pour un appareil qui manque de place, un ordinateur d’édition ou un appareil emprunté. Les chansons de tes groupes et du catalogue sont lues en ligne à chaque ouverture, puis gardées en mémoire. Pour ouvrir vite, l’app garde une copie compressée de ce qu’elle a lu (sa taille est affichée dans le réglage) : à l’ouverture, elle ne lit en ligne que ce qui a changé depuis. Seules celles de tes listes, celles que tu suis et celles ouvertes ces 30 derniers jours restent sur l’appareil, pour jouer sans réseau. Une petite icône nuage le rappelle en haut de la recherche.
 
-Ta bibliothèque perso suit la synchro perso :
-- **synchro perso activée** : elle aussi est lue en ligne, rien de perso ne reste sur l’appareil ;
-- **synchro perso désactivée** : elle reste sur l’appareil (sinon elle ne serait plus nulle part). Si tu actives la synchro plus tard, le bouton **Retirer aussi ma bibliothèque perso** la fait passer en ligne seulement.
+Ta bibliothèque perso suit la sauvegarde en ligne de tes chansons (la synchro perso) :
+- **sauvegarde en ligne activée** : elle aussi est lue en ligne, rien de perso ne reste sur l’appareil ;
+- **sauvegarde en ligne désactivée** : elle reste sur l’appareil (sinon elle ne serait plus nulle part). Si tu actives la sauvegarde en ligne plus tard, le bouton **Retirer aussi ma bibliothèque perso** la fait passer en ligne seulement.
 
 En ligne seulement :
 - chaque enregistrement part tout de suite en ligne ;
@@ -350,7 +350,7 @@ En mode « Tout sur l’appareil », **Garder le catalogue officiel sur cet appa
   {
     id: 'groupe',
     titre: 'Groupes',
-    mots: 'groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure exclu quitter partir avant de partir réintégrer transférer propriété supprimer le groupe suppression sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer nouvelle version source récupérer éléments proposer proposition propositions accepter refuser passages notification notifications boîte de réception copier copie suivre déplacer revenir provenance chanson indisponible reprise catalogue officiel proposer au catalogue nouvelle chanson remplacer suivre la version officielle',
+    mots: 'liée lier suivre suivie adaptation version modifiée première version provenance groupe groupes créer inviter invitation rôle rôles lecteur éditeur administrateur propriétaire retirer exclure exclu quitter partir avant de partir réintégrer transférer propriété supprimer le groupe suppression sélecteur pastilles tout perso officiel melodimt mélod’imt membre membres admin rejoindre espace espaces perso catalogue verrou verrouillée annotations pour moi pour le groupe version 5.0 versions étiquette suivie adaptation enregistrer dans cible dupliquer comparer nouvelle version source récupérer éléments proposer proposition propositions accepter refuser passages notification notifications boîte de réception copier copie suivre déplacer revenir provenance chanson indisponible reprise catalogue officiel proposer au catalogue nouvelle chanson remplacer suivre la version officielle',
     corps: `Depuis la version 5.0, chaque chanson appartient à un espace : le tien (perso), un groupe ou le catalogue officiel. Tu peux faire partie de plusieurs groupes.
 
 ## Créer un groupe
@@ -393,32 +393,32 @@ Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, cell
 
 Une liste fait pareil avec l’espace auquel elle appartient.
 
-**Les pastilles à droite d’une ligne** : ▶ rouge, la chanson a une vidéo ; la tonalité (« Am »), sa tonalité de base ; deux feuilles orange, plusieurs versions accessibles (le nombre exact est dans le texte de la pastille) ; « UG », une icône crayon ou un lien, la source de la grille.
+**Les pastilles à droite d’une ligne** : ▶ rouge, la chanson a une vidéo ; la tonalité (« Am »), sa tonalité de base ; deux feuilles orange, plusieurs versions accessibles (le nombre exact est dans le texte de la pastille) ; « UG » (Ultimate Guitar), une icône crayon ou un lien, la source de la grille.
 
 ## L’étiquette de version
-Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « suivie » quand l’espace la suit sans en avoir sa propre version. Quand la chanson a plusieurs versions, la pastille « deux feuilles » s’y ajoute. Touche l’étiquette pour voir les autres versions (date et type), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
+Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « liée à Officiel » (par exemple « Perso · liée à Officiel ») quand tu la suis sans en avoir ta propre version : elle avance avec sa source. Quand la chanson a plusieurs versions, la pastille « deux feuilles » s’y ajoute. Touche l’étiquette pour voir les autres versions (date et type), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
 
 ## Où vont tes modifications
 Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale ». C’est l’espace de la liste ouverte, sinon celui choisi dans la recherche, sinon Perso (avec **Tout** ou **Officiel**).
-- Si la version affichée est d’un autre espace, ta version à toi naît dans cet espace au premier enregistrement (une adaptation) ; l’autre version ne change pas. S’il en a déjà une, tes changements y sont fusionnés (l’écran de fusion s’ouvre s’ils touchent les mêmes passages).
+- Si la version affichée est d’un autre espace, ta version à toi naît dans cet espace au premier enregistrement (une version modifiée) ; l’autre version ne change pas. S’il en a déjà une, tes changements y sont fusionnés (l’écran de fusion s’ouvre s’ils touchent les mêmes passages).
 - La flèche du bouton propose les autres espaces où tu peux écrire, et **Dupliquer en nouvelle chanson…** (une nouvelle chanson avec un autre titre, sans lien).
 - **Lecteur** dans le groupe : tes changements vont dans Perso, et l’éditeur te le dit.
 - **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
 
 ## Copier, suivre, déplacer
-- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une adaptation à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
-- **Ajouter à Perso / à Chorale** (menu ⋯ d’une chanson officielle ou d’un groupe) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « suivie ». Pour la modifier, enregistre : ta version naît à ce moment-là.
-- **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson suivie. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
-- **Revenir à la version de Chorale** (étiquette de version) : ton adaptation est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ton adaptation est différente.
+- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une version modifiée à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
+- **Ajouter à Perso (liée) / à Chorale (liée)** (menu ⋯ d’une chanson officielle ou d’un groupe, avec « suit les mises à jour de Officiel » en dessous) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « Perso · liée à Officiel ». Pour la modifier, enregistre : ta version naît à ce moment-là.
+- **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson liée. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
+- **Revenir à la version de Chorale** (étiquette de version) : ta version modifiée est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ta version modifiée est différente.
 - **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs et source de la grille (Ultimate Guitar, autre site, note), avec **Ouvrir** pour chaque source accessible.
 
 ## Listes et chansons disparues
 - Une chanson devenue inaccessible (supprimée, groupe quitté…) reste dans la liste, grisée, avec son titre et la raison. Son menu propose **Retirer de la liste**.
 - Ajouter à la liste d’un groupe une chanson que le groupe n’a pas : l’app propose de la copier dans le groupe (impossible si tu y es Lecteur).
-- Quand l’originale d’une chanson que tu suis est supprimée, ton renvoi perso devient une adaptation perso de la dernière version connue, et l’app te le dit. Dans un groupe, la chanson devient indisponible dans les listes ; un Éditeur ou un Admin peut **Garder une copie dans le groupe**.
+- Quand la première version d’une chanson que tu suis est supprimée, ton renvoi perso devient une version modifiée perso de la dernière version connue, et l’app te le dit. Dans un groupe, la chanson devient indisponible dans les listes ; un Éditeur ou un Admin peut **Garder une copie dans le groupe**.
 
 ## Nouvelle version de la source
-Ta version perso d’une chanson de groupe (une adaptation) ne bouge pas quand le groupe change la sienne. Un point apparaît alors sur l’étiquette, et son menu dit « Nouvelle version de Chorale » :
+Ta version perso d’une chanson de groupe (une version modifiée) ne bouge pas quand le groupe change la sienne. Un point apparaît alors sur l’étiquette, et son menu dit « Nouvelle version de Chorale » :
 - **Comparer avec la nouvelle version** montre les différences ;
 - **Récupérer des éléments** ouvre l’écran de fusion : chaque changement du groupe depuis la version dont tu es parti est un choix, tes propres changements sont gardés. Rien n’est repris tout seul. Le résultat devient une nouvelle version de ta chanson, et le point disparaît.
 
@@ -947,7 +947,7 @@ const TOUR_STEPS = [
   {
     t: 'Chercher et ajouter',
     x: () =>
-      'Tape un titre, un artiste ou quelques mots des paroles pour retrouver une chanson. Le bouton **+** importe une grille copiée sur UG, ou crée une chanson de zéro.',
+      'Tape un titre, un artiste ou quelques mots des paroles pour retrouver une chanson. Le bouton **+** importe une grille copiée sur Ultimate Guitar, ou crée une chanson de zéro.',
     at: ['#v-search .srch', '#v-search #q'],
     prep: () => {
       tourDemo(false);

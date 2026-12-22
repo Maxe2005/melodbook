@@ -263,7 +263,7 @@ const clickOk = async page => {
   ok(await P.evaluate(() => S.view === 'song' && S.cur === 'o1' && S.adm), 'o1 ouverte dans la vue Chanson');
   await P.evaluate(() => provModal());
   await P.waitForTimeout(200);
-  ok(await P.evaluate(() => /Contributeurs/.test($('#modal').textContent) && /Famille/.test($('#modal').textContent)), 'provenance et contributeurs');
+  ok(await P.evaluate(() => /Contributeurs/.test($('#modal').textContent) && /Où elle est/.test($('#modal').textContent)), 'provenance et contributeurs');
   await P.evaluate(() => closeModal());
   await P.evaluate(() => versionsModal());
   ok(await waitFor(P, () => Array.isArray(S.vonl) && S.vonl.length >= 2), 'versions en ligne de o1');

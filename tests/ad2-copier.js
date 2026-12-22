@@ -282,8 +282,8 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   await T.waitForTimeout(300);
   ok(await T.evaluate(() => S.refs.get('me/o1').f === 1 && S.refs.get('grpb/o1').ref.id === 'o1__officiel'), 'renvois posés : perso et Quartet');
   ok(
-    (await T.evaluate(() => famVersion('o1', 'me').ref)) === 'me' && (await T.evaluate(() => verLabel(S.songs.get('o1__officiel'), 'me'))) === 'Officiel · suivie',
-    'la version suivie s’affiche avec « suivie »'
+    (await T.evaluate(() => famVersion('o1', 'me').ref)) === 'me' && (await T.evaluate(() => verLabel(S.songs.get('o1__officiel'), 'me'))) === 'Perso · liée à Officiel',
+    'la version suivie s’affiche avec « liée à »'
   );
   await settle(T);
   const rme = await raw('users/' + USERS.max.uid + '/songs/o1'),
