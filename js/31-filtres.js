@@ -254,6 +254,7 @@ const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
    - sendable(s) : la chanson peut-elle être cochée ; onSel() : après un changement de la sélection ;
    - after(s) : HTML ajouté après le bouton de la ligne ;
    - head() : HTML entre le champ et le panneau ; tail(P) : HTML après la liste ; empty(P) : liste vide ;
+   - onPick(s) : mode 'check' sans Set : l'appelant gère le toucher (sel : objet avec has(id)) ;
    - onOpen(id) : ouvrir une chanson (mode 'open', openSong par défaut).
    Après un rendu, P.rows : lignes visibles avec les filtres en cours ({s, r, sub, p}). */
 const PICKERS = {};
@@ -604,6 +605,8 @@ Object.assign(A, {
     if (!P || !P.o.sel) return;
     const s = S.songs.get(b.dataset.id);
     if (!s || (P.o.sendable && !P.o.sendable(s))) return;
+    // onPick : l'appelant gère la case lui-même (ajouter à une liste)
+    if (P.o.onPick) return P.o.onPick(s);
     if (P.o.sel.has(s.id)) P.o.sel.delete(s.id);
     else P.o.sel.add(s.id);
     if (P.o.onSel) P.o.onSel();
