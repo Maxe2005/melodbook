@@ -11,6 +11,7 @@ const snav = (a, icon, label, val, attrs = '') =>
 const repChips = (id, a, cur, r) =>
   `<div class="chips" id="${id}">${[0, 2, 3, 4].map(n => `<button data-a="${a}" data-n="${n}" class="${(cur || 0) === n || (n === 0 && !(cur > 1)) ? 'on' : ''}">${n ? '×' + n : 'Non'}</button>`).join('')}<input type="number" class="repin${cur > 4 ? ' on' : ''}" data-r="${r}" min="2" max="99" inputmode="numeric" placeholder="×…" aria-label="Autre nombre de fois" value="${cur > 4 ? cur : ''}"></div>`;
 function songMenu(pt) {
+  if (S.vis) return visSongMenu(pt); // chanson visitée : menu de la visite (js/40-admin.js)
   const s = cur(),
     sing = isSinger(),
     moved = !sing && ((s.shift || 0) !== 0 || !!s.fl !== !!s.fl0);
@@ -161,7 +162,7 @@ function speedCtrlHTML(s) {
     keep = v !== spBase(s),
     has = s.spd >= SPEED_MIN && s.spd <= SPEED_MAX;
   let row = '';
-  if (keep || has)
+  if ((keep || has) && !S.vis)
     row = `<div class="sprow">${
       keep
         ? `<button data-a="spkeep">Retenir pour cette chanson</button>`

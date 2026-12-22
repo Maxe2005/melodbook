@@ -786,7 +786,7 @@ function admUsrPicker() {
     sub: admSub,
     tags: admTags,
     onQ: q => ADM.lib && (ADM.lib.q = q),
-    onOpen: id => admSongOpen(id),
+    onOpen: id => visOpen(ADM.lib, id),
     tail: () => admLibTail(ADM.lib),
     empty: () =>
       ADM.lib && !ADM.lib.songs.length
@@ -817,7 +817,7 @@ function admListPicker() {
     sort: () => 'none',
     sub: admSub,
     tags: admTags,
-    onOpen: id => admSongOpen(id),
+    onOpen: id => visOpen(ADM.lib, id),
     tail: () => {
       const L = ADM.lib,
         x = L && L.lists.find(y => y.id === L.list);
@@ -961,66 +961,371 @@ function admGroupHead(g) {
     .join('')}</ul><h3 class="admh">Secours</h3><p class="sm">Si le propriétaire est injoignable. Tu n’en deviens pas membre ; chaque secours est écrit dans le Journal.</p><div class="row" style="margin-top:8px"><button class="btn" data-a="admown" data-id="${esc(g.id)}"${admins.length && !g.del ? '' : ' disabled'}>Changer le propriétaire</button><button class="btn dan" data-a="admsup" data-id="${esc(g.id)}"${g.del ? ' disabled' : ''}>Supprimer le groupe</button></div>${admins.length ? '' : '<p class="sm" style="margin-top:6px">Aucun autre administrateur : le propriétaire ne peut être changé que vers un administrateur du groupe.</p>'}${vgDelHTML()}`;
 }
 
-/* ---------- chanson et liste ouvertes en lecture ---------- */
-const admSongHTML = (s, extra = '') =>
-  `<p class="sm">${esc(s.artist || '')}${s.key ? (s.artist ? ' · ' : '') + 'Tonalité ' + esc(s.key) : ''}${s.bpm ? ' · ' + s.bpm + ' BPM' : ''}</p>${extra}<div class="admsong">${bodyHTML(s, { print: true, tr: false })}</div>`;
-function admSongOpen(id) {
-  const L = ADM.lib,
-    x = L && L.songs.find(y => y.id === id);
-  if (!x) {
-    // chanson liée d'une liste ouverte : la version suivie, en lecture (sans historique ni publication)
-    const s = L && L.lk && L.lk.get(id);
-    if (s)
-      modal(`${mhead(esc(s.title || 'Sans titre'), 'Lecture seule · liée à ' + esc(admSpName(s._lk)))}${admSongHTML(s)}`);
-    return;
+/* ---------- chanson ouverte en lecture seule (specs 5.11, § 3) ----------
+   Toucher une chanson de la page « Chansons de … » l'ouvre dans la vue Chanson habituelle, en visite : S.vis =
+   { s, from, uid, L, id, ps, lk, s0, alt, prefs }. s est une copie en mémoire marquée _vis (cur() la rend, saveSong,
+   addVersion et persoTake l'ignorent), ouverte telle qu'enregistrée (Q2) : sa couche perso est gardée à part (ps :
+   favori, transposition, annotations ; ses annotations restent affichées), « +2 » applique sa transposition à
+   l'affichage. Les réglages d'affichage (transposition, capo, vitesse, taille, vue, voix) restent dans la visite et
+   sont oubliés à la sortie (visEnd, appelée par show() dès qu'on quitte la vue Chanson : bandeau, onglet, Quitter,
+   retour de l'appareil). Rien n'entre dans S.songs, IndexedDB, S.tabs, S.hist ni la file d'envoi. Les entrées qui
+   écrivent sont retirées (outils, menu ⋯, étiquette) et refusées par VIS_NO (js/08-chanson.js, js/16-evenements.js).
+   s0 : la version actuelle quand une autre est affichée (alt : { k: 'ver', u } version en ligne, { k: 'src', sp }
+   source d'une version modifiée). */
+const visDe = n => (/^[aeiouyhàâéèêëîïôöûü]/i.test(String(n || '')) ? 'd’' : 'de ') + n;
+/* nom du compte visité (prénom ou début de l'adresse), ou du groupe */
+function visOwner(L) {
+  if (!L) return '';
+  if (L.k === 'g') {
+    const g = admGrp(L.id) || {};
+    return g.name || L.title || 'ce groupe';
   }
-  ADM.curSong = id;
-  const hs = L.h[id],
-    hist = hs
-      ? hs === 'load'
-        ? '<p class="sm" role="status">Chargement de l’historique…</p>'
-        : hs.length
-          ? `<h3 class="admh">Historique (${hs.length})</h3><ul class="hl gpl">${hs
-              .map(
-                (v, i) =>
-                  `<li class="lrow"><button class="o" data-a="admver" data-id="${esc(id)}" data-i="${i}"><span><span class="t1">${esc(dateLong(+v.u))}</span><span class="a1">${esc(String(v.by || '').split('@')[0])}${v.a ? ' · auteur ' + esc(v.a) : ''}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`
-              )
-              .join('')}</ul>`
-          : '<p class="sm">Aucune version gardée dans l’historique.</p>'
-      : `<button class="btn" data-a="admhist" data-id="${esc(id)}">${ic('clock')}Historique des versions</button>`;
+  const a = ADM.acc.find(x => x.uid === L.id) || ADM.req.find(x => x.uid === L.id) || {},
+    p = L.prof || {};
+  return String(p.name || a.name || (p.email || a.email || L.title || '').split('@')[0] || 'ce compte').trim();
+}
+/* « Perso d'Edith » ou le nom du groupe */
+const visWhere = L => (L.k === 'u' ? 'Perso ' + visDe(visOwner(L)) : visOwner(L));
+/* copie en mémoire d'une chanson lue : telle qu'enregistrée, sa couche perso mise à part */
+function visCopy(s0, id) {
+  const s = clone(strip(s0)),
+    ps = { fav: !!s.fav, shift: s.shift || 0, ann: Array.isArray(s.ann) ? s.ann.length : 0 };
+  for (const f of ['fav', 'voice', 'gcapo', 'spd', 'opened']) delete s[f];
+  s.shift = 0;
+  s.fl = !!s.fl0;
+  s.id = id;
+  s._vis = 1;
+  return { s, ps };
+}
+function visOpen(L, id) {
+  if (!L) return;
+  const x = L.songs.find(y => y.id === id),
+    lk = !x && L.lk && L.lk.get(id);
+  if (!x && !lk) return;
+  const { s, ps } = visCopy(x ? x.s : lk, id);
+  if (lk) for (const f of PERSO) if (f !== 'ann') delete s[f];
+  S.vis = {
+    s,
+    s0: s,
+    id,
+    L,
+    uid: L.k === 'u' ? L.id : '',
+    ps: L.k === 'u' && !lk ? ps : null,
+    lk: lk ? lk._lk : '',
+    alt: null,
+    from: { list: L.list || null, y: window.scrollY },
+    prefs: clone(S.prefs)
+  };
+  S.tools = false;
+  S.annot = false;
+  S.learn = false;
+  S.listCtx = null;
+  stopScroll();
+  metStop();
+  if (S.vid) closeVideo();
+  if (S.view === 'song') {
+    rSong();
+    rTools();
+    window.scrollTo(0, 0);
+  } else show('song');
+}
+/* fin de la visite : réglages d'affichage rendus, défilement de la page retrouvé */
+function visEnd() {
+  const V = S.vis;
+  if (!V) return;
+  S.vis = null;
+  for (const k of Object.keys(S.prefs)) if (!(k in V.prefs)) delete S.prefs[k];
+  Object.assign(S.prefs, V.prefs);
+  S.spdT = null;
+  stopScroll();
+  metStop();
+  if (S.vid && S.vid.sid === V.id) closeVideo();
+  if (typeof applyView === 'function') applyView();
+  if (typeof applyLayout === 'function') applyLayout();
+  const L = V.L;
+  if (L && ADM.libs.get(L.k + ':' + L.id) === L) {
+    ADM.lib = L;
+    L.list = V.from.list && L.lists.some(y => y.id === V.from.list) ? V.from.list : null;
+  }
+  setTimeout(() => S.view === 'adm' && window.scrollTo(0, V.from.y || 0), 0);
+}
+/* ce qu'est la version affichée : création, dupliquée, version modifiée de …, liée à … */
+function visKind(s) {
+  const V = S.vis;
+  if (V.lk) return 'liée à ' + admSpName(V.lk);
+  if (s.up) return 'version modifiée ' + visDe(admSpName(s.up.s));
+  return s.from ? 'dupliquée' : V.L.k === 'g' ? 'création du groupe' : 'création';
+}
+function visLabel() {
+  const V = S.vis,
+    a = V.alt;
+  if (a && a.k === 'src') return admSpName(a.sp) + ' · source de la version ' + visDe(visOwner(V.L));
+  return visWhere(V.L) + ' · ' + visKind(V.s0) + (a && a.k === 'ver' ? ' · version du ' + dShort(a.u) : '');
+}
+/* étiquette sous le titre (à la place de verTagHTML) : son menu donne les entrées de la visite (visMenu) */
+function visTagHTML() {
+  const V = S.vis,
+    sp = V.alt && V.alt.k === 'src' ? V.alt.sp : V.lk || (V.L.k === 'g' ? V.L.id : 'me'),
+    lab = visLabel();
+  return `<p class="vtag"><button class="vtagb ${sp === 'me' ? 'me' : sp === 'officiel' ? 'of' : 'gr'}" data-a="vermenu" aria-haspopup="dialog" aria-label="Version affichée : ${esc(lab)}. Actions de la visite">${esc(lab)}${ic('down')}</button></p>`;
+}
+/* sa couche perso : « Favori · la joue en Mi (+2) · 3 annotations » ; toucher +2 applique sa transposition */
+function visPersoHTML(s) {
+  const V = S.vis,
+    p = V && !V.alt && V.ps;
+  if (!p || (!p.fav && !p.shift && !p.ann)) return '';
+  const t = [];
+  if (p.fav) t.push(`${ic('star', 1)}Favori`);
+  if (p.shift) {
+    const k0 = String(s.key || '').trim() || detectKey(s) || '',
+      on = (s.shift || 0) === p.shift,
+      d = (p.shift > 0 ? '+' : '') + p.shift,
+      kn = k0 ? trKeyName(k0, p.shift, autoFl({ ...s, shift: p.shift, fl: false })) : '';
+    t.push(
+      `${kn ? 'la joue en ' + esc(kn) : 'la joue transposée'} <button class="vpb${on ? ' on' : ''}" data-a="vistr" aria-pressed="${on}" title="${on ? 'Revenir à la tonalité enregistrée' : 'Appliquer sa transposition'}">${esc(d)}</button>`
+    );
+  }
+  if (p.ann) t.push(plural(p.ann, 'annotation'));
+  return `<p class="vperso" aria-label="Ses réglages">${t.join('<span class="vsep"> · </span>')}</p>`;
+}
+const visCanPub = () => {
+  const V = S.vis;
+  return !!V && !V.lk && !V.alt && LIBS.includes('officiel') && V.L.songs.some(y => y.id === V.id);
+};
+/* outils de la visite (panneau du bas, volet Outils) : Publier au catalogue, Sa version…, taille, menu ⋯ */
+function visToolsHTML() {
+  const pub = visCanPub();
+  return `<div class="${pub ? 'g2' : ''}">${pub ? `<button class="big" data-a="vispub">${ic('share')}Publier au catalogue</button>` : ''}<button class="big${pub ? '' : ' w'}" data-a="vermenu">${ic('vers')}Sa version…</button></div>
+  <div class="g6 g5 visg"><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`;
+}
+/* source d'une version modifiée, en lecture : { st, s } (admSrcOf) */
+const visSrc = s => (s && s.up ? admSrcOf(s.up) : { st: '?' });
+/* menu ⋯ de la visite : travailler le morceau (sans annoter), PDF et les entrées de la visite */
+function visSongMenu(pt) {
+  const s = cur(),
+    sing = isSinger(),
+    moved = !sing && ((s.shift || 0) !== 0 || !!s.fl !== !!s.fl0),
+    V = S.vis,
+    fam = V.s0.fam || famOf(V.id),
+    src = !V.alt && visSrc(V.s0).st === 'ok',
+    cat = !V.alt && offOf(fam) && !(V.s0.up && V.s0.up.s === 'officiel');
+  (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(s.title), esc(visLabel()))}
+  <p class="msec">Travailler le morceau</p>${tiles([!sing && tile('learn', 'music', 'Apprendre'), !sing && tile('anopen', 'search', 'Analyser'), tile('fsopen', 'search', 'Rechercher'), !V.lk && tile('visvers', 'clock', 'Versions en ligne')])}
+  <p class="msec">Lecture seule</p>${tiles([tile('pdf', 'file', 'PDF'), visCanPub() && tile('vispub', 'share', 'Publier au catalogue'), src && tile('viscmp', 'merge', 'Comparer avec la source'), cat && tile('viscat', 'merge', 'Comparer avec le catalogue'), tile('visprov', 'link', 'Provenance')])}
+  <div class="mrows">${snav('stage', 'stage', 'Mode scène', 'plein écran, pédale')}${moved ? snav('reset', 'refresh', 'Revenir à la tonalité enregistrée', esc(s.key || '')) : ''}</div>`);
+}
+/* menu de l'étiquette (specs 5.11, § 3.5) */
+function visMenu() {
+  const V = S.vis;
+  if (!V) return;
+  const s = V.s0,
+    fam = s.fam || famOf(V.id),
+    off = offOf(fam),
+    src = visSrc(s),
+    r = [];
+  if (V.alt)
+    r.push(snav('visnow', 'undo', 'Revenir à la version ' + visDe(visOwner(V.L)), V.alt.k === 'ver' ? 'la version actuelle' : esc(visKind(s))));
+  if (visCanPub()) r.push(snav('vispub', 'share', 'Publier au catalogue', off ? 'passages choisis' : 'chanson entière'));
+  if (!V.alt && src.st === 'ok') r.push(snav('viscmp', 'merge', 'Comparer avec la source', esc(admSpName(s.up.s))));
+  if (!V.alt && off && !(s.up && s.up.s === 'officiel')) r.push(snav('viscat', 'merge', 'Comparer avec le catalogue', 'la version d’Officiel'));
+  if (off) r.push(snav('visoff', 'book', 'Ouvrir au catalogue', 'dans la page Catalogue'));
+  if (!V.lk) r.push(snav('visvers', 'clock', 'Versions en ligne', '20 au plus'));
+  r.push(snav('visprov', 'link', 'Provenance', 'source, listes, détails techniques'));
   modal(
-    `${mhead(esc(x.s.title || 'Sans titre'), 'Lecture seule · ' + esc(ADM.lib.title))}${admSongHTML(x.s, `<div style="margin:8px 0">${hist}</div>${admPubBtn(x)}`)}`
+    `${mhead('Version affichée', esc(s.title || ''))}<p class="sm vislab">${esc(visLabel())} · lecture seule</p><div class="mrows vslots">${r.join('')}</div><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
   );
 }
-async function admHist(id) {
-  const L = ADM.lib;
+/* comparateur en fenêtre pour l'instant (UB3 le passe en page, § 4) */
+function visCmp(a, la, back) {
+  const V = S.vis;
+  if (!V || !a) return;
+  closeModal();
+  diffModal({
+    title: V.s0.title || 'Sans titre',
+    a: clone(strip(a)),
+    b: clone(strip(V.s0)),
+    la,
+    lb: visWhere(V.L),
+    back
+  });
+}
+/* ---------- versions en ligne (…/songs/{id}/h, 20 au plus, lues à la demande) ---------- */
+async function visVersLoad() {
+  const V = S.vis,
+    L = V && V.L,
+    id = V && V.id;
   if (!L || L.h[id]) return;
   L.h[id] = 'load';
-  admSongOpen(id);
   try {
     const q = await admLibRef(L).collection('songs').doc(id).collection('h').orderBy('u', 'desc').limit(20).get();
     clCount(Math.max(1, q.size), 0);
-    L.h[id] = q.docs.map(d => ({ ...(d.data() || {}) }));
+    L.h[id] = q.docs.map(d => ({ ...(d.data() || {}) })).filter(v => typeof v.j === 'string' && +v.u > 0);
   } catch (e) {
     console.warn('administration', e && e.code);
     L.h[id] = [];
     toast('Historique illisible' + (e && e.code ? ' (' + e.code + ')' : ''));
   }
-  if (ADM.lib === L && $('#modal').querySelector('.admsong')) admSongOpen(id);
+  if (S.vis === V && $('#modal').querySelector('#visvl')) visVersOpen();
 }
-function admVer(id, i) {
-  const L = ADM.lib,
-    v = L && Array.isArray(L.h[id]) && L.h[id][i];
-  if (!v) return;
-  let s = null;
-  try {
-    s = normalizeSong({ ...JSON.parse(v.j), sp: 'me' });
-  } catch (e) {}
-  if (!s) return toast('Version illisible');
+function visVersOpen() {
+  const V = S.vis;
+  if (!V) return;
+  const hs = V.L.h[V.id];
+  if (!hs) visVersLoad();
+  const body =
+    !hs || hs === 'load'
+      ? '<p class="sm" role="status">Chargement de l’historique…</p>'
+      : hs.length
+        ? `<ul class="hl vlist">${hs
+            .map(
+              (v, i) =>
+                `<li class="vrow${V.alt && V.alt.k === 'ver' && V.alt.u === +v.u ? ' on' : ''}"><button class="o" data-a="visver" data-i="${i}"><span class="t1">${esc(dateLong(+v.u))}</span><span class="a1">${esc(String(v.a || v.by || '').split('@')[0])}</span></button><button class="btn vcmp" data-a="visvcmp" data-i="${i}">Comparer</button></li>`
+            )
+            .join('')}</ul>`
+        : '<p class="sm">Aucune version gardée dans l’historique en ligne.</p>';
   modal(
-    `${mhead(esc(s.title || 'Sans titre'), 'Version du ' + esc(dateLong(+v.u)) + ' · lecture seule', 'mclose', 'admsongback')}${admSongHTML(s)}`
+    `${mhead('Versions en ligne', esc(V.s0.title || '') + ' · ' + esc(visWhere(V.L)), 'mclose', 'vermenu')}<div id="visvl">${body}</div><p class="sm" style="margin-top:8px">Chaque version s’ouvre en lecture seule ; Comparer la met face à la version actuelle.</p><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
   );
 }
+function visVerSong(i) {
+  const V = S.vis,
+    v = V && Array.isArray(V.L.h[V.id]) && V.L.h[V.id][i];
+  if (!v) return null;
+  try {
+    const s = normalizeSong({ ...JSON.parse(v.j), sp: 'me' });
+    if (!s) return null;
+    for (const f of PERSO) if (f !== 'ann') delete s[f];
+    return { s, u: +v.u };
+  } catch (e) {
+    return null;
+  }
+}
+/* affiche une autre chanson dans la visite (version en ligne, source) ; s0 reste la version actuelle */
+function visShow(s, alt) {
+  const V = S.vis;
+  if (!V) return;
+  closeModal();
+  if (s) {
+    const c = visCopy(s, V.id).s;
+    V.s = c;
+    V.alt = alt;
+  } else {
+    V.s = V.s0;
+    V.alt = null;
+  }
+  S.tools = false;
+  stopScroll();
+  rSong();
+  rTools();
+  window.scrollTo(0, 0);
+}
+/* ---------- provenance de sa version (§ 3.4), Dans ses listes, Détails techniques ---------- */
+function visProvLink(x, open) {
+  if (!x || !x.s) return '';
+  const sp = admSpName(x.s) + (x.u ? ' · version du ' + dShort(x.u) : ''),
+    r = admSrcOf(x);
+  if (r.st === 'ok')
+    return `<span>${esc(r.s.title || 'Sans titre')} — ${esc(sp)}</span>${open ? `<button class="btn" data-a="visprovopen" data-k="${open}">Ouvrir</button>` : ''}`;
+  return `<span>${esc(sp)}</span><em>${r.st === 'gone' ? 'source supprimée' : x.s === 'me' ? 'son Perso : pas lisible' : 'source non disponible'}</em>`;
+}
+function visProvOpen() {
+  const V = S.vis;
+  if (!V) return;
+  const s = V.s0,
+    L = V.L,
+    fam = s.fam || famOf(V.id),
+    row = (k, v) => `<div class="prow"><span class="pk">${k}</span><span class="pv">${v}</span></div>`,
+    out = [row('Où elle est', esc(visWhere(L)))];
+  if (V.lk) out.push(row('Liée à', esc(admSpName(V.lk)) + ' · sans contenu propre'));
+  else out.push(s.up ? row('Version modifiée de', visProvLink(s.up, 'up')) : row('Source directe', 'aucune : première version'));
+  if (s.from) out.push(row('Dupliquée de', visProvLink(s.from, 'from')));
+  if (s.cp && s.cp.by) out.push(row('Dernière copie', `par ${esc(s.cp.by)}${s.cp.at ? ', ' + esc(dShort(s.cp.at)) : ''}`));
+  const c = Array.isArray(s.ctb) ? s.ctb : [],
+    sr = provSrcHTML(s),
+    ctb = c.map(x => `${esc(x.n)} <small>${esc(CTB_TXT[x.k] || '')}</small>`);
+  out.push(row('Contributeurs', ctb.length || sr ? [...ctb, sr].filter(Boolean).join('<br>') : 'non renseignés'));
+  const ls = L.lists.filter(x => (x.l.songIds || []).some(f => f === fam || f === V.id)).map(x => x.l.name);
+  out.push(row('Dans ses listes', ls.length ? ls.map(esc).join('<br>') : 'aucune'));
+  const ref = x => (x && x.s ? esc(`${x.s} / ${x.id || ''}${x.u ? ' / ' + dShort(x.u) : ''}`) : '—'),
+    tech = [
+      ['Identifiant', `<b class="mono">${esc(V.id)}</b>`],
+      ['Famille', `<b class="mono">${esc(fam)}</b>`],
+      ['up', `<b class="mono">${ref(s.up)}</b>`],
+      ['from', `<b class="mono">${ref(s.from)}</b>`],
+      ['Créée', s.created ? esc(dateLong(+s.created)) : '—'],
+      ['Modifiée', s.updated ? esc(dateLong(+s.updated)) : '—']
+    ];
+  modal(
+    `${mhead('Provenance', esc(s.title || ''), 'mclose', 'vermenu')}<div class="prov">${out.join('')}</div><details class="admdet visdet"><summary>Détails techniques</summary><ul class="admkv">${tech.map(([k, v]) => `<li><span>${k}</span>${v.startsWith('<b') ? v : `<b>${v}</b>`}</li>`).join('')}</ul></details><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+  );
+}
+/* Ouvrir sur la source : Officiel dans la page Catalogue (ses actions habituelles), un groupe en lecture seule */
+function visSrcGo(x) {
+  const r = x && admSrcOf(x);
+  if (!r || r.st !== 'ok') return toast('Source non disponible');
+  if (x.s === 'officiel' && S.songs.has(r.s.id)) return visCatGo(r.s.id);
+  visShow(r.s, { k: 'src', sp: x.s });
+}
+/* quitte la visite pour la page Catalogue (bandeau « ‹ Catalogue ») */
+function visCatGo(id) {
+  closeModal();
+  if (!S.songs.has(id)) return toast('Cette chanson n’est pas au catalogue sur cet appareil');
+  visEnd();
+  ADM.sec = S.admSec = ADM.sec || 'users';
+  openSong(id);
+  navOn();
+}
+Object.assign(A, {
+  visback: () => show('adm'),
+  vistr: () => {
+    const V = S.vis,
+      s = cur();
+    if (!V || !V.ps || !s) return;
+    s.shift = (s.shift || 0) === V.ps.shift ? 0 : V.ps.shift;
+    s.fl = s.shift ? autoFl({ ...s, fl: false }) : !!s.fl0;
+    rSong();
+    rTools();
+  },
+  vispub: () => {
+    const V = S.vis;
+    if (!V) return;
+    closeModal();
+    if (ADM.lib !== V.L) ADM.lib = V.L;
+    admPub(V.id);
+  },
+  viscmp: () => {
+    const V = S.vis,
+      r = V && visSrc(V.s0);
+    if (r && r.st === 'ok') visCmp(r.s, admSpName(V.s0.up.s) + ' (source)', visMenu);
+  },
+  viscat: () => {
+    const V = S.vis,
+      off = V && offOf(V.s0.fam || famOf(V.id));
+    if (off) visCmp(off, 'Catalogue', visMenu);
+  },
+  visoff: () => {
+    const V = S.vis,
+      off = V && offOf(V.s0.fam || famOf(V.id));
+    if (off) visCatGo(off.id);
+  },
+  visvers: () => visVersOpen(),
+  visver: b => {
+    const v = visVerSong(+b.dataset.i);
+    if (!v) return toast('Version illisible');
+    visShow(v.s, { k: 'ver', u: v.u });
+  },
+  visvcmp: b => {
+    const v = visVerSong(+b.dataset.i);
+    if (!v) return toast('Version illisible');
+    visCmp(v.s, 'Version du ' + dShort(v.u), visVersOpen);
+  },
+  visnow: () => visShow(null),
+  visprov: () => visProvOpen(),
+  visprovopen: b => {
+    const V = S.vis;
+    if (V) visSrcGo(b.dataset.k === 'from' ? V.s0.from : V.s0.up);
+  }
+});
 /* ---------- secours (D16) : changer le propriétaire, supprimer ---------- */
 function admOwnAsk(id) {
   const g = admGrp(id);
@@ -1192,10 +1497,6 @@ Object.assign(A, {
     if (ADM_UP) ADM_UP.limit = ADM_UP.o.limit || 200;
     rAdmin();
   },
-  admsong: b => admSongOpen(b.dataset.id),
-  admsongback: () => admSongOpen(ADM.curSong),
-  admhist: b => admHist(b.dataset.id),
-  admver: b => admVer(b.dataset.id, +b.dataset.i),
   admlist: b => {
     if (!ADM.lib) return;
     ADM.lib.list = b.dataset.id;
@@ -1217,11 +1518,6 @@ Object.assign(A, {
    famille n'est pas au catalogue (elle y entre avec sa famille, fam__officiel), sinon passages choisis par l'écran de
    fusion. L'auteur est ajouté aux contributeurs (ctb) et prévenu (users/{uid}/inbox, k: 'cat', D6) ; sa version
    n'est jamais modifiée. Chaque publication va dans le journal (« pub »). */
-function admPubBtn(x) {
-  if (!x || !x.s || !ADM.lib || !LIBS.includes('officiel')) return '';
-  const off = offOf(x.s.fam || famOf(x.id));
-  return `<div class="admpub"><button class="btn acc" data-a="admpub" data-id="${esc(x.id)}">${ic('share')}Publier au catalogue</button><span class="sm">${off ? 'Déjà au catalogue : tu choisis les passages à reprendre.' : 'La chanson entière entre au catalogue.'} Sa version n’est pas modifiée.</span></div>`;
-}
 /* l'auteur : le compte ouvert, ou pour un groupe le dernier à avoir écrit la chanson (by) ; son uid sert à le prévenir */
 async function admAuthor(L, x) {
   let uid = '',
@@ -1353,7 +1649,11 @@ async function admPubDone(L, n, au, whole) {
   ADM.lg.st = 'load'; // le journal a une ligne de plus
   if (ADM.lib && ADM.lib.st === 'ok') admMark(ADM.lib); // pastille « Au catalogue »
   toast(`« ${t} » ${whole ? 'publiée' : 'mise à jour'} dans le catalogue` + (sent ? ` · ${au.n} est prévenu` : au.uid ? ' (l’auteur n’a pas pu être prévenu)' : ''));
-  rAdmin();
+  // publiée depuis la chanson visitée : la vue reste ouverte, son étiquette gagne « Ouvrir au catalogue »
+  if (S.vis && S.view === 'song') {
+    rSong();
+    rTools();
+  } else rAdmin();
 }
 
 Object.assign(A, {
@@ -1409,10 +1709,12 @@ function admBar() {
   b.hidden = !S.adm;
   if (!S.adm) return (b.innerHTML = '');
   const back = S.view !== 'adm',
+    vis = back && !!S.vis,
     lib = !back && admLibHere() && navigator.onLine,
     lb = lib ? (ADM.lib.list ? 'Listes' : ADM.lib.k === 'u' ? 'Utilisateurs' : 'Groupes') : '';
   b.classList.toggle('sub', back);
-  b.innerHTML = `${back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : lib ? `<button class="admbk" data-a="admlibback">${ic('back')}${lb}</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
+  // chanson visitée (specs 5.11, § 3) : retour à sa page, même défilement
+  b.innerHTML = `${vis ? `<button class="admbk" data-a="visback">${ic('back')}<span>Chansons ${esc(visDe(visOwner(S.vis.L)))}</span></button>` : back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : lib ? `<button class="admbk" data-a="admlibback">${ic('back')}${lb}</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
 }
 Object.assign(A, {
   admtab: b => {

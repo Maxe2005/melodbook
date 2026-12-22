@@ -366,3 +366,70 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   background: color-mix(in srgb, #2f9a72 16%, transparent);
   color: light-dark(#1d6b4e, #7fd6b0);
 }
+
+/* ---------- chanson visitée en lecture seule (specs 5.11, § 3) ---------- */
+#admb .admbk {
+  min-width: 0;
+  max-width: 62%;
+}
+#admb .admbk > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* titre sans crayon : il n'ouvre plus les infos */
+.sh .vttl {
+  cursor: default;
+}
+/* sa couche perso, sous l'étiquette : « Favori · la joue en Mi (+2) · 3 annotations » */
+.vperso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.vperso .i {
+  width: 15px;
+  height: 15px;
+  margin-right: 3px;
+  color: var(--acc);
+}
+.vperso .vsep {
+  white-space: pre;
+}
+.vperso .vpb {
+  margin-left: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--s2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+.vperso .vpb.on {
+  border-color: var(--acc);
+  background: var(--acc);
+  color: var(--onacc);
+}
+/* outils de la visite : A−, A+ et ⋯ sur une rangée */
+.g6.visg {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vislab {
+  margin: -4px 0 10px;
+}
+.visdet {
+  margin-top: 12px;
+}
+/* l'en-tête suit le bloc de la chanson (tablette, ordinateur) : la ligne suit son alignement */
+.sh.fv[data-al='c'] .vperso {
+  justify-content: center;
+}
+.sh.fv[data-al='r'] .vperso {
+  justify-content: flex-end;
+}

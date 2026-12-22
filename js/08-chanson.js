@@ -1,5 +1,16 @@
 /* ---------- CHANSON ---------- */
-const cur = () => S.songs.get(S.cur);
+/* chanson affichée : la chanson visitée en mode administration (S.vis, specs 5.11 § 3), sinon l'onglet ouvert */
+const cur = () => (S.vis ? S.vis.s : S.songs.get(S.cur));
+/* visite en lecture seule (specs 5.11, § 3.1) : S.vis = { s, from, uid, ... } est posé par js/40-admin.js (visOpen).
+   s est une copie en mémoire, marquée _vis (jamais dans S.songs ni IndexedDB) : saveSong, addVersion, persoTake
+   l'ignorent ; openSong, saveTabs, savePrefs, l'historique et la file d'envoi ne bougent pas. Les entrées qui
+   écrivent sont retirées des menus et refusées par le répartiteur d'actions (VIS_NO, js/16-evenements.js). */
+const visOn = () => !!S.vis;
+const VIS_NO = new Set(
+  'edit infoopen addto fav pin annot annpick anndel annpickx sharesong dupsong delsong cpone cpfollow glock versions revback provmenu vprop catprop adcmp adpull nouvcmp fillpaste fillsave nexttodo swtab cltab spkeep spforget cxfav cxlist cxedit cfopen ankey anfix'.split(
+    ' '
+  )
+);
 
 /* ---------- versions d'une famille (specs 5.0, § 5.2 et 5.3 ; AD1) ----------
    Une famille peut avoir une version par espace (originale ou adaptation fam__espace) ; un espace peut aussi la
@@ -125,6 +136,7 @@ function verWho(v) {
   return c ? c.n : '';
 }
 function verMenu() {
+  if (S.vis) return visMenu(); // chanson visitée : menu de l'étiquette propre à la visite (js/40-admin.js)
   const s = cur();
   if (!s) return;
   const fam = s.fam || famOf(s.id),
@@ -146,6 +158,7 @@ function verMenu() {
 }
 /* affiche une autre version de la famille sans rien enregistrer ; la liste ouverte la garde (§ 5.3) */
 function verShow(id) {
+  if (S.vis) return;
   const s = cur(),
     v = S.songs.get(id);
   if (!s || !v || (v.fam || famOf(v.id)) !== (s.fam || famOf(s.id))) return;
@@ -190,7 +203,7 @@ function rememberScroll() {
   if (t) t.y = window.scrollY;
 }
 function openSong(id, ctx) {
-  if (!S.songs.has(id)) return;
+  if (!S.songs.has(id) || S.vis) return; // en visite : rien n'entre dans les onglets ni l'historique (visEnd d'abord)
   rememberScroll();
   if (!S.tabs.find(t => t.id === id)) {
     const tmp = S.tabs.findIndex(t => !t.pin);
@@ -220,6 +233,7 @@ function openSong(id, ctx) {
   } else show('song');
 }
 const saveTabs = () => {
+  if (S.vis) return;
   const t = { tabs: S.tabs.map(x => ({ id: x.id, pin: x.pin })), cur: S.cur };
   saveMeta('tabs', t);
   stoTabsKeep(t); // en ligne seulement : onglets gardés pour la session (js/32-stockage.js)
@@ -242,7 +256,7 @@ function closeTab(id) {
   }
 }
 function rTabsBar() {
-  const show2 = S.tabs.length > 1 || S.tabs.some(t => t.pin);
+  const show2 = !S.vis && (S.tabs.length > 1 || S.tabs.some(t => t.pin));
   $('#tbar').innerHTML = show2
     ? `<div class="tbar">${S.tabs
         .map(t => {
@@ -366,7 +380,8 @@ function rSong() {
   const k = s.shift || 0,
     key = songKey(s),
     yt = ytId(s.yt);
-  let h = `${cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1><button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>${grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${verTagHTML(s)}${sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  const vis = !!S.vis; // chanson visitée en mode administration (specs 5.11, § 3) : titre simple, étiquette de la visite
+  let h = `${vis ? '' : cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${vis ? `<span class="ttl vttl">${esc(s.title || 'Sans titre')}</span>` : `<button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>`}${vis ? '' : grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${vis ? visTagHTML(s) + visPersoHTML(s) : verTagHTML(s) + sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 
@@ -393,6 +408,12 @@ function rSong() {
     const n = nextTodo(s.id);
     if (n)
       h += `<div class="banner" style="margin-top:10px"><span>Grille ajoutée. Suivante à compléter : <b>${esc(n.title)}</b></span><button class="btn acc" data-a="nexttodo">${ic('right')}Suivante</button></div>`;
+  }
+  if (isEmptySong(s) && vis) {
+    // visite : pas de collage ni de vidéo à compléter, seulement l'état de la chanson
+    el.innerHTML = h + '<div class="card2"><h2>Grille à compléter</h2><p class="sm">Cette chanson n’a pas encore de grille.</p></div>';
+    rMap(s);
+    return;
   }
   if (isEmptySong(s)) {
     const n = nextTodo(s.id);
@@ -463,6 +484,10 @@ function toolsHTML(s) {
   return `${sing ? '' : `<div class="seg"><button data-a="tdown"${nok ? ' disabled' : ''} aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup"${nok ? ' disabled' : ''} aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>`}
   ${speedCtrlHTML(s)}
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') : ic('metro')}♩ ${s.bpm || '—'}<small>${s.sig || 4}/4 · métronome</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
-  <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('list')}Listes…</button></div>
-  <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`;
+  ${
+    S.vis
+      ? visToolsHTML(s)
+      : `<div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('list')}Listes…</button></div>
+  <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`
+  }`;
 }

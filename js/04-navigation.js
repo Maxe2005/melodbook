@@ -23,7 +23,7 @@ function navBuild() {
 function navOn() {
   const v = S.view;
   if (S.adm && typeof ADM !== 'undefined') {
-    const k = v === 'adm' ? ADM.sec : 'cat';
+    const k = v === 'adm' || S.vis ? ADM.sec : 'cat';
     $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   } else {
     const tv =
@@ -50,13 +50,16 @@ function show(v, fromPop) {
     if (fromPop) history.pushState({ v: 'edit' }, '');
     return;
   }
+  // chanson visitée (specs 5.11, § 3.1) : quitter la vue Chanson termine la visite
+  const wasVis = !!S.vis;
+  if (S.vis && v !== 'song' && typeof visEnd === 'function') visEnd();
   // mode administration : seuls ses onglets et la chanson ouverte depuis le Catalogue (et son éditeur) y restent ;
   // toute autre vue (retour de l'appareil jusqu'à Plus, par exemple) ramène en mode normal
   if (S.adm && !['adm', 'song', 'edit'].includes(v)) {
     S.adm = false;
     navBuild();
   }
-  if (S.view === 'song') rememberScroll();
+  if (S.view === 'song' && !wasVis) rememberScroll();
   // sous-page Plus : sa position de défilement est gardée pour que l'onglet Plus la rouvre (specs 4.3, 1)
   if (S.view === 'mset' && v !== 'mset') S.moreY = scrollY;
   // la page principale de Plus oublie la sous-page ouverte
@@ -89,7 +92,7 @@ function show(v, fromPop) {
   render();
   if (typeof sbMeasure === 'function') sbMeasure();
   if (v === 'song') {
-    const t = S.tabs.find(x => x.id === S.cur);
+    const t = !S.vis && S.tabs.find(x => x.id === S.cur);
     window.scrollTo(0, (t && t.y) || 0);
   } else window.scrollTo(0, 0);
   moreRestore();

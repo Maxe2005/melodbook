@@ -114,7 +114,8 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (mod || e.altKey) return;
-  if (e.key === '/' && !inField && !modalOpen) {
+  // mode administration (chanson visitée ou du Catalogue) : pas de saut vers la Recherche, qui quitterait le mode
+  if (e.key === '/' && !inField && !modalOpen && !S.adm) {
     e.preventDefault();
     if (S.view !== 'search') {
       if (S.smode !== 'songs') S.smode = 'songs';

@@ -1065,7 +1065,7 @@ const persoSave = () => {
 };
 /* une chanson vient d'être enregistrée : sa couche devient celle de la famille */
 function persoTake(x) {
-  if (!x || x._demo || typeof x.id !== 'string') return;
+  if (!x || x._demo || x._vis || typeof x.id !== 'string') return;
   const fam = x.fam || famOf(x.id),
     p = persoPick(x);
   if (jeq(p, S.perso.get(fam) || {})) return;
@@ -1440,7 +1440,9 @@ async function clRecRef(lb, id, L, r, b) {
   if (!L2 || !clRefSame(clJSON(lb, 's', L2), r.j)) clPush(lb, 's', id, L2 || null);
   return true;
 }
-/* applique une couche perso reçue à une famille (et à toutes ses versions sur l'appareil) */
+/* applique une couche perso reçue à une famille (et à toutes ses versions sur l'appareil). Appelée par la synchro de
+   Max seulement : une chanson visitée (S.vis, specs 5.11 § 3.1) n'est pas dans S.songs, elle n'est jamais touchée,
+   et la couche du compte visité ne passe jamais par ici (elle reste dans la copie en mémoire). */
 async function persoSet(fam, p) {
   const x = { parts: [] };
   clPersoApply(x, p);

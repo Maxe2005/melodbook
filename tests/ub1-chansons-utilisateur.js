@@ -388,10 +388,11 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
     window.scrollTo(0, 0);
   });
 
-  // ---------- chanson : fenêtre actuelle (UB2 la remplace) ----------
+  // ---------- chanson : vue Chanson en lecture seule (UB2, tests/ub2-lecture-seule.js) ----------
   await MX.click('#v-adm .spres [data-a=spgo][data-id="o1__me"]');
-  ok(await waitFor(MX, () => /paroles modifiées/.test($('#modal').textContent) && /Lecture seule/.test($('#modal').textContent)), 'toucher une chanson : fenêtre en lecture seule');
-  await MX.evaluate(() => closeModal());
+  ok(await waitFor(MX, () => S.view === 'song' && !!S.vis && /paroles modifiées/.test($('#songc').textContent)), 'toucher une chanson : vue Chanson en lecture seule');
+  await MX.click('#admb [data-a=visback]');
+  ok(await waitFor(MX, () => S.view === 'adm' && !S.vis && ADM.lib && ADM.lib.id === 'u_ed'), '‹ Chansons d’Edith ramène à sa page');
 
   // ---------- réouverture : 0 lecture ; Actualiser ≈ 2 ----------
   await MX.click('#admb [data-a=admlibback]');
@@ -435,8 +436,9 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   ok(/Listes/.test(LI.bar), 'retour « ‹ Listes »');
   ok((await reads(MX)) - r0 === 0, 'liste ouverte : 0 lecture (Officiel sur l’appareil)');
   await MX.click('#admlpk [data-a=spgo][data-id="o6__officiel"]');
-  ok(await waitFor(MX, () => /liée à Officiel/.test($('#modal').textContent) && /six/.test($('#modal').textContent)), 'la chanson liée ouvre la version suivie');
-  await MX.evaluate(() => closeModal());
+  ok(await waitFor(MX, () => S.vis && /liée à Officiel/.test($('#songc .vtag').textContent) && /six/.test($('#songc').textContent)), 'la chanson liée ouvre la version suivie');
+  await MX.click('#admb [data-a=visback]');
+  ok(await waitFor(MX, () => S.view === 'adm' && ADM.lib.list === 'l1'), 'retour à la liste ouverte');
   await MX.click('#admb [data-a=admlibback]');
   ok(await waitFor(MX, () => !ADM.lib.list && ADM.lib.sub === 'lists'), '‹ Listes');
   await MX.click('#admb [data-a=admlibback]');
