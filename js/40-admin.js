@@ -653,8 +653,8 @@ async function admLibOpen(k, id, title) {
   ADM.libs.set(key, L);
   ADM.lib = L;
   const acc = k === 'u' ? admAccSt(id) : 'ok';
-  if (acc === 'wait' || acc === 'no') {
-    // il n'a jamais rien pu écrire : pas de lecture
+  if (acc === 'wait') {
+    // il n'a jamais rien pu écrire : pas de lecture (un compte retiré, lui, a pu sauvegarder avant : on le lit)
     L.st = acc;
     return rAdmin();
   }
@@ -729,7 +729,7 @@ function admLibHead(L) {
     p = L.prof,
     acc = admAccSt(L.id),
     st = [acc === 'ok' ? 'Compte accepté' : acc === 'wait' ? 'Demande en attente' : acc === 'no' ? 'Compte refusé ou retiré' : 'Compte'];
-  if (acc === 'ok' || acc === '?')
+  if (acc !== 'wait')
     st.push(!p && L.st === 'load' ? 'lecture…' : p && p.sync ? 'Sauvegarde en ligne activée' : 'Sauvegarde en ligne désactivée');
   if (last) st.push('mis à jour ' + admAgo(last));
   const busy = ADM.busy.has(L.id) ? ' disabled' : '',
@@ -739,7 +739,7 @@ function admLibHead(L) {
         : acc === 'no'
           ? `<div class="row admdec"><button class="btn" data-a="admok" data-uid="${esc(L.id)}"${busy}>${ic('check')}Accepter</button></div>`
           : '';
-  return `<div class="admuh"><div class="admuw"><h1>${esc((p && p.name) || a.name || (a.email || L.title || '').split('@')[0] || 'Sans nom')}</h1><p class="sm">${esc((p && p.email) || a.email || L.title || L.id)}</p><p class="sm admust">${esc(st.join(' · '))}</p></div>${acc === 'wait' || acc === 'no' ? '' : btns}</div>${dec}<details class="admdet"><summary>Détails du compte</summary><ul class="admkv"><li><span>Identifiant</span><b class="mono">${esc(L.id)}</b></li>${p && p.u ? `<li><span>Profil mis à jour</span><b>${esc(ago(+p.u))}</b></li>` : ''}${a.u ? `<li><span>${acc === 'wait' ? 'Demande' : 'Décision'}</span><b>${esc(ago(+a.u))}</b></li>` : ''}${L.at ? `<li><span>Lu sur cet appareil</span><b>${esc(ago(L.at))}</b></li>` : ''}</ul></details>`;
+  return `<div class="admuh"><div class="admuw"><h1>${esc((p && p.name) || a.name || (a.email || L.title || '').split('@')[0] || 'Sans nom')}</h1><p class="sm">${esc((p && p.email) || a.email || L.title || L.id)}</p><p class="sm admust">${esc(st.join(' · '))}</p></div>${acc === 'wait' ? '' : btns}</div>${dec}<details class="admdet"><summary>Détails du compte</summary><ul class="admkv"><li><span>Identifiant</span><b class="mono">${esc(L.id)}</b></li>${p && p.u ? `<li><span>Profil mis à jour</span><b>${esc(ago(+p.u))}</b></li>` : ''}${a.u ? `<li><span>${acc === 'wait' ? 'Demande' : 'Décision'}</span><b>${esc(ago(+a.u))}</b></li>` : ''}${L.at ? `<li><span>Lu sur cet appareil</span><b>${esc(ago(L.at))}</b></li>` : ''}</ul></details>`;
 }
 /* contenu à la place de la liste quand il n'y a rien à lister */
 function admLibState(L) {
@@ -749,7 +749,6 @@ function admLibState(L) {
     return `<p class="err">Problème : ${esc(L.err)}</p><button class="btn" style="margin-top:10px" data-a="admlibre">${ic('refresh')}Réessayer</button>`;
   if (L.st === 'off') return '<p class="sm admoff">Ses chansons ne sont pas en ligne : elles ne sont que sur son appareil.</p>';
   if (L.st === 'wait') return '<p class="sm admoff">Demande d’accès en attente : ce compte n’a encore rien pu enregistrer en ligne.</p>';
-  if (L.st === 'no') return '<p class="sm admoff">Accès refusé ou retiré : rien à lire tant que le compte n’est pas accepté.</p>';
   return '';
 }
 function admLibSeg(L) {

@@ -601,7 +601,7 @@ Toucher un compte ouvre sa page : nom, adresse, état du compte et de sa sauvega
 - Sous chaque titre, une pastille d’origine en toutes lettres : **Création**, **Modifiée · Officiel**, **Modifiée · Chorale** (le groupe), **Dupliquée** ; puis jusqu’à trois petites pastilles comparées à la source actuelle : tonalité « Ré → Mi », texte « 4 passages », vidéo changée, infos changées (titre, tempo…), source plus récente (point), source supprimée, **Au catalogue**, **Proposée**.
 - **Filtres** : en plus des pastilles habituelles, Origine, Écarts avec la source, Catalogue et Ses réglages (favoris, transposées, annotations), chacune avec son nombre. Exemple : « Créations · sans Au catalogue » montre ce qu’il a fait et qu’on pourrait publier. Ces filtres sont gardés jusqu’à la fin de la session.
 - **Listes (N)** : toucher une liste montre ses chansons dans l’ordre ; une chanson liée y reste, avec « liée à Officiel », et s’ouvre dans la version suivie.
-- Un compte sans sauvegarde en ligne n’a rien à lire : ses chansons ne sont que sur son appareil. Un compte en attente ou refusé montre seulement **Accepter** / **Refuser**.
+- Un compte sans sauvegarde en ligne n’a rien à lire : ses chansons ne sont que sur son appareil. Un compte en attente montre seulement **Accepter** / **Refuser** ; un compte refusé ou retiré garde **Accepter**, et ses chansons sauvegardées en ligne avant le retrait restent visibles.
 
 Toucher une chanson l’ouvre en lecture seule, avec son historique et **Publier au catalogue**.
 

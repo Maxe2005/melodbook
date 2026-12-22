@@ -239,6 +239,9 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
     // Lucie : synchro activée aujourd'hui, pas de paquets (30 chansons)
     await setDoc(doc(f, 'users/u_lu'), { name: 'Lucie', email: 'lu@test.fr', sync: true, u: Date.now() });
     for (let i = 0; i < 30; i++) await setDoc(doc(f, 'users/u_lu/songs', 'l' + i), rec(song('l' + i, 'Lucie ' + i, 'lucie ' + i), T0 + i, 'lu@test.fr', T0 + i));
+    // Noé : accès retiré après avoir sauvegardé 2 chansons
+    await setDoc(doc(f, 'users/u_no'), { name: 'Noé', email: 'refus@test.fr', sync: true, u: T0 });
+    for (let i = 0; i < 2; i++) await setDoc(doc(f, 'users/u_no/songs', 'n' + i), rec(song('n' + i, 'Noé ' + i, 'noé ' + i), T0 + i, 'refus@test.fr', T0 + i));
     // Rémi : sauvegarde en ligne désactivée
     await setDoc(doc(f, 'users/u_rd'), { name: 'Rémi', email: 'rd@test.fr', sync: false, u: Date.now() - 86400000 });
   });
@@ -459,7 +462,7 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   ok((await reads(MX)) - r0 === 0 && (await MX.evaluate(() => !!$('#v-adm [data-a=admok]') && !!$('#v-adm [data-a=admno]') && !$('#v-adm .spk'))), 'en attente : Accepter / Refuser, pas de liste, 0 lecture');
   await MX.click('#admb [data-a=admlibback]');
   await MX.click('#v-adm button.admw[data-uid=u_no]');
-  ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'no' && !!$('#v-adm [data-a=admok]') && !$('#v-adm .spk')), 'refusé : Accepter, pas de liste');
+  ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok' && !!$('#v-adm [data-a=admok]') && ADM.lib.songs.length === 2 && /Compte refusé ou retiré/.test($('#admlh').textContent)), 'retiré : Accepter, et ses 2 chansons sauvegardées avant le retrait');
   await MX.click('#admb [data-a=admlibback]');
 
   // ---------- groupe (Q1) ----------
