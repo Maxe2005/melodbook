@@ -6,7 +6,7 @@ function histRows(list) {
     .map(h => {
       const s = S.songs.get(h.id);
       if (!s) return '';
-      return `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(s.title)}</span><span class="a1">${esc(s.artist || '—')} · ${esc(ago(h.at))}</span></button></li>`;
+      return `<li><button class="o" data-a="open" data-id="${esc(s.id)}"><span class="t1">${esc(lgTitle(s))}</span><span class="a1">${esc(lgArtist(s) || '—')} · ${esc(ago(h.at))}</span></button></li>`;
     })
     .join('');
 }
@@ -718,7 +718,7 @@ async function rMoreSec() {
      'Taille du texte des chansons',
      prefStep('font', 'Taille du texte', P.font + ' px'),
      'Aussi réglable dans les outils de la chanson (A− A+).'
-   )}</div>
+   )}${lgPrefHTML()}</div>
    <div class="card2 plist"><button class="prow" data-a="appsub" data-k="polices"><span class="pt"><b>Polices</b><small>${esc(fontsSub())}</small></span>${ic('right')}</button>
    <button class="prow" data-a="appsub" data-k="couleurs"><span class="pt"><b>Couleurs</b><small>${esc(colorsSub())}</small></span>${ic('right')}</button>
    <button class="prow" data-a="pastopen"><span class="pt"><b>Pastilles de la recherche</b><small>${esc(pastSub())}</small></span>${ic('right')}</button></div>`;

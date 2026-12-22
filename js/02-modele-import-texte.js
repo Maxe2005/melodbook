@@ -536,6 +536,9 @@ function fromChordPro(raw) {
       else if (k === 'source_note') meta.srcNote = v.slice(0, 120);
       else if (k === 'note') meta.notes = v;
       else if (k === 'voices') vctx.declare(v);
+      else if (k === 'language' || k === 'language_2' || k === 'title_2' || k === 'artist_2' || k === 'youtube_2')
+        (meta.lg = meta.lg || {})[{ language: 'a', language_2: 'b', title_2: 't', artist_2: 'ar', youtube_2: 'yt' }[k]] =
+          k.startsWith('lang') ? v.toLowerCase() : v;
       else if (k === 'start_note') {
         const n = noteIn(v);
         if (n) ens().n0 = n;
@@ -574,6 +577,12 @@ function fromChordPro(raw) {
       }
       continue;
     }
+    if (/^~[a-z]{2,3}\??(\s|$)/.test(l)) {
+      // jumelle de la ligne de paroles au-dessus (chanson en deux langues, js/39-langues.js)
+      const tw = lgTwinIn(l);
+      if (tw && last && last.k === 'l') last.tw = tw;
+      continue;
+    }
     {
       const vr = /^\s*&/.test(l) ? vxParseLine(l) : null;
       if (vr) {
@@ -586,7 +595,7 @@ function fromChordPro(raw) {
         continue;
       }
     }
-    if ((m = tr.match(/^##\s*(.+?)(?:\s+@\s*([\dhms:]+))?$/))) {
+    if ((m = tr.match(/^##\s*(.+?)(?:\s+@\s*([\dhms:]+))?(?:\s+~@\s*([\dhms:]+))?$/))) {
       let nm = m[1],
         rp = 0;
       const rm = splitRep(nm);
@@ -605,6 +614,8 @@ function fromChordPro(raw) {
       }
       const t = parseT(m[2]);
       if (m[2] && !isNaN(t)) cur.t = t;
+      const tb = parseT(m[3]);
+      if (m[3] && !isNaN(tb)) cur.tb = tb;
       parts.push(cur);
       continue;
     }
@@ -700,7 +711,8 @@ function fromChordPro(raw) {
       ...meta,
       title: meta.title.slice(0, 120),
       artist: meta.artist.slice(0, 120),
-      voices: vctx.voices
+      voices: vctx.voices,
+      lg: lgSan(meta.lg)
     },
     parts: finishParts(parts)
   };
@@ -720,11 +732,12 @@ function toChordPro(s, opt = {}) {
   if (s.srcNote) o.push(`{source_note: ${s.srcNote}}`);
   if (s.notes) o.push(`{note: ${s.notes.replace(/\n/g, ' ')}}`);
   if (vxDeclText(s)) o.push(vxDeclText(s));
+  o.push(...lgMetaText(s));
   for (const p of s.parts) {
     o.push('');
     if (p.mod) o.push(`{modulation: ${p.mod}}`);
     o.push(
-      `## ${p.name}${vxRefSuffix(s, p.voice)}${p.rep > 1 ? ' x' + p.rep : ''}${p.t != null ? ' @' + fmtT(p.t) : ''}`
+      `## ${p.name}${vxRefSuffix(s, p.voice)}${p.rep > 1 ? ' x' + p.rep : ''}${p.t != null ? ' @' + fmtT(p.t) : ''}${s.lg && p.tb != null ? ' ~@' + fmtT(p.tb) : ''}`
     );
     if (p.n0 && p.kind !== 'staff') o.push(`{start_note: ${noteOut(p.n0)}}`);
     if (p.kind === 'staff') {
@@ -771,6 +784,8 @@ function toChordPro(s, opt = {}) {
         const main = only ? t.replace(/\]\s+\[/g, '] [').trim() : t.replace(/\s+$/, '');
         o.push(main + (main ? vxRefSuffix(s, l.voice) : '') + (l.rep > 1 ? ' x' + l.rep : ''));
         if (l.vx) o.push(...vxLinesText(s, l, only ? p => p : vxColOf(l.ch, lbl)));
+        const tw = lgLineText(s, l, n => lbl({ c: n }));
+        if (tw) o.push(tw);
       }
       if (l.note) for (const n of l.note.split('\n')) o.push('%% ' + n);
     });
@@ -1400,6 +1415,12 @@ const pastAll = () =>
       'La chanson a changé à deux endroits : il reste à choisir ou à fusionner les deux versions.'
     ],
     [
+      'lng',
+      'Deux langues',
+      '<span class="bdg lg">FR·EN</span>',
+      'La chanson existe en deux langues, avec les mêmes accords : sa pastille donne les deux langues.'
+    ],
+    [
       'lck',
       'Verrouillée',
       '<span class="tag lk" style="margin:0">' + ic('lock') + '</span>',
@@ -1438,6 +1459,7 @@ function badgesHTML(s, vers, hid) {
   const n = vers && !h('ver') ? famVers(s.fam || famOf(s.id)).length : 0;
   if (n > 1)
     b.push(`<span class="bdg vv" title="${n} versions" aria-label="${n} versions">${ic('vers')}</span>`);
+  if (s.lg && !h('lng')) b.push(lgBadge(s));
   const st = h('src') ? '' : srcTypeOf(s);
   if (st)
     b.push(
@@ -1518,6 +1540,8 @@ function buildSong(r, over = {}) {
     over
   );
   if (r.meta.voices && r.meta.voices.length) s.voices = r.meta.voices;
+  if (r.meta.lg) s.lg = r.meta.lg;
+  lgFix(s);
   s.fl0 = s.fl = detectFlats(s);
   bakeCapo(s);
   return s;
@@ -1631,6 +1655,9 @@ function normalizeSong(s) {
       ...(+s.spd >= 1 && +s.spd <= 10 ? { spd: Math.round(+s.spd * 4) / 4 } : {}),
       ...(T(s.voice, 40).trim() ? { voice: T(s.voice, 40).trim() } : {}),
       ...(sanAnn(s.ann).length ? { ann: sanAnn(s.ann) } : {}),
+      ...(lgOk(s.lgv) ? { lgv: s.lgv } : {}),
+      // chanson en deux langues (js/39-langues.js) : jumelles des lignes remises en forme par lgFix, plus bas
+      ...(lgSan(s.lg) ? { lg: lgSan(s.lg) } : {}),
       ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices))
     };
     // ♯/♭ : toujours l'affichage automatique (autoFl, js/12-partitions.js) ; l'ancien choix à la main est oublié
@@ -1664,6 +1691,7 @@ function normalizeSong(s) {
       name: String(p.name || 'Partie').slice(0, 40),
       type: PT[p.type] ? p.type : 'autre',
       t: typeof p.t === 'number' && p.t >= 0 ? p.t : null,
+      ...(typeof p.tb === 'number' && p.tb >= 0 ? { tb: p.tb } : {}),
       lines: p.lines.filter(Boolean).map(l => ({
         id: /^[\w-]{1,40}$/.test(String(l.id)) ? String(l.id) : 'l' + gid(),
         k: ['l', 'tab', 'cmt', 'bars'].includes(l.k) ? l.k : 'l',
@@ -1684,7 +1712,10 @@ function normalizeSong(s) {
               .map(c => ({ p: Math.floor(c.p), c: normNC(c.c.slice(0, 16)) }))
           : [],
         note: String(l.note || ''),
-        ...vxSanLine(l, VX)
+        ...vxSanLine(l, VX),
+        ...(l.tw && typeof l.tw === 'object'
+          ? { tw: { ...l.tw, vx: vxSanLine({ k: 'l', vx: l.tw.vx }, VX).vx } }
+          : {})
       }))
     }));
   out.parts.forEach(p => {
@@ -1692,6 +1723,7 @@ function normalizeSong(s) {
   });
   out.parts = out.parts.filter(p => p.lines.length || p.t != null || p.kind === 'staff');
   if (!out.parts.length) out.parts = finishParts([]);
+  lgFix(out);
   bakeCapo(out);
   return out;
 }

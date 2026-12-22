@@ -273,7 +273,7 @@ function rTabsBar() {
         .map(t => {
           const s = S.songs.get(t.id);
           if (!s) return '';
-          return `<div class="tb ${t.id === S.cur ? 'on' : ''}"><button data-a="swtab" data-id="${esc(t.id)}">${t.pin ? ic('pin') : ''}<span>${esc(s.title)}</span></button><button class="ib" data-a="cltab" data-id="${esc(t.id)}" aria-label="Fermer ${esc(s.title)}">${ic('x')}</button></div>`;
+          return `<div class="tb ${t.id === S.cur ? 'on' : ''}"><button data-a="swtab" data-id="${esc(t.id)}">${t.pin ? ic('pin') : ''}<span>${esc(lgTitle(s))}</span></button><button class="ib" data-a="cltab" data-id="${esc(t.id)}" aria-label="Fermer ${esc(lgTitle(s))}">${ic('x')}</button></div>`;
         })
         .join('')}</div>`
     : '';
@@ -390,10 +390,11 @@ function rSong() {
   }
   const k = s.shift || 0,
     key = songKey(s),
-    yt = ytId(s.yt);
+    sv = lgView(s), // titre, artiste et vidéo dans la langue choisie (js/39-langues.js)
+    yt = ytId(sv.yt);
   const vis = !!S.vis; // chanson visitée en mode administration (specs 5.11, § 3) : titre simple, étiquette de la visite
   const gf = !vis && S.gpFrom && S.gpFrom.id === S.cur && gpData(S.gpFrom.gid) ? S.gpFrom : null;
-  let h = `${gf ? `<button class="btn back" data-a="gpsrback">${ic('back')}Chansons ${esc(gpDe(spName(gf.gid)))}</button>` : ''}${vis ? '' : cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${vis ? `<span class="ttl vttl">${esc(s.title || 'Sans titre')}</span>` : `<button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>`}${vis ? '' : grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${vis ? visTagHTML(s) + visPersoHTML(s) : verTagHTML(s) + sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${gf ? `<button class="btn back" data-a="gpsrback">${ic('back')}Chansons ${esc(gpDe(spName(gf.gid)))}</button>` : ''}${vis ? '' : cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${vis ? `<span class="ttl vttl">${esc(sv.title || 'Sans titre')}</span>` : `<button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(sv.title || 'Sans titre')}${ic('edit')}</button>`}${vis ? '' : grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${vis ? visTagHTML(s) + visPersoHTML(s) : verTagHTML(s) + sndHTML(s)}${lgTagHTML(s)}${sv.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(sv.artist))}">${esc(sv.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 
@@ -401,7 +402,7 @@ function rSong() {
   if (isSinger() && (s.voices || []).length) h += myVoicePill(s);
   if (s.bpm) h += `<button class="pill" data-a="met">${ic('metro')}${s.bpm} BPM · ${s.sig || 4}/4</button>`;
   if (yt)
-    h += `<button class="pill acc" data-a="play" data-t="${ytStart(s.yt)}">${ic('video')}Vidéo</button>`;
+    h += `<button class="pill acc" data-a="play" data-t="${ytStart(sv.yt)}">${ic('video')}Vidéo</button>`;
   if (s.fav) h += `<span class="pill acc">${ic('star', 1)}Favori</span>`;
   {
     const st = srcTypeOf(s),

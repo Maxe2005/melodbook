@@ -308,3 +308,9 @@ li.sel .o {
 .ibban .ib {
   margin: -4px 0;
 }
+/* chanson en deux langues (js/39-langues.js) */
+.bdg.lg {
+  background: color-mix(in srgb, #2b8fd9 18%, transparent);
+  color: light-dark(#14548a, #9fd0ff);
+  letter-spacing: 0.02em;
+}

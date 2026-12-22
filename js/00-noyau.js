@@ -2,7 +2,7 @@
    Mélod’Book — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV = '5.39';
+const APPV = '5.44';
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
@@ -52,6 +52,7 @@ const ICONS = {
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z',
   pin: 'M9 3h6l-1 6 3 3H7l3-3zM12 12v9',
+  lang: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18',
   play: 'M7 4l13 8-13 8z',
   pause: 'M7 4v16M17 4v16',
   edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
@@ -195,6 +196,7 @@ async function saveSong(s) {
   // espace et famille (specs 5.0, § 2) : une chanson créée ici est perso, sa famille se lit sur l'identifiant
   if (!spOk(s.sp)) s.sp = 'me';
   s.fam = famOf(s.id);
+  lgFix(s); // chanson en deux langues : jumelles remises en forme (js/39-langues.js)
   S.songs.set(s.id, s);
   IX.delete(s.id);
   refDrop(s); // une version de l'espace remplace son renvoi (js/35-copier.js)
@@ -294,12 +296,16 @@ const qRank = (q, ...fs) => {
 function ix(s, M = IX) {
   let x = M.get(s.id);
   if (!x) {
+    // chanson en deux langues : titre, artiste et paroles des deux langues (js/39-langues.js)
+    const g = s.lg || {};
     x = {
-      nt: norm(s.title),
-      na: norm(s.artist),
-      t: norm((s.title || '') + ' ' + (s.artist || '')),
+      nt: norm(s.title + (g.t ? ' ' + g.t : '')),
+      na: norm(s.artist + (g.ar ? ' ' + g.ar : '')),
+      t: norm((s.title || '') + ' ' + (s.artist || '') + (g.t ? ' ' + g.t : '') + (g.ar ? ' ' + g.ar : '')),
       l: norm(
-        s.parts.map(p => p.name + ' ' + p.lines.map(l => l.text + ' ' + (l.note || '')).join(' ')).join(' ') +
+        s.parts
+          .map(p => p.name + ' ' + p.lines.map(l => l.text + ' ' + (l.tw ? l.tw.t + ' ' : '') + (l.note || '')).join(' '))
+          .join(' ') +
           ' ' +
           (s.notes || '') +
           ' ' +

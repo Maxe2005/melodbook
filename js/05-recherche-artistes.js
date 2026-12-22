@@ -134,7 +134,7 @@ function searchPicker() {
         .filter(Boolean)
         .slice(0, 10);
       return rec.length
-        ? `<p class="sm" style="margin-top:8px">Récemment ouvertes</p><div class="recent">${rec.map(s => `<button data-a="open" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.artist || '—')}</small></button>`).join('')}</div>`
+        ? `<p class="sm" style="margin-top:8px">Récemment ouvertes</p><div class="recent">${rec.map(s => `<button data-a="open" data-id="${esc(s.id)}"><span>${esc(lgTitle(s))}</span><small>${esc(lgArtist(s) || '—')}</small></button>`).join('')}</div>`
         : '';
     },
     tail: P => ugCardHTML(P.q.trim()),
