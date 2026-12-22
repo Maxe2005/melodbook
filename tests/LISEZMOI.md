@@ -20,6 +20,7 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
 - `node tests/es2-acces.js` : l'app avec les vraies règles : demande d'accès, Plus › Administration
   (pastille, Accepter, Retirer), découverte de deux groupes, Lecteur (éditeur en lecture seule, modification
   reprise), Éditeur (pas de suppression), Détails techniques réservés. Captures dans `CAP` (`/tmp/es2`).
+- `node tests/pl1-replier.js` : PL1 (5.20), panneaux rétractables de Compte et groupes et de la page d’un groupe (état retenu, pastille). Captures dans `CAP` (`/tmp/pl1`).
 - `node tests/es3-groupes.js` : Plus › Compte et groupes avec les vraies règles : créer un groupe, inviter,
   changer un rôle, retirer, renommer, page d'un éditeur sans boutons d'admin, sélecteur d'espace de la recherche
   (filtre, choix retenu, barre en bas). Captures dans `CAP` (`/tmp/es3`).

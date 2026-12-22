@@ -2289,7 +2289,18 @@ function grpTag(x) {
 /* ---------- carte « Synchronisation » de la page Plus ---------- */
 function cloudCardHTML() {
   if (!CLOUD_ON) return '';
-  const h = `<div class="card2" id="clcard"><h2 class="hlph2">Synchronisation${aideBtn('compte', 'compte et synchro')}</h2>`;
+  const need = !CL.user
+      ? ''
+      : CL.acc === 'wait'
+        ? 'Accès en attente'
+        : CL.acc === 'no'
+          ? 'Accès refusé'
+          : CL.st === 'err'
+            ? 'Problème'
+            : CL.cfl.size
+              ? plural(CL.cfl.size, 'conflit')
+              : '',
+    h = `<div class="card2" id="clcard" data-fold="cl"${need ? ` data-need="${esc(need)}"` : ''}><h2 class="hlph2">Synchronisation${aideBtn('compte', 'compte et synchro')}</h2>`;
   if (!CL.user) {
     if (!CL.auth) cloudInit().then(clRefresh);
     const busy = !CL.auth && CL.st !== 'err';

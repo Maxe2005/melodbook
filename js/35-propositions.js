@@ -319,7 +319,7 @@ function propSong(p) {
 /* carte « Propositions · N » de la page du groupe */
 function propCardHTML(g) {
   const L = propList(g);
-  return `<div class="card2 gpg" id="gpprops"><h2>Propositions · ${L.length}</h2>${
+  return `<div class="card2 gpg" id="gpprops" data-fold="g-prop"${L.length ? ` data-need="${L.length}"` : ''}><h2>Propositions · ${L.length}</h2>${
     L.length
       ? `<ul class="hl gpl">${L.map(p => {
           const s = propSong(p),

@@ -319,3 +319,64 @@ Object.assign(A, {
     linkClean();
   }
 });
+
+/* ---------- panneaux rétractables de Compte et groupes et de la page d'un groupe ----------
+   Une carte marquée data-fold="clé" devient repliable en touchant son titre. L'état (ouvert ou replié) est retenu sur
+   l'appareil ; data-need="texte" met une pastille sur le titre quand le panneau est replié (demande d'accès, problème,
+   propositions à traiter…), pour qu'une action attendue ne se cache pas. Les cartes sont souvent redessinées (outerHTML) :
+   un observateur les rééquipe au vol. */
+const FOLD_KEY = 'mb.fold',
+  FOLD_SHUT = { 'g-del': 1 }; // fermés par défaut : zone dangereuse
+function foldGet() {
+  try {
+    return JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+}
+function foldOpen(k) {
+  const o = foldGet();
+  return k in o ? !!o[k] : !FOLD_SHUT[k];
+}
+function foldApply(c, open) {
+  c.classList.toggle('shut', !open);
+  const h = c.querySelector('.fch');
+  if (h) h.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function foldEquip(root) {
+  for (const c of (root || document).querySelectorAll('.card2[data-fold]:not(.fc)')) {
+    const h = c.querySelector(':scope > h2, :scope > .pset:first-child > .pst');
+    if (!h) continue;
+    c.classList.add('fc');
+    h.classList.add('fch');
+    h.setAttribute('role', 'button');
+    h.setAttribute('tabindex', '0');
+    h.dataset.a = 'fctog';
+    h.dataset.k = c.dataset.fold;
+    const need = c.dataset.need;
+    h.insertAdjacentHTML('beforeend', `${need ? `<span class="fcn" role="status">${esc(need)}</span>` : ''}<span class="fcc">${ic('down')}</span>`);
+    foldApply(c, foldOpen(c.dataset.fold));
+  }
+}
+Object.assign(A, {
+  fctog: b => {
+    const k = b.dataset.k,
+      o = foldGet(),
+      open = !foldOpen(k);
+    o[k] = open ? 1 : 0;
+    try {
+      localStorage.setItem(FOLD_KEY, JSON.stringify(o));
+    } catch (e) {}
+    for (const c of document.querySelectorAll('.card2[data-fold="' + k + '"]')) foldApply(c, open);
+  }
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('fch')) {
+    e.preventDefault();
+    A.fctog(e.target);
+  }
+});
+{
+  const v = document.getElementById('v-mset');
+  if (v) new MutationObserver(() => foldEquip(v)).observe(v, { childList: true, subtree: true });
+}

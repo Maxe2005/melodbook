@@ -610,7 +610,7 @@ function groupsCardHTML() {
   if (!CLOUD_ON || !CL.user || CL.acc !== 'ok') return '';
   const L = gpList(),
     me = gpMe();
-  return `<div class="card2" id="grpcard"><h2 class="hlph2">Groupes${aideBtn('groupe', 'groupes')}</h2>${
+  return `<div class="card2" id="grpcard" data-fold="grp"${Object.keys(VG.del).length ? ' data-need="Suppression en cours"' : ''}><h2 class="hlph2">Groupes${aideBtn('groupe', 'groupes')}</h2>${
     L.length
       ? `<ul class="hl gpl">${L.map(g => {
           const d = gpData(g),
@@ -737,20 +737,20 @@ function gpRender(keep) {
     })
     .join('');
   v.innerHTML = `<button class="btn back" data-a="grpback">${ic('back')}Compte et groupes</button><h1>${esc(d.name || spName(gid))}</h1>
-  <div class="card2 gpg"><h2>Mon rôle</h2><p class="sm">${esc(gpRoleName(gpRoleOf(d, me)))}${d.owner === me ? ' (propriétaire)' : ''}. ${
+  <div class="card2 gpg" data-fold="g-role"><h2>Mon rôle</h2><p class="sm">${esc(gpRoleName(gpRoleOf(d, me)))}${d.owner === me ? ' (propriétaire)' : ''}. ${
     adm
       ? 'Tu peux modifier le nom, inviter des personnes, changer leur rôle et les exclure.'
       : 'Seuls les administrateurs du groupe peuvent modifier ses membres.'
   }</p></div>
   ${
     adm
-      ? `<div class="card2 gpg"><h2>Nom du groupe</h2><div class="row" style="margin-top:6px"><input type="text" id="gpname" maxlength="60" value="${esc(d.name || '')}" aria-label="Nom du groupe" style="flex:1;min-width:160px"><button class="btn" data-a="grpname"${busy}>Renommer</button></div></div>`
+      ? `<div class="card2 gpg" data-fold="g-name"><h2>Nom du groupe</h2><div class="row" style="margin-top:6px"><input type="text" id="gpname" maxlength="60" value="${esc(d.name || '')}" aria-label="Nom du groupe" style="flex:1;min-width:160px"><button class="btn" data-a="grpname"${busy}>Renommer</button></div></div>`
       : ''
   }
-  <div class="card2 gpg"><h2>Membres · ${mem.length}</h2><ul class="hl gpl">${rows}</ul></div>
+  <div class="card2 gpg" data-fold="g-mem"><h2>Membres · ${mem.length}</h2><ul class="hl gpl">${rows}</ul></div>
   ${
     adm
-      ? `<div class="card2 gpg"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div>${isSuperUser() ? '<div id="gpsug" class="gpsug" hidden></div>' : ''}<div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
+      ? `<div class="card2 gpg" data-fold="g-inv"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div>${isSuperUser() ? '<div id="gpsug" class="gpsug" hidden></div>' : ''}<div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
       : ''
   }
   ${vgGroupCardsHTML(gid, d)}`;
