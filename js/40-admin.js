@@ -95,10 +95,11 @@ async function admLoad() {
 
 const admWho = x =>
   `<span class="t1">${esc(x.name || (x.email || '').split('@')[0] || 'Sans nom')}</span><span class="a1">${esc(x.email || x.uid)}</span>`;
+/* une carte par compte (specs 5.37) : un appui sur la carte ouvre la page du compte, les boutons d'action ne l'ouvrent pas */
 function admReqHTML(r) {
   const inv = ADM.inv.get(r.uid) || [],
     busy = ADM.busy.has(r.uid) ? ' disabled' : '';
-  return `<li class="admr"><button class="admw" data-a="admuser" data-uid="${esc(r.uid)}">${admWho(r)}<span class="a1">${esc(r.prov === 'google.com' ? 'Google' : r.prov || '')}${r.u ? ' · ' + esc(ago(r.u)) : ''}</span>${inv
+  return `<li class="admc" data-a="admuser" data-uid="${esc(r.uid)}"><button class="admw" data-a="admuser" data-uid="${esc(r.uid)}">${admWho(r)}<span class="a1">${esc(r.prov === 'google.com' ? 'Google' : r.prov || '')}${r.u ? ' · ' + esc(ago(r.u)) : ''}</span>${inv
     .map(g => `<span class="adminv">invité dans ${esc(g.name)}</span>`)
     .join(
       ''
@@ -106,7 +107,7 @@ function admReqHTML(r) {
 }
 function admAccHTML(a) {
   const busy = ADM.busy.has(a.uid) ? ' disabled' : '';
-  return `<li class="admr"><button class="admw" data-a="admuser" data-uid="${esc(a.uid)}">${admWho(a)}${a.u ? `<span class="a1">${a.ok ? 'accepté' : 'refusé'} ${esc(ago(a.u))}</span>` : ''}</button><div class="row"><button class="btn" data-a="admuser" data-uid="${esc(a.uid)}">Voir</button>${
+  return `<li class="admc" data-a="admuser" data-uid="${esc(a.uid)}"><button class="admw" data-a="admuser" data-uid="${esc(a.uid)}">${admWho(a)}</button><div class="row">${
     a.ok
       ? `<button class="btn dan" data-a="admrm" data-uid="${esc(a.uid)}"${busy}>Retirer l’accès</button>`
       : `<button class="btn" data-a="admok" data-uid="${esc(a.uid)}"${busy}>${ic('check')}Accepter</button>`
@@ -126,18 +127,19 @@ const admErrTxt = e =>
   e && e.code === 'permission-denied'
     ? 'accès refusé par la base : les règles Firestore 5.0 sont-elles publiées ?'
     : (e && e.code) || 'erreur inconnue';
+/* trois parties repliables (panneaux de js/37-compte.js, état retenu sur l'appareil) ; les comptes refusés sont repliés au départ */
+function admFold(k, title, n, body, need) {
+  return `<div class="card2 admf" data-fold="adm-${k}"${need ? ` data-need="${esc(need)}"` : ''}><h2>${title} · ${n}</h2>${body}</div>`;
+}
 function admUsersHTML() {
   const ok = ADM.acc.filter(a => a.ok === true),
-    no = ADM.acc.filter(a => a.ok !== true);
-  return `<p class="sm">Chaque nouveau compte demande l’accès à sa première connexion. Accepté, il retrouve la synchro, ses groupes et le catalogue ; refusé, l’app reste locale sur ses appareils. Le super admin, toi, est toujours accepté.</p><h3 class="admh">Demandes d’accès${ADM.req.length ? ` <span class="pbadge">Demandes · ${ADM.req.length}</span>` : ''}</h3>${
-    ADM.req.length
-      ? `<ul class="hl adml">${ADM.req.map(admReqHTML).join('')}</ul>`
-      : '<p class="sm">Aucune demande en attente.</p>'
-  }<h3 class="admh">Comptes acceptés (${ok.length})</h3>${
-    ok.length
-      ? `<ul class="hl adml">${ok.map(admAccHTML).join('')}</ul>`
-      : '<p class="sm">Aucun pour l’instant.</p>'
-  }${no.length ? `<h3 class="admh">Comptes refusés ou retirés (${no.length})</h3><ul class="hl adml">${no.map(admAccHTML).join('')}</ul>` : ''}<button class="btn" style="margin-top:12px" data-a="admre">${ic('refresh')}Actualiser</button>`;
+    no = ADM.acc.filter(a => a.ok !== true),
+    list = (arr, f, vide) => (arr.length ? `<ul class="admcs">${arr.map(f).join('')}</ul>` : `<p class="sm">${vide}</p>`);
+  return (
+    admFold('req', 'Demandes d’accès', ADM.req.length, list(ADM.req, admReqHTML, 'Aucune demande en attente.'), ADM.req.length ? plural(ADM.req.length, 'demande') : '') +
+    admFold('ok', 'Comptes acceptés', ok.length, list(ok, admAccHTML, 'Aucun pour l’instant.')) +
+    (no.length ? admFold('no', 'Comptes refusés ou retirés', no.length, list(no, admAccHTML, '')) : '')
+  );
 }
 /* la bibliothèque ouverte en lecture appartient à son onglet : un compte à Utilisateurs, un groupe à Groupes */
 const admLibHere = () => !!ADM.lib && (ADM.lib.k === 'u' ? ADM.sec === 'users' : ADM.sec === 'groups');
@@ -149,7 +151,7 @@ function rAdmin() {
   if (S.admPg) return admPgRender(v);
   const sec = admSec();
   if (sec.k === 'cat') return admCatRender(v);
-  const head = `<div class="top"><h1>${sec.l}</h1></div>`;
+  const head = `<div class="top"><h1>${sec.l}</h1><button class="ib admrf" data-a="admre" aria-label="Actualiser" title="Actualiser">${ic('refresh')}</button></div>`;
   if (!navigator.onLine || !CL.fs) {
     v.innerHTML =
       head +
@@ -170,7 +172,8 @@ function rAdmin() {
       body = `<p class="err">Problème : ${esc(admErr())}</p><button class="btn" style="margin-top:10px" data-a="admre">${ic('refresh')}Réessayer</button>`;
     else body = sec.html();
   }
-  v.innerHTML = head + `<div class="card2 adm">${body}</div>`;
+  // Utilisateurs : ses parties repliables sont elles-mêmes des cartes
+  v.innerHTML = head + (sec.k === 'users' && admSt() === 'ok' ? `<div class="adm">${body}</div>` : `<div class="card2 adm">${body}</div>`);
 }
 
 /* accepte, refuse ou retire : access/{uid} écrit, la demande effacée (une seule écriture groupée) */
@@ -257,14 +260,14 @@ const admGrp = id => ADM.gl.rows.find(x => x.id === id);
 const admRole = r => (r === 'a' ? 'Administrateur' : r === 'e' ? 'Éditeur' : 'Lecteur');
 function admGroupsHTML() {
   const L = ADM.gl.rows;
-  return `<p class="sm">Tous les groupes, dont tu n’es pas membre. Tu les lis ; en secours seulement, tu peux changer le propriétaire ou supprimer un groupe (toujours écrit dans le Journal).</p>${
+  return `${
     L.length
       ? `<ul class="hl adml">${L.map(
           g =>
             `<li class="admr"><div class="admw"><span class="t1">${esc(g.name || g.id)}</span><span class="a1">${esc(g.owner || '')} · ${plural(Object.keys(g.m || {}).length, 'membre')}${g.del ? ' · en cours de suppression' : ''}</span></div><div class="row"><button class="btn" data-a="admgrp" data-id="${esc(g.id)}">Ouvrir</button></div></li>`
         ).join('')}</ul>`
       : '<p class="sm">Aucun groupe pour l’instant.</p>'
-  }<button class="btn" style="margin-top:12px" data-a="admre">${ic('refresh')}Actualiser</button>${vgDelHTML()}`;
+  }${vgDelHTML()}`;
 }
 
 /* ---------- chansons d'un compte ou d'un groupe (specs 5.11, § 2 et 5) ----------
@@ -1569,7 +1572,7 @@ async function admLogLoad(first) {
 }
 function admLogHTML() {
   const G = ADM.lg;
-  return `<p class="sm">Les opérations sensibles, des plus récentes aux plus anciennes : groupes créés ou supprimés, rôles, exclusions, transferts, secours, publications, acceptations et restaurations au catalogue. Lu par toi seul.</p>${
+  return `${
     G.rows.length
       ? `<ul class="hl adml admlog">${G.rows
           .map(
@@ -1578,7 +1581,7 @@ function admLogHTML() {
           )
           .join('')}</ul>`
       : '<p class="sm">Rien dans le journal pour l’instant.</p>'
-  }${G.end ? '' : `<button class="btn" style="margin-top:10px" data-a="admlogmore">Afficher la suite</button>`}<button class="btn" style="margin-top:10px" data-a="admre">${ic('refresh')}Actualiser</button>`;
+  }${G.end ? '' : `<button class="btn" style="margin-top:10px" data-a="admlogmore">Afficher la suite</button>`}`;
 }
 
 Object.assign(A, {
@@ -1613,7 +1616,7 @@ Object.assign(A, {
           ['recent', 'Modifiées récemment', 'clock'],
           ['title', 'Titre', 'list'],
           ['artist', 'Artiste', 'me']
-        ].map(([k, l, i]) => tile('admsortk', ADM.sort === k ? 'check' : i, l, `data-k="${k}" aria-pressed="${ADM.sort === k}"`, ADM.sort === k ? 'on' : ''))
+        ].map(([k, l, i]) => tile('admsortk', i, l, `data-k="${k}" aria-pressed="${ADM.sort === k}"`, ADM.sort === k ? 'on' : ''))
       )}`
     ),
   admsortk: b => {
@@ -1803,6 +1806,9 @@ const ADM_TABS = [
 // la vue du mode et son bandeau : ajoutés à la page au chargement (index.html n'en sait rien)
 $('main').insertAdjacentHTML('afterbegin', '<div id="admb" hidden></div>');
 $('main').insertAdjacentHTML('beforeend', '<section id="v-adm" class="view" hidden></section>');
+// parties repliables de l'onglet Utilisateurs (mécanisme de js/37-compte.js) ; les comptes refusés repliés au départ
+FOLD_SHUT['adm-no'] = 1;
+new MutationObserver(() => foldEquip($('#v-adm'))).observe($('#v-adm'), { childList: true, subtree: true });
 /* entre dans le mode (ou change d'onglet : S.admSec, S.admSub posés par adminOpen) */
 function admEnter() {
   if (!isSuperUser()) return;
@@ -1915,7 +1921,7 @@ function admCatRender(v) {
   const head = '<div class="top"><h1>Catalogue</h1></div>';
   if (ADM.cat.sub === 'props') {
     // sous-onglets dans un bloc .sbq : il suit la barre de recherche en bas (css/18-filtres.css)
-    v.innerHTML = `${head}<div class="sbq admsq">${admSegHTML()}</div><div class="admprops"><p class="sm">Envoyées par les comptes acceptés et les admins de groupe${navigator.onLine ? '' : ' · hors ligne, la liste est celle de la dernière synchro'}.</p>${catPropsHTML()}</div>`;
+    v.innerHTML = `${head}<div class="sbq admsq">${admSegHTML()}</div><div class="admprops">${navigator.onLine ? '' : '<p class="sm">Hors ligne : la liste est celle de la dernière synchro.</p>'}${catPropsHTML()}</div>`;
     sbMeasure();
     return;
   }

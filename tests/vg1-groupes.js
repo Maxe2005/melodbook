@@ -293,6 +293,8 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   });
   await pc.evaluate(() => A.grpopen({ dataset: { id: 'grpc' } }));
   await pc.waitForTimeout(300);
+  // zone dangereuse repliée au départ (5.20)
+  if (await pc.evaluate(() => !!document.querySelector('.card2[data-fold="g-del"].shut'))) await pc.click('.card2[data-fold="g-del"] h2');
   await pc.click('[data-a="vgdel"]');
   ok((await pc.textContent('#modal')).includes('1 100 chansons') || (await pc.textContent('#modal')).includes('1100 chansons'), 'confirmation : nombre de chansons');
   ok(await pc.evaluate(() => document.querySelector('#vgdgo').disabled), 'bouton fermé tant que le nom n’est pas saisi');
