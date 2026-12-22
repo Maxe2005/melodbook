@@ -51,8 +51,10 @@ function show(v, fromPop) {
     return;
   }
   // chanson visitée (specs 5.11, § 3.1) : quitter la vue Chanson termine la visite
+  // page de comparaison ou de publication (specs 5.11, § 4) : elle ne survit qu'à la vue Administration, la visite reste ouverte derrière
+  if (S.admPg && v !== 'adm' && typeof admPgDrop === 'function') admPgDrop();
   const wasVis = !!S.vis;
-  if (S.vis && v !== 'song' && typeof visEnd === 'function') visEnd();
+  if (S.vis && v !== 'song' && !(v === 'adm' && S.admPg) && typeof visEnd === 'function') visEnd();
   // mode administration : seuls ses onglets et la chanson ouverte depuis le Catalogue (et son éditeur) y restent ;
   // toute autre vue (retour de l'appareil jusqu'à Plus, par exemple) ramène en mode normal
   if (S.adm && !['adm', 'song', 'edit'].includes(v)) {

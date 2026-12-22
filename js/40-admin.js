@@ -146,6 +146,7 @@ function rAdmin() {
   if (!v || S.view !== 'adm') return;
   if (!isSuperUser()) return admQuit();
   admBar();
+  if (S.admPg) return admPgRender(v);
   const sec = admSec();
   if (sec.k === 'cat') return admCatRender(v);
   const head = `<div class="top"><h1>${sec.l}</h1></div>`;
@@ -1135,19 +1136,142 @@ function visMenu() {
     `${mhead('Version affichée', esc(s.title || ''))}<p class="sm vislab">${esc(visLabel())} · lecture seule</p><div class="mrows vslots">${r.join('')}</div><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
   );
 }
-/* comparateur en fenêtre pour l'instant (UB3 le passe en page, § 4) */
-function visCmp(a, la, back) {
+/* ---------- comparer en page (specs 5.11, § 4) ----------
+   Le comparateur (diffModal) et l'écran de fusion (mergeModal) dessinent dans une page de #v-adm (option into), avec le
+   retour « ‹ Sa chanson » dans le bandeau ; la visite (S.vis) reste ouverte derrière. S.admPg = { k: 'cmp' | 'pub',
+   from, y }. L'app normale garde la fenêtre. */
+function admPgOpen(k) {
+  S.admPg = { k, from: S.vis ? 'vis' : 'lib', y: window.scrollY };
+  if (S.view === 'adm') rAdmin();
+  else show('adm');
+  return $('#admpg');
+}
+/* la page est redessinée (réseau, redimensionnement) : le comparateur ou la fusion en cours reprend sa place */
+function admPgRender(v) {
+  v.innerHTML = '<div id="admpg"></div>';
+  const h = $('#admpg', v);
+  if (S.df && S.admPg.k === 'cmp') {
+    S.df.into = S.df.one.into = h;
+    S.df.keep = true;
+    rDiff();
+  } else if (S.mg && S.admPg.k === 'pub') {
+    S.mg.opts.into = h;
+    rMerge();
+  }
+}
+/* oublie la page (retour, changement d'onglet, sortie du mode) */
+function admPgDrop() {
+  S.admPg = null;
+  S.df = null;
+  S.mg = null;
+}
+/* retour : à la chanson visitée, ou à la bibliothèque d'où l'on venait */
+function admPgLeave() {
+  const g = S.admPg;
+  if (!g) return;
+  admPgDrop();
+  if (S.vis) {
+    show('song');
+    setTimeout(() => S.view === 'song' && window.scrollTo(0, g.y || 0), 0);
+  } else rAdmin();
+}
+/* version de départ d'une version modifiée : une lecture de …/songs/{id}/h/{u} de la source, gardée en mémoire
+   jusqu'à la sortie du mode ; null si elle n'est plus dans l'historique (20 versions gardées) */
+async function admStartLoad(up) {
+  const k = up.s + ':' + up.id + ':' + up.u,
+    M = (ADM.start = ADM.start || new Map());
+  if (M.has(k)) return M.get(k);
+  let r = null;
+  try {
+    const d = await CL.fs
+      .collection('groups')
+      .doc(up.s)
+      .collection('songs')
+      .doc(up.id)
+      .collection('h')
+      .doc(String(up.u))
+      .get();
+    clCount(1, 0);
+    if (d.exists) {
+      const o = JSON.parse((d.data() || {}).j);
+      r = o && typeof o === 'object' && !o.ref ? normalizeSong({ ...o, sp: 'me' }) : null;
+      if (r) {
+        for (const f of PERSO) delete r[f];
+        r.id = up.id;
+      }
+    }
+  } catch (e) {
+    if (e && e.code) return null; // illisible : on ne garde pas ce résultat
+  }
+  M.set(k, r);
+  return r;
+}
+/* a : l'autre version (source, catalogue, version en ligne) ; sa version est la partie droite.
+   src : la version modifiée a une source lisible, la bascule « La source aujourd'hui | La version dont elle est partie » */
+function visCmp(a, la, src) {
   const V = S.vis;
   if (!V || !a) return;
   closeModal();
-  diffModal({
-    title: V.s0.title || 'Sans titre',
-    a: clone(strip(a)),
-    b: clone(strip(V.s0)),
-    la,
-    lb: visWhere(V.L),
-    back
-  });
+  const host = admPgOpen('cmp'),
+    up = V.s0.up,
+    one = {
+      title: V.s0.title || 'Sans titre',
+      a: clone(strip(a)),
+      b: clone(strip(V.s0)),
+      la,
+      lb: visWhere(V.L),
+      into: host,
+      actions: []
+    };
+  if (src && up && up.u && up.s !== 'me') {
+    const known = ADM.start && ADM.start.get(up.s + ':' + up.id + ':' + up.u);
+    one.tog = {
+      cur: 'now',
+      note: known === null ? 'Version de départ plus disponible' : '',
+      items: [
+        { k: 'now', label: 'La source aujourd’hui' },
+        { k: 'start', label: 'La version dont il est parti', off: known === null }
+      ],
+      fn: async k => {
+        const t = one.tog;
+        if (k === 'start') {
+          t.items[1].off = true;
+          t.note = 'Lecture de la version de départ…';
+          if (S.df && S.df.one === one) rDiff();
+          const r = await admStartLoad(up);
+          if (!S.df || S.df.one !== one) return;
+          if (!r) {
+            t.note = 'Version de départ plus disponible';
+            return rDiff();
+          }
+          t.items[1].off = false;
+          t.note = '';
+          t.cur = 'start';
+          one.a = clone(strip(r));
+          one.la = admSpName(up.s) + ' (au départ)';
+        } else {
+          t.cur = 'now';
+          one.a = clone(strip(a));
+          one.la = la;
+        }
+        S.df.d = null;
+        S.df.cur = -1;
+        S.df.open = new Set();
+        rDiff();
+      }
+    };
+  }
+  if (visCanPub() && offOf(V.s0.fam || famOf(V.id)))
+    one.actions.push({
+      label: 'Publier des passages au catalogue',
+      cls: 'acc',
+      fn: () => {
+        admPgDrop();
+        ADM.lib = V.L;
+        admPub(V.id);
+      }
+    });
+  diffModal(one);
 }
 /* ---------- versions en ligne (…/songs/{id}/h, 20 au plus, lues à la demande) ---------- */
 async function visVersLoad() {
@@ -1296,12 +1420,12 @@ Object.assign(A, {
   viscmp: () => {
     const V = S.vis,
       r = V && visSrc(V.s0);
-    if (r && r.st === 'ok') visCmp(r.s, admSpName(V.s0.up.s) + ' (source)', visMenu);
+    if (r && r.st === 'ok') visCmp(r.s, admSpName(V.s0.up.s) + ' (source)', true);
   },
   viscat: () => {
     const V = S.vis,
       off = V && offOf(V.s0.fam || famOf(V.id));
-    if (off) visCmp(off, 'Catalogue', visMenu);
+    if (off) visCmp(off, 'Catalogue');
   },
   visoff: () => {
     const V = S.vis,
@@ -1317,7 +1441,7 @@ Object.assign(A, {
   visvcmp: b => {
     const v = visVerSong(+b.dataset.i);
     if (!v) return toast('Version illisible');
-    visCmp(v.s, 'Version du ' + dShort(v.u), visVersOpen);
+    visCmp(v.s, 'Version du ' + dShort(v.u));
   },
   visnow: () => visShow(null),
   visprov: () => visProvOpen(),
@@ -1564,8 +1688,11 @@ async function admPub(id) {
     off = offOf(fam);
   if (off) {
     closeModal();
-    const a = clone(strip(off));
+    const a = clone(strip(off)),
+      host = admPgOpen('pub');
     return mergeModal({
+      into: host,
+      leave: admPgLeave,
       title: t,
       h2: 'Publier des passages au catalogue',
       o: a,
@@ -1695,6 +1822,7 @@ function admQuit() {
   // les chansons lues pendant le mode sont oubliées (specs 5.11, § 1)
   ADM.libs.clear();
   ADM.src = {};
+  ADM.start = null;
   ADM.gname = {};
   ADM.lib = null;
   S.adm = false;
@@ -1708,16 +1836,21 @@ function admBar() {
   if (!b) return;
   b.hidden = !S.adm;
   if (!S.adm) return (b.innerHTML = '');
-  const back = S.view !== 'adm',
+  const pg = S.view === 'adm' && !!S.admPg,
+    back = S.view !== 'adm',
     vis = back && !!S.vis,
-    lib = !back && admLibHere() && navigator.onLine,
+    lib = !back && !pg && admLibHere() && navigator.onLine,
     lb = lib ? (ADM.lib.list ? 'Listes' : ADM.lib.k === 'u' ? 'Utilisateurs' : 'Groupes') : '';
   b.classList.toggle('sub', back);
   // chanson visitée (specs 5.11, § 3) : retour à sa page, même défilement
-  b.innerHTML = `${vis ? `<button class="admbk" data-a="visback">${ic('back')}<span>Chansons ${esc(visDe(visOwner(S.vis.L)))}</span></button>` : back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : lib ? `<button class="admbk" data-a="admlibback">${ic('back')}${lb}</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
+  b.innerHTML = `${pg ? `<button class="admbk" data-a="admpgback">${ic('back')}<span>${S.vis ? 'Sa chanson' : 'Chansons ' + esc(visDe(visOwner(ADM.lib)))}</span></button>` : vis ? `<button class="admbk" data-a="visback">${ic('back')}<span>Chansons ${esc(visDe(visOwner(S.vis.L)))}</span></button>` : back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : lib ? `<button class="admbk" data-a="admlibback">${ic('back')}${lb}</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
 }
 Object.assign(A, {
   admtab: b => {
+    if (S.admPg) {
+      admPgDrop();
+      visEnd();
+    }
     const k = b.dataset.k,
       same = S.view === 'adm' && ADM.sec === k;
     ADM.sec = S.admSec = k;
@@ -1732,6 +1865,7 @@ Object.assign(A, {
     window.scrollTo(0, 0);
   },
   admquit: () => admQuit(),
+  admpgback: () => admPgLeave(),
   admback: () => {
     ADM.sec = S.admSec = 'cat';
     show('adm');

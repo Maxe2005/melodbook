@@ -304,10 +304,10 @@ const clickOk = async page => {
   await P.click('#songc [data-a=vermenu]');
   ok(/passages choisis/.test(await P.textContent('#modal')), 'o1 : déjà au catalogue, passages à choisir');
   await P.click('#modal [data-a=vispub]');
-  ok(await waitFor(P, () => /Publier des passages au catalogue/.test($('#modal').textContent)), 'écran de fusion');
+  ok(await waitFor(P, () => S.view === 'adm' && /Publier des passages au catalogue/.test($('#admpg').textContent)), 'écran de fusion (en page, UB3)');
   await shot(P, 'ordinateur-publier-passages.png');
-  await P.click('#modal [data-a=mgall][data-v=b]');
-  await P.click('#modal [data-a=mgok]');
+  await P.click('#admpg [data-a=mgall][data-v=b]');
+  await P.click('#admpg [data-a=mgok]');
   await P.waitForTimeout(600);
   await settle(P);
   const oo1 = await onlineSong('groups/officiel/songs/o1');

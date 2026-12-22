@@ -295,11 +295,17 @@ function dfFieldsHTML(d) {
 }
 
 /* ---------- fenêtre de comparaison ---------- */
-/* opts : { title, a, b, la, lb, back(), actions: [{ label, cls, fn }] } */
+/* opts : { title, a, b, la, lb, back(), actions: [{ label, cls, fn }], into?, tog? }
+   into : élément où dessiner une page au lieu de la fenêtre (sans voile ni croix ; le retour est dans le bandeau)
+   tog : { cur, items: [{ k, label, off? }], note?, fn(k) } bascule en haut (« La source aujourd'hui | La version dont il est parti ») */
 function diffModal(opts) {
-  S.df = { one: opts, open: new Set(), cur: -1 };
+  S.df = { one: opts, open: new Set(), cur: -1, into: opts.into || null };
   rDiff();
 }
+/* hôte du comparateur : l'élément donné par l'option into (une page, specs 5.11 § 4.2) ou la fenêtre #modal */
+const dfHost = () => (S.df && S.df.into) || $('#modal');
+const dfSel = q => dfHost().querySelector(q);
+const dfOn = () => !!S.df && !!dfHost() && !!dfSel('.dfpane');
 /* opts : { title, help?, items: [{ id, title, sub, a, b }], la, lb, actions: [{ label, cls, fn(ids) }] }
    help : page du guide ouverte par le bouton « ? » de l'en-tête (js/30-aide.js) */
 function diffBatch(opts) {
@@ -314,9 +320,14 @@ function dfCurOpts() {
   return it && { title: it.title, a: it.a, b: it.b, la: g.batch.la, lb: g.batch.lb };
 }
 /* volet de comparaison (en-tête, champs, corps, mini-carte, barre ↑ ↓) */
+function dfTogHTML(t) {
+  return t && t.items
+    ? `<div class="dftogs" role="group">${t.items.map(x => `<button class="btn${x.k === t.cur ? ' on' : ''}" data-a="dftog" data-k="${esc(x.k)}" aria-pressed="${x.k === t.cur}"${x.off ? ' disabled' : ''}>${esc(x.label)}</button>`).join('')}</div>${t.note ? `<p class="sm dftogn">${esc(t.note)}</p>` : ''}`
+    : '';
+}
 function dfPaneHTML(o, d, sub) {
   const W = wide();
-  return `<div class="dfhd">${sub.back ? `<button class="btn back" data-a="${sub.back}">${ic('back')}${esc(sub.backLbl)}</button>` : ''}<div class="dft"><h2>${esc(o.title || '')}</h2><p class="sm">${d.n || d.fields.length ? `${plural(d.n, 'passage')} différent${d.n > 1 ? 's' : ''}${d.fields.length ? ' · ' + plural(d.fields.length, 'champ') : ''}` : 'Aucune différence'}</p></div>
+  return `${dfTogHTML(o.tog)}<div class="dfhd">${sub.back ? `<button class="btn back" data-a="${sub.back}">${ic('back')}${esc(sub.backLbl)}</button>` : ''}<div class="dft"><h2>${esc(o.title || '')}</h2><p class="sm">${d.n || d.fields.length ? `${plural(d.n, 'passage')} différent${d.n > 1 ? 's' : ''}${d.fields.length ? ' · ' + plural(d.fields.length, 'champ') : ''}` : 'Aucune différence'}</p></div>
     <button class="btn dftg${dfRaw() ? ' on' : ''}" data-a="dfraw" aria-pressed="${dfRaw()}">Texte brut</button>${sub.close ? `<button class="btn ico" data-a="mclose" aria-label="Fermer">${ic('x')}</button>` : ''}</div>
     ${dfFieldsHTML(d)}
     ${W ? `<div class="dfcols"><span class="del">${esc(o.la)}</span><span class="add">${esc(o.lb)}</span></div>` : `<div class="dfleg"><span class="del">${esc(o.la)}</span><span class="add">${esc(o.lb)}</span></div>`}
@@ -331,7 +342,7 @@ function dfActsHTML(acts, cnt) {
 function rDiff() {
   const g = S.df;
   if (!g) return;
-  const sc0 = $('#modal .dfsc'),
+  const sc0 = dfHost() && dfSel('.dfsc'),
     y = sc0 ? sc0.scrollTop : 0,
     keep = !!sc0 && g.keep;
   g.keep = false;
@@ -339,7 +350,7 @@ function rDiff() {
   let h;
   if (g.one) {
     const d = (g.d = g.d || songDiff(g.one.a, g.one.b));
-    h = `<div class="dfpane">${dfPaneHTML(g.one, d, { back: g.one.back ? 'dfback' : '', backLbl: 'Retour', close: true })}${dfActsHTML(g.one.actions)}</div>`;
+    h = `<div class="dfpane">${dfPaneHTML(g.one, d, { back: g.one.back && !g.into ? 'dfback' : '', backLbl: 'Retour', close: !g.into })}${dfActsHTML(g.one.actions)}</div>`;
   } else {
     const B = g.batch,
       sel = B.actions && B.actions.length;
@@ -365,17 +376,22 @@ function rDiff() {
     else
       h = `<div class="dfpane"><div class="dfhd"><div class="dft"><h2>${esc(B.title)}${B.help ? aideBtn(B.help, B.title) : ''}</h2><p class="sm">${plural(B.items.length, 'chanson')}</p></div><button class="btn ico" data-a="mclose" aria-label="Fermer">${ic('x')}</button></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div>`;
   }
-  modal(h);
-  $('#modal').classList.add('dfwrap');
-  $('#modal .card').classList.add('dfcard');
-  const sc = $('#modal .dfsc');
+  if (g.into) {
+    g.into.className = 'dfpage';
+    g.into.innerHTML = h;
+  } else {
+    modal(h);
+    $('#modal').classList.add('dfwrap');
+    $('#modal .card').classList.add('dfcard');
+  }
+  const sc = dfSel('.dfsc');
   if (sc && keep) sc.scrollTop = y;
   dfMap();
 }
 /* mini-carte : un repère par changement, à sa hauteur dans le texte */
 function dfMap() {
-  const mp = $('#modal .dfmap'),
-    sc = $('#modal .dfsc');
+  const mp = dfHost() && dfSel('.dfmap'),
+    sc = dfHost() && dfSel('.dfsc');
   if (!mp || !sc) return;
   requestAnimationFrame(() => {
     const H = sc.scrollHeight || 1,
@@ -397,19 +413,19 @@ function dfMap() {
 }
 function dfGoto(i) {
   const g = S.df,
-    sc = $('#modal .dfsc'),
+    sc = dfSel('.dfsc'),
     n = g && g.d ? g.d.n : 0;
   if (!sc || !n) return;
   g.cur = (i + n) % n;
   const el = $('#dfc-' + g.cur);
-  $$('#modal .dfch.on').forEach(e => e.classList.remove('on'));
+  dfHost().querySelectorAll('.dfch.on').forEach(e => e.classList.remove('on'));
   if (el) {
     el.classList.add('on');
     sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 4;
   }
-  const p = $('#modal .dfpos');
+  const p = dfSel('.dfpos');
   if (p) p.textContent = g.cur + 1 + ' / ' + n;
-  $$('#modal .dfmk').forEach((m, k) => m.classList.toggle('on', k === g.cur));
+  dfHost().querySelectorAll('.dfmk').forEach((m, k) => m.classList.toggle('on', k === g.cur));
 }
 function dfSelect(i) {
   const g = S.df;
@@ -421,7 +437,7 @@ function dfSelect(i) {
   g.cur = -1;
   g.open = new Set();
   rDiff();
-  const it = $('#modal .dfit.on');
+  const it = dfSel('.dfit.on');
   if (it) it.scrollIntoView({ block: 'nearest' });
 }
 Object.assign(A, {
@@ -450,6 +466,10 @@ Object.assign(A, {
     rDiff();
   },
   dfopen: b => dfSelect(+b.dataset.i),
+  dftog: b => {
+    const t = S.df && S.df.one && S.df.one.tog;
+    if (t && t.fn && b.dataset.k !== t.cur) t.fn(b.dataset.k);
+  },
   dfck: b => {
     const it = S.df.batch.items[+b.dataset.i];
     if (b.checked) S.df.sel.add(it.id);
@@ -472,7 +492,7 @@ Object.assign(A, {
 });
 /* clavier : J / K changement suivant / précédent ; ↑ ↓ chanson suivante / précédente (liste) */
 document.addEventListener('keydown', e => {
-  if (!S.df || !$('#modal .dfcard') || e.ctrlKey || e.metaKey || e.altKey || editable(e.target)) return;
+  if (!dfOn() || e.ctrlKey || e.metaKey || e.altKey || editable(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === 'j' || k === 'k') {
     e.preventDefault();
@@ -486,7 +506,7 @@ let dfRz = 0;
 addEventListener('resize', () => {
   clearTimeout(dfRz);
   dfRz = setTimeout(() => {
-    if (S.df && $('#modal .dfcard')) {
+    if (dfOn()) {
       S.df.keep = true;
       rDiff();
     }

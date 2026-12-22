@@ -373,13 +373,15 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   ok(await waitFor(MX, () => /paroles modifiées/.test($('#songc').textContent) && !S.vis.alt), 'retour à la version actuelle');
   await MX.evaluate(() => A.visvers());
   await MX.click('#modal [data-a=visvcmp][data-i="0"]');
-  ok(await waitFor(MX, () => !!S.df && /deuxième version|paroles modifiées/.test($('#modal').textContent)), 'Comparer une version à la version actuelle');
-  await MX.evaluate(() => closeModal());
+  ok(await waitFor(MX, () => !!S.df && /deuxième version|paroles modifiées/.test($('#admpg').textContent)), 'Comparer une version à la version actuelle (en page, UB3)');
+  await MX.evaluate(() => A.admpgback());
+  await waitFor(MX, () => S.view === 'song' && S.vis);
 
   // ---------- comparer, provenance ----------
   await MX.evaluate(() => A.viscmp());
-  ok(await waitFor(MX, () => !!S.df && /Officiel/.test($('#modal').textContent)), 'Comparer avec la source (fenêtre en attendant UB3)');
-  await MX.evaluate(() => closeModal());
+  ok(await waitFor(MX, () => !!S.df && /Officiel/.test($('#admpg').textContent)), 'Comparer avec la source (en page, UB3)');
+  await MX.evaluate(() => A.admpgback());
+  await waitFor(MX, () => S.view === 'song' && S.vis);
   await MX.evaluate(() => A.visprov());
   const pv = await MX.textContent('#modal');
   ok(/Version modifiée de/.test(pv) && /Officielle un — Officiel/.test(pv) && /Dans ses listes/.test(pv) && /Concert/.test(pv) && /Détails techniques/.test(pv) && /o1__me/.test(pv), 'Provenance : source, Dans ses listes, Détails techniques');
