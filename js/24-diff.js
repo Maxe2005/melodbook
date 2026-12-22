@@ -296,20 +296,21 @@ function dfFieldsHTML(d) {
 
 /* ---------- fenêtre de comparaison ---------- */
 /* opts : { title, a, b, la, lb, back(), actions: [{ label, cls, fn }], into?, tog? }
-   into : élément où dessiner une page au lieu de la fenêtre (sans voile ni croix ; le retour est dans le bandeau)
+   into : élément où dessiner la page (mode administration : le retour est dans le bandeau) ; sans lui, la page #v-cmp
+   (cmpOpen, ci-dessous) avec le retour en en-tête, libellé backLbl (sinon « Retour »)
    tog : { cur, items: [{ k, label, off? }], note?, fn(k) } bascule en haut (« La source aujourd'hui | La version dont il est parti ») */
 function diffModal(opts) {
-  S.df = { one: opts, open: new Set(), cur: -1, into: opts.into || null };
+  S.df = { one: opts, open: new Set(), cur: -1, into: opts.into || cmpOpen(opts.backLbl), cmp: !opts.into };
   rDiff();
 }
 /* hôte du comparateur : l'élément donné par l'option into (une page, specs 5.11 § 4.2) ou la fenêtre #modal */
 const dfHost = () => (S.df && S.df.into) || $('#modal');
 const dfSel = q => dfHost().querySelector(q);
 const dfOn = () => !!S.df && !!dfHost() && !!dfSel('.dfpane');
-/* opts : { title, help?, items: [{ id, title, sub, a, b }], la, lb, actions: [{ label, cls, fn(ids) }] }
+/* opts : { title, backLbl?, into?, help?, items: [{ id, title, sub, a, b }], la, lb, actions: [{ label, cls, fn(ids) }] }
    help : page du guide ouverte par le bouton « ? » de l'en-tête (js/30-aide.js) */
 function diffBatch(opts) {
-  S.df = { batch: opts, act: wide() ? 0 : -1, sel: new Set(), open: new Set(), cur: -1 };
+  S.df = { batch: opts, act: wide() ? 0 : -1, sel: new Set(), open: new Set(), cur: -1, into: opts.into || cmpOpen(opts.backLbl), cmp: !opts.into };
   rDiff();
 }
 const dfRaw = () => !!S.prefs.dfRaw;
@@ -325,9 +326,10 @@ function dfTogHTML(t) {
     ? `<div class="dftogs" role="group">${t.items.map(x => `<button class="btn${x.k === t.cur ? ' on' : ''}" data-a="dftog" data-k="${esc(x.k)}" aria-pressed="${x.k === t.cur}"${x.off ? ' disabled' : ''}>${esc(x.label)}</button>`).join('')}</div>${t.note ? `<p class="sm dftogn">${esc(t.note)}</p>` : ''}`
     : '';
 }
+const cmpBackHTML = () => `<button class="btn back" data-a="cmpback">${ic('back')}${esc((S.cmp && S.cmp.lbl) || 'Retour')}</button>`;
 function dfPaneHTML(o, d, sub) {
   const W = wide();
-  return `${dfTogHTML(o.tog)}<div class="dfhd">${sub.back ? `<button class="btn back" data-a="${sub.back}">${ic('back')}${esc(sub.backLbl)}</button>` : ''}<div class="dft"><h2>${esc(o.title || '')}</h2><p class="sm">${d.n || d.fields.length ? `${plural(d.n, 'passage')} différent${d.n > 1 ? 's' : ''}${d.fields.length ? ' · ' + plural(d.fields.length, 'champ') : ''}` : 'Aucune différence'}</p></div>
+  return `${dfTogHTML(o.tog)}<div class="dfhd">${sub.cmp ? cmpBackHTML() : sub.back ? `<button class="btn back" data-a="${sub.back}">${ic('back')}${esc(sub.backLbl)}</button>` : ''}<div class="dft"><h2>${esc(o.title || '')}</h2><p class="sm">${d.n || d.fields.length ? `${plural(d.n, 'passage')} différent${d.n > 1 ? 's' : ''}${d.fields.length ? ' · ' + plural(d.fields.length, 'champ') : ''}` : 'Aucune différence'}</p></div>
     <button class="btn dftg${dfRaw() ? ' on' : ''}" data-a="dfraw" aria-pressed="${dfRaw()}">Texte brut</button>${sub.close ? `<button class="btn ico" data-a="mclose" aria-label="Fermer">${ic('x')}</button>` : ''}</div>
     ${dfFieldsHTML(d)}
     ${W ? `<div class="dfcols"><span class="del">${esc(o.la)}</span><span class="add">${esc(o.lb)}</span></div>` : `<div class="dfleg"><span class="del">${esc(o.la)}</span><span class="add">${esc(o.lb)}</span></div>`}
@@ -350,7 +352,7 @@ function rDiff() {
   let h;
   if (g.one) {
     const d = (g.d = g.d || songDiff(g.one.a, g.one.b));
-    h = `<div class="dfpane">${dfPaneHTML(g.one, d, { back: g.one.back && !g.into ? 'dfback' : '', backLbl: 'Retour', close: !g.into })}${dfActsHTML(g.one.actions)}</div>`;
+    h = `<div class="dfpane">${dfPaneHTML(g.one, d, { back: g.one.back && !g.into ? 'dfback' : '', backLbl: 'Retour', close: !g.into, cmp: g.cmp })}${dfActsHTML(g.one.actions)}</div>`;
   } else {
     const B = g.batch,
       sel = B.actions && B.actions.length;
@@ -370,11 +372,11 @@ function rDiff() {
     const o = dfCurOpts();
     if (o && !g.d) g.d = songDiff(o.a, o.b);
     if (W)
-      h = `<div class="dfmd"><div class="dfside"><div class="dfhd"><div class="dft"><h2>${esc(B.title)}${B.help ? aideBtn(B.help, B.title) : ''}</h2><p class="sm">${plural(B.items.length, 'chanson')} · ↑ ↓ chanson, J K changement</p></div></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div><div class="dfpane">${o ? dfPaneHTML(o, g.d, { close: true }) : '<p class="sm">Aucune chanson.</p>'}</div></div>`;
+      h = `<div class="dfmd"><div class="dfside"><div class="dfhd">${g.cmp ? cmpBackHTML() : ''}<div class="dft"><h2>${esc(B.title)}${B.help ? aideBtn(B.help, B.title) : ''}</h2><p class="sm">${plural(B.items.length, 'chanson')} · ↑ ↓ chanson, J K changement</p></div></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div><div class="dfpane">${o ? dfPaneHTML(o, g.d, { close: !g.into }) : '<p class="sm">Aucune chanson.</p>'}</div></div>`;
     else if (o)
       h = `<div class="dfpane">${dfPaneHTML(o, g.d, { back: 'dflist', backLbl: 'Liste', close: false })}</div>`;
     else
-      h = `<div class="dfpane"><div class="dfhd"><div class="dft"><h2>${esc(B.title)}${B.help ? aideBtn(B.help, B.title) : ''}</h2><p class="sm">${plural(B.items.length, 'chanson')}</p></div><button class="btn ico" data-a="mclose" aria-label="Fermer">${ic('x')}</button></div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div>`;
+      h = `<div class="dfpane"><div class="dfhd">${g.cmp ? cmpBackHTML() : ''}<div class="dft"><h2>${esc(B.title)}${B.help ? aideBtn(B.help, B.title) : ''}</h2><p class="sm">${plural(B.items.length, 'chanson')}</p></div>${g.into ? '' : `<button class="btn ico" data-a="mclose" aria-label="Fermer">${ic('x')}</button>`}</div>${list}${dfActsHTML(B.actions, sel ? g.sel.size : undefined)}</div>`;
   }
   if (g.into) {
     g.into.className = 'dfpage';
@@ -388,12 +390,83 @@ function rDiff() {
   if (sc && keep) sc.scrollTop = y;
   dfMap();
 }
+/* ---------- page de comparaison et de fusion (specs 5.11, § 4.2) ----------
+   #v-cmp : une vue par-dessus l'onglet courant (ajoutée ici, au premier besoin) qui cache la vue d'origine sans en changer
+   (S.view reste l'origine, la barre d'onglets reste visible). Elle accueille le comparateur et l'écran de fusion
+   (diffModal, diffBatch, mergeModal) quand l'appelant ne donne pas d'élément into (mode administration : sa page à lui).
+   S.cmp = { v: vue d'origine, y: son défilement, lbl: libellé du retour }. Retour : bouton de l'en-tête, retour du
+   navigateur ou du téléphone, Échap ; changer d'onglet ferme la page (avec une question si des choix de fusion sont faits). */
+function cmpOpen(lbl) {
+  let sec = $('#v-cmp');
+  if (!sec) {
+    sec = document.createElement('section');
+    sec.id = 'v-cmp';
+    sec.className = 'view';
+    sec.hidden = true;
+    sec.innerHTML = '<div id="cmpbody"></div>';
+    $('main').appendChild(sec);
+  }
+  if (!S.cmp) {
+    // rouverte aussitôt après sa fermeture (une action ouvre une autre page) : on garde la position de la vue d'origine
+    const k = S.cmpY && S.cmpY.v === S.view ? S.cmpY : null;
+    S.cmp = { v: S.view, y: k ? k.y : window.scrollY, lbl: 'Retour' };
+    S.cmpY = null;
+    $$('.view').forEach(e => (e.hidden = e.id !== 'v-cmp'));
+    document.body.classList.add('cmp');
+  }
+  S.cmp.lbl = lbl || 'Retour';
+  window.scrollTo(0, 0);
+  return $('#cmpbody');
+}
+/* ferme la page sans rien faire d'autre ; la vue d'origine reprend sa place et son défilement */
+function cmpClose() {
+  const g = S.cmp;
+  if (!g) return;
+  S.cmp = S.df = S.mg = null;
+  const b = $('#cmpbody');
+  b.textContent = '';
+  b.className = '';
+  document.body.classList.remove('cmp');
+  $$('.view').forEach(e => (e.hidden = e.id !== 'v-' + g.v));
+  S.cmpY = { v: g.v, y: g.y };
+  window.scrollTo(0, g.y);
+  setTimeout(() => {
+    if (!S.cmp && S.cmpY) window.scrollTo(0, S.cmpY.y);
+    S.cmpY = null;
+  }, 0);
+}
+/* quitter la page par un geste de l'utilisateur : des choix de fusion déjà faits demandent confirmation */
+function cmpGuard(fn) {
+  if (!S.cmp) return false;
+  if (S.mg && S.mg.opts.cmp && Object.keys(S.mg.ch).length) {
+    ask('Quitter la fusion ? Les choix déjà faits ne seront pas gardés.', 'Quitter', () => {
+      cmpClose();
+      fn();
+    });
+    return true;
+  }
+  cmpClose();
+  return false;
+}
+/* retour : à l'écran d'origine, ou à la fenêtre qui avait ouvert la page (option back de l'appelant) */
+function cmpBack() {
+  if (!S.cmp) return;
+  const f = (S.df && S.df.one && S.df.one.back) || (S.mg && S.mg.opts.back);
+  if (!cmpGuard(() => f && f()) && f) f();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.cmp && $('#modal').hidden && !e.defaultPrevented) {
+    e.preventDefault();
+    cmpBack();
+  }
+});
 /* mini-carte : un repère par changement, à sa hauteur dans le texte */
 function dfMap() {
   const mp = dfHost() && dfSel('.dfmap'),
     sc = dfHost() && dfSel('.dfsc');
   if (!mp || !sc) return;
   requestAnimationFrame(() => {
+    if (!S.df || !mp.isConnected) return;
     const H = sc.scrollHeight || 1,
       top = sc.getBoundingClientRect().top - sc.scrollTop;
     mp.innerHTML = [...sc.querySelectorAll('.dfch')]
@@ -441,6 +514,7 @@ function dfSelect(i) {
   if (it) it.scrollIntoView({ block: 'nearest' });
 }
 Object.assign(A, {
+  cmpback: () => cmpBack(),
   dfraw: () => {
     S.prefs.dfRaw = !dfRaw();
     savePrefs();
@@ -548,6 +622,7 @@ function verDiff(k1, k2) {
     la: x.lbl,
     lb: y.lbl,
     back: versionsModal,
+    backLbl: 'Versions',
     actions:
       k2 === 'cur' && old
         ? [
@@ -585,6 +660,7 @@ function bkCmp(k) {
     arr = sel && sel.diff && sel.diff[k];
   if (!arr || !arr.length) return;
   diffBatch({
+    backLbl: 'Sauvegardes',
     title: k === 'newerBk' ? 'Plus récentes dans la sauvegarde' : 'Modifiées depuis dans l’app',
     la: 'Dans l’app',
     lb: 'Dans la sauvegarde',

@@ -495,7 +495,8 @@ Object.assign(A, {
       b: clone(strip(s)),
       la: 'Dans ' + spName(CP.dest),
       lb: spName(spaceOf(s)),
-      back: cpRender
+      back: cpRender,
+      backLbl: 'Copier'
     });
   },
   cpgo: () => {

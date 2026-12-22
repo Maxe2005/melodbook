@@ -260,7 +260,7 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   );
   await T.evaluate(() => A.cpdiff({ dataset: { id: 'g1' } }));
   await T.waitForTimeout(300);
-  ok(await T.evaluate(() => !!document.querySelector('#modal .dfhd')), 'Voir les différences ouvre le comparateur');
+  ok(await T.evaluate(() => !!document.querySelector('#v-cmp .dfhd')), 'Voir les différences ouvre le comparateur');
   await T.evaluate(() => closeModal());
 
   // ---------- Suivre : Ajouter à Perso / à Quartet ----------

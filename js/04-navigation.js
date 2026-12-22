@@ -42,6 +42,8 @@ function navOn() {
 }
 navBuild();
 function show(v, fromPop) {
+  // page de comparaison ou de fusion ouverte par-dessus la vue (js/24-diff.js) : changer de vue la ferme
+  if (S.cmp && cmpGuard(() => show(v, fromPop))) return;
   if (S.view === 'edit' && v !== 'edit' && E && E.dirty && !E.leaving) {
     ask('Quitter l’éditeur sans enregistrer tes modifications ?', 'Quitter', () => {
       E.leaving = true;
@@ -110,11 +112,19 @@ function moreRestore() {
    sinon fermer une fenêtre de l'éditeur par le retour de l'appareil renvoyait en haut de la chanson */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('popstate', e => {
+  // aide en contexte, visite guidée, chapitre du guide (js/30-aide.js) : avant tout le reste
+  if (typeof aidePop === 'function' && aidePop()) return;
   if (!$('#modal').hidden) {
     const y = scrollY;
     closeModal();
     history.pushState({ v: S.view }, '');
     if (S.view === 'edit' && Math.abs(scrollY - y) > 1) window.scrollTo(0, y);
+    return;
+  }
+  // page de comparaison ou de fusion : le retour revient à l'écran d'origine (ou à la fenêtre qui l'a ouverte)
+  if (S.cmp) {
+    history.pushState({ v: S.view }, '');
+    cmpBack();
     return;
   }
   // volet d'accords ouvert (ordinateur, tablette) : le retour le replie (js/20)
@@ -134,6 +144,7 @@ window.addEventListener('popstate', e => {
     history.pushState({ v: S.view }, '');
     return;
   }
+  if (typeof aidePopState === 'function') aidePopState(e.state);
   show((e.state && e.state.v) || 'search', true);
 });
 function render() {

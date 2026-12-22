@@ -78,6 +78,7 @@ function adCmp(s) {
     la: 'Nouvelle version de ' + spName(spaceOf(v)),
     lb: 'Ma version (' + verLabel(s) + ')',
     back: verMenu,
+    backLbl: 'Versions',
     actions: adCanW(s) ? [{ label: 'Récupérer des éléments', cls: 'acc', fn: () => adPull(s.id) }] : []
   });
 }
@@ -385,6 +386,7 @@ async function propDiff(g, pid) {
     la: 'Version de ' + spName(g),
     lb: 'Proposition',
     back: () => propOpen(g, pid),
+    backLbl: 'Proposition',
     actions: [
       { label: 'Refuser', cls: 'dan', fn: () => propNo(g, pid) },
       { label: 'Choisir des passages', cls: '', fn: () => propPick(g, pid) },

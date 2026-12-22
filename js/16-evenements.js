@@ -49,22 +49,9 @@ document.addEventListener('click', e => {
     yts.href = u;
     return;
   }
-  const ua = e.target.closest('[data-ugapp]');
-  if (ua) {
+  if (e.target.closest('[data-ugapp]')) {
     e.preventDefault();
-    const q = S.q.trim();
-    const go = () => {
-      location.href = UG_APP_INTENT;
-    };
-    if (q && navigator.clipboard) {
-      navigator.clipboard
-        .writeText(q)
-        .then(() => {
-          toast('« ' + q + ' » copié : colle-le dans la recherche de l\u2019app');
-          setTimeout(go, 350);
-        })
-        .catch(go);
-    } else go();
+    ugAppOpen();
     return;
   }
   if (e.target.closest('a')) return;
