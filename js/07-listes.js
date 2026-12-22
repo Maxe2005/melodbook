@@ -102,34 +102,52 @@ function rList() {
     .join('')}</ul>
   ${ids.length ? '' : '<div class="empty"><p>Liste vide. Touche « Ajouter » pour y mettre des chansons.</p></div>'}`;
 }
-function addSongsModal() {
+/* page « Ajouter des chansons » d'une liste (#v-addsongs) : même recherche et mêmes filtres que l'onglet Recherche
+   (songPicker, js/31-filtres.js), une ligne par famille (la version que montrerait la liste) ; toucher une ligne
+   l'ajoute à la liste ou l'en retire. Le retour (bouton de l'app, retour de l'appareil) ramène à la liste. */
+const asState = { sf: null, open: false };
+let AS_P = null;
+function addSongsPage() {
+  if (!S.lists.get(S.curList)) return;
+  AS_P = null;
+  show('addsongs');
+}
+function asToggle(s) {
   const l = S.lists.get(S.curList);
-  if (!l) return;
-  // le champ ne défile pas : collé en haut ou en bas de la fenêtre, seule la liste défile (specs 4.3, 3.3 et 6)
-  const bot = sbOn(),
-    mqH = '<input type="search" id="mq" placeholder="Chercher une chanson" autocomplete="off" aria-label="Chercher une chanson">';
-  modal(
-    `<h2>Ajouter à « ${esc(l.name)} »</h2>${bot ? '' : mqH}<div id="mres" class="mres"></div>${bot ? mqH : ''}<button class="big w acc" style="margin-top:12px" data-a="mclose">Terminé</button>`
-  );
-  $('#modal .card').classList.add('colcard');
-  const draw = () => {
-    const q = norm($('#mq').value.trim());
+  if (!l || !s) return;
+  const id = s.fam || famOf(s.id);
+  if (!l.songIds.includes(id) && listAddOrCopy(l, s, () => AS_P && AS_P.update())) return;
+  l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
+  saveList(l);
+  if (AS_P) AS_P.update();
+}
+function rAddSongs() {
+  const l = S.lists.get(S.curList);
+  if (!l) {
+    S.view = 'lists';
+    $('#v-addsongs').hidden = true;
+    $('#v-lists').hidden = false;
+    return rLists();
+  }
+  sbUndock();
+  $('#v-addsongs').innerHTML = `<div class="row" style="margin-bottom:8px"><button class="btn back" style="margin:0" data-a="goback">${ic('back')}${esc(l.name)}</button></div><h1>Ajouter des chansons</h1><div id="aspk"></div>`;
+  const q = AS_P ? AS_P.q : '';
+  AS_P = songPicker({
+    key: 'addsongs',
+    root: $('#aspk'),
+    mode: 'check',
+    q,
+    inputId: 'asq',
+    placeholder: 'Chercher une chanson',
+    label: 'Chercher une chanson',
+    state: asState,
     // une seule ligne par famille : la version que montrerait la liste
-    const arr = [...S.songs.values()]
-      .filter(s => !s._demo && listSong(l, s.fam) === s && (!q || ix(s).t.includes(q)))
-      .sort((a, b) => String(a.title).localeCompare(String(b.title), 'fr'))
-      .slice(0, 80);
-    $('#mres').innerHTML =
-      arr
-        .map(s => {
-          const on = l.songIds.includes(s.fam);
-          return `<button class="mi ${on ? 'on' : ''}" data-a="msong" data-id="${esc(s.id)}">${on ? ic('check') : ic('plus')}<span><span class="t1">${esc(s.title)}${grpTag(s)}</span><span class="a1">${esc(s.artist || '')}</span></span></button>`;
-        })
-        .join('') || '<p class="sm">Aucune chanson.</p>';
-  };
-  $('#mq').addEventListener('input', draw);
-  draw();
-  S.mdraw = draw;
+    keep: s => !s._demo && listSong(l, s.fam || famOf(s.id)) === s,
+    sel: { has: id => l.songIds.includes(famOf(id)) },
+    onPick: s => asToggle(s),
+    empty: () => '<li class="empty" style="display:block;border:0"><p class="b1">Aucune chanson</p></li>'
+  });
+  AS_P.render();
 }
 function addtoModal(id = S.cur) {
   const s = S.songs.get(id);

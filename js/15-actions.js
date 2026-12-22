@@ -688,23 +688,6 @@ const A = {
     saveList(l);
     S.mdraw && S.mdraw();
   },
-  msong: b => {
-    const l = S.lists.get(S.curList);
-    if (!l) return;
-    const id = famOf(b.dataset.id);
-    if (
-      !l.songIds.includes(id) &&
-      listAddOrCopy(l, S.songs.get(b.dataset.id), () => {
-        S.mdraw && S.mdraw();
-        rList();
-      })
-    )
-      return;
-    l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
-    saveList(l);
-    S.mdraw && S.mdraw();
-    rList();
-  },
   mclose: () => closeModal(),
   golists: () => {
     closeModal();
@@ -858,7 +841,7 @@ const A = {
     S.curList = b.dataset.id;
     show('list');
   },
-  laddsongs: () => addSongsModal(),
+  laddsongs: () => addSongsPage(),
   lplay: () => {
     const l = S.lists.get(S.curList);
     const i = l.songIds.findIndex(id => listSong(l, id));
