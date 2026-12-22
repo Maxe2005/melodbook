@@ -461,13 +461,13 @@ function vgGroupCardsHTML(g, d) {
     own = d.owner === me,
     busy = GP.busy ? ' disabled' : '';
   if (!own)
-    return `<div class="card2 gpg"><h2>Quitter le groupe</h2><p class="sm">Tu pourras garder une copie perso des chansons de ton choix. Un administrateur pourra t’inviter à nouveau.</p><button class="btn dan" style="margin-top:8px" data-a="vgquit"${busy}>${ic('back')}Quitter le groupe</button></div>`;
+    return `<div class="card2 gpg" data-fold="g-quit"><h2>Quitter le groupe</h2><p class="sm">Tu pourras garder une copie perso des chansons de ton choix. Un administrateur pourra t’inviter à nouveau.</p><button class="btn dan" style="margin-top:8px" data-a="vgquit"${busy}>${ic('back')}Quitter le groupe</button></div>`;
   const adm = gpMembers(d).filter(e => e !== me && gpRoleOf(d, e) === 'a');
-  return `<div class="card2 gpg"><h2>Propriété</h2><p class="sm">Tu es le propriétaire de ce groupe. Pour le quitter, transfère d’abord la propriété à un autre administrateur.</p>${
+  return `<div class="card2 gpg" data-fold="g-own"><h2>Propriété</h2><p class="sm">Tu es le propriétaire de ce groupe. Pour le quitter, transfère d’abord la propriété à un autre administrateur.</p>${
     adm.length
       ? `<div class="row" style="margin-top:8px"><select id="vgown" aria-label="Nouveau propriétaire" style="flex:1;min-width:160px">${adm.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</select><button class="btn" data-a="vgown"${busy}>Transférer</button></div>`
       : '<p class="sm" style="margin-top:6px"><em>Aucun autre administrateur : nomme d’abord un membre administrateur.</em></p>'
-  }</div><div class="card2 gpg vgdanger"><h2>Supprimer le groupe</h2><p class="sm">Efface pour tout le monde ses chansons, leurs versions et ses listes. Définitif.</p><button class="btn dan" style="margin-top:8px" data-a="vgdel"${busy}>${ic('trash')}Supprimer le groupe…</button></div>`;
+  }</div><div class="card2 gpg vgdanger" data-fold="g-del"><h2>Supprimer le groupe</h2><p class="sm">Efface pour tout le monde ses chansons, leurs versions et ses listes. Définitif.</p><button class="btn dan" style="margin-top:8px" data-a="vgdel"${busy}>${ic('trash')}Supprimer le groupe…</button></div>`;
 }
 
 Object.assign(A, {

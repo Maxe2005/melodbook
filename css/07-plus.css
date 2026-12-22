@@ -342,3 +342,53 @@ html[data-lay='pc'] nav.tabs .nbadge {
 #stocard > .pset:first-child > .pst .hlpb {
   margin-left: auto;
 }
+/* panneaux rétractables (Compte et groupes, page d'un groupe) */
+.card2.fc .fch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 36px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.card2.fc .fch .hlpb {
+  margin-left: auto;
+}
+.card2.fc .fcc {
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--mute);
+  transition: transform 0.2s;
+}
+.card2.fc .fch .hlpb ~ .fcc,
+.card2.fc .fch .fcn ~ .fcc {
+  margin-left: 0;
+}
+.card2.fc:not(.shut) .fcc {
+  transform: rotate(180deg);
+}
+.card2.fc .fcn {
+  display: none;
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ch, #c55);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.card2.fc.shut .fcn {
+  display: inline-block;
+}
+.card2.fc.shut {
+  padding-bottom: 6px;
+}
+.card2.fc.shut > :not(:first-child),
+.card2.fc.shut > .pset:first-child > :not(.pst) {
+  display: none;
+}
+.card2.fc.shut .fch {
+  margin-bottom: 0;
+}

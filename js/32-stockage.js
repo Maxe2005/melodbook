@@ -829,7 +829,7 @@ function stoPrefHTML() {
   const oc = stoOcSize();
   if (oc && (m !== 'full' || !STO.ok))
     txt += ` Pour ouvrir plus vite, une copie compressée de ce qui est lu en ligne est gardée sur ${esc(DEVICE)} (${stoMo(oc)}) ; seuls les changements sont lus à l’ouverture.`;
-  return `<div class="card2 psets" id="stocard">${prefBlock(
+  return `<div class="card2 psets" id="stocard" data-fold="sto">${prefBlock(
     'Données sur cet appareil' + aideBtn('compte', 'données sur cet appareil'),
     `<div class="segm"><button data-a="stomode" data-v="full" class="${on ? '' : 'on'}">Tout sur l’appareil</button><button data-a="stomode" data-v="online" class="${on ? 'on' : ''}">En ligne seulement</button></div>`,
     txt + more
