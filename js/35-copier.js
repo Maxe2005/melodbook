@@ -6,7 +6,8 @@
    - Déplacer vers… (depuis Perso seulement, § 6.4) : copie, puis la version perso devient un renvoi (S.refs, f = voulu).
      Il tient des centaines de chansons : lots de 20, barre de progression, travail gardé dans meta › cpjob
      (reprise proposée au démarrage si l'appareil a été fermé en route) ; la synchro ne part qu'à la fin (clAll).
-   - Suivre : « Ajouter à Perso / à Groupe A » crée un renvoi (perso → groupe ou officiel, groupe → officiel).
+   - Suivre : « Ajouter à Perso (liée) » crée un renvoi perso (vers un groupe ou l'officiel). Depuis la 5.24, un
+     groupe ne suit plus de chanson : une chanson officielle se met à jour seule dans ses listes.
    - Revenir à la version suivie (menu de l'étiquette, § 6.3) ; Provenance (§ 6.5, menu de l'étiquette et fenêtre Infos).
    - Originale supprimée (§ 6.6) : refOrph ; entrées indisponibles des listes (§ 5.4) : listWhy. */
 
@@ -16,20 +17,21 @@ function refDrop(s) {
   if (!S.refs || !S.refs.size || !s || !s.fam) return;
   if (S.refs.delete(refKey(spaceOf(s), s.fam))) refsSave();
 }
-/* pose un renvoi voulu : l'espace sp montre la version ref ({ s, id }) de la famille */
+/* pose un renvoi voulu : Perso montre la version ref ({ s, id }) de la famille (un groupe ne suit rien, 5.24) */
 function refSet(sp, fam, ref) {
+  if (sp !== 'me') return;
   S.refs.set(refKey(sp, fam), { sp, fam, ref: { s: ref.s, id: ref.id }, u: Date.now(), ...(sp === 'me' ? { f: 1 } : {}) });
   refsSave();
 }
-/* renvois possibles : perso → groupe ou officiel, groupe → officiel (§ 2.3) */
-const refOkFor = (dest, srcSp) => (dest === 'me' ? srcSp !== 'me' : srcSp === 'officiel' && dest !== 'officiel');
+/* renvois possibles : perso → groupe ou officiel (§ 2.3) ; plus de renvoi de groupe depuis la 5.24 */
+const refOkFor = (dest, srcSp) => dest === 'me' && srcSp !== 'me';
 /* l'espace dest a-t-il déjà quelque chose de cette famille (version ou renvoi) ? */
 const famIn = (fam, dest) => !!tgtHas(fam, dest) || (S.refs.has(refKey(dest, fam)) && !!famRefTo(fam, dest, famVers(fam)));
 
 /* ---------- familles disparues (§ 6.6) ----------
-   GONE : famille → { at, sp, id, t, snap? } pour les chansons retirées de l'appareil par une suppression ; snap : la
-   dernière version connue, gardée seulement quand un renvoi de groupe y menait (« Garder une copie dans le
-   groupe »). Gardé dans meta › gone, 150 familles au plus. */
+   GONE : famille → { at, sp, id, t } pour les chansons retirées de l'appareil par une suppression (une liste de
+   groupe les montre indisponibles ; « Garder une copie dans le groupe » est retiré avec les renvois de groupe,
+   5.24). Gardé dans meta › gone, 150 familles au plus. */
 const GONE = {};
 function goneSave() {
   const k = Object.keys(GONE).sort((a, b) => GONE[b].at - GONE[a].at);
@@ -40,14 +42,18 @@ function goneSave() {
 async function refOrph(s) {
   if (!s || s._demo || spaceOf(s) === 'me') return;
   const fam = s.fam || famOf(s.id),
-    mine = [...S.refs.values()].filter(r => r.fam === fam && r.ref.id === s.id),
-    toGroup = mine.some(r => r.sp !== 'me');
+    mine = [...S.refs.values()].filter(r => r.fam === fam && r.ref.id === s.id);
   GONE[fam] = { at: Date.now(), sp: spaceOf(s), id: s.id, t: s.title || '' };
-  if (toGroup) GONE[fam].snap = clone(strip(s));
   goneSave();
   // renvoi perso (voulu, ou porté par la couche perso quand plus rien d'autre ne montre la famille) : adaptation perso
   const rest = famVers(fam).filter(v => v.id !== s.id && spaceOf(v) !== 'me'),
-    implicit = !rest.length && !persoEmpty(persoOf(fam));
+    implicit = !rest.length && !persoEmpty(persoOf(fam)),
+    same = rest.find(v => spaceOf(v) === 'officiel' && diffCount(strip(v), strip(s)) === 0);
+  // version de groupe retirée parce qu'identique à l'officielle (catReplAsk, revback) : Perso suit l'officielle
+  if (same && mine.some(r => r.sp === 'me') && !tgtHas(fam, 'me')) {
+    refSet('me', fam, { s: 'officiel', id: same.id });
+    return;
+  }
   if ((mine.some(r => r.sp === 'me') || implicit) && !tgtHas(fam, 'me')) {
     const n = cpMake(s, 'me', false);
     n.cp = { by: myName() || 'moi', at: Date.now() };
@@ -80,20 +86,6 @@ function listGoneRow(l, i, fam) {
   const t = (l.lab || {})[fam] || 'Chanson indisponible';
   return `<li class="lrow gone" data-i="${i}"><span class="lgrip" aria-hidden="true" style="visibility:hidden">${ic('grip')}</span><span class="n">${i + 1}</span><span class="gtx"><span class="t1">${esc(t)}</span><span class="a1">${esc(listWhy(l, fam))}</span></span><button class="ib" data-a="lsmenu" data-i="${i}" aria-label="Options de la chanson">${ic('dots')}</button></li>`;
 }
-/* « Garder une copie dans le groupe » : renvoi de groupe dont l'originale a disparu (Éditeurs et Admins) */
-const keepOk = (l, fam) => {
-  const g = GONE[fam];
-  return !!g && !!g.snap && l && l.sp !== 'me' && spCanWrite(l.sp) && !famVers(fam).length && S.refs.has(refKey(l.sp, fam));
-};
-async function keepCopy(l, fam) {
-  const g = GONE[fam];
-  if (!keepOk(l, fam)) return;
-  const n = cpMake(normalizeSong(clone(g.snap)) || g.snap, l.sp, false);
-  await saveSong(n);
-  clSoon();
-  toast(`Copie gardée dans ${spName(l.sp)}`);
-}
-
 /* ---------- fabrication d'une copie ---------- */
 /* la version s copiée (ou déplacée : move) dans l'espace dest : fam__dest, avec up et cp */
 function cpMake(s, dest, move) {
@@ -346,16 +338,9 @@ function cpTiles(s) {
   const t = [],
     fam = s.fam || famOf(s.id);
   if (cpDests().some(x => x !== spaceOf(s))) t.push(tile('cpone', 'copy', 'Copier vers…'));
-  for (const sp of new Set(['me', ...spaceChoices().map(x => x[0])]))
-    if (sp !== 'all' && sp !== 'officiel' && refOkFor(sp, spaceOf(s)) && (sp === 'me' || spCanWrite(sp)) && !famIn(fam, sp))
-      t.push(
-        tile(
-          'cpfollow',
-          'link',
-          `Ajouter à ${esc(spName(sp))} (liée)<small>suit les mises à jour de ${esc(spName(spaceOf(s)))}</small>`,
-          `data-sp="${esc(sp)}"`
-        )
-      );
+  // seul Perso suit une chanson (5.24) : plus de « Ajouter à Groupe A (liée) »
+  if (refOkFor('me', spaceOf(s)) && !famIn(fam, 'me'))
+    t.push(tile('cpfollow', 'link', `Ajouter à Perso (liée)<small>suit les mises à jour de ${esc(spName(spaceOf(s)))}</small>`, 'data-sp="me"'));
   return t;
 }
 /* ---------- revenir à la version suivie ---------- */
@@ -364,7 +349,8 @@ function backTo(s) {
   if (!s || !s.up || s._demo) return null;
   const sp = spaceOf(s),
     t = S.songs.get(s.up.id);
-  if (!t || !verOk(t) || spaceOf(t) !== s.up.s || !refOkFor(sp, s.up.s)) return null;
+  // un groupe revient à l'officielle en retirant sa version : ses listes la montrent alors (sans renvoi, 5.24)
+  if (!t || !verOk(t) || spaceOf(t) !== s.up.s || !(refOkFor(sp, s.up.s) || (sp !== 'officiel' && s.up.s === 'officiel'))) return null;
   if (sp !== 'me' && (!clIsAdmin(sp) || grpLocked(s))) return null;
   return t;
 }
@@ -570,10 +556,4 @@ Object.assign(A, {
     }
     openSong(b.dataset.id);
   },
-  lkeep: b => {
-    const l = S.lists.get(S.curList),
-      fam = l && l.songIds[+b.dataset.i];
-    closeModal();
-    if (l && fam) keepCopy(l, fam).then(() => rList());
-  }
 });

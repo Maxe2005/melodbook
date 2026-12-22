@@ -271,25 +271,19 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   });
   await T.waitForTimeout(250);
   const fol = await T.evaluate(() => [...document.querySelectorAll('#modal [data-a="cpfollow"]')].map(b => b.dataset.sp).sort());
-  ok(fol.join() === 'grpa,grpb,me', 'menu ⋯ d’une chanson officielle : Ajouter à Perso, Chorale, Quartet (' + fol.join() + ')');
+  ok(fol.join() === 'me', 'menu ⋯ d’une chanson officielle : Ajouter à Perso seulement, plus de groupe (5.24) (' + fol.join() + ')');
   await shot(T, 'telephone-menu-suivre.png');
   await T.evaluate(() => document.querySelector('#modal [data-sp="me"]').click());
   await T.waitForTimeout(300);
-  await T.evaluate(() => {
-    songMenu();
-  });
-  await T.evaluate(() => document.querySelector('#modal [data-sp="grpb"]').click());
-  await T.waitForTimeout(300);
-  ok(await T.evaluate(() => S.refs.get('me/o1').f === 1 && S.refs.get('grpb/o1').ref.id === 'o1__officiel'), 'renvois posés : perso et Quartet');
+  ok(await T.evaluate(() => S.refs.get('me/o1').f === 1 && !S.refs.has('grpb/o1')), 'renvoi perso posé, aucun renvoi de groupe');
   ok(
     (await T.evaluate(() => famVersion('o1', 'me').ref)) === 'me' && (await T.evaluate(() => verLabel(S.songs.get('o1__officiel'), 'me'))) === 'Perso · liée à Officiel',
     'la version suivie s’affiche avec « liée à »'
   );
   await settle(T);
-  const rme = await raw('users/' + USERS.max.uid + '/songs/o1'),
-    rgb = await raw('groups/grpb/songs/o1');
+  const rme = await raw('users/' + USERS.max.uid + '/songs/o1');
   ok(rme && !rme.d && /"ref"/.test(rme.j), 'renvoi perso envoyé en ligne même sans couche perso');
-  ok(rgb && !rgb.d && /"ref"/.test(rgb.j), 'renvoi de Quartet envoyé en ligne');
+  ok(!(await raw('groups/grpb/songs/o1')), 'rien n’est envoyé à Quartet');
   ok(!(await T.evaluate(() => S.songs.has('o1'))), 'un renvoi n’est pas une chanson de S.songs');
   // le renvoi perso survit à un rechargement
   await T.reload();
@@ -437,7 +431,6 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
 
   // ---------- listes : entrées indisponibles, copie vers un groupe ----------
   await T.evaluate(async () => {
-    S.refs.set('grpb/o2', { sp: 'grpb', fam: 'o2', ref: { s: 'officiel', id: 'o2__officiel' }, u: 1 });
     await saveList({ id: 'lq', name: 'Liste Quartet', sp: 'grpb', songIds: ['o1', 'o2', 'ghost'], lab: { o2: 'Officielle deux — Test', ghost: 'Chanson fantôme — Test' }, created: 1 });
     await delSong('o2__officiel');
     S.curList = 'lq';
@@ -449,11 +442,8 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   ok(/seulement sur l’appareil de l’auteur/.test(rowsG[1]) && /fantôme/.test(rowsG[1]), 'liste de groupe : « seulement sur l’appareil de l’auteur »');
   await shot(T, 'telephone-liste-indisponible.png');
   await T.evaluate(() => A.lsmenu({ dataset: { i: '1' } }));
-  ok(await T.evaluate(() => !!document.querySelector('#modal [data-a="lkeep"]') && !!document.querySelector('#modal [data-a="lrm"]')), 'menu de l’entrée : Garder une copie dans le groupe (Admin) et Retirer de la liste');
-  await T.evaluate(() => A.lkeep({ dataset: { i: '1' } }));
-  await T.waitForTimeout(600);
-  ok(await T.evaluate(() => { const s = S.songs.get('o2__grpb'); return !!s && s.up && s.up.id === 'o2__officiel' && !S.refs.has('grpb/o2'); }), '§ 6.6 groupe : copie gardée dans Quartet (o2__grpb), le renvoi disparaît');
-  ok(await T.evaluate(() => !document.querySelector('#v-list .lrow.gone .a1') || !/retirée du catalogue/.test(document.querySelector('#v-list').textContent)), 'l’entrée redevient disponible');
+  ok(await T.evaluate(() => !document.querySelector('#modal [data-a="lkeep"]') && !!document.querySelector('#modal [data-a="lrm"]')), 'menu de l’entrée : Retirer de la liste seulement (plus de copie de groupe, 5.24)');
+  await T.evaluate(() => closeModal());
   // § 6.6 perso : l'originale d'un groupe disparaît en ligne, le renvoi perso devient une adaptation perso
   await env.withSecurityRulesDisabled(async c => {
     await setDoc(doc(c.firestore(), 'groups/grpa/songs/g3'), { j: '', u: Date.now() + 100000, d: true, p: 1000, by: 'max@test.fr', su: new Date() });
