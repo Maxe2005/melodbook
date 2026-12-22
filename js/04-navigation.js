@@ -12,7 +12,9 @@ function navBuild() {
   $('#nav').innerHTML =
     '<p class="sbt">Mélod’Book</p>' +
     (adm
-      ? ADM_TABS.map(([k, l, i]) => `<button data-a="admtab" data-v="adm" data-k="${k}">${ic(i)}${l}</button>`)
+      ? ADM_TABS.map(
+          ([k, l, i]) => `<button data-a="admtab" data-v="adm" data-k="${k}">${ic(i)}${l}</button>`
+        )
       : TABS.map(([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`)
     ).join('');
   document.body.classList.toggle('adm', adm);
@@ -145,6 +147,15 @@ window.addEventListener('popstate', e => {
     return;
   }
   if (typeof aidePopState === 'function') aidePopState(e.state);
+  // sous-page Pastilles de la recherche ouverte depuis Apparence : le retour revient à Apparence
+  if (
+    S.view === 'mset' &&
+    S.moreSec === 'pastilles' &&
+    e.state &&
+    e.state.v === 'mset' &&
+    e.state.sec !== 'pastilles'
+  )
+    S.moreSec = 'appar';
   show((e.state && e.state.v) || 'search', true);
 });
 function render() {

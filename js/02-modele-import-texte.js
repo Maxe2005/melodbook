@@ -30,7 +30,8 @@ function guessType(n) {
 }
 /* Répétitions écrites en fin de ligne : x3, ×3, x 3, 3x, 3×, 3 x, avec ou sans parenthèses.
    splitRep(t) → { t : texte sans la répétition, n : nombre (0 si aucune) } ; REP_ALONE : répétition seule sur sa ligne */
-const REP_END = /^(.*\S)\s+\(\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])\s*\)$|^(.*\S)\s+(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])$/i;
+const REP_END =
+  /^(.*\S)\s+\(\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])\s*\)$|^(.*\S)\s+(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])$/i;
 const REP_ALONE = /^\s*\(?\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])\s*\)?\s*$/i;
 function splitRep(t) {
   const m = String(t).match(REP_END);
@@ -538,8 +539,7 @@ function fromChordPro(raw) {
       else if (k === 'start_note') {
         const n = noteIn(v);
         if (n) ens().n0 = n;
-      }
-      else if (k === 'c' || k === 'comment' || k === 'ci') {
+      } else if (k === 'c' || k === 'comment' || k === 'ci') {
         ens().lines.push((last = newLine(v, [], 'cmt')));
       } else if (k === 'sot' || k === 'start_of_tab') {
         inTab = true;
@@ -769,9 +769,7 @@ function toChordPro(s, opt = {}) {
           t = t.slice(0, c.p) + '[' + cc + ']' + t.slice(c.p);
         }
         const main = only ? t.replace(/\]\s+\[/g, '] [').trim() : t.replace(/\s+$/, '');
-        o.push(
-          main + (main ? vxRefSuffix(s, l.voice) : '') + (l.rep > 1 ? ' x' + l.rep : '')
-        );
+        o.push(main + (main ? vxRefSuffix(s, l.voice) : '') + (l.rep > 1 ? ' x' + l.rep : ''));
         if (l.vx) o.push(...vxLinesText(s, l, only ? p => p : vxColOf(l.ch, lbl)));
       }
       if (l.note) for (const n of l.note.split('\n')) o.push('%% ' + n);
@@ -1339,18 +1337,79 @@ const missing = s => ({
   key: !String(s.key || '').trim(),
   src: !srcTypeOf(s)
 });
-function badgesHTML(s, vers) {
-  const b = [];
-  if (ytId(s.yt))
+/* Pastilles de la recherche (specs 5.13) : chacune se masque dans Plus › Apparence › Pastilles de la recherche.
+   [clé, nom, exemple (HTML tel qu'à l'écran), définition]. Réglage S.prefs.pastOff (clés masquées, séparées par
+   des virgules), suivi par le compte. Ne vaut que pour la recherche (songPicker key « search ») : les listes de
+   chansons du mode administration gardent toutes leurs pastilles. Masquer ne change ni les filtres ni les résultats. */
+let PAST_C = null;
+const pastAll = () =>
+  PAST_C ||
+  (PAST_C = [
+    ['vid', 'Vidéo', '<span class="bdg v">' + ic('play', 1) + '</span>', 'La chanson a un lien YouTube.'],
+    ['ton', 'Tonalité', '<span class="bdg k">Am</span>', 'La tonalité de base de la chanson.'],
+    [
+      'ver',
+      'Versions',
+      '<span class="bdg vv">' + ic('vers') + '</span>',
+      'Plusieurs versions de la chanson sont accessibles : la tienne, celle d’un groupe, celle du catalogue.'
+    ],
+    [
+      'src',
+      'Source',
+      '<span class="bdg s">UG</span><span class="bdg s">' +
+        ic('edit') +
+        '</span><span class="bdg s">' +
+        ic('ext') +
+        '</span>',
+      'D’où vient la grille : « UG » pour Ultimate Guitar, un crayon pour une création originale, un lien pour une autre source.'
+    ],
+    [
+      'gri',
+      'Grille à compléter',
+      '<span class="tag gc" style="margin:0">grille à compléter</span>',
+      'La chanson n’a pas encore de grille ni de paroles : c’est celle à remplir en premier.'
+    ],
+    [
+      'par',
+      'Dans les paroles',
+      '<span class="tag ly" style="margin:0">' + ic('search') + 'dans les paroles</span>',
+      'Ta recherche a été trouvée dans les paroles, et non dans le titre ou l’artiste. L’extrait reste affiché.'
+    ],
+    [
+      'esp',
+      'Espace',
+      '<span class="tag ps" style="margin:0">Chorale</span>',
+      'Le groupe ou le catalogue d’où vient la chanson, quand la recherche porte sur Tout.'
+    ],
+    [
+      'cfl',
+      'Deux versions à départager',
+      '<span class="tag cf" style="margin:0">deux versions à départager</span>',
+      'La chanson a changé à deux endroits : il reste à choisir ou à fusionner les deux versions.'
+    ],
+    [
+      'lck',
+      'Verrouillée',
+      '<span class="tag lk" style="margin:0">' + ic('lock') + '</span>',
+      'Un admin du groupe a verrouillé la chanson : les autres membres ne peuvent plus la modifier.'
+    ]
+  ]);
+const pastOff = () => String(S.prefs.pastOff || '').split(',');
+/* la pastille k est-elle masquée dans la recherche ? */
+const pastHid = k => pastOff().includes(k);
+function badgesHTML(s, vers, hid) {
+  const b = [],
+    h = hid || (() => false);
+  if (!h('vid') && ytId(s.yt))
     b.push(`<span class="bdg v" title="Vidéo YouTube" aria-label="Vidéo YouTube">${ic('play', 1)}</span>`);
-  if (String(s.key || '').trim())
+  if (!h('ton') && String(s.key || '').trim())
     b.push(
       `<span class="bdg k" title="Tonalité de base" aria-label="Tonalité ${esc(s.key)}">${esc(s.key)}</span>`
     );
-  const n = vers ? famVers(s.fam || famOf(s.id)).length : 0;
+  const n = vers && !h('ver') ? famVers(s.fam || famOf(s.id)).length : 0;
   if (n > 1)
     b.push(`<span class="bdg vv" title="${n} versions" aria-label="${n} versions">${ic('vers')}</span>`);
-  const st = srcTypeOf(s);
+  const st = h('src') ? '' : srcTypeOf(s);
   if (st)
     b.push(
       st === 'ug'

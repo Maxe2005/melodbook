@@ -66,7 +66,7 @@ const inLib = (x, lb, k) =>
 /* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils, jamais envoyés dans un groupe) :
    vue et voix par défaut, couleur de surlignage (hl), couleur par type de partie (pc), artistes favoris
    (favArt). Voir « réglages du compte » plus bas. */
-const ACCT = ['view', 'voice', 'hl', 'pc', 'favArt'];
+const ACCT = ['view', 'voice', 'pastOff', 'hl', 'pc', 'favArt'];
 /* structures indexées par espace : { me: …, gid: … } */
 const byLib = f => Object.fromEntries(LIBS.map(lb => [lb, f(lb)]));
 const newRS = () => byLib(() => ({ s: new Map(), l: new Map() }));
@@ -2069,7 +2069,7 @@ window.addEventListener('online', () => {
    v: 2 marque un document écrit par une version qui connaît ces champs : un document sans v (écrit par une
    version d'avant 4.07) ne retire ni couleur ni artiste favori. */
 CL.acctR = null;
-const ACCT_TXT = ['view', 'voice'];
+const ACCT_TXT = ['view', 'voice', 'pastOff']; // pastOff : clés des pastilles de la recherche masquées (js/02)
 const ACCT_PC = ['intro', 'couplet', 'pre', 'refrain', 'pont', 'solo', 'outro'];
 const ACCT_PAL = { hl: Object.keys(HL_SET), pc: PC_SET.map(x => x[0]) }; // nuanciers de js/theme-initial.js
 const ACCT_FAV_MAX = 300;
@@ -2114,7 +2114,7 @@ function acctIsV2(j) {
 function acctMerge(mine, base, their, fresh) {
   const out = {},
     get = (o, k) => (k.startsWith('pc.') ? (o.pc || {})[k.slice(3)] : o[k]);
-  for (const k of ['view', 'voice', 'hl', ...ACCT_PC.map(t => 'pc.' + t)]) {
+  for (const k of ['view', 'voice', 'pastOff', 'hl', ...ACCT_PC.map(t => 'pc.' + t)]) {
     const v = base && get(mine, k) !== get(base, k) ? get(mine, k) : fresh ? get(their, k) : get(mine, k);
     if (v === undefined) continue;
     if (k.startsWith('pc.')) (out.pc = out.pc || {})[k.slice(3)] = v;

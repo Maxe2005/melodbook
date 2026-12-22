@@ -395,6 +395,10 @@ Une liste fait pareil avec l’espace auquel elle appartient.
 
 **Les pastilles à droite d’une ligne** : ▶ rouge, la chanson a une vidéo ; la tonalité (« Am »), sa tonalité de base ; deux feuilles orange, plusieurs versions accessibles (le nombre exact est dans le texte de la pastille) ; « UG » (Ultimate Guitar), une icône crayon ou un lien, la source de la grille.
 
+À gauche, sous le titre, des petites étiquettes préviennent : « grille à compléter », « dans les paroles », le nom du groupe ou du catalogue (quand la recherche porte sur Tout), « deux versions à départager », un cadenas pour une chanson verrouillée.
+
+Tu n’as pas besoin de tout voir : Plus › Apparence › **Pastilles de la recherche** (ou le menu ⋯ de la recherche) donne la définition de chacune, avec un interrupteur. Masquer une pastille ne change ni les filtres ni les résultats, et le choix te suit sur tous tes appareils.
+
 ## L’étiquette de version
 Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « liée à Officiel » (par exemple « Perso · liée à Officiel ») quand tu la suis sans en avoir ta propre version : elle avance avec sa source. Quand la chanson a plusieurs versions, la pastille « deux feuilles » s’y ajoute. Touche l’étiquette pour voir les autres versions (date et type), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
 
@@ -481,7 +485,7 @@ Les tailles sont des estimations. Chaque action demande confirmation et dit ce q
   {
     id: 'apparence',
     titre: 'Polices et couleurs',
-    mots: 'police polices lecture accords éditeur lexend atkinson literata jetbrains fira couleur couleurs surlignage parties types nuancier apparence thème clair sombre pdf lisibilité dyslexie',
+    mots: 'pastilles vignettes masquer afficher interrupteur police polices lecture accords éditeur lexend atkinson literata jetbrains fira couleur couleurs surlignage parties types nuancier apparence thème clair sombre pdf lisibilité dyslexie',
     corps: `Plus › Apparence regroupe le thème, les polices, les couleurs et la taille du texte.
 
 [[Ouvrir Apparence|msec:appar]]
@@ -500,6 +504,9 @@ Les polices sont dans l’app et marchent hors ligne. Le PDF les charge au momen
 - **Couleur des parties** : pour chaque type (intro, couplet, pré-refrain, refrain, pont, solo, outro), une couleur d’un nuancier, ou la pastille « D » (par défaut, la couleur d’origine du type). Elle sert en lecture, dans le plan, l’éditeur, le mode scène et le PDF.
 
 Une fois connecté, tes couleurs te suivent sur tous tes appareils.
+
+## Pastilles de la recherche
+La page **Pastilles de la recherche** (en bas d’Apparence) montre chaque pastille de la recherche telle qu’elle apparaît, sa définition en une phrase et un interrupteur pour l’afficher ou la masquer. Tout est affiché au départ. Le bouton de retour ramène à Apparence. Les pastilles sont décrites dans [Groupes et catalogue](#aide/groupe).
 
 > Le nuancier est limité pour que les couleurs restent lisibles en clair comme en sombre.`
   },

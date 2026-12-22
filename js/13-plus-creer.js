@@ -214,6 +214,7 @@ const MORE_SECS = [
   ['sauve', 'Sauvegardes', 'download'],
   ['profil', 'Profil', 'user'],
   ['appar', 'Apparence', 'eye'],
+  ['pastilles', 'Pastilles de la recherche', 'eye', 1], // sous-page d'Apparence (specs 5.13), hors de la liste de Plus
   ['dispo', 'Disposition', 'layout'],
   ['lecture', 'Lecture et scène', 'play'],
   ['sons', 'Sons', 'sound'],
@@ -225,7 +226,7 @@ const MORE_SECS = [
 /* sections affichées : Administration seulement pour le super admin (simple confort : la protection est dans
    les règles Firestore) */
 const moreSecs = () =>
-  MORE_SECS.filter(x => x[0] !== 'admin' || (typeof isSuperUser === 'function' && isSuperUser()));
+  MORE_SECS.filter(x => !x[3] && (x[0] !== 'admin' || (typeof isSuperUser === 'function' && isSuperUser())));
 /* Plus › Passer en mode administration (specs 5.5, § 2.1) : js/40-admin.js et css/40-admin.css sont ajoutés à la
    page seulement à la première bascule, hors de FILES (sw.js) et de index.html (specs 5.0, § 10.3). Une fois chargés
    en ligne, le service worker les garde : le mode s'ouvre aussi hors ligne (le Catalogue y marche).
@@ -289,19 +290,19 @@ const PSTEP = { font: [12, 30], speed: [1, 10] };
 /* réglages du mode scène (pédale, pas en vertical) : Plus › Lecture et scène et fenêtre « Réglages de la scène » */
 function stageNavBlocks(P) {
   return `${prefBlock(
-     'Mode scène : la pédale avance',
-     prefSegm(
-       'stageNav',
-       [
-         ['line', 'Ligne par ligne'],
-         ['page', 'Par page']
-       ],
-       P.stageNav === 'page' ? 'page' : 'line'
-     ),
-     P.stageNav === 'page'
-       ? 'En horizontal, une colonne par appui ; en vertical, la part de l’écran choisie ci-dessous.'
-       : 'Un appui passe à la ligne suivante (paroles, grille ou portée) ; les parties et groupes ×N sont rejoués.'
-   )}
+    'Mode scène : la pédale avance',
+    prefSegm(
+      'stageNav',
+      [
+        ['line', 'Ligne par ligne'],
+        ['page', 'Par page']
+      ],
+      P.stageNav === 'page' ? 'page' : 'line'
+    ),
+    P.stageNav === 'page'
+      ? 'En horizontal, une colonne par appui ; en vertical, la part de l’écran choisie ci-dessous.'
+      : 'Un appui passe à la ligne suivante (paroles, grille ou portée) ; les parties et groupes ×N sont rejoués.'
+  )}
    ${
      P.stageNav === 'page'
        ? prefBlock(
@@ -387,7 +388,10 @@ function swatchHL() {
   const cur = HL_SET[S.prefs.hl] ? S.prefs.hl : '';
   return swatchRow(
     'Couleur de surlignage',
-    [['', 'Par défaut', HL_DEF], ...Object.entries(HL_SET).map(([id, h]) => [id, h[0], `light-dark(${h[1]}, ${h[2]})`])],
+    [
+      ['', 'Par défaut', HL_DEF],
+      ...Object.entries(HL_SET).map(([id, h]) => [id, h[0], `light-dark(${h[1]}, ${h[2]})`])
+    ],
     cur,
     'hl',
     ''
@@ -436,7 +440,11 @@ function swatFade() {
 function persoHTML() {
   return (
     prefBlock('Police de lecture', fontSegm('fRead'), 'Paroles, en lecture, en mode scène et dans le PDF.') +
-    prefBlock('Police des accords', fontSegm('fChord'), 'Accords au-dessus des paroles et dans les grilles, aussi dans le PDF.') +
+    prefBlock(
+      'Police des accords',
+      fontSegm('fChord'),
+      'Accords au-dessus des paroles et dans les grilles, aussi dans le PDF.'
+    ) +
     prefBlock(
       'Police de l’éditeur',
       fontSegm('fEdit'),
@@ -450,7 +458,9 @@ function persoHTML() {
     ) +
     prefBlock(
       'Couleur des parties',
-      PC_TYPES.map(t => `<p class="pst" style="margin-top:10px;font-size:14px">${PT[t][0]}</p>${swatchPC(t)}`).join(''),
+      PC_TYPES.map(
+        t => `<p class="pst" style="margin-top:10px;font-size:14px">${PT[t][0]}</p>${swatchPC(t)}`
+      ).join(''),
       'Pour chaque type de partie, en lecture, plan, éditeur, mode scène et PDF. Suit ton compte.'
     )
   );
@@ -474,6 +484,11 @@ function persoRefresh() {
   for (const k of ['fRead', 'fChord', 'fEdit', 'hl']) if (S.prefs[k]) o[k] = S.prefs[k];
   if (JSON.stringify(o) !== cur) persoStore();
 }
+/* résumé de la sous-page Pastilles de la recherche */
+const pastSub = () => {
+  const n = pastAll().filter(x => !pastHid(x[0])).length;
+  return n === pastAll().length ? 'Toutes affichées' : n + ' sur ' + pastAll().length + ' affichées';
+};
 /* résumé affiché sous le nom de chaque section */
 function moreSub(k) {
   const P = S.prefs;
@@ -496,10 +511,18 @@ function moreSub(k) {
       plural(S.lists.size, 'liste') +
       ' · exporter, importer, examiner'
     );
-  if (k === 'profil') return 'Vue ' + optLabel(VIEWS, viewOf()) + (isGuitar() ? ' · ' + (gtLvl() === 'deb' ? 'débutant' : 'confirmé') : '');
+  if (k === 'profil')
+    return (
+      'Vue ' +
+      optLabel(VIEWS, viewOf()) +
+      (isGuitar() ? ' · ' + (gtLvl() === 'deb' ? 'débutant' : 'confirmé') : '')
+    );
   if (k === 'appar')
-    return 'Thème ' + optLabel(THEMES, P.theme).toLowerCase() + ' · polices, couleurs · texte ' + P.font + ' px';
-  if (k === 'dispo') return 'Affichage ' + optLabel(DISP, P.disp || 'auto').toLowerCase() + ' · volets, outils, lecture';
+    return (
+      'Thème ' + optLabel(THEMES, P.theme).toLowerCase() + ' · polices, couleurs · texte ' + P.font + ' px'
+    );
+  if (k === 'dispo')
+    return 'Affichage ' + optLabel(DISP, P.disp || 'auto').toLowerCase() + ' · volets, outils, lecture';
   if (k === 'lecture') return 'Défilement, bandeau Reprendre, scène, vidéo';
   if (k === 'sons')
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
@@ -679,17 +702,26 @@ async function rMoreSec() {
      'Taille du texte des chansons',
      prefStep('font', 'Taille du texte', P.font + ' px'),
      'Aussi réglable dans les outils de la chanson (A− A+).'
-   )}</div>`;
+   )}</div>
+   <div class="card2 plist"><button class="prow" data-a="pastopen"><span class="pt"><b>Pastilles de la recherche</b><small>${esc(pastSub())}</small></span>${ic('right')}</button></div>`;
+  } else if (k === 'pastilles') {
+    h = `<p class="sm">Choisis les pastilles que la recherche affiche sur chaque chanson. Masquer une pastille ne change ni les filtres ni les résultats.</p>
+   <div class="card2 plist pastl">${pastAll()
+     .map(([c, n, ex, d]) => {
+       const on = !pastHid(c);
+       return `<div class="prow past"><span class="pt"><b>${n}</b><span class="pex" aria-hidden="true">${ex}</span><small>${d}</small></span><button class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(n)}" data-a="pastsw" data-k="${c}"><i></i></button></div>`;
+     })
+     .join('')}</div>`;
   } else if (k === 'dispo') {
     const d = P.disp || 'auto';
     const big = layout() !== 'phone';
     h = `<div class="card2 psets">${prefBlock(
-     'Type d’affichage',
-     prefSegm('disp', DISP, d),
-     d === 'auto'
-       ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
-       : `Affichage ${DISPFR[d]} imposé, quelle que soit la taille de l’écran.`
-   )}
+      'Type d’affichage',
+      prefSegm('disp', DISP, d),
+      d === 'auto'
+        ? `Automatique : affichage ${DISPFR[autoLayout()]} pour cet écran de ${innerWidth} px de large.`
+        : `Affichage ${DISPFR[d]} imposé, quelle que soit la taille de l’écran.`
+    )}
    ${
      big
        ? ''
@@ -861,7 +893,7 @@ async function rMoreSec() {
   ${plusFootHTML()}`;
   }
   $('#v-mset').innerHTML =
-    `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>${sec[1]}</h1>${h}`;
+    `<button class="btn back" data-a="goback">${ic('back')}${k === 'pastilles' ? (S.pastFrom === 'search' ? 'Recherche' : 'Apparence') : 'Plus'}</button><h1>${sec[1]}</h1>${h}`;
   if (k === 'appar') swatFade();
   if (k === 'sauve') {
     // rendu après l’attente : on remet la position gardée (specs 4.3, 1), une seule fois

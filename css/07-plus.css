@@ -392,3 +392,50 @@ html[data-lay='pc'] nav.tabs .nbadge {
 .card2.fc.shut .fch {
   margin-bottom: 0;
 }
+/* Pastilles de la recherche (specs 5.13) : une ligne par pastille, avec son interrupteur */
+.card2.plist {
+  padding: 0;
+  overflow: hidden;
+}
+.prow.past {
+  cursor: default;
+  align-items: flex-start;
+}
+.prow.past .pt small {
+  white-space: normal;
+}
+.prow.past .pex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 4px 0 2px;
+}
+.sw {
+  flex: none;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--line);
+  cursor: pointer;
+}
+.sw i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.sw.on {
+  background: var(--acc);
+}
+.sw.on i {
+  transform: translateX(20px);
+}

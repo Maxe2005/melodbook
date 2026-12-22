@@ -22,6 +22,7 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   (pastille, Accepter, Retirer), découverte de deux groupes, Lecteur (éditeur en lecture seule, modification
   reprise), Éditeur (pas de suppression), Détails techniques réservés. Captures dans `CAP` (`/tmp/es2`).
 - `node tests/pl1-replier.js` : PL1 (5.20), panneaux rétractables de Compte et groupes et de la page d’un groupe (état retenu, pastille). Captures dans `CAP` (`/tmp/pl1`).
+- `node tests/pv1-pastilles.js` : PV1 (5.21), Plus › Apparence › Pastilles de la recherche (3 tailles) : la page, le masquage réellement à l’écran dans la recherche, résultats inchangés, retour (bouton et appareil) vers Apparence ou la Recherche, réglage retenu. Captures dans `CAP` (`/tmp/pv1`).
 - `node tests/es3-groupes.js` : Plus › Compte et groupes avec les vraies règles : créer un groupe, inviter,
   changer un rôle, retirer, renommer, page d'un éditeur sans boutons d'admin, sélecteur d'espace de la recherche
   (filtre, choix retenu, barre en bas). Captures dans `CAP` (`/tmp/es3`).
