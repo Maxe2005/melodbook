@@ -378,3 +378,8 @@
 #v-edit.vxa #ebody .eph.vxah:hover {
   background: var(--s1);
 }
+/* Plus › Profil : les voix passent à la ligne au lieu d'un défilement qui coupe le dernier choix (MA1) */
+.pset .vxchips {
+  flex-wrap: wrap;
+  overflow: visible;
+}

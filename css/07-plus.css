@@ -323,3 +323,14 @@ html[data-lay='pc'] nav.tabs .nbadge {
 .gpg select {
   min-height: 40px;
 }
+/* Données sur cet appareil : même titre que les autres cartes de Compte et groupes (MA1) */
+#stocard > .pset:first-child > .pst {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 400 22px/1.15 var(--serif);
+  margin-bottom: 8px;
+}
+#stocard > .pset:first-child > .pst .hlpb {
+  margin-left: auto;
+}
