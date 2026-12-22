@@ -84,11 +84,11 @@ async function psAsk(first) {
   const loc = [...S.songs.values()].filter(s => !s._demo && spaceOf(s) === 'me').length,
     show = () =>
       modal(
-        `<h2>Synchroniser ta bibliothèque perso ?</h2><p class="sm">${
+        `<h2>Sauvegarder tes chansons en ligne ?</h2><p class="sm">${
           first ? 'Ton compte est accepté : tes groupes arrivent. ' : ''
         }Tes chansons perso, tes listes perso, tes réglages et ta couche perso (favoris, transpositions, annotations…) peuvent être gardés en ligne pour les retrouver sur tes autres appareils.</p>${
           n > 0 ? '<p class="sm" style="margin-top:6px"><b>Ce compte a déjà une bibliothèque en ligne.</b> Elle sera fusionnée avec celle de cet appareil.</p>' : ''
-        }<ul class="pscons"><li>L’administrateur de Mélod’Book peut <b>lire</b> ta bibliothèque synchronisée et son historique des versions.</li><li>Si une de tes versions est reprise au catalogue officiel, tu en es prévenu et crédité.</li><li>${loc ? (loc > 1 ? `Les ${loc} chansons perso de cet appareil partiront dans ce compte.` : 'La chanson perso de cet appareil partira dans ce compte.') : 'Les chansons perso que tu créeras ici partiront dans ce compte.'}</li></ul><p class="sm">Sans synchro, ta bibliothèque perso reste seulement sur cet appareil : exporte une sauvegarde de temps en temps. Tu peux changer d’avis dans Plus › Compte et groupes.</p><div class="g2" style="margin-top:12px"><button class="big" data-a="psno">${first ? 'Pas maintenant' : 'Annuler'}</button><button class="big acc" data-a="psyes">Synchroniser</button></div>`
+        }<ul class="pscons"><li>L’administrateur de Mélod’Book peut <b>lire</b> ta bibliothèque sauvegardée en ligne et son historique des versions.</li><li>Si une de tes versions est reprise au catalogue officiel, tu en es prévenu et crédité.</li><li>${loc ? (loc > 1 ? `Les ${loc} chansons perso de cet appareil partiront dans ce compte.` : 'La chanson perso de cet appareil partira dans ce compte.') : 'Les chansons perso que tu créeras ici partiront dans ce compte.'}</li></ul><p class="sm">Sans synchro, ta bibliothèque perso reste seulement sur cet appareil : exporte une sauvegarde de temps en temps. Tu peux changer d’avis dans Plus › Compte et groupes.</p><div class="g2" style="margin-top:12px"><button class="big" data-a="psno">${first ? 'Pas maintenant' : 'Annuler'}</button><button class="big acc" data-a="psyes">Synchroniser</button></div>`
       );
   if ($('#modal').hidden) show();
   else {
@@ -106,7 +106,7 @@ function psOffAsk() {
   if (DB.online)
     return toast('En mode en ligne seulement, ta bibliothèque n’existe qu’en ligne : repasse d’abord en mode « Tout sur l’appareil »');
   modal(
-    `<h2>Arrêter de synchroniser ?</h2><p class="sm">Ta bibliothèque perso reste sur cet appareil, mais ne partira plus en ligne. Tes groupes et le catalogue restent synchronisés.</p><p class="sm" style="margin-top:6px">Tu peux aussi effacer la copie en ligne (chansons, listes, réglages, historique). Pense à le faire sur tes autres appareils aussi : un appareil qui synchronise encore la renverrait.</p><div class="row stomb"><button class="btn" data-a="mclose">Annuler</button><button class="btn" data-a="psoff">Arrêter</button><button class="btn dan" data-a="psoffwipe">Arrêter et effacer la copie en ligne</button></div>`
+    `<h2>Arrêter la sauvegarde en ligne ?</h2><p class="sm">Ta bibliothèque perso reste sur cet appareil, mais ne partira plus en ligne. Tes groupes et le catalogue restent synchronisés.</p><p class="sm" style="margin-top:6px">Tu peux aussi effacer la copie en ligne (chansons, listes, réglages, historique). Pense à le faire sur tes autres appareils aussi : un appareil qui synchronise encore la renverrait.</p><div class="row stomb"><button class="btn" data-a="mclose">Annuler</button><button class="btn" data-a="psoff">Arrêter</button><button class="btn dan" data-a="psoffwipe">Arrêter et effacer la copie en ligne</button></div>`
   );
 }
 async function psTurnOff(wipe) {
@@ -205,7 +205,7 @@ async function psBoot() {
 /* ligne du réglage dans la carte Synchronisation (compte accepté) */
 function psCardHTML() {
   const on = psOn();
-  return `<div class="psrow"><p class="pst">Synchroniser ma bibliothèque perso</p><div class="segm" role="group" aria-label="Synchroniser ma bibliothèque perso"><button data-a="${on ? 'pstog' : ''}" class="${on ? '' : 'on'}" aria-pressed="${!on}">Non</button><button data-a="${on ? '' : 'pstog'}" class="${on ? 'on' : ''}" aria-pressed="${on}">Oui</button></div><p class="sm">${
+  return `<div class="psrow"><p class="pst">Sauvegarder mes chansons en ligne<small>pour les retrouver sur un autre appareil</small></p><div class="segm" role="group" aria-label="Sauvegarder mes chansons en ligne"><button data-a="${on ? 'pstog' : ''}" class="${on ? '' : 'on'}" aria-pressed="${!on}">Non</button><button data-a="${on ? '' : 'pstog'}" class="${on ? 'on' : ''}" aria-pressed="${on}">Oui</button></div><p class="sm">${
     on
       ? 'Tes chansons et listes perso, tes réglages et ta couche perso sont gardés en ligne. L’administrateur de Mélod’Book peut les lire.'
       : `Ta bibliothèque perso reste seulement sur ${DEVICE}. Tes groupes sont synchronisés. Si tu perds ${DEVICE}, tes chansons perso sont perdues : <button class="lnk" data-a="pssave">exporte une sauvegarde</button> de temps en temps.`
@@ -285,7 +285,7 @@ Object.assign(A, {
     psSet(true);
     psStart(false);
     clRefresh();
-    toast('Synchronisation de ta bibliothèque perso en cours');
+    toast('Sauvegarde en ligne de tes chansons en cours');
   },
   psno: () => {
     closeModal();
@@ -295,7 +295,7 @@ Object.assign(A, {
   psoff: () => {
     closeModal();
     psTurnOff(false);
-    toast('Ta bibliothèque perso n’est plus synchronisée');
+    toast('Tes chansons perso ne sont plus sauvegardées en ligne');
   },
   psoffwipe: () => {
     closeModal();

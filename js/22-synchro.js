@@ -1991,8 +1991,8 @@ function clApplied(k, ids) {
   if (CL.newcf) {
     toast(
       CL.newcf > 1
-        ? CL.newcf + ' chansons modifiées à deux endroits attendent ton choix : ouvre-les pour fusionner'
-        : 'Une chanson modifiée à deux endroits attend ton choix : ouvre-la pour fusionner'
+        ? CL.newcf + ' chansons modifiées à deux endroits attendent ton choix : ouvre-les pour les départager'
+        : 'Une chanson modifiée à deux endroits attend ton choix : ouvre-la pour la départager'
     );
     CL.newcf = 0;
     CL.auto = 0;
@@ -2309,7 +2309,7 @@ function cloudCardHTML() {
     err: 'Problème : ' + CL.err
   }[CL.st];
   const cf = [...CL.cfl.values()].map(c => S.songs.get(c.id)).filter(Boolean);
-  return `${h}<p class="sm">Connecté avec <b>${esc(CL.user.email || CL.meta.email)}</b></p><p class="sm${CL.st === 'err' ? ' err' : ''}" style="margin-top:4px">${esc(line || '')}</p>${cf.length ? `<p class="sm" style="margin-top:6px"><b>${plural(cf.length, 'chanson')} à fusionner :</b></p><ul class="hl">${cf.map(x => `<li><button class="o" data-a="cfopen" data-id="${esc(x.id)}"><span class="t1">${esc(x.title)}</span><span class="a1">modifiée ici et ailleurs</span></button></li>`).join('')}</ul>` : ''}
+  return `${h}<p class="sm">Connecté avec <b>${esc(CL.user.email || CL.meta.email)}</b></p><p class="sm${CL.st === 'err' ? ' err' : ''}" style="margin-top:4px">${esc(line || '')}</p>${cf.length ? `<p class="sm" style="margin-top:6px"><b>${plural(cf.length, 'chanson')} à départager :</b></p><ul class="hl">${cf.map(x => `<li><button class="o" data-a="cfopen" data-id="${esc(x.id)}"><span class="t1">${esc(x.title)}</span><span class="a1">modifiée ici et ailleurs</span></button></li>`).join('')}</ul>` : ''}
   ${psCardHTML()}<div class="row" style="margin-top:10px"><button class="btn" data-a="clnow">${ic('refresh')}Synchroniser</button><button class="btn" data-a="clout">Se déconnecter</button></div></div>`;
 }
 function clRefresh() {

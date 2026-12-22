@@ -264,7 +264,7 @@ const editSave = (page, id, txt, extra) =>
     }, { fam, ctx });
   // Perso : perso → version suivie par le renvoi perso → officielle
   ok((await V('f1', 'me')) === 'f1__me', 'Perso : la version perso d’abord');
-  ok((await V('f2', 'me')) === 'f2>me', 'Perso : sinon la version suivie par le renvoi perso (étiquette « suivie »)');
+  ok((await V('f2', 'me')) === 'f2>me', 'Perso : sinon la version suivie par le renvoi perso (étiquette « liée »)');
   ok((await V('f3', 'me')) === 'f3', 'Perso : sinon l’officielle');
   ok((await V('f5', 'me')) === null, 'Perso : une chanson d’un groupe seulement n’y apparaît pas');
   // Groupe A : Groupe A → officielle
@@ -316,8 +316,8 @@ const editSave = (page, id, txt, extra) =>
     'recherche Tout : une ligne par famille (' + rows.join(' ') + ')'
   );
   ok(
-    await T.evaluate(() => /3 versions/.test(document.querySelector('#spk [data-id="f1__me"]').closest('li').textContent)),
-    'recherche : étiquette « 3 versions »'
+    await T.evaluate(() => /3 versions/.test(document.querySelector('#spk [data-id="f1__me"]').closest('li').innerHTML)),
+    'recherche : pastille « 3 versions » (CH1)'
   );
   await shot(T, 'telephone-recherche-versions.png');
   await T.click('.spsp button[data-k="grpa"]');
@@ -332,7 +332,7 @@ const editSave = (page, id, txt, extra) =>
   await T.click('.vtagb');
   await T.waitForTimeout(300);
   ok((await T.evaluate(() => [...document.querySelectorAll('.vlist [data-a="verpick"]')].map(b => b.dataset.id).sort().join())) === 'f1,f1__me,f1__officiel', 'menu : les versions accessibles de la famille');
-  ok(await T.evaluate(() => /par |il y a|originale|adaptation/.test(document.querySelector('.vlist').textContent)), 'menu : date et auteur ou nature de chaque version');
+  ok(await T.evaluate(() => /par |il y a|première version|version modifiée/.test(document.querySelector('.vlist').textContent)), 'menu : date et auteur ou nature de chaque version');
   await shot(T, 'telephone-menu-versions.png');
   const nb0 = await T.evaluate(() => S.songs.size);
   await T.click('.vlist [data-id="f1__officiel"]');
@@ -344,7 +344,7 @@ const editSave = (page, id, txt, extra) =>
     openSong('f2');
   });
   await T.waitForTimeout(300);
-  ok((await T.textContent('.vtagb')).includes('Chorale · suivie'), 'renvoi perso : « Chorale · suivie »');
+  ok((await T.textContent('.vtagb')).includes('Perso · liée à Chorale'), 'renvoi perso : « Perso · liée à Chorale »');
   await shot(T, 'telephone-etiquette-suivie.png');
 
   // navigation de liste : la version choisie reste tant qu'on reste dans la liste

@@ -348,7 +348,14 @@ function cpTiles(s) {
   if (cpDests().some(x => x !== spaceOf(s))) t.push(tile('cpone', 'copy', 'Copier vers…'));
   for (const sp of new Set(['me', ...spaceChoices().map(x => x[0])]))
     if (sp !== 'all' && sp !== 'officiel' && refOkFor(sp, spaceOf(s)) && (sp === 'me' || spCanWrite(sp)) && !famIn(fam, sp))
-      t.push(tile('cpfollow', 'link', 'Ajouter à ' + esc(spName(sp)), `data-sp="${esc(sp)}"`));
+      t.push(
+        tile(
+          'cpfollow',
+          'link',
+          `Ajouter à ${esc(spName(sp))} (liée)<small>suit les mises à jour de ${esc(spName(spaceOf(s)))}</small>`,
+          `data-sp="${esc(sp)}"`
+        )
+      );
   return t;
 }
 /* ---------- revenir à la version suivie ---------- */
@@ -390,10 +397,9 @@ function provSrcHTML(s) {
   return String(s.srcNote || s.src || '').trim() ? esc(String(s.srcNote || s.src).trim()) : '';
 }
 function provHTML(s, open) {
-  const fam = s.fam || famOf(s.id),
-    row = (k, v) => `<div class="prow"><span class="pk">${k}</span><span class="pv">${v}</span></div>`,
-    out = [row('Famille', `<code>${esc(fam)}</code>`), row('Espace actuel', esc(spName(spaceOf(s))))];
-  out.push(s.up ? row('Adaptation de', provLink(s.up, open)) : row('Source directe', 'aucune : version originale'));
+  const row = (k, v) => `<div class="prow"><span class="pk">${k}</span><span class="pv">${v}</span></div>`,
+    out = [row('Où elle est', esc(spName(spaceOf(s))))];
+  out.push(s.up ? row('Version modifiée de', provLink(s.up, open)) : row('Source directe', 'aucune : première version'));
   if (s.from) out.push(row('Dupliquée de', provLink(s.from, open)));
   if (s.cp && s.cp.by) out.push(row('Dernière copie', `par ${esc(s.cp.by)}${s.cp.at ? ', ' + esc(dShort(s.cp.at)) : ''}`));
   const c = Array.isArray(s.ctb) ? s.ctb : [],
@@ -412,7 +418,7 @@ function provModal() {
 /* emplacements du menu de l'étiquette (VER_SLOTS, js/08-chanson.js) */
 VER_SLOTS.revenir = s => {
   const t = backTo(s);
-  return t ? snav('revback', 'undo', 'Revenir à la version de ' + esc(spName(s.up.s)), 'garde cette adaptation dans l’historique') : '';
+  return t ? snav('revback', 'undo', 'Revenir à la version de ' + esc(spName(s.up.s)), 'garde ta version modifiée dans l’historique') : '';
 };
 VER_SLOTS.provenance = s => (s && !s._demo ? snav('provmenu', 'link', 'Provenance', 'source, copies, contributeurs') : '');
 
@@ -526,7 +532,7 @@ Object.assign(A, {
     if (!s || !refOkFor(sp, spaceOf(s))) return;
     refSet(sp, s.fam || famOf(s.id), { s: spaceOf(s), id: s.id });
     clAll();
-    toast(`« ${s.title} » ajoutée à ${spName(sp)} : tu suis la version de ${spName(spaceOf(s))}`);
+    toast(`« ${s.title} » ajoutée à ${spName(sp)} (liée) : elle suit les mises à jour de ${spName(spaceOf(s))}`);
     rSong();
   },
   revback: () => {
@@ -541,14 +547,14 @@ Object.assign(A, {
         refSet(sp, fam, { s: s.up.s, id: s.up.id });
         cpRetab(s.id, t.id);
         clAll();
-        toast(`Retour à la version de ${spName(t.sp)} : ton adaptation reste dans l’historique`);
+        toast(`Retour à la version de ${spName(t.sp)} : ta version modifiée reste dans l’historique`);
         openSong(t.id, S.listCtx);
       };
     closeModal();
     if (same) return go();
     S.mfn = go;
     modal(
-      `<p class="mq">Revenir à la version de ${esc(spName(s.up.s))} ? Ton adaptation (différente de la source) est retirée ; elle reste dans l’historique des versions.</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big dan" data-a="mok">Revenir</button></div>`
+      `<p class="mq">Revenir à la version de ${esc(spName(s.up.s))} ? Ta version modifiée (différente de la source) est retirée ; elle reste dans l’historique des versions.</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big dan" data-a="mok">Revenir</button></div>`
     );
   },
   provmenu: () => provModal(),

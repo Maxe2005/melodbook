@@ -91,9 +91,9 @@ const listPick = (l, fam) => {
   const c = S.listCtx;
   return c && l && c.id === l.id && c.pick ? c.pick[fam] : undefined;
 };
-/* nom court de la version affichée : « Perso », « Groupe A », « Officiel », avec « suivie » pour un renvoi */
+/* nom court de la version affichée : « Perso », « Groupe A », « Officiel », avec « Perso · liée à Officiel » pour un renvoi */
 function verLabel(s, ref) {
-  return spName(spaceOf(s)) + (ref ? ' · suivie' : '');
+  return ref ? spName(ref) + ' · liée à ' + spName(spaceOf(s)) : spName(spaceOf(s));
 }
 /* l'étiquette n'apparaît que si la famille a plusieurs versions, ou si l'app a des espaces (groupes, catalogue) */
 function verTagOn(s) {
@@ -132,7 +132,7 @@ function verMenu() {
     rr = famVersion(fam, ctxSpace()),
     row = v => {
       const on = v.id === s.id,
-        sub = [v.updated ? ago(+v.updated) : '', v.up ? 'adaptation' : v.id === fam ? 'originale' : '']
+        sub = [v.updated ? ago(+v.updated) : '', v.up ? 'version modifiée' : v.id === fam ? 'première version' : '']
           .filter(Boolean)
           .join(' · ');
       return `<li class="vrow${on ? ' on' : ''}"><button class="o" data-a="verpick" data-id="${esc(v.id)}"${on ? ' aria-current="true"' : ''}><span class="t1">${esc(verLabel(v, rr && rr.s === v ? rr.ref : ''))}${on ? '<span class="tag ps">affichée</span>' : ''}</span><span class="a1">${esc(sub)}</span></button>${on ? '' : `<button class="btn vcmp" data-a="vercmp" data-id="${esc(v.id)}">Comparer</button>`}</li>`;
@@ -378,7 +378,7 @@ function rSong() {
   if (s.fav) h += `<span class="pill acc">${ic('star', 1)}Favori</span>`;
   {
     const st = srcTypeOf(s),
-      lb = st === 'ug' ? 'UG' : st === 'orig' ? 'Création originale' : s.srcNote ? s.srcNote : 'Source';
+      lb = st === 'ug' ? 'Ultimate Guitar' : st === 'orig' ? 'Création originale' : s.srcNote ? s.srcNote : 'Source';
     if (/^https:\/\//.test(s.src || ''))
       h += `<a class="pill" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}${esc(lb)}</a>`;
     else if (st) h += `<span class="pill">${esc(lb)}</span>`;
@@ -398,8 +398,8 @@ function rSong() {
     const n = nextTodo(s.id);
     el.innerHTML =
       h +
-      `<div class="card2"><h2>Grille à compléter</h2><ol class="steps" style="margin:4px 0 10px"><li>Ouvre la grille sur UG et copie tout son texte.</li><li>Reviens ici et touche « Coller la grille ».</li></ol>
-    <div class="row">${/^https:\/\//.test(s.src || '') ? `<a class="btn" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>` : ''}<button class="btn acc" data-a="fillpaste">${ic('clip')}Coller la grille</button></div>
+      `<div class="card2"><h2>Grille à compléter</h2><ol class="steps" style="margin:4px 0 10px"><li>Ouvre la grille sur Ultimate Guitar et copie tout son texte.</li><li>Reviens ici et touche « Coller la grille ».</li></ol>
+    <div class="row">${/^https:\/\//.test(s.src || '') ? `<a class="btn" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur Ultimate Guitar</a>` : ''}<button class="btn acc" data-a="fillpaste">${ic('clip')}Coller la grille</button></div>
     <textarea id="fillta" rows="5" placeholder="…ou colle le texte ici" style="margin-top:10px;font-family:var(--mono);font-size:14px"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-a="fillsave">Enregistrer la grille</button>${n ? `<button class="btn" data-a="nexttodo" style="margin-left:auto">Passer ${ic('right')}</button>` : ''}</div>
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><label class="f" for="filly">Vidéo YouTube (facultatif)</label><div class="row"><input type="url" id="filly" inputmode="url" placeholder="Colle le lien de la vidéo" value="${esc(s.yt || '')}" style="flex:1;min-width:0"><a class="btn" data-yts="song" href="https://www.youtube.com/" target="_blank" rel="noopener">${ic('video')}Chercher</a></div><p class="sm" id="fillyh" style="margin-top:4px">${s.yt && ytId(s.yt) ? 'Vidéo enregistrée.' : 'Le bouton ouvre YouTube avec le titre et l\u2019artiste : copie le lien de la bonne vidéo et colle-le ici.'}</p></div>
     <p class="sm" style="margin-top:8px">Les versions « Official » et « Pro » d\u2019UG ne se copient pas en texte : choisis une version « Chords ».</p></div>`;
