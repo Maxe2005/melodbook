@@ -1819,6 +1819,7 @@ function admEnter() {
 }
 /* quitte le mode : retour sur Plus */
 function admQuit() {
+  if (S.cmp && cmpGuard(admQuit)) return;
   // les chansons lues pendant le mode sont oubliées (specs 5.11, § 1)
   ADM.libs.clear();
   ADM.src = {};
@@ -1847,6 +1848,7 @@ function admBar() {
 }
 Object.assign(A, {
   admtab: b => {
+    if (S.cmp && cmpGuard(() => A.admtab(b))) return;
     if (S.admPg) {
       admPgDrop();
       visEnd();

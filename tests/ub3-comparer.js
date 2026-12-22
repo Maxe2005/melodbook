@@ -281,23 +281,21 @@ const clickAct = (page, a) => page.evaluate(a => document.querySelector(`#admpg 
   await MX.click('#nav [data-k=users]');
   ok(await waitFor(MX, () => S.view === 'adm' && !S.vis && !S.admPg && !S.df && !$('#admpg')), 'changer d’onglet : page et visite oubliées');
 
-  // ---------- l'app normale ouvre toujours des fenêtres ----------
+  // ---------- l'app normale ouvre la page #v-cmp (UB4) ----------
   const N = await MX.evaluate(async () => {
     const a = S.songs.get('o1__officiel');
     admQuit();
     await new Promise(r => setTimeout(r, 300));
     diffModal({ title: 'x', a: clone(strip(a)), b: clone(strip(S.songs.get('o2__officiel'))), la: 'A', lb: 'B' });
-    const d = { modal: !$('#modal').hidden && !!$('#modal .dfcard'), into: !!S.df.into, page: !!$('#admpg') };
-    closeModal();
-    S.df = null;
+    const d = { modal: !$('#modal').hidden, cmp: !!S.cmp && !$('#v-cmp').hidden && !!$('#v-cmp .dfpage'), page: !!$('#admpg') };
+    cmpClose();
     mergeModal({ title: 'x', o: clone(strip(a)), a: clone(strip(a)), b: clone(strip(S.songs.get('o2__officiel'))), la: 'A', lb: 'B', all: true, intro: '', done() {} });
-    d.mg = !$('#modal').hidden && !!$('#modal .mgcard') && /Plus tard/.test($('#modal').textContent);
-    closeModal();
-    S.mg = null;
+    d.mg = !$('#modal').hidden === false && !!S.cmp && !!$('#v-cmp .mgpage') && !/Plus tard/.test($('#v-cmp').textContent);
+    cmpClose();
     return d;
   });
-  ok(N.modal && !N.into && !N.page, 'l’app normale : le comparateur s’ouvre en fenêtre');
-  ok(N.mg, 'l’app normale : l’écran de fusion s’ouvre en fenêtre, avec « Plus tard »');
+  ok(!N.modal && N.cmp && !N.page, 'l’app normale : le comparateur s’ouvre en page (UB4)');
+  ok(N.mg, 'l’app normale : l’écran de fusion s’ouvre en page, sans « Plus tard » (UB4)');
   ok(MX.errs.length === 0, 'erreurs de page : ' + (MX.errs.join(' | ') || 'aucune'));
 
   // ---------- autres tailles, clair et sombre : comparer et publier ----------

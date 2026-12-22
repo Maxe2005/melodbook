@@ -1217,6 +1217,7 @@ async function tgtSave(prev, tg) {
     la: 'Tes changements',
     lb: 'Version de ' + spName(tg),
     intro: `${spName(tg)} a déjà sa version de cette chanson, modifiée aux mêmes endroits.`,
+    backLbl: 'Éditeur',
     done: fin
   });
 }
@@ -1366,6 +1367,7 @@ function edIntegrate(save) {
     la: 'Ton brouillon',
     lb: who || 'Autre appareil',
     intro: `${who || 'Un autre appareil'} a modifié les mêmes passages que toi.`,
+    backLbl: 'Éditeur',
     done: async song => fin(song)
   });
 }
