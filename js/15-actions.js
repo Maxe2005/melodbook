@@ -838,7 +838,7 @@ const A = {
       $('#nl').focus();
       return;
     }
-    const l = newList(n, 'me');
+    const l = newList(n, b.dataset.sp && spCanWrite(b.dataset.sp) ? b.dataset.sp : 'me');
     saveList(l);
     $('#nl').value = '';
     S.curList = l.id;

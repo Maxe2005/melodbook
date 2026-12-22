@@ -34,21 +34,34 @@ function listLab(l) {
 }
 const listsSorted = () =>
   [...S.lists.values()].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'fr'));
+/* bouton Créer : Perso par défaut ; la flèche propose les groupes où je peux écrire (même modèle que Enregistrer) */
+function newListBtnHTML() {
+  const gs = wSpaces().filter(x => x !== 'me' && x !== 'officiel'),
+    main = `<button class="btn acc" data-a="newlist">${ic('plus')}Créer</button>`;
+  if (!gs.length) return main;
+  return `<span class="splitb">${main}<button class="btn acc splt" data-a="esavearr" aria-haspopup="true" aria-expanded="false" aria-label="Créer la liste dans un groupe" title="Créer dans un groupe">${ic('down')}</button><div class="splm" role="menu" hidden>${gs
+    .map(
+      x =>
+        `<button class="mi" role="menuitem" data-a="newlist" data-sp="${esc(x)}"><span><b>Créer dans ${esc(spName(x))}</b><small>Les membres du groupe la voient.</small></span></button>`
+    )
+    .join('')}</div></span>`;
+}
 function rLists() {
   const q = norm(S.lq.trim());
   const ls = listsSorted().filter(l => !q || norm(l.name).includes(q));
   const v = $('#v-lists');
   if (!v.dataset.built) {
     v.dataset.built = 1;
-    v.innerHTML = `<div class="top"><h1>Mes listes</h1></div>
+    v.innerHTML = `<div class="top"><h1>Mes listes${aideBtn('listes', 'listes et mode scène')}</h1></div>
   <div class="sbq"><div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="lq" placeholder="Chercher une liste" autocomplete="off" aria-label="Chercher une liste"></div></div>
-  <div class="row" style="margin-top:10px"><input type="text" id="nl" placeholder="Nouvelle liste, ex. Feu de camp" style="flex:1;min-width:160px"><button class="btn acc" data-a="newlist">${ic('plus')}Créer</button></div>
+  <div class="row" style="margin-top:10px"><input type="text" id="nl" placeholder="Nouvelle liste, ex. Feu de camp" style="flex:1;min-width:160px"><span id="nlb"></span></div>
   <div class="cntrow"><p class="sm" id="lcount"></p></div><ul class="ll" id="lres"></ul>`;
     $('#lq').addEventListener('input', e => {
       S.lq = e.target.value;
       rLists();
     });
   }
+  $('#nlb').innerHTML = newListBtnHTML();
   $('#lcount').textContent = S.lists.size
     ? q
       ? plural(ls.length, 'liste') + ' sur ' + S.lists.size
