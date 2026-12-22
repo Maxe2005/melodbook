@@ -15,9 +15,9 @@ function songMenu(pt) {
   const s = cur(),
     sing = isSinger(),
     moved = !sing && ((s.shift || 0) !== 0 || !!s.fl !== !!s.fl0);
-  (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(s.title), esc(s.artist || ''))}
+  (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(lgTitle(s)), esc(lgArtist(s)))}
   <p class="msec">Travailler le morceau</p>${tiles([!sing && tile('learn', 'music', 'Apprendre'), !sing && tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('fsopen', 'search', 'Rechercher'), tile('versions', 'clock', 'Versions')])}
-  <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), !s.lg && !sing && tile('lgadd', 'lang', 'Ajouter une langue'), tile('delsong', 'trash', 'Supprimer', '', 'dan'), ...cpTiles(s), ...grpMenuTiles(s)])}
+  <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), ...lgMenuTiles(s, sing), tile('delsong', 'trash', 'Supprimer', '', 'dan'), ...cpTiles(s), ...grpMenuTiles(s)])}
   <div class="mrows">${snav('stage', 'stage', 'Mode scène', 'plein écran, pédale')}${moved ? snav('reset', 'refresh', 'Revenir à la tonalité d’origine', esc(s.key || '')) : ''}</div>`);
 }
 let mapRaf = 0;

@@ -701,8 +701,15 @@ Object.assign(A, {
     openEditor(s, false);
     if (!lgApply(E.draft)) return toast('Choisis deux langues différentes');
     E.dirty = true;
+    const join = LGA.join && S.songs.get(LGA.join),
+      fam = famOf(s.id);
     LGA = null;
     await saveEditor();
+    // réunion (§ 8.2) : seulement si la chanson a bien été enregistrée avec ses deux langues
+    if (join && [...S.songs.values()].some(x => famOf(x.id) === fam && x.lg)) {
+      await lgJoinDone(fam, join);
+      toast(`Réunies : « ${join.title} » est maintenant la seconde langue`);
+    }
   }
 });
 
@@ -1046,3 +1053,179 @@ Object.assign(A, {
     await lgEdGo();
   }
 });
+
+/* ---------- Séparer, réunir, langue principale (§ 8, étape L4) ---------- */
+/* listes où j'écris qui contiennent la famille */
+const lgListsOf = fam =>
+  [...S.lists.values()].filter(
+    l => l.songIds.includes(fam) && (spaceOf(l) === 'me' || spCanWrite(spaceOf(l)))
+  );
+/* l'éditeur derrière la fenêtre (comme Infos) : la cible d'enregistrement habituelle s'applique */
+function lgEdFor(s) {
+  if (saveTgt(s, false).why === 'lock') {
+    toast('Chanson verrouillée par un admin');
+    return false;
+  }
+  openEditor(s, false);
+  if (E.lgb) lgEdUnswap();
+  return true;
+}
+/* § 8.3 : la seconde langue devient la langue principale (titre affiché par défaut aux autres, anciennes versions) */
+function lgMainAsk() {
+  const s = cur();
+  if (!s || !s.lg) return;
+  ask(
+    `Faire ${lgDe(s.lg.b)} la langue principale de « ${lgTitle(s)} » ? Le titre ${s.lg.t ? `« ${s.lg.t} »` : 'de cette langue'} devient le titre principal. Rien d’autre ne change.`,
+    'Changer',
+    async () => {
+      if (!lgEdFor(s)) return;
+      lgSwap(E.draft);
+      E.dirty = true;
+      await lgEdGo();
+    },
+    false
+  );
+}
+/* § 8.1 : la seconde langue devient une chanson à part (nouvelle famille) */
+function lgSplitAsk() {
+  const s = cur();
+  if (!s || !s.lg) return;
+  const L = lgListsOf(s.fam || famOf(s.id)),
+    bt = s.lg.t || s.title;
+  modal(
+    `${mhead('Séparer les langues', esc(lgName(s.lg.a)) + ' et ' + esc(lgName(s.lg.b).toLowerCase()))}<p class="sm">« ${esc(bt)} » deviendra une chanson à part, en ${esc(lgName(s.lg.b).toLowerCase())}, avec le même plan et les mêmes accords. « ${esc(s.title)} » garde ses listes, son historique et ses versions dans les groupes, en ${esc(lgName(s.lg.a).toLowerCase())} seulement.</p>${L.length ? `<label class="ckl" style="margin-top:10px"><input type="checkbox" id="lgspl" checked> Ajouter « ${esc(bt)} » aux mêmes listes (${plural(L.length, 'liste')})</label>` : ''}<p class="sm" style="margin-top:8px">Pour revenir en arrière, il faudra passer par l’historique des versions.</p><div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="lgsplok">Séparer</button></div>`
+  );
+}
+async function lgSplit(withLists) {
+  const s = cur();
+  if (!s || !s.lg || !lgEdFor(s)) return;
+  const fam = famOf(s.id),
+    sp = E.tgt && E.tgt.why !== 'lock' ? E.tgt.sp : 'me',
+    n = lgSwap(clone(E.draft));
+  // la nouvelle chanson : la seconde langue seule, une nouvelle famille, la provenance gardée
+  delete n.lg;
+  lgFix(n);
+  n.id = 's' + gid();
+  n.fam = n.id;
+  n.sp = sp;
+  n.from = { s: spaceOf(s), id: s.id, u: +s.updated || 0 };
+  for (const f of ['up', 'lock', 'cp', 'lgv', 'fav', 'ann', 'opened']) delete n[f];
+  n.ctb = ctbAdd([], 'cree');
+  n.created = Date.now();
+  await saveSong(n);
+  persoTake(n);
+  if (withLists)
+    for (const l of lgListsOf(fam)) {
+      if (l.songIds.includes(n.id)) continue;
+      l.songIds.splice(l.songIds.indexOf(fam) + 1, 0, n.id);
+      await saveList(l);
+    }
+  // la chanson d'origine : la langue principale seule
+  delete E.draft.lg;
+  delete E.draft.lgv;
+  lgFix(E.draft);
+  E.dirty = true;
+  await lgEdGo();
+  toast(`« ${n.title} » est maintenant une chanson à part`);
+}
+/* § 8.2 : réunir avec une chanson qui existe déjà dans l'autre langue (même espace, que je peux supprimer) */
+const lgCanJoin = (s, o) =>
+  o.id !== s.id &&
+  !o.lg &&
+  !o._ref &&
+  spaceOf(o) === spaceOf(s) &&
+  (spaceOf(o) === 'me' || spRole(spaceOf(o)) === 'a') &&
+  !isEmptySong(o);
+function lgJoinPick(q) {
+  const s = cur();
+  if (!s || s.lg) return;
+  const nq = norm(q || ''),
+    L = [...S.songs.values()]
+      .filter(o => lgCanJoin(s, o) && (!nq || ix(o).t.includes(nq)))
+      .sort((a, b) => SR_COLL(a.title || '', b.title || ''))
+      .slice(0, 60);
+  const rows = L.map(
+    o =>
+      `<li><button class="o" data-a="lgjoinpick" data-id="${esc(o.id)}"><span class="t1">${esc(o.title || 'Sans titre')}</span><span class="a1">${esc(o.artist || '—')}</span></button></li>`
+  ).join('');
+  if ($('#lgjl')) {
+    $('#lgjl').innerHTML = rows || '<li class="sm">Aucune chanson</li>';
+    return;
+  }
+  modal(
+    `${mhead('Réunir avec une autre langue', esc(s.title || ''))}<p class="sm">Choisis la même chanson dans l’autre langue. Ses paroles et ses accords servent à l’association ; elle est ensuite supprimée et ses listes passent à « ${esc(s.title)} ».</p><input type="search" id="lgjq" placeholder="Titre ou artiste" autocomplete="off"><ul class="hl" id="lgjl" style="max-height:50vh;overflow:auto;margin-top:8px">${rows || '<li class="sm">Aucune chanson</li>'}</ul>`
+  );
+  setTimeout(() => $('#lgjq') && $('#lgjq').focus(), 0);
+}
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'lgjq') lgJoinPick(e.target.value);
+});
+/* l'autre chanson au format texte, accords entre crochets, pour l'écran d'association */
+function lgJoinText(o) {
+  const t = toChordPro(o).split('\n'),
+    i = t.indexOf('');
+  return (i < 0 ? t : t.slice(i)).filter(x => !/^\{|^%%|^>|^&/.test(x.trim())).join('\n');
+}
+/* après l'enregistrement de la chanson réunie : l'autre est supprimée, ses listes passent à la famille gardée */
+async function lgJoinDone(keepFam, other) {
+  const ofam = other.fam || famOf(other.id);
+  for (const l of S.lists.values()) {
+    if (!l.songIds.includes(ofam) || !(spaceOf(l) === 'me' || spCanWrite(spaceOf(l)))) continue;
+    l.songIds = l.songIds.includes(keepFam)
+      ? l.songIds.filter(x => x !== ofam)
+      : l.songIds.map(x => (x === ofam ? keepFam : x));
+    await saveList(l);
+  }
+  await delSong(other.id);
+}
+Object.assign(A, {
+  lgmain: () => {
+    closeModal();
+    lgMainAsk();
+  },
+  lgsplit: () => {
+    closeModal();
+    lgSplitAsk();
+  },
+  lgsplok: () => {
+    const w = !!($('#lgspl') && $('#lgspl').checked);
+    closeModal();
+    lgSplit(w);
+  },
+  lgjoin0: () => {
+    closeModal();
+    lgJoinPick('');
+  },
+  lgjoinpick: b => {
+    const s = cur(),
+      o = S.songs.get(b.dataset.id);
+    if (!s || !o || !lgCanJoin(s, o)) return;
+    closeModal();
+    LGA = {
+      id: s.id,
+      a: 'fr',
+      b: 'en',
+      t: o.title && o.title !== s.title ? o.title : '',
+      ar: o.artist && o.artist !== s.artist ? o.artist : '',
+      yt: o.yt && o.yt !== s.yt ? o.yt : '',
+      raw: lgJoinText(o),
+      P: null,
+      join: o.id
+    };
+    lgAddPaste();
+    A.lgmap();
+  }
+});
+/* tuiles du menu ⋯ de la chanson */
+function lgMenuTiles(s, sing) {
+  if (sing || !s) return [];
+  if (!s.lg)
+    return [
+      tile('lgadd', 'lang', 'Ajouter une langue'),
+      tile('lgjoin0', 'merge', 'Réunir avec une autre langue')
+    ];
+  return [
+    tile('lgmain', 'lang', 'Langue principale : ' + lgName(s.lg.b).toLowerCase()),
+    tile('lgsplit', 'split', 'Séparer les langues')
+  ];
+}

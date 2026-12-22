@@ -723,3 +723,8 @@ body.learn .hint {
 #modal .card:has(.lgmap) {
   max-width: 920px;
 }
+.ckl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
