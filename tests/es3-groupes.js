@@ -183,42 +183,54 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   await tel.click('[data-a="grpnew"]');
   await tel.fill('#gpnn', 'Famille');
   await tel.click('[data-a="grpmk"]');
-  ok(await waitFor(tel, () => document.querySelector('#v-mset h1') && document.querySelector('#v-mset h1').textContent === 'Famille'), 'groupe créé, sa page s’ouvre');
+  ok(await waitFor(tel, () => document.querySelector('#v-mset h1') && document.querySelector('#v-mset h1').textContent.trim() === 'Famille'), 'groupe créé, sa page s’ouvre');
   const fam = (await tel.evaluate(() => GP.open));
   const d1 = await raw('groups/' + fam);
   ok(d1 && d1.owner === 'max@test.fr' && d1.m['max@test.fr'] === 'a' && d1.emails.length === 1, 'document du groupe créé (propriétaire admin)');
 
-  // inviter
+  // inviter (fenêtre « + Inviter », rôle choisi par un bouton surligné ; GP2)
+  await tel.click('[data-a="grpinvopen"]');
   await tel.fill('#gpem', 'ed@test.fr');
-  await tel.selectOption('#gper', 'e');
+  ok(await tel.evaluate(() => document.querySelector('#modal .gpro.on').dataset.r === 'e'), 'Inviter : Éditeur choisi d’office');
   await tel.click('[data-a="grpinv"]');
   ok(await waitFor(tel, () => document.body.textContent.includes('ed@test.fr')), 'invité affiché');
   ok(((await raw('groups/' + fam)) || {}).m['ed@test.fr'] === 'e', 'invitation écrite avec le rôle Éditeur');
+  await waitFor(tel, () => document.querySelector('#modal').hidden);
+  await tel.click('[data-a="grpinvopen"]');
   await tel.fill('#gpem', 'rd@test.fr');
-  await tel.selectOption('#gper', 'r');
+  await tel.click('#modal .gpro[data-r="r"]');
   await tel.click('[data-a="grpinv"]');
   await waitFor(tel, () => document.body.textContent.includes('rd@test.fr'));
+  ok(((await raw('groups/' + fam)) || {}).m['rd@test.fr'] === 'r', 'invitation écrite avec le rôle Lecteur');
+  await tel.click('[data-a="grpinvopen"]');
   await tel.fill('#gpem', 'pas une adresse');
   await tel.click('[data-a="grpinv"]');
   ok((await tel.textContent('#toast')).includes('adresse e-mail valide'), 'adresse invalide refusée');
+  await tel.click('[data-a="mclose"]').catch(() => tel.evaluate(() => closeModal()));
+  await tel.evaluate(() => closeModal());
   await shot(tel, 'telephone-page-groupe.png');
 
-  // changer un rôle
-  await tel.selectOption('select.gpr[data-em="rd@test.fr"]', 'a');
-  ok(await waitFor(tel, () => [...document.querySelectorAll('.gpm')].some(x => x.textContent.includes('rd@test.fr') && x.querySelector('.a1').textContent === 'Administrateur')), 'rôle changé dans la page');
+  // changer un rôle : toucher la ligne du membre, puis le rôle
+  await tel.click('.gpmr[data-em="rd@test.fr"]');
+  ok(await tel.evaluate(() => document.querySelector('#modal .gpro.on').dataset.r === 'r'), 'fenêtre du membre : rôle actuel surligné');
+  await shot(tel, 'telephone-membre.png');
+  await tel.click('#modal .gpro[data-r="a"]');
+  ok(await waitFor(tel, () => [...document.querySelectorAll('.gpmr')].some(x => x.textContent.includes('rd@test.fr') && x.querySelector('.gprl').textContent === 'Administrateur')), 'rôle changé dans la page');
   ok(((await raw('groups/' + fam)) || {}).m['rd@test.fr'] === 'a', 'rôle écrit en ligne');
 
   // retirer
+  await tel.click('.gpmr[data-em="rd@test.fr"]');
   await tel.click('[data-a="grprm"][data-em="rd@test.fr"]');
   await tel.click('[data-a="mok"]');
-  ok(await waitFor(tel, () => ![...document.querySelectorAll('.gpm')].some(x => x.textContent.includes('rd@test.fr'))), 'membre retiré de la page');
+  ok(await waitFor(tel, () => ![...document.querySelectorAll('.gpmr')].some(x => x.textContent.includes('rd@test.fr'))), 'membre retiré de la page');
   const d2 = await raw('groups/' + fam);
   ok(!d2.m['rd@test.fr'] && d2.emails.length === 2 && d2.emails.includes('ed@test.fr'), 'retrait écrit (m et emails)');
 
-  // renommer
+  // renommer (crayon à côté du nom)
+  await tel.click('[data-a="grpren"]');
   await tel.fill('#gpname', 'Famille Dupont');
   await tel.click('[data-a="grpname"]');
-  ok(await waitFor(tel, () => true) && (await tel.waitForFunction(() => document.querySelector('#v-mset h1').textContent === 'Famille Dupont', null, { timeout: 8000 }).then(() => true, () => false)), 'groupe renommé');
+  ok(await waitFor(tel, () => true) && (await tel.waitForFunction(() => document.querySelector('#v-mset h1').textContent.trim() === 'Famille Dupont', null, { timeout: 8000 }).then(() => true, () => false)), 'groupe renommé');
 
   // retour
   await tel.click('[data-a="grpback"]');
@@ -262,7 +274,7 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   await shot(pc, 'ordinateur-groupes.png');
   await pc.evaluate(() => A.grpopen({ dataset: { id: LIBS[1] } }));
   await pc.waitForTimeout(400);
-  const nAdm = await pc.$$eval('[data-a="grpinv"],[data-a="grprm"],select.gpr', e => e.length);
+  const nAdm = await pc.$$eval('[data-a="grpinvopen"],[data-a="grpren"],[data-a="gpmem"]', e => e.length);
   ok(nAdm === 0, 'un éditeur n’a ni Inviter ni Retirer ni changement de rôle');
   await shot(pc, 'ordinateur-page-groupe-editeur.png');
 
@@ -278,6 +290,48 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   await tab.evaluate(() => show('search'));
   await tab.waitForTimeout(500);
   await shot(tab, 'tablette-selecteur.png');
+
+  // GP2 (5.39) : chaque membre écrit son nom dans le groupe (nm), les autres le voient
+  await tab.evaluate(() => A.grpopen({ dataset: { id: 'grpa' } }));
+  const gA = await raw('groups/grpa');
+  ok(gA.nm && gA.nm['max@test.fr'] === 'Max' && gA.nm['ed@test.fr'] === 'Edith', 'noms écrits dans le groupe : ' + JSON.stringify(gA.nm));
+  ok(await waitFor(tab, () => [...document.querySelectorAll('.gpmr')].some(x => x.textContent.includes('Edith') && x.textContent.includes('ed@test.fr'))), 'Max voit le nom d’Edith dans la page');
+  // téléphone d'Edith, Éditrice de Chorale : ni crayon, ni Inviter, ni lignes à toucher ; Quitter en bas
+  const tel2 = await device(b, 'tel');
+  errs.push(tel2);
+  await signIn(tel2, 'ed');
+  await goMore(tel2, 'compte');
+  await waitFor(tel2, () => !!document.querySelector('#grpcard [data-a="grpopen"]'));
+  await tel2.evaluate(() => A.grpopen({ dataset: { id: 'grpa' } }));
+  await waitFor(tel2, () => !!document.querySelector('#gpml'));
+  ok(
+    (await tel2.evaluate(() => !document.querySelector('[data-a="grpren"],[data-a="grpinvopen"],button.gpmr') && !!document.querySelector('[data-a="vgquit"]'))) &&
+      (await tel2.textContent('.gphd')).includes('Éditeur'),
+    'Éditrice : étiquette Éditeur, Quitter, rien pour gérer les membres'
+  );
+  await shot(tel2, 'telephone-page-groupe-editeur.png');
+  // liste repliée après 4 membres
+  await tel2.evaluate(() => {
+    const d = gpData('grpa');
+    for (const x of ['a1', 'b2', 'c3']) d.m[x + '@test.fr'] = 'r';
+    gpRender();
+  });
+  ok((await tel2.$$('#gpml .gpmr')).length === 4 && (await tel2.textContent('.gpmore')) === 'Voir les 6 membres', 'membres repliés après 4');
+  await tel2.click('.gpmore');
+  ok((await tel2.$$('#gpml .gpmr')).length === 6 && (await tel2.textContent('.gpmore')) === 'Réduire la liste', 'Voir les 6 membres : liste complète');
+  await tel2.evaluate(() => {
+    const d = gpData('grpa');
+    for (const x of ['a1', 'b2', 'c3']) delete d.m[x + '@test.fr'];
+  });
+
+  // règles : un membre n'écrit que son propre nom
+  const asRd = env.authenticatedContext('u_rd', { email: 'rd@test.fr', email_verified: true }).firestore();
+  const { updateDoc, FieldPath } = require('firebase/firestore');
+  const tryW = p => p.then(() => true, () => false);
+  ok(await tryW(updateDoc(doc(asRd, 'groups/grpa'), new FieldPath('nm', 'rd@test.fr'), 'Rémi')), 'règles : un Lecteur écrit son nom');
+  ok(!(await tryW(updateDoc(doc(asRd, 'groups/grpa'), new FieldPath('nm', 'ed@test.fr'), 'Pirate'))), 'règles : pas le nom d’un autre');
+  ok(!(await tryW(updateDoc(doc(asRd, 'groups/grpa'), new FieldPath('nm', 'rd@test.fr'), 'x'.repeat(61)))), 'règles : nom de 60 caractères au plus');
+  ok(!(await tryW(updateDoc(doc(asRd, 'groups/grpa'), new FieldPath('nm', 'rd@test.fr'), 'Rémi', 'name', 'Autre'))), 'règles : rien d’autre avec son nom');
 
   for (const p of errs) for (const e of p.errs) if (!/permission|offline|WebChannel|net::/.test(e)) { console.log('ERREUR ' + e); process.exitCode = 1; }
   await b.close();

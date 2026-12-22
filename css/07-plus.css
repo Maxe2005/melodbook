@@ -296,41 +296,6 @@ html[data-lay='pc'] nav.tabs .nbadge {
   margin-left: auto;
 }
 
-/* Plus › Compte et groupes : page d'un groupe (specs 5.0, § 8.1) */
-.gpl li.gpm {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 10px;
-  flex-wrap: wrap;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-.gpl li.gpm:last-child {
-  border-bottom: 0;
-}
-.gpm .gpw {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 200px;
-}
-.gpm .gpw .t1 {
-  overflow-wrap: anywhere;
-}
-.gpm .row {
-  margin: 0;
-  flex-wrap: nowrap;
-  flex: 1 1 auto;
-}
-.gpm .row select {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.gpg select {
-  min-height: 40px;
-}
 /* Données sur cet appareil : même titre que les autres cartes de Compte et groupes (MA1) */
 #stocard > .pset:first-child > .pst {
   display: flex;

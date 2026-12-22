@@ -584,7 +584,7 @@ A.annpickx = () => {
    retirer un membre. Tout s'écrit dans groups/{gid} ({ name, owner, m, emails, u }, specs § 3.3) ; les règles
    Firestore font foi, l'app n'affiche les boutons qu'à ceux qui y ont droit. Quitter, transférer la propriété et
    supprimer le groupe : js/36-vie-groupe.js (VG1, vgGroupCardsHTML). */
-const GP = { open: null, busy: false, songs: false };
+const GP = { open: null, busy: false, songs: false, allMem: false, invR: 'e', own: '' };
 const GP_ROLES = [
   ['a', 'Administrateur'],
   ['e', 'Éditeur'],
@@ -761,7 +761,58 @@ function gpSongsRender(gid, d) {
   P.o.root = $('#gpsk');
   P.render();
 }
-function gpRender(keep) {
+/* page d'un groupe (GP2, 5.39) : une seule page pour les quatre rôles, chacun ne voit que ce qu'il peut faire.
+   En-tête (nom, crayon pour renommer, étiquette du rôle, membres, phrase du rôle), bandeau des propositions
+   (js/35, seulement s'il y en a), tuiles Chansons et Listes, membres (repliés après 4 ; un admin touche une ligne
+   pour changer le rôle ou exclure ; « + Inviter » en face du titre), puis Quitter ou Gestion du groupe (js/36).
+   Les fenêtres (renommer, membre, inviter, transférer) passent par modal(). */
+const GP_HELP = {
+  r: 'Tu lis les chansons et les listes du groupe et tu peux les copier chez toi. Pour changer une chanson, propose tes changements.',
+  e: 'Tu ajoutes et modifies les chansons et les listes du groupe, et tu examines les propositions.',
+  a: 'En plus des chansons et des listes, tu gères les membres et le nom du groupe.',
+  o: 'Tu as tous les droits d’un administrateur, et toi seul peux transférer ou supprimer le groupe.'
+};
+const GP_RDESC = {
+  r: 'Lit et copie chez lui, peut proposer des changements',
+  e: 'Ajoute et modifie chansons et listes',
+  a: 'Gère aussi les membres et le nom du groupe'
+};
+const GP_MEMN = 4; // membres montrés avant « Voir les N membres »
+/* rôle affiché : 'o' propriétaire, sinon 'a', 'e', 'r' */
+const gpKind = (d, em) => (d.owner === em ? 'o' : gpRoleOf(d, em));
+const gpKindName = k => (k === 'o' ? 'Propriétaire' : gpRoleName(k));
+/* nom d'un membre : celui qu'il a écrit dans le groupe (nm), le mien, sinon le début de l'adresse */
+const gpName = (d, em) => String((d.nm && d.nm[em]) || (em === gpMe() && myName()) || em.split('@')[0]).slice(0, 60);
+const gpChip = k => `<span class="gprl gprl-${k}">${esc(gpKindName(k))}</span>`;
+const gpLists = gid => listsSorted().filter(l => spaceOf(l) === gid);
+/* chaque membre écrit son nom dans le groupe (nm.{adresse}), pour que les autres le voient sans lire son profil.
+   Une fois par session et par groupe ; un refus (règles pas encore publiées) n'est pas réessayé. */
+const GP_NM = new Set();
+function gpNameSync() {
+  const me = gpMe(),
+    nm = myName();
+  if (!me || !nm || !gpReady() || !navigator.onLine || !window.firebase || !firebase.firestore) return;
+  for (const g of gpList()) {
+    const d = gpData(g);
+    if (!d || GP_NM.has(g) || (d.nm && d.nm[me] === nm)) continue;
+    GP_NM.add(g);
+    CL.fs
+      .collection('groups')
+      .doc(g)
+      .update(new firebase.firestore.FieldPath('nm', me), nm)
+      .then(() => clCount(0, 1))
+      .catch(e => console.warn('groupe nom', e && e.code));
+  }
+}
+function gpMemRow(d, em, adm, me) {
+  const k = gpKind(d, em),
+    nm = gpName(d, em),
+    inner = `<span class="gpav" aria-hidden="true">${esc(nm.charAt(0).toUpperCase())}</span><span class="gpwho"><span class="t1">${esc(nm)}${em === me ? ' <small>(toi)</small>' : ''}</span><span class="a1">${esc(em)}</span></span>${gpChip(k)}`;
+  return adm && k !== 'o'
+    ? `<li><button class="gpmr" data-a="gpmem" data-em="${esc(em)}" aria-label="${esc(nm)} : changer le rôle ou exclure">${inner}<span class="gpchev">${ic('right')}</span></button></li>`
+    : `<li><div class="gpmr">${inner}</div></li>`;
+}
+function gpRender() {
   const v = $('#v-mset'),
     d = gpData(GP.open);
   if (!v || !d) return;
@@ -769,47 +820,39 @@ function gpRender(keep) {
   const gid = GP.open,
     me = gpMe(),
     adm = clIsAdmin(gid),
-    keepV = keep ? { em: ($('#gpem') || {}).value || '', ro: ($('#gper') || {}).value || 'e', nm: ($('#gpname') || {}).value } : null,
-    mem = gpMembers(d).sort((a, b) =>
-      a === d.owner ? -1 : b === d.owner ? 1 : a.localeCompare(b, 'fr', { sensitivity: 'base' })
+    k = gpKind(d, me),
+    ord = { o: 0, a: 1, e: 2, r: 3 },
+    mem = gpMembers(d).sort(
+      (a, b) => ord[gpKind(d, a)] - ord[gpKind(d, b)] || gpName(d, a).localeCompare(gpName(d, b), 'fr', { sensitivity: 'base' })
     ),
+    nS = gpSongs(gid).length,
+    nL = gpLists(gid).length,
+    cut = mem.length > GP_MEMN && !GP.allMem,
+    shown = cut ? mem.slice(0, GP_MEMN) : mem,
     busy = GP.busy ? ' disabled' : '';
-  const rows = mem
-    .map(em => {
-      const r = gpRoleOf(d, em),
-        own = em === d.owner;
-      return `<li class="gpm"><div class="gpw"><span class="t1">${esc(em)}${em === me ? ' <small>(toi)</small>' : ''}</span><span class="a1">${own ? 'Propriétaire · administrateur' : esc(gpRoleName(r))}</span></div>${
-        adm && !own
-          ? `<div class="row"><select class="gpr" data-em="${esc(em)}" aria-label="Rôle de ${esc(em)}"${busy}>${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === r ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn dan" data-a="grprm" data-em="${esc(em)}"${busy}>Exclure</button></div>`
-          : ''
-      }</li>`;
-    })
-    .join('');
-  v.innerHTML = `<button class="btn back" data-a="grpback">${ic('back')}Compte et groupes</button><h1>${esc(d.name || spName(gid))}</h1>
-  <div class="card2 gpg" data-fold="g-role"><h2>Mon rôle</h2><p class="sm">${esc(gpRoleName(gpRoleOf(d, me)))}${d.owner === me ? ' (propriétaire)' : ''}. ${
-    adm
-      ? 'Tu peux modifier le nom, inviter des personnes, changer leur rôle et les exclure.'
-      : 'Seuls les administrateurs du groupe peuvent modifier ses membres.'
-  }</p></div>
-  ${
-    adm
-      ? `<div class="card2 gpg" data-fold="g-name"><h2>Nom du groupe</h2><div class="row" style="margin-top:6px"><input type="text" id="gpname" maxlength="60" value="${esc(d.name || '')}" aria-label="Nom du groupe" style="flex:1;min-width:160px"><button class="btn" data-a="grpname"${busy}>Renommer</button></div></div>`
+  v.innerHTML = `<button class="btn back" data-a="grpback">${ic('back')}Compte et groupes</button>
+  <div class="gphd"><h1>${esc(d.name || spName(gid))}${adm ? `<button class="gpren" data-a="grpren" aria-label="Renommer le groupe"${busy}>${ic('edit')}</button>` : ''}</h1>
+  <p class="gpmeta">${gpChip(k)}<span>· ${plural(mem.length, 'membre')}</span></p><p class="sm gphelp">${GP_HELP[k]}</p></div>
+  <div id="gpslot"></div>
+  <div class="gptiles"><button class="gptile" data-a="gpsongs"${nS ? '' : ' aria-disabled="true"'}><span class="gpti">${ic('music')}</span><span class="gptn">${nS}</span><span class="gptl">${nS > 1 ? 'Chansons' : 'Chanson'} ${ic('right')}</span></button><button class="gptile" data-a="gplists"${nL ? '' : ' aria-disabled="true"'}><span class="gpti">${ic('list')}</span><span class="gptn">${nL}</span><span class="gptl">${nL > 1 ? 'Listes' : 'Liste'} ${ic('right')}</span></button></div>
+  <h2 class="gph2">Membres${adm ? `<button class="btn acc gpinv" data-a="grpinvopen"${busy}>${ic('plus')}Inviter</button>` : ''}</h2>
+  <ul class="gpml" id="gpml">${shown.map(em => gpMemRow(d, em, adm, me)).join('')}${
+    mem.length > GP_MEMN
+      ? `<li><button class="gpmore" data-a="gpallmem">${cut ? `Voir les ${mem.length} membres` : 'Réduire la liste'}</button></li>`
       : ''
-  }
-  <div class="card2 gpg" data-fold="g-sng"><h2>Chansons du groupe · ${gpSongs(gid).length}</h2><p class="sm">Celles qu’il a créées et les versions qu’il a modifiées, sans le catalogue officiel.</p><button class="btn" style="margin-top:8px" data-a="gpsongs"${gpSongs(gid).length ? '' : ' disabled'}>${ic('note')}Voir les chansons du groupe</button></div>
-  <div class="card2 gpg" data-fold="g-mem"><h2>Membres · ${mem.length}</h2><ul class="hl gpl">${rows}</ul></div>
-  ${
-    adm
-      ? `<div class="card2 gpg" data-fold="g-inv"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div>${isSuperUser() ? '<div id="gpsug" class="gpsug" hidden></div>' : ''}<div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
-      : ''
-  }
+  }</ul>
   ${vgGroupCardsHTML(gid, d)}`;
-  if (keepV) {
-    if ($('#gpem')) $('#gpem').value = keepV.em;
-    if ($('#gper')) $('#gper').value = keepV.ro;
-    if ($('#gpname') && keepV.nm != null) $('#gpname').value = keepV.nm;
-  }
+  gpNameSync();
 }
+/* fenêtres de la page : choix d'un rôle (même présentation partout) */
+const gpRoleBtns = (sel, act, em) =>
+  GP_ROLES.slice()
+    .reverse()
+    .map(
+      ([r, n]) =>
+        `<button class="gpro${r === sel ? ' on' : ''}" data-a="${act}" data-r="${r}"${em ? ` data-em="${esc(em)}"` : ''} aria-pressed="${r === sel}"><b>${n}</b><small>${GP_RDESC[r]}</small></button>`
+    )
+    .join('');
 /* modification atomique du document du groupe : fn(m, x) change m (rôles) et rend { name? } ou un texte d'erreur */
 async function gpEdit(gid, fn) {
   if (!gpReady() || !navigator.onLine) return toast('Pas de réseau : modifie un groupe en ligne');
@@ -832,6 +875,9 @@ async function gpEdit(gid, fn) {
       const o = { m, emails: Object.keys(m), u: Date.now() };
       if (r && typeof r.name === 'string') o.name = r.name;
       if (r && typeof r.owner === 'string') o.owner = r.owner; // transfert de propriété (VG1)
+      // noms des membres (GP2) : ceux des anciens membres partent avec la prochaine modification d'un admin
+      if (x.nm && typeof x.nm === 'object' && Object.keys(x.nm).some(e => !m[e]))
+        o.nm = Object.fromEntries(Object.entries(x.nm).filter(([e]) => m[e]));
       tx.update(ref, o);
     });
     clCount(1, err ? 0 : 1);
@@ -860,6 +906,7 @@ Object.assign(A, {
     if (!gpData(b.dataset.id)) return;
     GP.open = b.dataset.id;
     GP.songs = false;
+    GP.allMem = false;
     gpRender();
     scrollTo(0, 0);
   },
@@ -929,33 +976,96 @@ Object.assign(A, {
     GP.open = id;
     if (S.view === 'mset' && S.moreSec === 'compte') setTimeout(() => (gpData(id) ? gpRender() : rMore()), 400);
   },
+  // listes du groupe : l'onglet Listes, filtré sur le groupe (5.34)
+  gplists: () => {
+    const g = GP.open;
+    if (!g || !gpLists(g).length) return;
+    S.prefs.lspc = g;
+    savePrefs();
+    show('lists');
+  },
+  gpallmem: () => {
+    GP.allMem = !GP.allMem;
+    gpRender();
+  },
+  grpren: () => {
+    const d = gpData(GP.open);
+    if (!d || !clIsAdmin(GP.open)) return;
+    modal(
+      `<h2>Renommer le groupe</h2><input type="text" id="gpname" maxlength="60" value="${esc(d.name || '')}" aria-label="Nom du groupe" style="width:100%;margin:10px 0"><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="grpname">Renommer</button></div>`
+    );
+    setTimeout(() => $('#gpname') && $('#gpname').select(), 50);
+  },
   grpname: () => {
     const gid = GP.open,
       name = (($('#gpname') || {}).value || '').trim().slice(0, 60);
     if (!gid || !name) return toast('Le nom ne peut pas être vide');
+    closeModal();
     if (gpData(gid) && gpData(gid).name === name) return;
     gpEdit(gid, () => ({ name })).then(ok => ok && toast('Groupe renommé'));
+  },
+  // un admin touche un membre : son rôle (trois boutons, le sien surligné) ou l'exclure
+  gpmem: b => {
+    const g = GP.open,
+      d = gpData(g),
+      em = b.dataset.em;
+    if (!d || !em || !clIsAdmin(g) || em === d.owner || !gpMembers(d).includes(em)) return;
+    modal(
+      `<h2>${esc(gpName(d, em))}</h2><p class="sm">${esc(em)}</p><div class="gpros">${gpRoleBtns(gpRoleOf(d, em), 'gprole', em)}</div><button class="gpexc" data-a="grprm" data-em="${esc(em)}">Exclure du groupe…</button>`
+    );
+  },
+  gprole: b => {
+    const gid0 = GP.open,
+      em = b.dataset.em,
+      ro = b.dataset.r;
+    if (!gid0 || !em || !['a', 'e', 'r'].includes(ro)) return;
+    closeModal();
+    if (gpRoleOf(gpData(gid0) || {}, em) === ro) return;
+    gpEdit(gid0, (m, x) => {
+      if (em === x.owner) return 'Le propriétaire reste administrateur';
+      if (!m[em]) return em + ' ne fait plus partie du groupe';
+      m[em] = ro;
+    }).then(ok => {
+      if (!ok) return;
+      logAdd('role', { g: gid0, n: (gpData(gid0) || {}).name, txt: em + ' : ' + gpRoleName(ro) });
+      toast('Rôle de ' + gpName(gpData(gid0) || {}, em) + ' : ' + gpRoleName(ro).toLowerCase());
+    });
+  },
+  grpinvopen: () => {
+    if (!GP.open || !clIsAdmin(GP.open)) return;
+    GP.invR = 'e';
+    modal(
+      `<h2>Inviter dans le groupe</h2><p class="sm">La personne verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><label class="gplab" for="gpem">Adresse e-mail</label><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" style="width:100%">${isSuperUser() ? '<div id="gpsug" class="gpsug" hidden></div>' : ''}<p class="gplab">Rôle</p><div class="gpros">${gpRoleBtns(GP.invR, 'gpinvr')}</div><button class="big acc" style="width:100%;margin-top:8px" data-a="grpinv">${ic('plus')}Inviter</button>`
+    );
+    setTimeout(() => $('#gpem') && $('#gpem').focus(), 50);
+  },
+  gpinvr: b => {
+    GP.invR = b.dataset.r;
+    for (const x of document.querySelectorAll('#modal .gpro')) {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', x === b);
+    }
   },
   gpsug: b => {
     const i = $('#gpem');
     if (i) i.value = b.dataset.em || '';
     if ($('#gpsug')) $('#gpsug').hidden = true;
-    if ($('#gper')) $('#gper').focus();
+    if ($('#modal .gpro.on')) $('#modal .gpro.on').focus();
   },
   grpinv: () => {
     const gid = GP.open,
       em = gpMail(($('#gpem') || {}).value),
-      ro = ['a', 'e', 'r'].includes(($('#gper') || {}).value) ? $('#gper').value : 'e';
+      ro = ['a', 'e', 'r'].includes(GP.invR) ? GP.invR : 'e';
     if (!gid) return;
     if (!em) return toast('Saisis une adresse e-mail valide');
+    closeModal();
     gpEdit(gid, m => {
       if (m[em]) return em + ' fait déjà partie du groupe';
       if (Object.keys(m).length >= 200) return 'Un groupe est limité à 200 membres';
       m[em] = ro;
     }).then(ok => {
       if (!ok) return;
-      if ($('#gpem')) $('#gpem').value = '';
-            toast(em + ' invité·e comme ' + gpRoleName(ro).toLowerCase());
+      toast(em + ' invité·e comme ' + gpRoleName(ro).toLowerCase());
     });
   },
   grprm: b => {
@@ -977,21 +1087,4 @@ Object.assign(A, {
         })
     );
   }
-});
-document.addEventListener('change', e => {
-  const s = e.target.closest && e.target.closest('select.gpr');
-  if (!s || !GP.open) return;
-  const em = s.dataset.em,
-    ro = s.value;
-  if (!['a', 'e', 'r'].includes(ro)) return;
-  const gid0 = GP.open;
-  gpEdit(gid0, (m, x) => {
-    if (em === x.owner) return 'Le propriétaire reste administrateur';
-    if (!m[em]) return em + ' ne fait plus partie du groupe';
-    m[em] = ro;
-  }).then(ok => {
-    if (!ok) return;
-    logAdd('role', { g: gid0, n: (gpData(gid0) || {}).name, txt: em + ' : ' + gpRoleName(ro) });
-    toast('Rôle de ' + em + ' : ' + gpRoleName(ro).toLowerCase());
-  });
 });

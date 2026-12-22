@@ -456,19 +456,12 @@ function vgResume() {
   }
 }
 
-/* ---------- cartes de la page d'un groupe (gpRender) ---------- */
+/* ---------- bas de la page d'un groupe (gpRender, GP2) ---------- */
 function vgGroupCardsHTML(g, d) {
   const me = gpMe(),
-    own = d.owner === me,
     busy = GP.busy ? ' disabled' : '';
-  if (!own)
-    return `<div class="card2 gpg" data-fold="g-quit"><h2>Quitter le groupe</h2><p class="sm">Tu pourras garder une copie perso des chansons de ton choix. Un administrateur pourra t’inviter à nouveau.</p><button class="btn dan" style="margin-top:8px" data-a="vgquit"${busy}>${ic('back')}Quitter le groupe</button></div>`;
-  const adm = gpMembers(d).filter(e => e !== me && gpRoleOf(d, e) === 'a');
-  return `<div class="card2 gpg" data-fold="g-own"><h2>Propriété</h2><p class="sm">Tu es le propriétaire de ce groupe. Pour le quitter, transfère d’abord la propriété à un autre administrateur.</p>${
-    adm.length
-      ? `<div class="row" style="margin-top:8px"><select id="vgown" aria-label="Nouveau propriétaire" style="flex:1;min-width:160px">${adm.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')}</select><button class="btn" data-a="vgown"${busy}>Transférer</button></div>`
-      : '<p class="sm" style="margin-top:6px"><em>Aucun autre administrateur : nomme d’abord un membre administrateur.</em></p>'
-  }</div><div class="card2 gpg vgdanger" data-fold="g-del"><h2>Supprimer le groupe</h2><p class="sm">Efface pour tout le monde ses chansons, leurs versions et ses listes. Définitif.</p><button class="btn dan" style="margin-top:8px" data-a="vgdel"${busy}>${ic('trash')}Supprimer le groupe…</button></div>`;
+  if (d.owner !== me) return `<button class="gpquit" data-a="vgquit"${busy}>Quitter le groupe</button>`;
+  return `<h2 class="gph2">Gestion du groupe</h2><div class="gpmg"><button class="gpmgr" data-a="vgownopen"${busy}><span><span class="t1">Transférer la propriété</span><span class="a1">Nécessaire avant de quitter le groupe</span></span><span class="gpchev">${ic('right')}</span></button><button class="gpmgr dan" data-a="vgdel"${busy}><span><span class="t1">Supprimer le groupe…</span><span class="a1">Pour tout le monde, définitif</span></span></button></div>`;
 }
 
 Object.assign(A, {
@@ -527,12 +520,39 @@ Object.assign(A, {
     if (!navigator.onLine) return toast('Pas de réseau : quitte le groupe en ligne');
     vgPickOpen(g, 'quit', d.name);
   },
+  // fenêtre « Transférer la propriété » : les administrateurs, les autres grisés
+  vgownopen: () => {
+    const g = GP.open,
+      d = gpData(g),
+      me = gpMe();
+    if (!d || d.owner !== me) return;
+    const L = gpMembers(d).filter(e => e !== me),
+      adm = L.filter(e => gpRoleOf(d, e) === 'a');
+    if (!adm.includes(GP.own)) GP.own = adm[0] || '';
+    modal(
+      `<h2>Transférer la propriété</h2><p class="sm">${adm.length ? 'Choisis un administrateur. Tu resteras administrateur et pourras ensuite quitter le groupe.' : 'Aucun autre administrateur : nomme d’abord un membre administrateur (touche sa ligne dans Membres).'}</p><div class="gpros">${
+        L.length
+          ? L.sort((a, b) => (gpRoleOf(d, a) === 'a' ? 0 : 1) - (gpRoleOf(d, b) === 'a' ? 0 : 1))
+              .map(e => {
+                const ok = gpRoleOf(d, e) === 'a';
+                return `<button class="gpro${e === GP.own ? ' on' : ''}" data-a="vgownpick" data-em="${esc(e)}"${ok ? '' : ' disabled'} aria-pressed="${e === GP.own}"><b>${esc(gpName(d, e))}</b><small>${esc(e)} · ${esc(gpRoleName(gpRoleOf(d, e)))}${ok ? '' : ' : nomme d’abord ce membre administrateur'}</small></button>`;
+              })
+              .join('')
+          : '<p class="sm"><em>Tu es seul dans le groupe : invite d’abord quelqu’un.</em></p>'
+      }</div>${adm.length ? `<button class="big acc" style="width:100%;margin-top:8px" data-a="vgown">Transférer à ${esc(gpName(d, GP.own))}</button>` : '<div class="g2" style="margin-top:8px"><button class="big" data-a="mclose">Fermer</button></div>'}`
+    );
+  },
+  vgownpick: b => {
+    GP.own = b.dataset.em || '';
+    A.vgownopen();
+  },
   vgown: () => {
     const g = GP.open,
-      em = ($('#vgown') || {}).value;
-    if (!g || !em) return;
+      em = GP.own,
+      d = gpData(g);
+    if (!g || !em || !d) return;
     ask(
-      `Transférer la propriété à ${em} ? Tu resteras administrateur ; ${em} pourra supprimer le groupe ou te transférer à nouveau la propriété.`,
+      `Transférer la propriété à ${gpName(d, em)} (${em}) ? Tu resteras administrateur ; ${gpName(d, em)} pourra supprimer le groupe ou te transférer à nouveau la propriété.`,
       'Transférer',
       () =>
         gpEdit(g, (m, x) => {
