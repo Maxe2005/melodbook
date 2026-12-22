@@ -263,7 +263,7 @@ const goMore = async (page, k) => {
   await waitFor(MX, () => typeof rAdmin === 'function' && ADM.st === 'ok');
   ok(
     await MX.evaluate(() => {
-      const t = $('#v-mset').textContent;
+      const t = $('#v-adm').textContent;
       return /nouveau@test\.fr/.test(t) && /invité dans Groupe B/.test(t);
     }),
     'Administration › Demandes d’accès : la demande, avec « invité dans Groupe B »'
@@ -442,8 +442,8 @@ const goMore = async (page, k) => {
     rAdmin();
   });
   ok(
-    await MB.evaluate(() => /en ligne seulement/.test($('#v-mset').textContent)),
-    'hors ligne : « Administration disponible en ligne seulement »'
+    await MB.evaluate(() => /en ligne seulement/.test($('#v-adm').textContent)),
+    'hors ligne : « Disponible en ligne seulement »'
   );
   await MB.context().setOffline(false);
 
