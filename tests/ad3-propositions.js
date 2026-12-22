@@ -295,19 +295,19 @@ const text = (page, id) =>
   await T.click('#modal [data-a="adcmp"]');
   await T.waitForTimeout(400);
   ok(
-    await T.evaluate(() => !!S.df && /2 passages/.test(document.querySelector('#modal .dft').textContent)),
+    await T.evaluate(() => !!S.df && /2 passages/.test(document.querySelector('#v-cmp .dft').textContent)),
     'Comparer : le comparateur s’ouvre'
   );
   await T.evaluate(() => closeModal());
   await T.evaluate(() => adPull('f1__me'));
   ok(
-    await waitFor(T, () => !!S.mg && !!document.querySelector('#modal .mgc'), null, 8000),
+    await waitFor(T, () => !!S.mg && !!document.querySelector('#v-cmp .mgc'), null, 8000),
     'Récupérer des éléments : écran de fusion'
   );
   const mg = await T.evaluate(() => ({
-    n: document.querySelectorAll('#modal .mgc').length,
+    n: document.querySelectorAll('#v-cmp .mgc').length,
     base: !!S.mg.opts.o && S.mg.opts.o !== S.mg.opts.a,
-    txt: document.querySelector('#modal').textContent
+    txt: document.querySelector('#v-cmp').textContent
   }));
   ok(
     mg.n === 1 && mg.base,
@@ -315,9 +315,9 @@ const text = (page, id) =>
   );
   ok(/Récupérer des éléments de Chorale/.test(mg.txt), 'titre « Récupérer des éléments de Chorale »');
   await shot(T, 'telephone-recuperer.png');
-  await T.click('#modal [data-a="mgpick"][data-v="b"]');
+  await T.click('#v-cmp [data-a="mgpick"][data-v="b"]');
   await T.waitForTimeout(150);
-  await T.click('#modal [data-a="mgok"]');
+  await T.click('#v-cmp [data-a="mgok"]');
   await T.waitForTimeout(500);
   ok(
     (await text(T, 'f1__me')) === 'un groupe v2|deux|trois perso',
@@ -428,15 +428,15 @@ const text = (page, id) =>
     propPick('grpa', p.pid);
   });
   ok(
-    await waitFor(P, () => !!S.mg && document.querySelectorAll('#modal .mgc').length === 2, null, 8000),
+    await waitFor(P, () => !!S.mg && document.querySelectorAll('#v-cmp .mgc').length === 2, null, 8000),
     'Choisir des passages : un choix par passage proposé'
   );
   await shot(P, 'ordinateur-choisir-passages.png');
-  await P.click('#modal [data-a="mgpick"][data-c="t0"][data-v="b"]');
+  await P.click('#v-cmp [data-a="mgpick"][data-c="t0"][data-v="b"]');
   await P.waitForTimeout(150);
-  await P.click('#modal [data-a="mgpick"][data-c="t1"][data-v="a"]');
+  await P.click('#v-cmp [data-a="mgpick"][data-c="t1"][data-v="a"]');
   await P.waitForTimeout(150);
-  await P.click('#modal [data-a="mgok"]');
+  await P.click('#v-cmp [data-a="mgok"]');
   await P.waitForTimeout(800);
   await settle(P);
   ok(
