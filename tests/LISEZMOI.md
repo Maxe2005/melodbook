@@ -88,6 +88,12 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   raccourcis touchés, versions en ligne, provenance, comparer ; IndexedDB, `S.songs`, `S.hist`, `S.tabs`, file d'envoi
   et écritures inchangés, retour au même défilement ; Quitter pendant une visite ; chanson vide ; Publier au catalogue
   depuis la vue ; chanson d'un groupe. Captures dans `CAP` (`/tmp/ub2`).
+- `node tests/ub3-comparer.js` : UB3 (specs 5.11, § 4) avec l'émulateur et les vraies règles : comparer avec la source en
+  page (ni fenêtre ni croix, « ‹ Sa chanson » dans le bandeau), différences contre la source aujourd'hui puis contre la
+  version de départ (une seule lecture, gardée en mémoire), version de départ disparue (bascule grisée), comparer
+  avec le catalogue, Publier des passages en page jusqu'à l'écriture dans Officiel, retour de l'appareil, changement
+  d'onglet ; l'app normale ouvre toujours le comparateur et la fusion en fenêtre ; tablette et ordinateur. Captures
+  dans `CAP` (`/tmp/ub3`).
 - `node tests/ol1-lectures.js` : OL1 (specs 5.5, § 6) avec les vraies règles : lectures du démarrage par espace (catalogue de
   700 chansons, groupes de 300 et 100, perso de 50) en mode « tout sur l'appareil » et « en ligne seulement » (passage,
   réouverture, 60 changements, nouvel appareil), copie compressée `oc:{lb}`, paquets refaits au-delà de 50 changements et

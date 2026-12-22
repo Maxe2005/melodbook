@@ -175,7 +175,9 @@ function mergeLists(o, a, b) {
 }
 
 /* ---------- écran de fusion ---------- */
-/* opts : { title, o, a, b, la, lb, intro, done(song), all?, ch? (choix déjà faits), ok? (libellé du bouton) } */
+/* opts : { title, o, a, b, la, lb, intro, done(song), all?, ch? (choix déjà faits), ok? (libellé du bouton),
+   into? (élément où dessiner une page au lieu de la fenêtre : pas de « Plus tard », le retour est dans le bandeau),
+   leave? (appelée avant done quand la fusion est validée en page) } */
 function mergeModal(opts) {
   S.mg = { opts, ch: { ...(opts.ch || {}) } };
   rMerge();
@@ -196,7 +198,7 @@ function rMerge() {
       mk = dfMarkLines(tr(c.a), tr(c.b))[v];
     return `<button class="mgo${g.ch[c.id] === v ? ' on' : ''}" data-a="mgpick" data-c="${esc(c.id)}" data-v="${v}"><span class="mgl">${g.ch[c.id] === v ? ic('check') : ''}${esc(lab)}</span><pre>${lines.length ? mk || '(ligne vide)' : '(supprimé)'}</pre></button>`;
   };
-  modal(
+  const html =
     `<h2>${esc(opts.h2 || 'Fusionner « ' + opts.title + ' »')}</h2><p class="sm">${esc(opts.intro || '')} ${opts.all ? (conflicts.length ? 'Choisis pour chaque différence :' : 'Aucune différence à choisir.') : 'Les changements qui ne se touchent pas sont déjà fusionnés. Choisis pour chaque différence :'}</p>
     ${conflicts
       .map(
@@ -205,18 +207,25 @@ function rMerge() {
       )
       .join('')}
     <div class="row" style="margin:10px 0 4px"><button class="btn" data-a="mgall" data-v="a">Tout : ${esc(opts.la)}</button><button class="btn" data-a="mgall" data-v="b">Tout : ${esc(opts.lb)}</button></div>
-    <div class="g2" style="margin-top:12px"><button class="big" data-a="mclose">Plus tard</button><button class="big acc" data-a="mgok"${left ? ' disabled' : ''}>${left ? 'Encore ' + left + ' choix' : esc(opts.ok || 'Fusionner')}</button></div>`
-  );
+    <div class="g2" style="margin-top:12px">${opts.into ? '' : '<button class="big" data-a="mclose">Plus tard</button>'}<button class="big acc${opts.into ? ' w' : ''}" data-a="mgok"${left ? ' disabled' : ''}>${left ? 'Encore ' + left + ' choix' : esc(opts.ok || 'Fusionner')}</button></div>`;
+  if (opts.into) {
+    opts.into.className = 'mgpage';
+    opts.into.innerHTML = html;
+    return;
+  }
+  modal(html);
   const m = $('#modal .card');
   if (m) m.classList.add('mgcard');
 }
 Object.assign(A, {
   mgpick: b => {
     S.mg.ch[b.dataset.c] = b.dataset.v;
-    const card = $('#modal .card'),
-      y = card ? card.scrollTop : 0;
+    const into = S.mg.opts.into,
+      card = into ? null : $('#modal .card'),
+      y = into ? window.scrollY : card ? card.scrollTop : 0;
     rMerge();
-    if ($('#modal .card')) $('#modal .card').scrollTop = y;
+    if (into) window.scrollTo(0, y);
+    else if ($('#modal .card')) $('#modal .card').scrollTop = y;
   },
   mgall: b => {
     const { opts } = S.mg;
@@ -227,7 +236,10 @@ Object.assign(A, {
     const { opts, ch } = S.mg,
       r = mergeSongs(opts.o, opts.a, opts.b, ch, !!opts.all);
     if (r.conflicts.some(c => !ch[c.id])) return;
-    closeModal();
+    if (opts.into) {
+      opts.into.innerHTML = '';
+      if (opts.leave) opts.leave();
+    } else closeModal();
     S.mg = null;
     await opts.done(r.song);
   }

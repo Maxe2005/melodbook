@@ -403,3 +403,45 @@ html:not([data-lay='phone']) #modal.dfwrap .card.dfcard {
   color: inherit;
   border-radius: 3px;
 }
+
+/* en page (specs 5.11, § 4.2) : le comparateur et l'écran de fusion remplissent la vue Administration, sans voile ni croix */
+main:has(#admpg) {
+  max-width: none;
+  padding-bottom: 12px;
+}
+.dfpage {
+  display: flex;
+  height: calc(100dvh - var(--navh, 61px) - 100px);
+  min-height: 360px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+html:not([data-lay='phone']) .dfpage {
+  height: calc(100dvh - 100px);
+}
+.mgpage {
+  max-width: 900px;
+  margin: 0 auto;
+  padding-bottom: calc(var(--navh, 61px) + 20px);
+}
+.dftogs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.dftogs .btn {
+  flex: 1 1 auto;
+}
+.dftogs .btn.on {
+  background: var(--acc);
+  color: var(--accink, #000);
+  border-color: transparent;
+}
+.dftogs .btn:disabled {
+  opacity: 0.45;
+}
+.dftogn {
+  margin: -2px 0 8px;
+}
