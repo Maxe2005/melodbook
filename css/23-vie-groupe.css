@@ -103,3 +103,42 @@
 .pscons li {
   margin: 3px 0;
 }
+
+/* liste des comptes à inviter (super admin) */
+.gpsug {
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.gpsug[hidden] {
+  display: none;
+}
+.gpsug .sm {
+  margin: 0;
+  padding: 10px 12px;
+}
+.gpsi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.gpsi:last-child {
+  border-bottom: 0;
+}
+.gpsi:hover,
+.gpsi:focus-visible {
+  background: var(--s1);
+}
