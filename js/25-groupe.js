@@ -638,39 +638,80 @@ function grpRefresh() {
     } else gpRender(true);
   }
 }
-/* super admin : liste déroulante (filtrable en tapant) des comptes admis, pour inviter sans retaper l'adresse.
-   Lue une fois dans « access » (ok == true) : ni les comptes en attente, ni les refusés. Les autres n'y touchent pas. */
-const GPADM = { l: null, busy: false };
+/* super admin : liste des comptes admis, dessinée par l'app (pas la liste native du navigateur, peu fiable au téléphone),
+   pour inviter sans retaper l'adresse. Visible dès qu'on touche le champ, filtrée par nom ou adresse.
+   Lue une fois : « access » (ok == true : ni les comptes en attente, ni les refusés) complété par la fiche
+   users/{uid} (nom, et adresse quand l'accès n'en porte pas). Les autres utilisateurs n'y touchent pas. */
+const GPADM = { l: null, busy: false, err: false };
 function gpAdmLoad() {
   if (GPADM.l || GPADM.busy || !isSuperUser() || !gpReady() || !navigator.onLine) return;
   GPADM.busy = true;
-  CL.fs
-    .collection('access')
-    .limit(500)
-    .get()
-    .then(q => {
-      clCount(Math.max(1, q.size), 0);
-      GPADM.l = q.docs
-        .map(x => x.data() || {})
-        .filter(x => x.ok === true && typeof x.email === 'string' && x.email)
-        .map(x => x.email)
-        .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+  GPADM.err = false;
+  Promise.all([
+    CL.fs.collection('access').limit(500).get(),
+    CL.fs.collection('users').limit(500).get().catch(() => null)
+  ])
+    .then(([ac, us]) => {
+      clCount(Math.max(1, ac.size) + (us ? Math.max(1, us.size) : 0), 0);
+      const prof = new Map();
+      if (us) us.docs.forEach(x => prof.set(x.id, x.data() || {}));
+      const seen = new Set();
+      GPADM.l = ac.docs
+        .filter(x => (x.data() || {}).ok === true)
+        .map(x => {
+          const a = x.data() || {},
+            pr = prof.get(x.id) || {};
+          return { em: gpMail(a.email || pr.email || ''), nm: String(pr.name || '').trim() };
+        })
+        .filter(x => x.em && !seen.has(x.em) && seen.add(x.em))
+        .sort((a, b) => a.em.localeCompare(b.em, 'fr', { sensitivity: 'base' }));
     })
-    .catch(() => {})
+    .catch(() => {
+      GPADM.err = true;
+    })
     .then(() => {
       GPADM.busy = false;
-      if (GPADM.l && GP.open && $('#gpem') && !$('#gpeml')) gpRender(true);
+      gpSugDraw();
     });
 }
-function gpAdmList(d) {
-  if (!isSuperUser()) return '';
+const gpAdmWho = x => `<span class="t1">${esc(x.nm || x.em.split('@')[0])}</span><span class="a1">${esc(x.em)}</span>`;
+function gpSugDraw() {
+  const box = $('#gpsug'),
+    inp = $('#gpem');
+  if (!box || !inp || box.hidden) return;
+  const d = gpData(GP.open),
+    q = inp.value.trim().toLowerCase();
   if (!GPADM.l) {
-    gpAdmLoad();
-    return '';
+    box.innerHTML = `<p class="sm" role="status">${GPADM.err ? 'Liste indisponible : saisis l’adresse à la main.' : 'Chargement des comptes…'}</p>`;
+    return;
   }
-  const in_ = new Set(gpMembers(d));
-  return `<datalist id="gpeml">${GPADM.l.filter(e => !in_.has(e)).map(e => `<option value="${esc(e)}"></option>`).join('')}</datalist>`;
+  const mem = new Set(gpMembers(d)),
+    free = GPADM.l.filter(x => !mem.has(x.em)),
+    hit = free.filter(x => !q || x.em.includes(q) || x.nm.toLowerCase().includes(q)).slice(0, 8);
+  box.innerHTML = hit.length
+    ? hit.map(x => `<button type="button" class="gpsi" data-a="gpsug" data-em="${esc(x.em)}">${gpAdmWho(x)}</button>`).join('')
+    : `<p class="sm" role="status">${
+        !free.length
+          ? 'Aucun autre compte admis à proposer : tous les comptes admis sont déjà dans ce groupe.'
+          : 'Aucun compte admis ne correspond. Tu peux saisir l’adresse à la main.'
+      }</p>`;
 }
+function gpSugShow() {
+  const box = $('#gpsug');
+  if (!box || !isSuperUser()) return;
+  box.hidden = false;
+  gpAdmLoad();
+  gpSugDraw();
+}
+document.addEventListener('focusin', e => e.target && e.target.id === 'gpem' && gpSugShow());
+document.addEventListener('input', e => e.target && e.target.id === 'gpem' && gpSugShow());
+document.addEventListener('click', e => {
+  const box = $('#gpsug');
+  if (box && !box.hidden && e.target.id !== 'gpem' && !e.target.closest('#gpsug')) box.hidden = true;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#gpsug')) $('#gpsug').hidden = true;
+});
 /* page d'un groupe (dans #v-mset) */
 function gpRender(keep) {
   const v = $('#v-mset'),
@@ -709,7 +750,7 @@ function gpRender(keep) {
   <div class="card2 gpg"><h2>Membres · ${mem.length}</h2><ul class="hl gpl">${rows}</ul></div>
   ${
     adm
-      ? `<div class="card2 gpg"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" list="gpeml" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div>${gpAdmList(d)}<div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
+      ? `<div class="card2 gpg"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div>${isSuperUser() ? '<div id="gpsug" class="gpsug" hidden></div>' : ''}<div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
       : ''
   }
   ${vgGroupCardsHTML(gid, d)}`;
@@ -816,6 +857,12 @@ Object.assign(A, {
     if (gpData(gid) && gpData(gid).name === name) return;
     gpEdit(gid, () => ({ name })).then(ok => ok && toast('Groupe renommé'));
   },
+  gpsug: b => {
+    const i = $('#gpem');
+    if (i) i.value = b.dataset.em || '';
+    if ($('#gpsug')) $('#gpsug').hidden = true;
+    if ($('#gper')) $('#gper').focus();
+  },
   grpinv: () => {
     const gid = GP.open,
       em = gpMail(($('#gpem') || {}).value),
@@ -829,8 +876,7 @@ Object.assign(A, {
     }).then(ok => {
       if (!ok) return;
       if ($('#gpem')) $('#gpem').value = '';
-      setTimeout(() => GP.open === gid && gpRender(true), 600); // la liste ne propose plus la personne invitée
-      toast(em + ' invité·e comme ' + gpRoleName(ro).toLowerCase());
+            toast(em + ' invité·e comme ' + gpRoleName(ro).toLowerCase());
     });
   },
   grprm: b => {
