@@ -282,6 +282,7 @@ async function grpPurge(g, why) {
   VG.left[g] = { why, n, at };
   vgSave();
   if (GP.open === g) GP.open = null;
+  if (S.prefs.lspc === g) delete S.prefs.lspc;
   if (S.prefs.spc === g) {
     S.prefs.spc = 'all';
     savePrefs();
