@@ -85,6 +85,10 @@
   font-weight: 500;
   color: var(--ink);
 }
+.seg > button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
 .seg > div {
   flex-direction: column;
   gap: 0;

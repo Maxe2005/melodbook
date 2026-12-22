@@ -450,13 +450,17 @@ function rTools() {
   if (!on) return;
   t.innerHTML = `<button class="grab" data-a="tclose" aria-label="Masquer les outils"><span></span></button>${toolsHTML(s)}`;
 }
+/* transposer n'a de sens que si la chanson a une tonalité (donnée ou déduite de ses accords) : sans accord,
+   les boutons de tonalité restent inactifs */
+const canTranspose = s => !!s && (!!s.key || anSeq(s).some(e => e.x));
 /* outils de lecture : panneau du bas sur téléphone (et tablette en barre en bas), volet Plan et outils sinon */
 function toolsHTML(s) {
   const k = s.shift || 0,
+    nok = !canTranspose(s),
     key = songKey(s) || '—',
     tab = S.tabs.find(x => x.id === s.id),
     sing = isSinger();
-  return `${sing ? '' : `<div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>`}
+  return `${sing ? '' : `<div class="seg"><button data-a="tdown"${nok ? ' disabled' : ''} aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup"${nok ? ' disabled' : ''} aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>`}
   ${speedCtrlHTML(s)}
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') : ic('metro')}♩ ${s.bpm || '—'}<small>${s.sig || 4}/4 · métronome</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
   <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('list')}Listes…</button></div>

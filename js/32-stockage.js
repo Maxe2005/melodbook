@@ -795,7 +795,9 @@ function stoReload(resume) {
 
 /* ---------- Plus › Compte et groupes › Données sur cet appareil ---------- */
 function stoPrefHTML() {
-  if (!CLOUD_ON || !CL.user || !DB.db) return '<div id="stocard" hidden></div>';
+  // pas de choix tant que l'accès n'est pas accepté (demande en attente, refusé, retiré) : « En ligne seulement »
+  // lirait un compte qui n'a encore rien à lire
+  if (!CLOUD_ON || !CL.user || !DB.db || CL.acc !== 'ok') return '<div id="stocard" hidden></div>';
   const m = STO.mode,
     on = m !== 'full',
     n = STO.pend.size,
@@ -854,14 +856,14 @@ function stoSearchHead() {
     ($('#tourc') || top).insertAdjacentHTML('afterend', '<div id="stoc"></div>');
     c = $('#stoc');
   }
-  const on = STO.ask && !DB.online && !S.prefs.dataAsk && !!CL.user;
+  const on = STO.ask && !DB.online && !S.prefs.dataAsk && !!CL.user && CL.acc === 'ok';
   c.innerHTML = on
     ? `<div class="tourc"><span class="tourci">${ic('cloud')}</span><p><b>Garder une copie de tes chansons sur cet ordinateur ?</b></p><div class="tourcb"><button class="btn acc" data-a="stoaskyes">Oui, pour travailler hors ligne</button><button class="btn" data-a="stoaskno">Non, en ligne seulement</button></div></div>`
     : '';
 }
 /* première connexion : bibliothèque locale vide sur un ordinateur (appelé par cloudUser) */
 function stoAskCheck() {
-  if (DB.online || !DB.db || S.prefs.dataAsk || DEVICE !== 'cet ordinateur') return;
+  if (DB.online || !DB.db || S.prefs.dataAsk || DEVICE !== 'cet ordinateur' || CL.acc !== 'ok') return;
   if ([...S.songs.values()].some(x => !x._demo) || S.lists.size) return;
   STO.ask = true;
   if (S.view === 'search') stoSearchHead();
@@ -901,6 +903,7 @@ Object.assign(A, {
   },
   stomode: b => {
     const v = b.dataset.v;
+    if (CL.acc !== 'ok' && v === 'online') return toast('Disponible quand ton accès est accepté');
     if (v === 'online' && STO.mode === 'full') {
       if (!psOn()) toast('Sans sauvegarde en ligne de tes chansons, seuls tes groupes et le catalogue passent en ligne seulement');
       stoGoOnline();
