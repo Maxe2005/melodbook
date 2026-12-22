@@ -450,8 +450,9 @@ body.an .ln:hover {
   justify-content: space-between;
   flex-wrap: wrap;
 }
-/* mode apprentissage : le bandeau reste en haut au défilement (Analyse et Fermer sous la main) */
-body.learn .hint {
+/* modes apprentissage et annotation : le bandeau reste en haut au défilement (Analyse et Fermer sous la main) */
+body.learn .hint,
+body.an .hint {
   position: sticky;
   top: 0;
   z-index: 5;
