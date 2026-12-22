@@ -375,6 +375,20 @@ const text = (page, id) =>
   await P.waitForTimeout(400);
   ok(/Le premier vers était faux/.test(await P.textContent('#modal')), 'examen : le message de l’auteur');
   await shot(P, 'ordinateur-examen.png');
+  // PR 124 : voir les différences passe devant la proposition, le retour la rouvre au premier appui
+  await P.click('#modal [data-a="propdiff"]');
+  await P.waitForTimeout(500);
+  ok(
+    await P.evaluate(() => $('#modal').hidden && !$('#v-cmp').hidden && !!document.querySelector('#v-cmp .dfpane') && S.cmp),
+    'groupe : les différences sont seules à l’écran, la proposition est derrière'
+  );
+  await shot(P, 'ordinateur-differences.png');
+  await P.click('#v-cmp .cmpback, #v-cmp [data-a="cmpback"]');
+  await P.waitForTimeout(400);
+  ok(
+    await P.evaluate(() => !$('#modal').hidden && !S.cmp && !!document.querySelector('#modal [data-a="propall"]')),
+    'groupe : un appui sur Retour rouvre la proposition'
+  );
   await P.click('#modal [data-a="propall"]');
   await P.waitForTimeout(800);
   await settle(P);

@@ -411,6 +411,14 @@ function cmpOpen(lbl) {
     const k = S.cmpY && S.cmpY.v === S.view ? S.cmpY : null;
     S.cmp = { v: S.view, y: k ? k.y : window.scrollY, lbl: 'Retour' };
     S.cmpY = null;
+    // une fenêtre ouverte (proposition, copier…) passe derrière la page : on la cache sans passer par closeModal,
+    // qui fermerait aussi la page ; le retour (option back) la rouvre
+    const m = $('#modal');
+    if (m && !m.hidden) {
+      if (m.querySelector('.fsp') && typeof fsEnd === 'function') fsEnd();
+      m.hidden = true;
+      m.innerHTML = '';
+    }
     $$('.view').forEach(e => (e.hidden = e.id !== 'v-cmp'));
     document.body.classList.add('cmp');
   }
