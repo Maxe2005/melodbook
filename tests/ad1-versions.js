@@ -209,7 +209,7 @@ const editSave = (page, id, txt, extra) =>
       sdoc('f4__grpb', 'Quatre', 'quatre B', 'max@test.fr', { up: { s: 'grpa', id: 'f4', u: 1000 } })
     );
     await setDoc(doc(f, 'groups/grpa/songs/f5'), sdoc('f5', 'Cinq', 'cinq', 'max@test.fr', { lock: true }));
-    // Quartet suit la chanson officielle f6 (renvoi, sans contenu)
+    // ancien renvoi de Quartet vers la chanson officielle f6 (avant la 5.24) : ignoré par l'app
     await setDoc(doc(f, 'groups/grpb/songs/f6'), {
       j: JSON.stringify({ ref: { id: 'f6', s: 'officiel' } }),
       u: 1000,
@@ -243,9 +243,11 @@ const editSave = (page, id, txt, extra) =>
   all.push(T);
   ok((await signIn(T, 'ed')) === 'ok', 'Edith connectée et acceptée');
   ok(
-    await waitFor(T, () => ['f1', 'f2', 'f4', 'f5'].every(id => S.songs.has(id)) && S.songs.has('f4__grpb') && S.refs.has('grpb/f6'), null, 20000),
-    'chansons des deux groupes et renvoi de Quartet reçus'
+    await waitFor(T, () => ['f1', 'f2', 'f4', 'f5'].every(id => S.songs.has(id)) && S.songs.has('f4__grpb'), null, 20000),
+    'chansons des deux groupes reçues'
   );
+  await settle(T);
+  ok(await T.evaluate(() => !S.refs.has('grpb/f6')), '5.24 : l’ancien renvoi de Quartet est ignoré');
   await putOfficiel(T);
   // version perso de f1, renvoi perso vers la version de Chorale pour f2
   await T.evaluate(async () => {
@@ -270,7 +272,7 @@ const editSave = (page, id, txt, extra) =>
   // Groupe A : Groupe A → officielle
   ok((await V('f1', 'grpa')) === 'f1', 'Groupe : la version du groupe d’abord');
   ok((await V('f3', 'grpa')) === 'f3', 'Groupe : sinon l’officielle');
-  ok((await V('f6', 'grpb')) === 'f6>grpb', 'Groupe : renvoi du groupe vers l’officielle (« suivie »)');
+  ok((await V('f6', 'grpb')) === 'f6', 'Groupe : plus de renvoi de groupe (5.24), l’officielle telle quelle');
   // une adaptation d'un groupe n'est jamais ouverte depuis un autre groupe
   ok((await V('f1', 'grpb')) === 'f1__officiel', 'Groupe B : jamais l’adaptation de Groupe A (officielle à la place)');
   ok((await V('f2', 'grpb')) === null, 'Groupe B : rien si ni B ni l’officiel n’ont la famille');

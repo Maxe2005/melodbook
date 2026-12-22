@@ -325,18 +325,18 @@ const text = (page, id) =>
   ok(await T.evaluate(() => S.songs.has('q1')), 'rien n’est fait sans l’admin : la version de Quartet reste');
   await T.evaluate(() => show('search'));
   await T.waitForTimeout(500);
-  ok(await T.evaluate(() => !!document.querySelector('#ibc [data-a="catrepl"]')), 'bandeau : « Remplacer… »');
+  ok(await T.evaluate(() => !!document.querySelector('#ibc [data-a="catrepl"]')), 'bandeau : « Retirer… »');
   await shot(T, 'telephone-remplacer-bandeau.png');
   await T.click('#ibc [data-a="catrepl"]');
   await T.waitForTimeout(300);
-  ok(/Remplacer la version de Quartet par la version officielle \(identique\)/.test(await T.textContent('#modal')), 'question « Remplacer la version de Quartet par la version officielle (identique) ? »');
+  ok(/Retirer la version de Quartet \? Ses listes montreront la version officielle \(identique\)/.test(await T.textContent('#modal')), 'question « Retirer la version de Quartet ? Ses listes montreront la version officielle (identique) »');
   await shot(T, 'telephone-remplacer.png');
   await T.click('#modal [data-a="mok"]');
   await T.waitForTimeout(600);
-  ok(await T.evaluate(() => !S.songs.has('q1') && S.refs.has('grpb/q1')), 'Quartet suit l’officielle (renvoi du groupe)');
+  ok(await T.evaluate(() => !S.songs.has('q1') && !S.refs.has('grpb/q1') && famVersion('q1', 'grpb').s.id === 'q1__officiel'), 'version de Quartet retirée, sans renvoi : Quartet montre l’officielle');
   await settle(T);
   const rq = await raw('groups/grpb/songs/q1');
-  ok(!!rq && /q1__officiel/.test(JSON.stringify(rq)), 'en ligne : groups/grpb/songs/q1 est un renvoi vers l’officielle');
+  ok(!!rq && rq.d === true, 'en ligne : groups/grpb/songs/q1 est supprimée');
 
   // ---------- refus ----------
   await L.evaluate(async () => {

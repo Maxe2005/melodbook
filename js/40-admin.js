@@ -473,7 +473,8 @@ function admLibBuild(L) {
     } catch (e) {}
     if (!o || typeof o !== 'object' || o.ref === 'g') continue;
     if (o.ref) {
-      const ref = spRefOk(o.ref);
+      // un groupe ne suit plus de chanson (5.24) : ses anciens renvois ne sont plus comptés
+      const ref = L.k === 'u' && spRefOk(o.ref);
       if (ref) L.refs.push({ id, u: r.u, by: r.by, ref });
       continue;
     }

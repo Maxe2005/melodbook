@@ -411,7 +411,7 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 
 ## Copier, suivre, déplacer
 - **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une version modifiée à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
-- **Ajouter à Perso (liée) / à Chorale (liée)** (menu ⋯ d’une chanson officielle ou d’un groupe, avec « suit les mises à jour de Officiel » en dessous) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « Perso · liée à Officiel ». Pour la modifier, enregistre : ta version naît à ce moment-là.
+- **Ajouter à Perso (liée)** (menu ⋯ d’une chanson officielle ou d’un groupe, avec « suit les mises à jour de Officiel » en dessous) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « Perso · liée à Officiel ». Un favori, une transposition ou une annotation font la même chose tout seuls. Pour la modifier, enregistre : ta version naît à ce moment-là. Un groupe, lui, ne suit pas de chanson : une chanson officielle mise dans une de ses listes avance déjà avec le catalogue.
 - **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson liée. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
 - **Revenir à la version de Chorale** (étiquette de version) : ta version modifiée est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ta version modifiée est différente.
 - **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs et source de la grille (Ultimate Guitar, autre site, note), avec **Ouvrir** pour chaque source accessible.
@@ -419,7 +419,7 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 ## Listes et chansons disparues
 - Une chanson devenue inaccessible (supprimée, groupe quitté…) reste dans la liste, grisée, avec son titre et la raison. Son menu propose **Retirer de la liste**.
 - Ajouter à la liste d’un groupe une chanson que le groupe n’a pas : l’app propose de la copier dans le groupe (impossible si tu y es Lecteur).
-- Quand la première version d’une chanson que tu suis est supprimée, ton renvoi perso devient une version modifiée perso de la dernière version connue, et l’app te le dit. Dans un groupe, la chanson devient indisponible dans les listes ; un Éditeur ou un Admin peut **Garder une copie dans le groupe**.
+- Quand la première version d’une chanson que tu suis est supprimée, ton renvoi perso devient une version modifiée perso de la dernière version connue, et l’app te le dit. Dans un groupe, la chanson devient indisponible dans les listes.
 
 ## Nouvelle version de la source
 Ta version perso d’une chanson de groupe (une version modifiée) ne bouge pas quand le groupe change la sienne. Un point apparaît alors sur l’étiquette, et son menu dit « Nouvelle version de Chorale » :
@@ -437,7 +437,7 @@ Dès que ton compte est accepté, le catalogue officiel arrive sur ton appareil,
 **Proposer au catalogue** (menu de l’étiquette de version) :
 - depuis ta version perso d’une chanson officielle : une modification, examinée comme une proposition de groupe ;
 - depuis une chanson perso que le catalogue n’a pas : une nouvelle chanson. Acceptée, elle entre au catalogue et tu en es le créateur ; ta chanson perso suit alors la version officielle (favori, annotations et listes restent) ;
-- depuis une chanson d’un groupe dont tu es admin. Acceptée en entier, l’app te propose **Remplacer la version du groupe par la version officielle** : le groupe la suit ensuite. Rien n’est fait sans toi ; la ligne **Suivre la version officielle** reste aussi dans le menu des versions.
+- depuis une chanson d’un groupe dont tu es admin. Acceptée en entier, l’app te propose de **retirer la version du groupe** : ses listes montrent alors la version officielle. Rien n’est fait sans toi ; la ligne **Retirer la version du groupe** reste aussi dans le menu des versions.
 
 La réponse (acceptée, en partie, refusée avec un message) s’affiche dans la recherche.
 

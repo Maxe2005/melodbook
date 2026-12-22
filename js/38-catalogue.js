@@ -16,8 +16,9 @@
      - nouvelle chanson acceptée : l'officielle naît avec la même famille (fam__officiel, ctb = l'auteur « cree ») ;
        la chanson perso de l'auteur devient un renvoi vers elle si elle n'a pas changé depuis l'envoi (catFollow ;
        attend, si besoin, que l'officielle soit arrivée sur l'appareil : meta › catfol) ;
-     - chanson de groupe acceptée en entier (k: 'cat-grp') : l'admin voit « Remplacer… » dans le bandeau, et la ligne
-       « Suivre la version officielle » dans le menu des versions ; rien n'est fait sans lui (catReplAsk) ;
+     - chanson de groupe acceptée en entier (k: 'cat-grp') : l'admin voit « Retirer… » dans le bandeau, et la ligne
+       « Retirer la version du groupe » dans le menu des versions ; rien n'est fait sans lui (catReplAsk). Retirée,
+       la version du groupe laisse ses listes montrer l'officielle (plus de renvoi de groupe depuis la 5.24) ;
      - en partie : signal de nouvelle version (§ 7.1) ; refusée : le message. Chaque acceptation va dans log. */
 
 /* ---------- § 10.1 accès retiré : le catalogue quitte l'appareil ---------- */
@@ -227,9 +228,9 @@ async function catFolCheck() {
   }
   if (ch) catFolSave();
 }
-/* chanson de groupe acceptée en entier au catalogue : l'admin décide de remplacer la version du groupe */
+/* chanson de groupe acceptée en entier au catalogue : l'admin décide de retirer la version du groupe */
 const catGrpTxt = x =>
-  ` Tu peux remplacer la version de ${VG.nm[x.g] || spName(x.g)} par la version officielle (identique).`;
+  ` Tu peux retirer la version de ${VG.nm[x.g] || spName(x.g)} : ses listes montreront la version officielle (identique).`;
 function catGrpCan(x) {
   const g = x.g,
     fam = x.fam;
@@ -242,21 +243,20 @@ function catReplAsk(g, fam) {
   if (grpLocked(gs) && !clIsAdmin(g)) return toast('Chanson verrouillée');
   const same = propSame(gs, off);
   ask(
-    `Remplacer la version de ${spName(g)} par la version officielle${same ? ' (identique)' : ''} ? ${spName(g)} la suivra : elle avancera avec le catalogue.${same ? '' : ' Les différences restent dans l’historique des versions de cet appareil.'}`,
-    'Remplacer',
+    `Retirer la version de ${spName(g)} ? Ses listes montreront la version officielle${same ? ' (identique)' : ''}, qui avance avec le catalogue.${same ? '' : ' Les différences restent dans l’historique des versions de cet appareil.'}`,
+    'Retirer',
     async () => {
       const g2 = tgtHas(fam, g),
         o2 = offOf(fam);
       if (!g2 || !o2 || !clIsAdmin(g)) return toast('Plus possible : la chanson ou les droits ont changé');
       await cpRemoveKeep(g2);
-      refSet(g, fam, { s: 'officiel', id: o2.id });
       cpRetab(g2.id, o2.id);
       clSoon();
       if (IB.N) {
         IB.N = IB.N.filter(y => !(y.k === 'cat-grp' && y.g === g && y.fam === fam));
         inboxSave();
       }
-      toast(`${spName(g)} suit maintenant la version officielle`);
+      toast(`Version de ${spName(g)} retirée : ses listes montrent la version officielle`);
       if (S.view === 'song' && S.cur === o2.id) openSong(o2.id);
       else render();
     },
@@ -266,7 +266,7 @@ function catReplAsk(g, fam) {
 
 /* ---------- branchements ---------- */
 {
-  // menu des versions : Proposer au catalogue ; Suivre la version officielle (admin d'un groupe)
+  // menu des versions : Proposer au catalogue ; Retirer la version du groupe (admin d'un groupe)
   const pr0 = VER_SLOTS.proposer;
   VER_SLOTS.proposer = (s, V) => {
     let h = pr0(s, V);
@@ -279,7 +279,7 @@ function catReplAsk(g, fam) {
       fam = s.fam || famOf(s.id),
       off = offOf(fam);
     if (sp !== 'me' && sp !== 'officiel' && off && clIsAdmin(sp) && propSame(s, off))
-      h += snav('catrepl2', 'layers', 'Suivre la version officielle', 'identique');
+      h += snav('catrepl2', 'layers', 'Retirer la version du groupe', 'identique à l’officielle');
     return h;
   };
   const cr0 = clRefresh;
