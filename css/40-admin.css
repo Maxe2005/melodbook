@@ -433,3 +433,55 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
 .sh.fv[data-al='r'] .vperso {
   justify-content: flex-end;
 }
+
+/* 5.37 : bouton Actualiser réduit à son icône, en face du titre */
+#v-adm .top .admrf {
+  margin: 0 -8px -4px auto;
+}
+/* Utilisateurs : parties repliables, une carte avec contour par compte */
+.adm .admf {
+  margin: 10px 0;
+}
+.adm .admf h2 {
+  font-size: 18px;
+}
+.adm .admcs {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.adm li.admc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.adm li.admc:active {
+  background: var(--s2);
+}
+.adm li.admc button.admw {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm li.admc .row {
+  margin: 0;
+  flex-wrap: wrap;
+}
+/* popup de tri : l'option choisie est surlignée en entier */
+.tile.on {
+  background: var(--acc);
+  color: var(--onacc);
+}
