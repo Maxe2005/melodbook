@@ -1116,7 +1116,8 @@ function refsBoot(saved) {
   S.refs = new Map();
   for (const r of Array.isArray(saved) ? saved : []) {
     const ref = r && spRefOk(r.ref);
-    if (!ref || !spOk(r.sp) || !idOk(r.fam) || r.fam.includes('__')) continue;
+    // seul Perso suit des chansons (5.24) : les renvois de groupe gardés avant sont oubliés
+    if (!ref || r.sp !== 'me' || !idOk(r.fam) || r.fam.includes('__')) continue;
     S.refs.set(refKey(r.sp, r.fam), { sp: r.sp, fam: r.fam, ref, u: +r.u || 0, ...(r.f ? { f: 1 } : {}) });
   }
 }
@@ -1146,9 +1147,7 @@ function clRefs(lb) {
     }
     return m;
   }
-  for (const r of S.refs.values())
-    if (r.sp === lb && !S.songs.has(r.fam + '__' + lb))
-      m.set(r.fam, { id: r.fam, fam: r.fam, sp: lb, _ref: r.ref, updated: r.u });
+  // un groupe ne suit plus de chanson (5.24) : aucun renvoi local
   return m;
 }
 /* document en ligne d'un renvoi → { ref, perso? } ; old : renvoi de la 4.x ({ ref: 'g' }) ; null sinon */
@@ -1297,6 +1296,8 @@ async function clRec(lb, k, ids) {
       if (L && !L._ref) clPush(lb, k, id, L);
       continue;
     }
+    // renvoi de groupe en ligne (avant la 5.24) : ignoré, jamais supprimé (un Lecteur ne le pourrait pas)
+    if (k === 's' && lb !== 'me' && !L && ref) continue;
     // renvoi : ici, en ligne, ou les deux
     if (k === 's' && ((L && L._ref) || (!L && ref))) {
       if (await clRecRef(lb, id, L, r, b)) touched.push(id);

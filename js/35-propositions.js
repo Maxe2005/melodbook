@@ -688,7 +688,7 @@ function inboxHead() {
     rows = [
       ...N.map(
         x =>
-          `<li>${esc(x.txt)}${x.k === 'cat-grp' && x.sid && typeof catGrpCan === 'function' && catGrpCan(x) ? ` <button class="lnk" data-a="catrepl" data-i="${esc(x.id)}">Remplacer…</button>` : ''}</li>`
+          `<li>${esc(x.txt)}${x.k === 'cat-grp' && x.sid && typeof catGrpCan === 'function' && catGrpCan(x) ? ` <button class="lnk" data-a="catrepl" data-i="${esc(x.id)}">Retirer…</button>` : ''}</li>`
       ),
       ...P.map(
         ([g, L]) =>

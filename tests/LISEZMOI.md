@@ -23,6 +23,7 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   reprise), Éditeur (pas de suppression), Détails techniques réservés. Captures dans `CAP` (`/tmp/es2`).
 - `node tests/pl1-replier.js` : PL1 (5.20), panneaux rétractables de Compte et groupes et de la page d’un groupe (état retenu, pastille). Captures dans `CAP` (`/tmp/pl1`).
 - `node tests/pf1-polices-couleurs.js` : PF1 (5.22), Plus › Apparence › Polices et Couleurs en sous-pages (3 tailles) : réglages déplacés, choix pris, retour (bouton et appareil) vers Apparence. Captures dans `CAP` (`/tmp/pf1`).
+- `node tests/gs1-chansons-groupe.js` : GS1 (5.25), page d'un groupe › Chansons du groupe (3 tailles) : carte, liste limitée au groupe, pastilles d'origine, recherche, ouverture, retour. Captures dans `CAP` (`/tmp/gs1`).
 - `node tests/pv1-pastilles.js` : PV1 (5.21), Plus › Apparence › Pastilles de la recherche (3 tailles) : la page, le masquage réellement à l’écran dans la recherche, résultats inchangés, retour (bouton et appareil) vers Apparence ou la Recherche, réglage retenu. Captures dans `CAP` (`/tmp/pv1`).
 - `node tests/es3-groupes.js` : Plus › Compte et groupes avec les vraies règles : créer un groupe, inviter,
   changer un rôle, retirer, renommer, page d'un éditeur sans boutons d'admin, sélecteur d'espace de la recherche
@@ -34,10 +35,10 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   la cible, Lecteur, chanson verrouillée, Dupliquer, unicité `fam__espace` entre deux appareils. Captures dans
   `CAP` (`/tmp/ad1`).
 - `node tests/ad2-copier.js` : AD2 (specs 5.0, § 5.4, 6.2 à 6.6) avec les vraies règles, Max Admin de deux groupes :
-  Copier vers… (menu ⋯, « déjà dans », Voir les différences), Suivre (renvois perso et de groupe, rechargement,
-  envoi en ligne), Revenir à la version suivie (avec et sans confirmation, historique gardé), Provenance,
-  déplacement de 300 chansons avec interruption et reprise, entrées indisponibles des listes, « Garder une copie
-  dans le groupe », renvoi perso devenu adaptation quand l'originale est supprimée en ligne, copie proposée pour
+  Copier vers… (menu ⋯, « déjà dans », Voir les différences), Suivre (renvoi perso seulement depuis la 5.24,
+  rechargement, envoi en ligne), Revenir à la version suivie (avec et sans confirmation, historique gardé), Provenance,
+  déplacement de 300 chansons avec interruption et reprise, entrées indisponibles des listes (sans copie de
+  groupe), renvoi perso devenu adaptation quand l'originale est supprimée en ligne, copie proposée pour
   une liste de groupe. Dure environ 3 minutes. Captures dans `CAP` (`/tmp/ad2`).
 - `node tests/ad3-propositions.js` : AD3 (specs 5.0, § 7.1 à 7.4) avec les vraies règles, deux comptes (Lectrice dans
   Chorale, Éditrice dans Quartet) : signal et Récupérer des éléments sur une adaptation perso d'une chanson de groupe

@@ -879,7 +879,7 @@ const A = {
       n = l.songIds.length;
     if (!so)
       return modal(
-        `<h2>${esc((l.lab || {})[l.songIds[i]] || 'Chanson indisponible')}</h2><p class="sm">${esc(listWhy(l, l.songIds[i]))}</p>${keepOk(l, l.songIds[i]) ? `<button class="mi" data-a="lkeep" data-i="${i}">${ic('copy')}Garder une copie dans le groupe</button>` : ''}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+        `<h2>${esc((l.lab || {})[l.songIds[i]] || 'Chanson indisponible')}</h2><p class="sm">${esc(listWhy(l, l.songIds[i]))}</p><button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
       );
     modal(
       `<h2>${esc(so ? so.title : 'Chanson')}</h2>${i > 0 ? `<button class="mi" data-a="ltop" data-i="${i}">${ic('up')}Monter tout en haut</button>` : ''}${i < n - 1 ? `<button class="mi" data-a="lbot" data-i="${i}">${ic('down')}Descendre tout en bas</button>` : ''}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`

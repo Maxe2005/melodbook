@@ -485,7 +485,7 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   }));
   ok(G.ids === 'q1,q2,q3,q5__quartet' && G.o.q5__quartet === 'of' && G.po === 'Création du groupe', 'chansons du groupe : Création du groupe, Modifiée · Officiel, liée non montrée');
   ok(/Propriétaire : rd@test\.fr · 1 membre/.test(G.head) && G.det && /Groupes/.test(G.bar), 'en-tête du groupe, Membres et secours, ‹ Groupes');
-  ok(!G.filters && /\+ 1 chanson liée \(Officiel\)/.test(G.tail || ''), 'pas de « Ses réglages » pour un groupe ; liée comptée');
+  ok(!G.filters && !/chanson liée/.test(G.tail || ''), 'pas de « Ses réglages » pour un groupe ; ancien renvoi de groupe pas compté (5.24)');
   ok((await reads(MX)) - r0 <= 4, 'groupe déjà lu comme source : ' + ((await reads(MX)) - r0) + ' lectures');
   await MX.click('#admb [data-a=admlibback]');
 
