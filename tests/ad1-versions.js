@@ -316,8 +316,8 @@ const editSave = (page, id, txt, extra) =>
     'recherche Tout : une ligne par famille (' + rows.join(' ') + ')'
   );
   ok(
-    await T.evaluate(() => /3 versions/.test(document.querySelector('#spk [data-id="f1__me"]').closest('li').textContent)),
-    'recherche : étiquette « 3 versions »'
+    await T.evaluate(() => /3 versions/.test(document.querySelector('#spk [data-id="f1__me"]').closest('li').innerHTML)),
+    'recherche : pastille « 3 versions » (CH1)'
   );
   await shot(T, 'telephone-recherche-versions.png');
   await T.click('.spsp button[data-k="grpa"]');
