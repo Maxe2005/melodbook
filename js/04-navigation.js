@@ -31,6 +31,7 @@ function navOn() {
     const tv =
       {
         list: 'lists',
+        addsongs: 'lists',
         import: 'search',
         edit: 'song',
         history: 'more',
@@ -173,6 +174,7 @@ function render() {
   if (v === 'search') rSearch();
   else if (v === 'lists') rLists();
   else if (v === 'list') rList();
+  else if (v === 'addsongs') rAddSongs();
   else if (v === 'song') rSong();
   else if (v === 'edit') rEdit();
   else if (v === 'more' || v === 'mset') rMore();

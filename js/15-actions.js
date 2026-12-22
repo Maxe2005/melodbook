@@ -688,23 +688,6 @@ const A = {
     saveList(l);
     S.mdraw && S.mdraw();
   },
-  msong: b => {
-    const l = S.lists.get(S.curList);
-    if (!l) return;
-    const id = famOf(b.dataset.id);
-    if (
-      !l.songIds.includes(id) &&
-      listAddOrCopy(l, S.songs.get(b.dataset.id), () => {
-        S.mdraw && S.mdraw();
-        rList();
-      })
-    )
-      return;
-    l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
-    saveList(l);
-    S.mdraw && S.mdraw();
-    rList();
-  },
   mclose: () => closeModal(),
   golists: () => {
     closeModal();
@@ -807,11 +790,21 @@ const A = {
     toast('Copie créée');
   },
   delsong: () => {
-    const s = cur();
+    const s = cur(),
+      // plusieurs espaces (Perso et au moins un groupe) : la confirmation dit dans lequel la chanson disparaît
+      several = inGroup(),
+      sn = spName(spaceOf(s)),
+      where = isGrp(s)
+        ? several
+          ? ` de l’espace « ${sn} »`
+          : ' du groupe'
+        : several
+          ? ' de l’espace Perso'
+          : '';
     ask(
       isGrp(s)
-        ? `Supprimer « ${s.title} » du groupe ? Elle disparaîtra pour tous ses membres.`
-        : `Supprimer « ${s.title} » ? Cette action est définitive.`,
+        ? `Supprimer « ${s.title} »${where} ? Elle disparaîtra pour tous ses membres.`
+        : `Supprimer « ${s.title} »${where} ? Cette action est définitive.`,
       'Supprimer',
       async () => {
         const id = s.id,
@@ -848,7 +841,7 @@ const A = {
     S.curList = b.dataset.id;
     show('list');
   },
-  laddsongs: () => addSongsModal(),
+  laddsongs: () => addSongsPage(),
   lplay: () => {
     const l = S.lists.get(S.curList);
     const i = l.songIds.findIndex(id => listSong(l, id));

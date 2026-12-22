@@ -263,7 +263,7 @@ Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix
     titre: 'Listes et mode scène',
     mots: 'liste listes setlist concert répète feu de camp ordre jouer la liste scène mode scène plein écran pédale bluetooth clavier ligne par ligne page suivante',
     corps: `## Créer une liste
-Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer** : la liste est dans Perso. Si tu fais partie d’un groupe où tu peux écrire, la flèche à droite de **Créer** propose **Créer dans** ce groupe : ses membres voient la liste (voir [Groupes](#aide/groupe)). Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Listes…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
+Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer** : la liste est dans Perso. Si tu fais partie d’un groupe où tu peux écrire, la flèche à droite de **Créer** propose **Créer dans** ce groupe : ses membres voient la liste (voir [Groupes](#aide/groupe)). Pour y mettre des chansons : **Ajouter des chansons** dans la liste (une page avec la même recherche et les mêmes filtres que l’onglet Recherche ; touche une chanson pour l’ajouter ou la retirer), ou outils de la chanson › **Listes…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
 
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
@@ -535,7 +535,7 @@ Les deux marchent aussi dans l’éditeur (modes Accords et Paroles). Sur télé
 Plus › Disposition › **Type d’affichage** : Auto, ou impose Téléphone, Tablette ou Ordinateur sur n’importe quel écran.
 
 ## Barre de recherche en bas (téléphone)
-Plus › Disposition › **Barre de recherche** : En haut (par défaut) ou En bas. En bas, le champ, le bouton **Filtres** et les filtres actifs restent juste au-dessus des onglets, à portée du pouce, et montent avec le clavier quand tu tapes ; les résultats s’affichent au-dessus, en commençant en haut de l’écran. Les sous-onglets **Chansons | Artistes** se placent juste au-dessus du champ. Le réglage vaut pour toutes les recherches : l’onglet Recherche, **Mes listes**, ce guide, la fenêtre **Envoyer à** (sous-onglets Chansons | Listes compris), les listes de chansons à cocher, **Ajouter des chansons** à une liste et **Ajouter à une liste**. Il reste en place d’une séance à l’autre et n’apparaît que sur téléphone.
+Plus › Disposition › **Barre de recherche** : En haut (par défaut) ou En bas. En bas, le champ, le bouton **Filtres** et les filtres actifs restent juste au-dessus des onglets, à portée du pouce, et montent avec le clavier quand tu tapes ; les résultats s’affichent au-dessus, en commençant en haut de l’écran. Les sous-onglets **Chansons | Artistes** se placent juste au-dessus du champ. Le réglage vaut pour toutes les recherches : l’onglet Recherche, **Mes listes**, ce guide, la fenêtre **Envoyer à** (sous-onglets Chansons | Listes compris), les listes de chansons à cocher, la page **Ajouter des chansons** d’une liste et la fenêtre **Ajouter à une liste**. Il reste en place d’une séance à l’autre et n’apparaît que sur téléphone.
 
 [[Réglages de disposition|msec:dispo]]
 
