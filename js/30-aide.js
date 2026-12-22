@@ -263,7 +263,7 @@ Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix
     titre: 'Listes et mode scène',
     mots: 'liste listes setlist concert répète feu de camp ordre jouer la liste scène mode scène plein écran pédale bluetooth clavier ligne par ligne page suivante',
     corps: `## Créer une liste
-Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Ajouter à…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
+Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Listes…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
 
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
@@ -385,7 +385,7 @@ Seul le propriétaire peut le faire : page du groupe › **Supprimer le groupe�
 ## Choisir l’espace dans la recherche
 Dès que tu fais partie d’un groupe, des pastilles apparaissent en haut de la recherche : **Tout**, **Perso**, chaque groupe, puis **Officiel** quand le catalogue n’est pas vide. Ton choix est retenu sur l’appareil.
 
-Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, celle du catalogue. La recherche n’en montre qu’une ligne, avec l’étiquette « 2 versions » quand il y en a plusieurs, et choisit la version selon l’espace :
+Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, celle du catalogue. La recherche n’en montre qu’une ligne, avec une petite pastille « deux feuilles » à droite quand il y en a plusieurs, et choisit la version selon l’espace :
 - **Perso** : ta version, sinon celle que tu suis, sinon l’officielle ;
 - **un groupe** : la version du groupe, sinon l’officielle (jamais celle d’un autre groupe) ;
 - **Tout** : ta version, sinon celle du seul groupe qui l’a (s’il y en a plusieurs : celle que tu as ouverte en dernier), sinon l’officielle ;
@@ -393,8 +393,10 @@ Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, cell
 
 Une liste fait pareil avec l’espace auquel elle appartient.
 
+**Les pastilles à droite d’une ligne** : ▶ rouge, la chanson a une vidéo ; la tonalité (« Am »), sa tonalité de base ; deux feuilles orange, plusieurs versions accessibles (le nombre exact est dans le texte de la pastille) ; « UG », une icône crayon ou un lien, la source de la grille.
+
 ## L’étiquette de version
-Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « suivie » quand l’espace la suit sans en avoir sa propre version. Touche-la pour voir les autres versions (date, auteur), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
+Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « suivie » quand l’espace la suit sans en avoir sa propre version. Quand la chanson a plusieurs versions, la pastille « deux feuilles » s’y ajoute. Touche l’étiquette pour voir les autres versions (date et type), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
 
 ## Où vont tes modifications
 Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale ». C’est l’espace de la liste ouverte, sinon celui choisi dans la recherche, sinon Perso (avec **Tout** ou **Officiel**).
@@ -408,7 +410,7 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 - **Ajouter à Perso / à Chorale** (menu ⋯ d’une chanson officielle ou d’un groupe) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « suivie ». Pour la modifier, enregistre : ta version naît à ce moment-là.
 - **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson suivie. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
 - **Revenir à la version de Chorale** (étiquette de version) : ton adaptation est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ton adaptation est différente.
-- **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs, avec **Ouvrir** pour chaque source accessible.
+- **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs et source de la grille (Ultimate Guitar, autre site, note), avec **Ouvrir** pour chaque source accessible.
 
 ## Listes et chansons disparues
 - Une chanson devenue inaccessible (supprimée, groupe quitté…) reste dans la liste, grisée, avec son titre et la raison. Son menu propose **Retirer de la liste**.
@@ -439,7 +441,7 @@ La réponse (acceptée, en partie, refusée avec un message) s’affiche dans la
 Les réponses arrivent dans un bandeau discret en haut de la recherche, même sans synchroniser ta bibliothèque perso : acceptée, acceptée en partie, refusée (avec le message). Acceptée en entier, ta version perso redevient celle du groupe, sauf si tu l’as modifiée depuis. Le bandeau dit aussi quand tu fais partie d’un nouveau groupe. Touche × pour le fermer.
 
 ## Ce qu’est devenu Mélod’IMT
-Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions). Une sauvegarde complète d’avant le passage est dans Plus › Sauvegardes.
+Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions).
 
 ## Ce qui reste à toi
 Favori, transposition, capo, ma voix et annotations perso ne partent jamais dans un groupe.`

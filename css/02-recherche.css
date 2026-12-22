@@ -79,6 +79,10 @@
   background: color-mix(in srgb, #7c6cf0 18%, transparent);
   color: light-dark(#4b3db8, #b9b0ff);
 }
+.bdg.vv {
+  background: color-mix(in srgb, #d9822b 18%, transparent);
+  color: light-dark(#8a4d0c, #ffc27d);
+}
 .bdg.s {
   background: color-mix(in srgb, #2f9a72 18%, transparent);
   color: light-dark(#1d6b4e, #7fd6b0);

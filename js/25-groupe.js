@@ -6,8 +6,7 @@
    annotations perso et partagées. */
 
 /* ---------- migration depuis la 4.x (specs 5.0, § 11, D17) ----------
-   Au premier démarrage en 5.0, avant toute lecture : sauvegarde complète (meta › bk5, à télécharger depuis
-   Plus › Sauvegardes), puis toute chanson devient perso originale (sp: 'me'), quel que soit son ancien
+   Au premier démarrage en 5.0, avant toute lecture : toute chanson devient perso originale (sp: 'me'), quel que soit son ancien
    scope ; une chanson à deux versions garde sa version perso, sous l'identifiant de la famille (celui de la
    version du groupe), et la version du groupe va dans l'historique de l'appareil ; toutes les listes
    deviennent perso ; scope, twin, grp et les meta du groupe sont retirés. Clé meta › mig5. Une deuxième
@@ -85,7 +84,7 @@ function mig5Data(songs, lists, hist, tabs) {
       : tabs;
   return { songs: out, lists: lout, hist: remap(hist), tabs: tb, map, hv, drop, n2: hv.length };
 }
-/* sauvegarde complète d'avant la migration, gardée sur l'appareil */
+/* ancienne sauvegarde d'avant la 5.0, supprimée à la 5.5 */
 const BK5 = 'bk5';
 async function mig5(songs, lists) {
   let done = null;
@@ -93,7 +92,11 @@ async function mig5(songs, lists) {
     done = await DB.get('meta', 'mig5');
   } catch (e) {}
   if (done) {
-    S.bk5 = !!done.bk;
+    // la sauvegarde d'avant la 5.0 n'existe plus (5.5) : on efface celle d'un appareil déjà migré
+    try {
+      if ((await DB.get('meta', BK5)) != null) await DB.del('meta', BK5);
+      if (done.bk) await DB.put('meta', { ...done, bk: false }, 'mig5');
+    } catch (e) {}
     return null;
   }
   let hist = null,
@@ -101,13 +104,6 @@ async function mig5(songs, lists) {
   try {
     [hist, tabs] = await Promise.all([DB.get('meta', 'history'), DB.get('meta', 'tabs')]);
   } catch (e) {}
-  S.bk5 = !!(songs.length || lists.length) && !DB.online;
-  if (S.bk5)
-    await DB.put(
-      'meta',
-      JSON.stringify({ app: 'songbook', v: 2, at: new Date().toISOString(), mig5: true, songs, lists }),
-      BK5
-    );
   const r = mig5Data(songs, lists, hist, tabs),
     before = new Map(songs.filter(Boolean).map(s => [s.id, JSON.stringify(s)]));
   // versions : celles de la version perso retirée passent à la famille ; la version du groupe va dans l'historique
@@ -127,7 +123,7 @@ async function mig5(songs, lists) {
   if (Array.isArray(r.hist)) await DB.put('meta', r.hist, 'history');
   if (r.tabs) await DB.put('meta', r.tabs, 'tabs');
   await mig5Meta();
-  await DB.put('meta', { at: Date.now(), n: r.songs.length, v2: r.n2, bk: S.bk5 }, 'mig5');
+  await DB.put('meta', { at: Date.now(), n: r.songs.length, v2: r.n2, bk: false }, 'mig5');
   return r;
 }
 /* meta du groupe et liens de la 4.x : base « g », copies en ligne et bases « cr:g:… », « cb:g:… », « from:… » */
@@ -151,22 +147,6 @@ async function mig5Meta() {
       await DB.del('meta', k).catch(() => {});
   await DB.del('meta', 'mig40').catch(() => {});
 }
-/* Plus › Sauvegardes : télécharger la sauvegarde d'avant la 5.0 */
-async function bk5Download() {
-  let j = null;
-  try {
-    j = await DB.get('meta', BK5);
-  } catch (e) {}
-  if (typeof j !== 'string') return toast('Pas de sauvegarde d’avant la 5.0 sur cet appareil');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' }));
-  a.download = 'melodbook-avant-5.0.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
-A.bk5 = () => bk5Download();
 
 /* ---------- rôles appliqués dans l'app (specs 5.0, § 4) ----------
    Lecteur : lit, ne modifie rien (l'éditeur s'ouvre en lecture seule) ; Éditeur : ajoute et modifie, ne supprime
