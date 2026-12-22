@@ -220,24 +220,25 @@ const MORE_SECS = [
   ['aide', 'Aide et guide', 'help'], // js/30-aide.js (specs 4.1, § 2)
   ['apropos', 'À propos', 'info'],
   // specs 5.0, § 10.3 : visible seulement pour le super admin (js/40-admin.js, chargé à l'ouverture)
-  ['admin', 'Administration', 'lock']
+  ['admin', 'Passer en mode administration', 'lock']
 ];
 /* sections affichées : Administration seulement pour le super admin (simple confort : la protection est dans
    les règles Firestore) */
 const moreSecs = () =>
   MORE_SECS.filter(x => x[0] !== 'admin' || (typeof isSuperUser === 'function' && isSuperUser()));
-/* Plus › Administration : js/40-admin.js et css/40-admin.css sont ajoutés à la page seulement à l'ouverture,
-   hors de FILES (sw.js) et de index.html (specs 5.0, § 10.3) */
+/* Plus › Passer en mode administration (specs 5.5, § 2.1) : js/40-admin.js et css/40-admin.css sont ajoutés à la
+   page seulement à la première bascule, hors de FILES (sw.js) et de index.html (specs 5.0, § 10.3). Une fois chargés
+   en ligne, le service worker les garde : le mode s'ouvre aussi hors ligne (le Catalogue y marche).
+   sec, sub : onglet et sous-onglet à ouvrir (« cat », « props » pour les propositions au catalogue). */
 let ADMIN_LD = null;
-function adminOpen() {
+function adminOpen(sec, sub) {
   if (!isSuperUser()) {
     S.moreSec = null;
     return show('more');
   }
-  if (typeof rAdmin === 'function') return rAdmin();
-  $('#v-mset').innerHTML =
-    `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Administration</h1><div class="card2"><p class="sm" role="status">${navigator.onLine ? 'Chargement…' : 'Administration disponible en ligne seulement'}</p></div>`;
-  if (!navigator.onLine) return;
+  if (sec) S.admSec = sec;
+  if (sub) S.admSub = sub;
+  if (typeof admEnter === 'function') return admEnter();
   if (!ADMIN_LD)
     ADMIN_LD = new Promise((res, rej) => {
       const l = document.createElement('link');
@@ -256,8 +257,13 @@ function adminOpen() {
       document.head.appendChild(sc);
     });
   ADMIN_LD.then(
-    () => S.view === 'mset' && S.moreSec === 'admin' && rAdmin(),
-    () => toast('Administration indisponible : vérifie le réseau')
+    () => admEnter(),
+    () =>
+      toast(
+        navigator.onLine
+          ? 'Mode administration indisponible : vérifie le réseau'
+          : 'Mode administration indisponible hors ligne : ouvre-le une première fois en ligne'
+      )
   );
 }
 const THEMES = [
@@ -497,9 +503,9 @@ function moreSub(k) {
   if (k === 'lecture') return 'Défilement, bandeau Reprendre, scène, vidéo';
   if (k === 'sons')
     return optLabel(TIMBRES, P.timbre || 'doux') + ' · métronome ' + (P.click ? 'activé' : 'coupé');
-  if (k === 'aide') return 'Guide en ' + AIDE.length + ' chapitres, recherche, visite guidée';
+  if (k === 'aide') return 'Guide en ' + aideList().length + ' chapitres, recherche, visite guidée';
   if (k === 'apropos') return 'Mélod’Book ' + APPV;
-  if (k === 'admin') return 'Utilisateurs, catalogue, groupes, journal · en ligne seulement';
+  if (k === 'admin') return 'Utilisateurs, catalogue, groupes, journal';
   return '';
 }
 /* page Plus : la liste des sections. rMore() redessine aussi la sous-page ouverte */
@@ -643,7 +649,6 @@ async function rMoreSec() {
     h = `<div class="card2"><h2>Fichier de sauvegarde</h2><p class="sm">${plural(S.songs.size, 'chanson')} et ${plural(S.lists.size, 'liste')} sur ${DEVICE}. Exporte un fichier de temps en temps : il contient tout et peut être réimporté ici ou sur un autre appareil.</p>
    <div class="row" style="margin-top:10px"><button class="btn acc" data-a="bexport">${ic('download')}Exporter</button><button class="btn" data-a="bshare">${ic('share')}Partager la sauvegarde</button><button class="btn" data-a="ifile">${ic('upload')}Importer un fichier</button></div></div>
   <div class="card2"><h2>Examiner</h2><p class="sm">Compare une ou plusieurs sauvegardes avec l’app et récupère une chanson ou une liste précise.</p><button class="btn w" style="margin-top:10px" data-a="bexam">${ic('search')}Examiner des sauvegardes</button></div>
-  ${S.bk5 ? `<div class="card2"><h2>Avant la version 5.0</h2><p class="sm">L’app a gardé sur ${DEVICE} une sauvegarde complète faite juste avant le passage à la 5.0.</p><button class="btn" style="margin-top:10px" data-a="bk5">${ic('download')}Télécharger cette sauvegarde</button></div>` : ''}
   ${bkdCardHTML()}
   ${stoCardHTML()}
   <div class="card2"><h2>Stockage persistant</h2><p class="sm">${S.persisted ? 'Stockage protégé : le navigateur ne videra pas tes données.' : 'Stockage non protégé : le navigateur pourrait libérer l’espace s’il en manque.'}</p>${S.persisted ? '' : `<button class="btn" style="margin-top:8px" data-a="persist">Protéger mes données</button>`}</div>`;

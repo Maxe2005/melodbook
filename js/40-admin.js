@@ -1,7 +1,11 @@
-/* ---------- Plus › Administration (specs 5.0, § 9.1 et 10.3) ----------
+/* ---------- mode administration (specs 5.5, § 2 ; specs 5.0, § 9.1 et 10.3) ----------
    Chargé à la demande par adminOpen() (js/13-plus-creer.js), hors de FILES (sw.js) et de index.html. Visible
-   seulement pour le super admin : la protection est dans les règles Firestore (isSuper()), le bouton n'est qu'un
-   confort. En ligne seulement : tout est lu en direct, rien n'est gardé sur l'appareil.
+   seulement pour le super admin : la protection est dans les règles Firestore (isSuper()), le mode n'est qu'une
+   présentation. Plus › Passer en mode administration pose S.adm (jamais retenu : l'app repart toujours en mode
+   normal) : la barre d'onglets (js/04-navigation.js) montre Utilisateurs, Catalogue, Groupes, Journal, et un bandeau
+   « Mode administration · Quitter » (#admb) coiffe chaque onglet. Utilisateurs, Groupes et Journal sont en ligne
+   seulement : tout y est lu en direct, rien n'est gardé sur l'appareil. Le Catalogue est la recherche limitée à
+   l'espace Officiel (sur l'appareil, donc aussi hors ligne) ; une chanson s'y ouvre dans la vue Chanson habituelle.
 
    Première section (ES2) : Utilisateurs › Demandes d'accès. Chaque nouveau compte écrit requests/{uid} à sa
    première connexion ; le super admin accepte ou refuse (access/{uid} = { ok, email, u }, la demande est
@@ -24,7 +28,8 @@ const ADM = {
   lib: null, // bibliothèque ouverte en lecture (compte ou groupe) : voir admLibOpen
   gl: { st: 'load', rows: [], err: '' }, // groupes
   lg: { st: 'load', rows: [], last: null, end: false, err: '' }, // journal
-  cat: { q: '', n: 50, open: '', h: {} } // catalogue : recherche, nombre affiché, chanson ouverte, versions en ligne
+  // catalogue : sous-onglet (songs | props), recherche, filtres et panneau de son songPicker (clé admcat)
+  cat: { sub: S.admSub || 'songs', q: '', st: { sf: null, open: false } }
 };
 const ADM_PAGE = 50;
 
@@ -102,7 +107,7 @@ function admAccHTML(a) {
 /* ---------- sections ---------- */
 const ADM_SECS = [
   { k: 'users', l: 'Utilisateurs', html: () => admUsersHTML(), load: () => admLoad() },
-  { k: 'cat', l: 'Catalogue', html: () => admCatHTML() },
+  { k: 'cat', l: 'Catalogue' }, // admCatRender
   { k: 'groups', l: 'Groupes', html: () => admGroupsHTML(), load: () => admGLoad() },
   { k: 'log', l: 'Journal', html: () => admLogHTML(), load: () => admLogLoad(true) }
 ];
@@ -116,7 +121,7 @@ const admErrTxt = e =>
 function admUsersHTML() {
   const ok = ADM.acc.filter(a => a.ok === true),
     no = ADM.acc.filter(a => a.ok !== true);
-  return `<h2>Utilisateurs</h2><p class="sm">Chaque nouveau compte demande l’accès à sa première connexion. Accepté, il retrouve la synchro, ses groupes et le catalogue ; refusé, l’app reste locale sur ses appareils. Le super admin, toi, est toujours accepté.</p><h3 class="admh">Demandes d’accès${ADM.req.length ? ` <span class="pbadge">Demandes · ${ADM.req.length}</span>` : ''}</h3>${
+  return `<p class="sm">Chaque nouveau compte demande l’accès à sa première connexion. Accepté, il retrouve la synchro, ses groupes et le catalogue ; refusé, l’app reste locale sur ses appareils. Le super admin, toi, est toujours accepté.</p><h3 class="admh">Demandes d’accès${ADM.req.length ? ` <span class="pbadge">Demandes · ${ADM.req.length}</span>` : ''}</h3>${
     ADM.req.length
       ? `<ul class="hl adml">${ADM.req.map(admReqHTML).join('')}</ul>`
       : '<p class="sm">Aucune demande en attente.</p>'
@@ -126,28 +131,23 @@ function admUsersHTML() {
       : '<p class="sm">Aucun pour l’instant.</p>'
   }${no.length ? `<h3 class="admh">Comptes refusés ou retirés (${no.length})</h3><ul class="hl adml">${no.map(admAccHTML).join('')}</ul>` : ''}<button class="btn" style="margin-top:12px" data-a="admre">${ic('refresh')}Actualiser</button>`;
 }
+/* la bibliothèque ouverte en lecture appartient à son onglet : un compte à Utilisateurs, un groupe à Groupes */
+const admLibHere = () => !!ADM.lib && (ADM.lib.k === 'u' ? ADM.sec === 'users' : ADM.sec === 'groups');
 function rAdmin() {
-  const v = $('#v-mset');
-  if (!v || S.view !== 'mset' || S.moreSec !== 'admin') return;
-  const head = `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Administration</h1>`;
-  if (!isSuperUser()) {
-    v.innerHTML =
-      head + '<div class="card2"><p class="sm">Réservé à l’administrateur de Mélod’Book.</p></div>';
-    return;
-  }
+  const v = $('#v-adm');
+  if (!v || S.view !== 'adm') return;
+  if (!isSuperUser()) return admQuit();
+  const sec = admSec();
+  if (sec.k === 'cat') return admCatRender(v);
+  const head = `<div class="top"><h1>${sec.l}</h1></div>`;
   if (!navigator.onLine || !CL.fs) {
     v.innerHTML =
       head +
-      `<div class="card2 adm"><p class="sm" role="status">Administration disponible en ligne seulement</p><button class="btn" style="margin-top:10px" data-a="admre">${ic('refresh')}Réessayer</button></div>`;
+      `<div class="card2 adm"><p class="sm" role="status">Disponible en ligne seulement</p><button class="btn" style="margin-top:10px" data-a="admre">${ic('refresh')}Réessayer</button></div>`;
     return;
   }
-  const sec = admSec(),
-    tabs = `<div class="chips admtabs" role="tablist" aria-label="Sections">${ADM_SECS.map(
-      x =>
-        `<button role="tab" aria-selected="${x.k === sec.k}" class="${x.k === sec.k ? 'on' : ''}" data-a="admsec" data-k="${x.k}">${x.l}${x.soon ? ' · bientôt' : ''}${x.k === 'users' && ADM.req.length ? ` <span class="pbadge">${ADM.req.length}</span>` : ''}</button>`
-    ).join('')}</div>`;
   let body;
-  if (ADM.lib && sec.k !== 'cat') body = admLibHTML();
+  if (admLibHere()) body = admLibHTML();
   else {
     if (sec.load && admSt() === 'load' && !ADM.loading) {
       ADM.loading = Promise.resolve(sec.load()).then(() => {
@@ -160,7 +160,7 @@ function rAdmin() {
       body = `<p class="err">Problème : ${esc(admErr())}</p><button class="btn" style="margin-top:10px" data-a="admre">${ic('refresh')}Réessayer</button>`;
     else body = sec.html();
   }
-  v.innerHTML = head + tabs + `<div class="card2 adm">${body}</div>`;
+  v.innerHTML = head + `<div class="card2 adm">${body}</div>`;
 }
 
 /* accepte, refuse ou retire : access/{uid} écrit, la demande effacée (une seule écriture groupée) */
@@ -215,7 +215,6 @@ Object.assign(A, {
     ADM.gl.st = 'load';
     ADM.lg = { st: 'load', rows: [], last: null, end: false, err: '' };
     ADM.lib = null;
-    ADM.cat.h = {};
     rAdmin();
   }
 });
@@ -243,7 +242,7 @@ const admGrp = id => ADM.gl.rows.find(x => x.id === id);
 const admRole = r => (r === 'a' ? 'Administrateur' : r === 'e' ? 'Éditeur' : 'Lecteur');
 function admGroupsHTML() {
   const L = ADM.gl.rows;
-  return `<h2>Groupes</h2><p class="sm">Tous les groupes, dont tu n’es pas membre. Tu les lis ; en secours seulement, tu peux changer le propriétaire ou supprimer un groupe (toujours écrit dans le Journal).</p>${
+  return `<p class="sm">Tous les groupes, dont tu n’es pas membre. Tu les lis ; en secours seulement, tu peux changer le propriétaire ou supprimer un groupe (toujours écrit dans le Journal).</p>${
     L.length
       ? `<ul class="hl adml">${L.map(
           g =>
@@ -540,7 +539,7 @@ async function admLogLoad(first) {
 }
 function admLogHTML() {
   const G = ADM.lg;
-  return `<h2>Journal</h2><p class="sm">Les opérations sensibles, des plus récentes aux plus anciennes : groupes créés ou supprimés, rôles, exclusions, transferts, secours, publications, acceptations et restaurations au catalogue. Lu par toi seul.</p>${
+  return `<p class="sm">Les opérations sensibles, des plus récentes aux plus anciennes : groupes créés ou supprimés, rôles, exclusions, transferts, secours, publications, acceptations et restaurations au catalogue. Lu par toi seul.</p>${
     G.rows.length
       ? `<ul class="hl adml admlog">${G.rows
           .map(
@@ -553,12 +552,6 @@ function admLogHTML() {
 }
 
 Object.assign(A, {
-  admsec: b => {
-    ADM.sec = S.admSec = b.dataset.k;
-    ADM.lib = null;
-    ADM.cat.open = '';
-    rAdmin();
-  },
   admuser: b => {
     const u = b.dataset.uid,
       a = ADM.acc.find(x => x.uid === u) || {};
@@ -596,136 +589,6 @@ Object.assign(A, {
   admlogmore: async () => {
     await admLogLoad(false);
     rAdmin();
-  }
-});
-
-/* ---------- Catalogue (CO2b ; specs 5.0, § 10.2 à 10.4) ----------
-   Propositions (la liste de CO1, catPropsHTML, à jour en direct), chansons du catalogue (celles de cet appareil :
-   le super admin garde le catalogue, comme tout compte, sauf réglage contraire), et pour chacune la provenance, les
-   contributeurs (ctb) et l'historique en ligne (20 versions, …/h) avec Restaurer, écrit dans le journal. Le
-   catalogue lui-même s'édite dans l'app normale, comme un groupe (§ 10.3). */
-const admOffSongs = () =>
-  [...S.songs.values()]
-    .filter(s => spaceOf(s) === 'officiel' && !s._demo)
-    .sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'fr', { sensitivity: 'base' }));
-const admCtbTxt = s =>
-  (Array.isArray(s.ctb) ? s.ctb : [])
-    .map(x => x.n)
-    .filter((n, i, a) => a.indexOf(n) === i)
-    .join(', ');
-function admCatHTML() {
-  const C = ADM.cat;
-  if (C.open) return admCatSongHTML(C.open);
-  const all = admOffSongs(),
-    q = norm(C.q).trim(),
-    L = q ? all.filter(s => norm(s.title + ' ' + (s.artist || '') + ' ' + admCtbTxt(s)).includes(q)) : all,
-    np = propList('officiel').length,
-    rows = L.slice(0, C.n)
-      .map(
-        s =>
-          `<li class="lrow"><button class="o" data-a="admcat" data-id="${esc(s.id)}"><span><span class="t1">${esc(s.title || 'Sans titre')}</span><span class="a1">${esc(s.artist || '')}${s.artist ? ' · ' : ''}${admCtbTxt(s) ? esc(admCtbTxt(s)) + ' · ' : ''}${esc(ago(+s.updated || +s.created || Date.now()))}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`
-      )
-      .join('');
-  return `<h2>Catalogue</h2><p class="sm">Le catalogue officiel s’édite dans l’app, comme un groupe dont tu es administrateur. Ici : les propositions des autres comptes, l’historique en ligne de chaque chanson avec la restauration, les contributeurs et la provenance.</p><h3 class="admh">Propositions${np ? ` <span class="pbadge">${np}</span>` : ''}</h3>${catPropsHTML()}<h3 class="admh">Chansons du catalogue (${all.length})</h3><div class="row admcatbar"><input type="search" id="admcatq" value="${esc(C.q)}" placeholder="Titre, artiste, contributeur" aria-label="Chercher dans le catalogue" autocomplete="off"><button class="btn" data-a="admcatmove">${ic('copy')}Déplacer depuis Perso…</button></div>${
-    L.length
-      ? `<ul class="hl gpl" id="admcatl">${rows}</ul>${L.length > C.n ? `<button class="btn" style="margin-top:8px" data-a="admcatmore">Afficher la suite (${L.length - C.n})</button>` : ''}`
-      : `<p class="sm">${all.length ? 'Aucune chanson ne correspond.' : 'Le catalogue est vide sur cet appareil. Remplis-le depuis Perso : sélection multiple › Déplacer vers Officiel.'}</p>`
-  }`;
-}
-function admCatSongHTML(id) {
-  const s = S.songs.get(id),
-    back = `<button class="btn" data-a="admcatback">${ic('back')}Catalogue</button>`;
-  if (!s || spaceOf(s) !== 'officiel') return back + '<p class="sm">Cette chanson n’est plus dans le catalogue.</p>';
-  const C = ADM.cat,
-    hs = C.h[id];
-  if (hs === undefined) admCatHist(id);
-  let vers;
-  if (hs === undefined || hs === 'load') vers = '<p class="sm" role="status">Chargement de l’historique en ligne…</p>';
-  else if (!hs) vers = `<p class="err">Historique illisible.</p><button class="btn" data-a="admcathist" data-id="${esc(id)}">${ic('refresh')}Réessayer</button>`;
-  else if (!hs.length) vers = '<p class="sm">Aucune version dans l’historique en ligne pour l’instant.</p>';
-  else
-    vers = `<ul class="hl adml" id="admvers">${hs
-      .map((v, i) => {
-        const same = admVerSame(v, s);
-        return `<li class="admr"><div class="admw"><span class="t1">${esc(dateLong(+v.u))}</span><span class="a1">${esc(String(v.by || '').split('@')[0])}${same ? ' · identique à l’actuelle' : ''}</span></div><div class="row"><button class="btn" data-a="admcatver" data-id="${esc(id)}" data-i="${i}">Voir</button>${same ? '' : `<button class="btn" data-a="admcatresto" data-id="${esc(id)}" data-i="${i}">${ic('undo')}Restaurer</button>`}</div></li>`;
-      })
-      .join('')}</ul>`;
-  return `${back}<h2>${esc(s.title || 'Sans titre')}</h2><p class="sm">${esc(s.artist || '')}${s.artist ? ' · ' : ''}modifiée ${esc(ago(+s.updated || Date.now()))}</p><div class="row" style="margin-top:8px"><button class="btn" data-a="admcatopen" data-id="${esc(id)}">${ic('right')}Ouvrir dans l’app</button></div><h3 class="admh">Provenance et contributeurs</h3>${provHTML(s, false)}<h3 class="admh">Versions en ligne (20 dernières)</h3><p class="sm">Restaurer remplace la version officielle par celle-ci pour tous ; l’actuelle reste dans l’historique. Écrit dans le Journal.</p>${vers}`;
-}
-const admVerSnap = v => {
-  try {
-    return normalizeSong({ ...JSON.parse(v.j), sp: 'officiel' });
-  } catch (e) {
-    return null;
-  }
-};
-const admVerSame = (v, s) => {
-  const x = admVerSnap(v);
-  return !!x && propSame(x, s);
-};
-async function admCatHist(id) {
-  const C = ADM.cat,
-    s = S.songs.get(id);
-  if (!s || C.h[id] === 'load') return;
-  C.h[id] = 'load';
-  const r = await onlineVersions(s); // historique du catalogue : super admin seulement (js/22-synchro.js)
-  C.h[id] = r || null;
-  if (ADM.sec === 'cat' && C.open === id) rAdmin();
-}
-function admCatVer(id, i) {
-  const v = (ADM.cat.h[id] || [])[i],
-    x = v && admVerSnap(v),
-    s = S.songs.get(id);
-  if (!x || !s) return toast('Version illisible');
-  modal(
-    `${mhead(esc(x.title || 'Sans titre'), 'Version du ' + esc(dateLong(+v.u)) + ' · lecture seule')}${admSongHTML(x)}<div class="row" style="margin-top:12px">${admVerSame(v, s) ? '' : `<button class="btn" data-a="admcatresto" data-id="${esc(id)}" data-i="${i}">${ic('undo')}Restaurer cette version</button>`}<button class="btn" data-a="admcatdiff" data-id="${esc(id)}" data-i="${i}">${ic('layers')}Comparer avec l’actuelle</button></div>`
-  );
-}
-function admCatResto(id, i) {
-  const v = (ADM.cat.h[id] || [])[i];
-  if (!v) return;
-  ask(
-    `Restaurer la version du ${dateLong(+v.u)} dans le catalogue ? Tous les comptes la recevront ; la version actuelle reste dans l’historique. Écrit dans le Journal.`,
-    'Restaurer',
-    async () => {
-      const curS = S.songs.get(id),
-        x = v && admVerSnap(v);
-      if (!curS || spaceOf(curS) !== 'officiel') return toast('Cette chanson n’est plus dans le catalogue');
-      if (!x) return toast('Version illisible');
-      if (!spCanWrite('officiel')) return toast('Seul l’administrateur du catalogue peut restaurer');
-      const n = normalizeSong({ ...strip(x), ...spKeep(curS) });
-      await addVersion(curS);
-      clPersoApply(n, clPersoOf(curS));
-      await saveSong(n);
-      clSendNow(n.id);
-      offRestoLog(n, v.u); // js/38-catalogue.js
-      toast('Version restaurée dans le catalogue');
-      // l'historique en ligne gagne une ligne une fois l'envoi fait
-      setTimeout(() => {
-        delete ADM.cat.h[id];
-        rAdmin();
-      }, 2500);
-      rAdmin();
-    },
-    false
-  );
-}
-/* liste à jour en direct (propositions reçues ou traitées) */
-function admCatRefresh() {
-  if (S.view === 'mset' && S.moreSec === 'admin' && ADM.sec === 'cat' && !ADM.cat.open) rAdmin();
-}
-document.addEventListener('input', e => {
-  if (e.target.id !== 'admcatq') return;
-  ADM.cat.q = e.target.value;
-  ADM.cat.n = 50;
-  const pos = e.target.selectionStart;
-  rAdmin();
-  const q = $('#admcatq');
-  if (q) {
-    q.focus();
-    try {
-      q.setSelectionRange(pos, pos);
-    } catch (er) {}
   }
 });
 
@@ -873,42 +736,141 @@ async function admPubDone(L, n, au, whole) {
 }
 
 Object.assign(A, {
-  admcat: b => {
-    ADM.cat.open = b.dataset.id;
-    rAdmin();
-    window.scrollTo(0, 0);
-  },
-  admcatback: () => {
-    ADM.cat.open = '';
-    rAdmin();
-  },
-  admcatmore: () => {
-    ADM.cat.n += 50;
-    rAdmin();
-  },
-  admcatmove: () => cpOpen({ dest: 'officiel', mode: 'move' }),
-  admcatopen: b => openSong(b.dataset.id),
-  admcathist: b => {
-    delete ADM.cat.h[b.dataset.id];
-    rAdmin();
-  },
-  admcatver: b => admCatVer(b.dataset.id, +b.dataset.i),
-  admcatresto: b => admCatResto(b.dataset.id, +b.dataset.i),
-  admcatdiff: b => {
-    const id = b.dataset.id,
-      i = +b.dataset.i,
-      v = (ADM.cat.h[id] || [])[i],
-      x = v && admVerSnap(v),
-      s = S.songs.get(id);
-    if (!x || !s) return;
-    diffModal({
-      title: s.title,
-      a: clone(strip(s)),
-      b: x,
-      la: 'Version actuelle',
-      lb: 'Version du ' + dateLong(+v.u),
-      back: () => admCatVer(id, i)
-    });
-  },
   admpub: b => admPub(b.dataset.id)
 });
+
+/* ---------- bascule, onglets et bandeau (specs 5.5, § 2.1) ---------- */
+Object.assign(ICONS, {
+  users: 'M9 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.3c2.1.7 3.5 2.6 3.5 5.7',
+  exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10'
+});
+/* onglets du mode : [section, libellé, icône] (barre dessinée par navBuild, js/04-navigation.js) */
+const ADM_TABS = [
+  ['users', 'Utilisateurs', 'user'],
+  ['cat', 'Catalogue', 'book'],
+  ['groups', 'Groupes', 'users'],
+  ['log', 'Journal', 'clock']
+];
+// la vue du mode et son bandeau : ajoutés à la page au chargement (index.html n'en sait rien)
+$('main').insertAdjacentHTML('afterbegin', '<div id="admb" hidden></div>');
+$('main').insertAdjacentHTML('beforeend', '<section id="v-adm" class="view" hidden></section>');
+/* entre dans le mode (ou change d'onglet : S.admSec, S.admSub posés par adminOpen) */
+function admEnter() {
+  if (!isSuperUser()) return;
+  if (S.admSec) ADM.sec = S.admSec;
+  if (S.admSub) ADM.cat.sub = S.admSub;
+  S.admSub = '';
+  if (!S.adm) {
+    S.adm = true;
+    navBuild();
+  }
+  if (S.view === 'adm') {
+    rAdmin();
+    navOn();
+  } else show('adm');
+}
+/* quitte le mode : retour sur Plus */
+function admQuit() {
+  S.adm = false;
+  S.moreSec = null;
+  navBuild();
+  show('more');
+}
+/* bandeau en haut de chaque onglet ; une chanson ouverte depuis le Catalogue y gagne le retour au Catalogue */
+function admBar() {
+  const b = $('#admb');
+  if (!b) return;
+  b.hidden = !S.adm;
+  if (!S.adm) return (b.innerHTML = '');
+  const back = S.view !== 'adm';
+  b.classList.toggle('sub', back);
+  b.innerHTML = `${back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
+}
+Object.assign(A, {
+  admtab: b => {
+    const k = b.dataset.k,
+      same = S.view === 'adm' && ADM.sec === k;
+    ADM.sec = S.admSec = k;
+    // toucher l'onglet affiché ramène à sa page principale
+    if (same) {
+      if (k === 'cat') ADM.cat.sub = 'songs';
+      else ADM.lib = null;
+    }
+    if (S.view !== 'adm') return show('adm');
+    rAdmin();
+    navOn();
+    window.scrollTo(0, 0);
+  },
+  admquit: () => admQuit(),
+  admback: () => {
+    ADM.sec = S.admSec = 'cat';
+    show('adm');
+  }
+});
+// Utilisateurs, Groupes, Journal : en ligne seulement, l'onglet se met à jour quand le réseau change
+addEventListener('online', () => S.view === 'adm' && ADM.sec !== 'cat' && rAdmin());
+addEventListener('offline', () => S.view === 'adm' && ADM.sec !== 'cat' && rAdmin());
+
+/* ---------- Catalogue (specs 5.5, § 2.2) ----------
+   L'interface de la recherche (songPicker, mêmes filtres, barre en haut ou en bas) limitée à l'espace Officiel, sans
+   sélecteur d'espace ; sous-onglets Chansons | Propositions (catPropsHTML, js/38-catalogue.js, avec leur nombre).
+   Une chanson s'ouvre dans la vue Chanson habituelle (affichage, éditeur, menu des versions : historique en ligne et
+   restauration journalisée, contributeurs, provenance), avec le retour au Catalogue dans le bandeau. Les chansons
+   officielles sont sur l'appareil : l'onglet marche hors ligne. */
+let ADM_P = null;
+function admPicker() {
+  if (ADM_P) return ADM_P;
+  ADM_P = songPicker({
+    key: 'admcat',
+    root: null,
+    mode: 'open',
+    inputId: 'admq',
+    q: ADM.cat.q,
+    placeholder: 'Titre, artiste ou paroles',
+    label: 'Chercher dans le catalogue',
+    state: ADM.cat.st,
+    onQ: q => (ADM.cat.q = q),
+    keep: s => spaceOf(s) === 'officiel' && !s._demo,
+    onOpen: id => openSong(id),
+    empty: () =>
+      [...S.songs.values()].some(s => spaceOf(s) === 'officiel' && !s._demo)
+        ? ''
+        : '<li class="empty" style="display:block;border:0"><p class="b1">Le catalogue est vide sur cet appareil</p><p>Remplis-le depuis la recherche, en mode normal : sélection multiple › Déplacer vers Officiel.</p></li>'
+  });
+  return ADM_P;
+}
+function admSegHTML() {
+  const n = propList('officiel').length,
+    c = ADM.cat.sub;
+  return `<div class="segm" id="admseg"><button class="${c === 'songs' ? 'on' : ''}" data-a="admsub" data-k="songs" aria-pressed="${c === 'songs'}">Chansons</button><button class="${c === 'props' ? 'on' : ''}" data-a="admsub" data-k="props" aria-pressed="${c === 'props'}">Propositions${n ? ` <span class="pbadge">${n}</span>` : ''}</button></div>`;
+}
+function admCatRender(v) {
+  const head = '<div class="top"><h1>Catalogue</h1></div>';
+  if (ADM.cat.sub === 'props') {
+    // sous-onglets dans un bloc .sbq : il suit la barre de recherche en bas (css/18-filtres.css)
+    v.innerHTML = `${head}<div class="sbq admsq">${admSegHTML()}</div><div class="admprops"><p class="sm">Envoyées par les comptes acceptés et les admins de groupe${navigator.onLine ? '' : ' · hors ligne, la liste est celle de la dernière synchro'}.</p>${catPropsHTML()}</div>`;
+    sbMeasure();
+    return;
+  }
+  const P = admPicker();
+  if (!v.querySelector(':scope > #admspk')) v.innerHTML = `${head}<div id="admspk"></div>`;
+  P.o.root = $('#admspk', v);
+  P.q = ADM.cat.q;
+  P.render();
+  // Chansons | Propositions au-dessus du champ, dans le bloc ancré de la barre (en haut ou en bas)
+  const m = $('.spbar > .spmode', v);
+  if (m) m.innerHTML = admSegHTML();
+  sbMeasure();
+}
+/* propositions reçues ou traitées : pastille et liste à jour en direct (catListRefresh, js/38-catalogue.js) */
+function admCatRefresh() {
+  if (S.view !== 'adm' || ADM.sec !== 'cat') return;
+  if (ADM.cat.sub === 'props') return rAdmin();
+  const m = $('#v-adm .spbar > .spmode');
+  if (m) m.innerHTML = admSegHTML();
+}
+A.admsub = b => {
+  ADM.cat.sub = b.dataset.k === 'props' ? 'props' : 'songs';
+  rAdmin();
+  window.scrollTo(0, 0);
+};

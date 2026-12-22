@@ -240,15 +240,15 @@ const goMore = async (page, k) => {
   ok(await waitFor(MX, () => typeof ADM === 'object' && ADM.st === 'ok'), 'Administration chargée');
 
   // ---------- onglets ----------
-  const tabs = await MX.evaluate(() => [...document.querySelectorAll('.admtabs button')].map(x => x.textContent.trim().replace(/\s+/g, ' ')));
+  const tabs = await MX.evaluate(() => [...document.querySelectorAll('#nav button')].map(x => x.textContent.trim().replace(/\s+/g, ' ')));
   ok(
     tabs.length === 4 && tabs[0].startsWith('Utilisateurs') && tabs[1] === 'Catalogue' && tabs[2] === 'Groupes' && tabs[3] === 'Journal',
     'quatre sections : ' + tabs.join(' | ')
   );
-  ok(await MX.evaluate(() => /Nina/.test($('#v-mset').textContent)), 'Utilisateurs : la demande de Nina est là (existant)');
-  await MX.click('[data-a=admsec][data-k=cat]');
-  ok(await MX.evaluate(() => /Propositions/.test($('#v-mset').textContent) && /Chansons du catalogue/.test($('#v-mset').textContent)), 'Catalogue : propositions et chansons (CO2b)');
-  await MX.click('[data-a=admsec][data-k=users]');
+  ok(await MX.evaluate(() => /Nina/.test($('#v-adm').textContent)), 'Utilisateurs : la demande de Nina est là (existant)');
+  await MX.click('#nav [data-k=cat]');
+  ok(await MX.evaluate(() => /Propositions/.test($('#v-adm').textContent) && !!$('#v-adm .spres')), 'Catalogue : propositions et chansons (CO2b)');
+  await MX.click('#nav [data-k=users]');
 
   // ---------- utilisateur : profil, bibliothèque en lecture ----------
   await MX.evaluate(() => {
@@ -258,7 +258,7 @@ const goMore = async (page, k) => {
   await MX.click('[data-a=admuser][data-uid=u_ed]');
   ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok'), 'compte d’Edith : bibliothèque lue');
   const ud = await MX.evaluate(() => ({
-    t: $('#v-mset').textContent,
+    t: $('#v-adm').textContent,
     n: ADM.lib.songs.length,
     l: ADM.lib.lists.length
   }));
@@ -292,18 +292,18 @@ const goMore = async (page, k) => {
   await MX.click('[data-a=admlibback]');
   await MX.click('[data-a=admuser][data-uid=u_rd]');
   ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok'), 'compte de Rémi lu');
-  ok(await MX.evaluate(() => /jamais activée/.test($('#v-mset').textContent) && /Aucune chanson/.test($('#v-mset').textContent)), 'sans profil : « jamais activée », bibliothèque vide');
+  ok(await MX.evaluate(() => /jamais activée/.test($('#v-adm').textContent) && /Aucune chanson/.test($('#v-adm').textContent)), 'sans profil : « jamais activée », bibliothèque vide');
   await MX.click('[data-a=admlibback]');
 
   // ---------- groupes ----------
-  await MX.click('[data-a=admsec][data-k=groups]');
+  await MX.click('#nav [data-k=groups]');
   ok(await waitFor(MX, () => ADM.gl.st === 'ok'), 'groupes listés');
   const gl = await MX.evaluate(() => ADM.gl.rows.map(g => g.id).sort().join(','));
   ok(gl === 'chorale,intact,quartet', 'le super admin liste tous les groupes dont il n’est pas membre : ' + gl);
   ok(await MX.evaluate(() => !LIBS.includes('chorale')), 'il n’est pas membre (aucune bibliothèque de groupe sur l’appareil)');
   await MX.click('[data-a=admgrp][data-id=chorale]');
   ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok'), 'groupe Chorale lu');
-  const gd = await MX.evaluate(() => ({ t: $('#v-mset').textContent, n: ADM.lib.songs.length, l: ADM.lib.lists.length }));
+  const gd = await MX.evaluate(() => ({ t: $('#v-adm').textContent, n: ADM.lib.songs.length, l: ADM.lib.lists.length }));
   ok(gd.n === 2 && gd.l === 1 && /lea@test\.fr/.test(gd.t) && /Propriétaire/.test(gd.t) && /Concert de juin/.test(gd.t), 'membres et rôles, 2 chansons (la supprimée non montrée), 1 liste');
   await shot(MX, 'ordinateur-groupe-secours.png');
   await MX.click('[data-a=admsong][data-id=c1]');
@@ -441,11 +441,11 @@ const goMore = async (page, k) => {
   ok(lg.length > before, 'le journal a grandi');
 
   // ---------- Journal ----------
-  await MX.click('[data-a=admsec][data-k=log]');
+  await MX.click('#nav [data-k=log]');
   ok(await waitFor(MX, () => ADM.lg.st === 'ok' && ADM.lg.rows.length === 50), 'Journal : premier lot de 50');
   const first = await MX.evaluate(() => ADM.lg.rows.map(r => +r.u));
   ok(first.every((u, i) => i === 0 || first[i - 1] >= u), 'plus récents d’abord');
-  ok(await MX.evaluate(() => /Groupe supprimé/.test($('#v-mset').textContent) || /Propriété transférée/.test($('#v-mset').textContent)), 'libellés lisibles');
+  ok(await MX.evaluate(() => /Groupe supprimé/.test($('#v-adm').textContent) || /Propriété transférée/.test($('#v-adm').textContent)), 'libellés lisibles');
   await shot(MX, 'ordinateur-journal.png');
   await MX.click('[data-a=admlogmore]');
   ok(await waitFor(MX, () => ADM.lg.rows.length === 100), 'Afficher la suite : 100 lignes');
@@ -466,28 +466,28 @@ const goMore = async (page, k) => {
   await shot(MT, 'telephone-chanson-lecture.png');
   await MT.evaluate(() => closeModal());
   await MT.click('[data-a=admlibback]');
-  await MT.click('[data-a=admsec][data-k=groups]');
+  await MT.click('#nav [data-k=groups]');
   await waitFor(MT, () => ADM.gl.st === 'ok');
   await shot(MT, 'telephone-groupes.png');
   await MT.click('[data-a=admgrp][data-id=chorale]');
   await waitFor(MT, () => ADM.lib && ADM.lib.st === 'ok');
   await shot(MT, 'telephone-groupe-secours.png');
   await MT.click('[data-a=admlibback]');
-  await MT.click('[data-a=admsec][data-k=log]');
+  await MT.click('#nav [data-k=log]');
   await waitFor(MT, () => ADM.lg.st === 'ok');
   await shot(MT, 'telephone-journal.png');
   const MB = await device(b, 'MB', 'tab');
   await signIn(MB, 'max');
   await goMore(MB, 'admin');
   await waitFor(MB, () => typeof ADM === 'object' && ADM.st === 'ok');
-  await MB.click('[data-a=admsec][data-k=groups]');
+  await MB.click('#nav [data-k=groups]');
   await waitFor(MB, () => ADM.gl.st === 'ok');
   await MB.click('[data-a=admgrp][data-id=chorale]');
   await waitFor(MB, () => ADM.lib && ADM.lib.st === 'ok');
   await shot(MB, 'tablette-groupe.png');
   await MB.context().setOffline(true);
   await MB.evaluate(() => rAdmin());
-  ok(await MB.evaluate(() => /Administration disponible en ligne seulement/.test($('#v-mset').textContent)), 'hors ligne : « Administration disponible en ligne seulement »');
+  ok(await MB.evaluate(() => /Disponible en ligne seulement/.test($('#v-adm').textContent)), 'hors ligne : « Disponible en ligne seulement »');
   await MB.context().setOffline(false);
   ok(
     await MX.evaluate(async () => {

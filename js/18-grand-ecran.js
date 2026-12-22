@@ -46,7 +46,7 @@ function rowMenu(id, x, y) {
     `${mhead(esc(s.title || 'Sans titre'), esc(s.artist || ''))}
   <button class="mi" data-a="open" data-id="${esc(s.id)}">${ic('music')}Ouvrir</button>
   <button class="mi${s.fav ? ' on' : ''}" data-a="cxfav" data-id="${esc(s.id)}">${ic('star', s.fav)}${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button>
-  <button class="mi" data-a="cxlist" data-id="${esc(s.id)}">${ic('list')}Ajouter à une liste</button>
+  <button class="mi" data-a="cxlist" data-id="${esc(s.id)}">${ic('list')}Listes…</button>
   <button class="mi" data-a="cxedit" data-id="${esc(s.id)}">${ic('edit')}Modifier</button>`,
     x,
     y

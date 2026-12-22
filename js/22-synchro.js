@@ -606,10 +606,11 @@ function clReqCount() {
     })
     .catch(e => console.warn('demandes', e && e.code));
 }
-/* pastille « Demandes · N » : onglet Plus et ligne Administration */
+/* pastille « Demandes · N » : onglet Plus et ligne Administration ; en mode administration, onglet Utilisateurs
+   (specs 5.5, § 2.1) */
 function reqBadge() {
   const n = isSuperUser() ? CL.reqN : 0,
-    b = $('#nav [data-v=more]');
+    b = $(S.adm ? '#nav [data-k=users]' : '#nav [data-v=more]');
   if (b) {
     let x = b.querySelector('.nbadge');
     if (n && !x) {
@@ -619,7 +620,7 @@ function reqBadge() {
     if (x && !n) x.remove();
     else if (x) {
       x.textContent = n > 99 ? '99+' : String(n);
-      b.setAttribute('aria-label', 'Plus · Demandes · ' + n);
+      b.setAttribute('aria-label', (S.adm ? 'Utilisateurs' : 'Plus') + ' · Demandes · ' + n);
     }
     if (!n) b.removeAttribute('aria-label');
   }
@@ -2015,7 +2016,8 @@ function clApplied(k, ids) {
     );
   }
   if (v === 'edit') edExtRefresh();
-  if (['search', 'lists', 'more', 'mset', 'history'].includes(v)) render();
+  if (['search', 'lists', 'more', 'mset', 'history'].includes(v) || (v === 'adm' && typeof ADM !== 'undefined' && ADM.sec === 'cat'))
+    render();
   else if (v === 'list') {
     if (!S.curList || !S.lists.has(S.curList)) show('lists');
     else render();

@@ -93,7 +93,7 @@ Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour l
 Colle le lien d’une page UG (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur UG
-Quand une recherche donne moins de 5 chansons, une carte « Chercher sur Ultimate Guitar » apparaît en fin de liste : **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
+Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : dans l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’UG ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans.
 
 ## Créer de zéro
 Le bouton **+** › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
@@ -263,7 +263,7 @@ Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix
     titre: 'Listes et mode scène',
     mots: 'liste listes setlist concert répète feu de camp ordre jouer la liste scène mode scène plein écran pédale bluetooth clavier ligne par ligne page suivante',
     corps: `## Créer une liste
-Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Ajouter à…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
+Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer**. Pour y mettre des chansons : **Ajouter des chansons** dans la liste, ou outils de la chanson › **Listes…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
 
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
@@ -385,7 +385,7 @@ Seul le propriétaire peut le faire : page du groupe › **Supprimer le groupe�
 ## Choisir l’espace dans la recherche
 Dès que tu fais partie d’un groupe, des pastilles apparaissent en haut de la recherche : **Tout**, **Perso**, chaque groupe, puis **Officiel** quand le catalogue n’est pas vide. Ton choix est retenu sur l’appareil.
 
-Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, celle du catalogue. La recherche n’en montre qu’une ligne, avec l’étiquette « 2 versions » quand il y en a plusieurs, et choisit la version selon l’espace :
+Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, celle du catalogue. La recherche n’en montre qu’une ligne, avec une petite pastille « deux feuilles » à droite quand il y en a plusieurs, et choisit la version selon l’espace :
 - **Perso** : ta version, sinon celle que tu suis, sinon l’officielle ;
 - **un groupe** : la version du groupe, sinon l’officielle (jamais celle d’un autre groupe) ;
 - **Tout** : ta version, sinon celle du seul groupe qui l’a (s’il y en a plusieurs : celle que tu as ouverte en dernier), sinon l’officielle ;
@@ -393,8 +393,10 @@ Une chanson peut avoir plusieurs versions : la tienne, celle d’un groupe, cell
 
 Une liste fait pareil avec l’espace auquel elle appartient.
 
+**Les pastilles à droite d’une ligne** : ▶ rouge, la chanson a une vidéo ; la tonalité (« Am »), sa tonalité de base ; deux feuilles orange, plusieurs versions accessibles (le nombre exact est dans le texte de la pastille) ; « UG », une icône crayon ou un lien, la source de la grille.
+
 ## L’étiquette de version
-Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « suivie » quand l’espace la suit sans en avoir sa propre version. Touche-la pour voir les autres versions (date, auteur), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
+Sous le titre de la chanson, une étiquette dit quelle version tu regardes : « Perso », le nom du groupe, « Officiel », avec « suivie » quand l’espace la suit sans en avoir sa propre version. Quand la chanson a plusieurs versions, la pastille « deux feuilles » s’y ajoute. Touche l’étiquette pour voir les autres versions (date et type), les **Comparer**, ou en afficher une autre : rien n’est enregistré. Dans une liste, la version choisie reste tant que tu navigues dans la liste.
 
 ## Où vont tes modifications
 Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale ». C’est l’espace de la liste ouverte, sinon celui choisi dans la recherche, sinon Perso (avec **Tout** ou **Officiel**).
@@ -404,11 +406,11 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 - **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
 
 ## Copier, suivre, déplacer
-- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** en haut de la recherche et dans le menu d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une adaptation à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
+- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une adaptation à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
 - **Ajouter à Perso / à Chorale** (menu ⋯ d’une chanson officielle ou d’un groupe) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « suivie ». Pour la modifier, enregistre : ta version naît à ce moment-là.
 - **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson suivie. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
 - **Revenir à la version de Chorale** (étiquette de version) : ton adaptation est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ton adaptation est différente.
-- **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs, avec **Ouvrir** pour chaque source accessible.
+- **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs et source de la grille (Ultimate Guitar, autre site, note), avec **Ouvrir** pour chaque source accessible.
 
 ## Listes et chansons disparues
 - Une chanson devenue inaccessible (supprimée, groupe quitté…) reste dans la liste, grisée, avec son titre et la raison. Son menu propose **Retirer de la liste**.
@@ -439,7 +441,7 @@ La réponse (acceptée, en partie, refusée avec un message) s’affiche dans la
 Les réponses arrivent dans un bandeau discret en haut de la recherche, même sans synchroniser ta bibliothèque perso : acceptée, acceptée en partie, refusée (avec le message). Acceptée en entier, ta version perso redevient celle du groupe, sauf si tu l’as modifiée depuis. Le bandeau dit aussi quand tu fais partie d’un nouveau groupe. Touche × pour le fermer.
 
 ## Ce qu’est devenu Mélod’IMT
-Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions). Une sauvegarde complète d’avant le passage est dans Plus › Sauvegardes.
+Au passage à la 5.0, toutes les chansons et les listes de cet appareil sont devenues perso, y compris celles qui venaient de Mélod’IMT. Une chanson qui avait deux versions garde ta version perso ; celle du groupe est dans son historique (menu ⋯ › Versions).
 
 ## Ce qui reste à toi
 Favori, transposition, capo, ma voix et annotations perso ne partent jamais dans un groupe.`
@@ -577,6 +579,35 @@ Si la recherche affiche « Stockage indisponible », le navigateur bloque le sto
 
 ## Revoir la visite guidée
 [[Faire le tour de l’app|tour]]`
+  },
+  {
+    id: 'administration',
+    titre: 'Administration',
+    adm: true, // super admin seulement (aideList)
+    mots: 'administration mode administration administrateur super admin utilisateurs demandes accès accepter refuser retirer catalogue officiel propositions publier restaurer historique contributeurs provenance groupes secours propriétaire supprimer journal quitter hors ligne',
+    corps: `Réservé à l’administrateur de Mélod’Book. Le mode administration change toute l’app : la barre d’onglets montre **Utilisateurs**, **Catalogue**, **Groupes** et **Journal** à la place de Recherche, Listes, Chanson et Plus.
+
+[[Passer en mode administration|msec:admin]]
+
+## Entrer et sortir
+Plus › **Passer en mode administration**. Un bandeau violet en haut de chaque onglet le rappelle ; son bouton **Quitter** ramène sur Plus, en mode normal. Le retour de l’appareil depuis un onglet fait de même. Au prochain démarrage, l’app repart toujours en mode normal.
+
+## Utilisateurs
+Les demandes d’accès en tête (**Accepter**, **Refuser**), puis les comptes acceptés et refusés. **Voir** ouvre un compte : profil, bibliothèque synchronisée et historique, en lecture seule. La pastille « Demandes » passe sur cet onglet tant que le mode est ouvert.
+
+## Catalogue
+La recherche habituelle (mêmes filtres, barre en haut ou en bas selon ton réglage), limitée au catalogue officiel. **Propositions** liste celles des autres comptes, avec leur nombre.
+
+Toucher une chanson l’ouvre par-dessus l’onglet, comme d’habitude : l’éditeur enregistre directement dans le catalogue, et le menu de l’étiquette « Officiel » donne les versions, la provenance et les contributeurs. Menu ⋯ › **Versions** : l’historique en ligne et la restauration, écrite dans le Journal. **‹ Catalogue** dans le bandeau ramène à la liste.
+
+## Groupes
+Tous les groupes, leurs membres et leurs contenus en lecture. En secours seulement : changer le propriétaire ou supprimer un groupe. Depuis une chanson d’un compte ou d’un groupe ouverte en lecture : **Publier au catalogue**.
+
+## Journal
+Les opérations sensibles, des plus récentes aux plus anciennes.
+
+## Hors ligne
+Le Catalogue marche : il est sur l’appareil. Utilisateurs, Groupes et Journal affichent « Disponible en ligne seulement ».`
   }
 ];
 
@@ -715,6 +746,8 @@ const aidePlain = corps =>
     )
     .filter(Boolean);
 const aidePage = id => AIDE.find(p => p.id === id);
+/* chapitres listés : « Administration » seulement pour le super admin (specs 5.5, § 2) */
+const aideList = () => AIDE.filter(p => !p.adm || (typeof isSuperUser === 'function' && isSuperUser()));
 
 /* ---------- recherche dans le guide (titres, mots-clés, texte) ---------- */
 const AIX = new Map();
@@ -733,7 +766,7 @@ function aideIx(p) {
 function aideFind(q) {
   if (!srParse(q).w.length) return null;
   const out = [];
-  for (const p of AIDE) {
+  for (const p of aideList()) {
     const x = aideIx(p),
       k = rankFields(q, x.t, x.a, x.l);
     if (!k.r) continue;
@@ -746,8 +779,8 @@ function aideFind(q) {
 
 /* ---------- page d'un chapitre (sous-page de Plus, ou fenêtre d'aide en contexte) ---------- */
 function aideArticleHTML(p) {
-  const i = AIDE.indexOf(p),
-    nx = AIDE[i + 1];
+  const L = aideList(),
+    nx = L[L.indexOf(p) + 1];
   return `<article class="aid">${aideHTML(p.corps)}</article>
   <div class="aidfoot">${nx ? `<button class="btn acc" data-a="aidego" data-p="${esc(nx.id)}">Page suivante : ${esc(nx.titre)}${ic('right')}</button>` : `<button class="btn" data-a="aidego" data-p="">${ic('book')}Tous les chapitres</button>`}<button class="btn" data-a="aidelink" data-p="${esc(p.id)}">${ic('link')}Lien vers cette page</button></div>`;
 }
@@ -756,7 +789,7 @@ const aideSub = p => {
   return l.length > 96 ? l.slice(0, 95).replace(/\s+\S*$/, '') + '…' : l;
 };
 function aideListHTML() {
-  return `<ol class="aidlist">${AIDE.map(
+  return `<ol class="aidlist">${aideList().map(
     (p, i) =>
       `<li><button class="prow" data-a="aidego" data-p="${esc(p.id)}"><span class="aidn">${i + 1}</span><span class="pt"><b>${esc(p.titre)}</b><small>${esc(aideSub(p))}</small></span>${ic('right')}</button></li>`
   ).join('')}</ol>`;

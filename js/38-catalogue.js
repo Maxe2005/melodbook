@@ -113,17 +113,8 @@ function catListHTML() {
 function catListOpen() {
   if (!isSuperUser()) return;
   closeModal();
-  if (navigator.onLine) {
-    // Administration › Catalogue (CO2b) : la section est retenue, js/40-admin.js la lit au chargement
-    S.admSec = 'cat';
-    if (typeof ADM !== 'undefined') {
-      ADM.sec = 'cat';
-      ADM.lib = null;
-      ADM.cat.open = '';
-    }
-    S.moreSec = 'admin';
-    return show('mset');
-  }
+  // mode administration › Catalogue › Propositions (specs 5.5, § 2.2)
+  if (navigator.onLine || typeof admEnter === 'function') return adminOpen('cat', 'props');
   CATL = true;
   modal(catListHTML());
 }

@@ -1339,7 +1339,7 @@ const missing = s => ({
   key: !String(s.key || '').trim(),
   src: !srcTypeOf(s)
 });
-function badgesHTML(s) {
+function badgesHTML(s, vers) {
   const b = [];
   if (ytId(s.yt))
     b.push(`<span class="bdg v" title="Vidéo YouTube" aria-label="Vidéo YouTube">${ic('play', 1)}</span>`);
@@ -1347,6 +1347,9 @@ function badgesHTML(s) {
     b.push(
       `<span class="bdg k" title="Tonalité de base" aria-label="Tonalité ${esc(s.key)}">${esc(s.key)}</span>`
     );
+  const n = vers ? famVers(s.fam || famOf(s.id)).length : 0;
+  if (n > 1)
+    b.push(`<span class="bdg vv" title="${n} versions" aria-label="${n} versions">${ic('vers')}</span>`);
   const st = srcTypeOf(s);
   if (st)
     b.push(

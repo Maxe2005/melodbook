@@ -201,10 +201,15 @@ const clickOk = async page => {
 
   // ---------- Administration › Catalogue ----------
   await goMore(P, 'admin');
-  ok(await waitFor(P, () => typeof ADM !== 'undefined' && !!$('[data-a=admsec][data-k=cat]')), 'Administration chargée');
-  await P.click('[data-a=admsec][data-k=cat]');
+  ok(await waitFor(P, () => typeof ADM !== 'undefined' && S.adm && !!$('#nav [data-k=cat]')), 'mode administration');
+  await P.click('#nav [data-k=cat]');
   await P.waitForTimeout(300);
-  ok(await P.evaluate(() => /Propositions/.test($('#v-mset').textContent) && /Aucune proposition en attente/.test($('#v-mset').textContent) && !!$('#v-mset [data-a=admcat][data-id=o1]')), 'Catalogue : propositions (aucune) et chansons du catalogue');
+  ok(await P.evaluate(() => !!$('#v-adm .spres [data-id=o1]')), 'Catalogue : chansons du catalogue');
+  await P.click('#admseg [data-k=props]');
+  await P.waitForTimeout(200);
+  ok(await P.evaluate(() => /Aucune proposition en attente/.test($('#v-adm').textContent)), 'Catalogue › Propositions : aucune');
+  await P.click('#admseg [data-k=songs]');
+  await P.click('#admb [data-a=admquit]');
 
   // ---------- Déplacer vers Officiel en masse, depuis une liste ----------
   await P.evaluate(lid => cpOpen({ list: S.lists.get(lid), dest: 'officiel', mode: 'move' }), lid);
@@ -242,33 +247,43 @@ const clickOk = async page => {
   ok(om3 && !om3.up && om3.ctb.some(c => c.n === 'Max' && c.k === 'cree') && !om3.ctb.some(c => c.k === 'adapte'), 'copie officielle : originale, ctb = Max « cree »');
 
   // ---------- versions et restauration ----------
+  // mode administration (AM1) : la chanson s'ouvre dans la vue Chanson, versions et provenance par les menus habituels
   await goMore(P, 'admin');
-  await P.click('[data-a=admsec][data-k=cat]');
+  await P.click('#nav [data-k=cat]');
   await P.waitForTimeout(300);
-  ok(await P.evaluate(() => /Chansons du catalogue \(4\)/.test($('#v-mset').textContent)), 'Catalogue : 4 chansons');
-  await P.fill('#admcatq', 'perso');
-  await P.waitForTimeout(200);
-  ok(await P.evaluate(() => $$('#admcatl [data-a=admcat]').length === 3), 'recherche dans le catalogue');
+  ok(await P.evaluate(() => $$('#v-adm .spres li [data-a=spgo]').length === 4), 'Catalogue : 4 chansons');
+  await P.fill('#admq', 'perso');
+  await P.waitForTimeout(300);
+  ok(await P.evaluate(() => $$('#v-adm .spres li [data-a=spgo]').length === 3), 'recherche dans le catalogue');
   await shot(P, 'ordinateur-catalogue.png');
-  await P.fill('#admcatq', '');
-  await P.click('#v-mset [data-a=admcat][data-id=o1]');
-  ok(await waitFor(P, () => $$('#admvers li').length >= 2), 'versions en ligne de o1');
-  ok(await P.evaluate(() => /Contributeurs/.test($('#v-mset').textContent) && /Famille/.test($('#v-mset').textContent)), 'provenance et contributeurs');
+  await P.fill('#admq', '');
+  await P.waitForTimeout(200);
+  await P.click('#v-adm .spres [data-id=o1]');
+  await P.waitForTimeout(300);
+  ok(await P.evaluate(() => S.view === 'song' && S.cur === 'o1' && S.adm), 'o1 ouverte dans la vue Chanson');
+  await P.evaluate(() => provModal());
+  await P.waitForTimeout(200);
+  ok(await P.evaluate(() => /Contributeurs/.test($('#modal').textContent) && /Famille/.test($('#modal').textContent)), 'provenance et contributeurs');
+  await P.evaluate(() => closeModal());
+  await P.evaluate(() => versionsModal());
+  ok(await waitFor(P, () => Array.isArray(S.vonl) && S.vonl.length >= 2), 'versions en ligne de o1');
   await shot(P, 'ordinateur-catalogue-versions.png');
-  const iOld = await P.evaluate(() => ADM.cat.h.o1.findIndex(v => /o un ancien/.test(v.j)));
-  await P.click(`#admvers [data-a=admcatresto][data-i="${iOld}"]`);
+  const iOld = await P.evaluate(() => S.vonl.findIndex(v => /o un ancien/.test(v.j)));
+  await P.click(`#modal [data-a=vrestc][data-i="${iOld}"]`);
   await P.waitForTimeout(200);
   await clickOk(P);
+  await P.click('#admb [data-a=admback]');
+  await P.waitForTimeout(200);
   await settle(P);
   ok(txt(await onlineSong('groups/officiel/songs/o1')) === 'o un ancien|o un b', 'Restaurer : le catalogue reprend l’ancienne version');
   ok((await docs('log')).some(x => x.k === 'resto' && x.fam === 'o1' && x.by === 'max@test.fr'), 'journal : restauration officielle');
 
   // ---------- Publier au catalogue : bibliothèque de Lucie ----------
-  await P.click('[data-a=admsec][data-k=users]');
+  await P.click('#nav [data-k=users]');
   ok(await waitFor(P, () => !!$('[data-a=admuser][data-uid=u_lu]')), 'Utilisateurs : Lucie');
   await P.click('[data-a=admuser][data-uid=u_lu]');
-  ok(await waitFor(P, () => !!$('#v-mset [data-a=admsong][data-id=l1]')), 'bibliothèque de Lucie en lecture');
-  await P.click('#v-mset [data-a=admsong][data-id=l1]');
+  ok(await waitFor(P, () => !!$('#v-adm [data-a=admsong][data-id=l1]')), 'bibliothèque de Lucie en lecture');
+  await P.click('#v-adm [data-a=admsong][data-id=l1]');
   await P.waitForTimeout(300);
   ok(/La chanson entière entre au catalogue/.test(await P.textContent('#modal')), 'Publier au catalogue : chanson entière');
   await shot(P, 'ordinateur-publier.png');
@@ -281,7 +296,7 @@ const clickOk = async page => {
   ok(ol1 && ol1.fam === 'l1' && txt(ol1) === 'lu un a|lu un b' && ol1.ctb.some(c => c.n === 'Lucie' && c.k === 'cree') && ol1.ctb.some(c => c.n === 'Max' && c.k === 'publie'), 'l1 publiée : Lucie « cree », Max « publie »');
   ok(txt(await onlineSong('users/u_lu/songs/l1')) === 'lu un a|lu un b', 'la version de Lucie n’est pas modifiée');
   // passages choisis : o1 est déjà au catalogue
-  await P.click('#v-mset [data-a=admsong][data-id="o1__me"]');
+  await P.click('#v-adm [data-a=admsong][data-id="o1__me"]');
   await P.waitForTimeout(300);
   ok(/Déjà au catalogue/.test(await P.textContent('#modal')), 'o1 : déjà au catalogue, passages à choisir');
   await P.click('#modal [data-a=admpub]');
@@ -297,11 +312,11 @@ const clickOk = async page => {
   ok(ib.filter(x => x.k === 'cat' && x.by === 'max@test.fr').length === 2, 'Lucie notifiée deux fois (inbox, k: cat)');
 
   // ---------- Publier depuis un groupe ----------
-  await P.click('[data-a=admsec][data-k=groups]');
+  await P.click('#nav [data-k=groups]');
   ok(await waitFor(P, () => !!$('[data-a=admgrp][data-id=grpb]')), 'Groupes : Quartet');
   await P.click('[data-a=admgrp][data-id=grpb]');
-  ok(await waitFor(P, () => !!$('#v-mset [data-a=admsong][data-id=q1]')), 'contenu de Quartet');
-  await P.click('#v-mset [data-a=admsong][data-id=q1]');
+  ok(await waitFor(P, () => !!$('#v-adm [data-a=admsong][data-id=q1]')), 'contenu de Quartet');
+  await P.click('#v-adm [data-a=admsong][data-id=q1]');
   await P.waitForTimeout(300);
   await P.click('#modal [data-a=admpub]');
   ok(await waitFor(P, () => /avec Edith comme créateur/.test($('#modal').textContent)), 'auteur : Edith (dernière à avoir écrit la chanson)');
@@ -313,8 +328,8 @@ const clickOk = async page => {
   const lg = await docs('log');
   ok(lg.filter(x => x.k === 'pub').length === 3, 'journal : trois publications');
 
-  await P.click('[data-a=admsec][data-k=log]');
-  ok(await waitFor(P, () => /Publication au catalogue/.test($('#v-mset').textContent) && /Restauration officielle/.test($('#v-mset').textContent)), 'Journal : publication et restauration');
+  await P.click('#nav [data-k=log]');
+  ok(await waitFor(P, () => /Publication au catalogue/.test($('#v-adm').textContent) && /Restauration officielle/.test($('#v-adm').textContent)), 'Journal : publication et restauration');
   await shot(P, 'ordinateur-journal.png');
 
   // ---------- Lucie reçoit la notification ----------
@@ -324,19 +339,18 @@ const clickOk = async page => {
   ok(await L.evaluate(() => S.songs.has('l1') && spaceOf(S.songs.get('l1')) === 'me'), 'Lucie garde sa chanson perso');
 
   // ---------- autres tailles ----------
-  await P.evaluate(() => {
-    ADM.sec = 'cat';
-    ADM.cat.open = '';
-    rAdmin();
-  });
+  await P.evaluate(() => adminOpen('cat', 'songs'));
   await P.setViewportSize({ width: 390, height: 844 });
   await P.waitForTimeout(300);
   await shot(P, 'telephone-catalogue.png');
-  await P.click('#v-mset [data-a=admcat][data-id=o1]');
-  await waitFor(P, () => $$('#admvers li').length >= 2);
+  await P.click('#v-adm .spres [data-id=o1]');
+  await P.waitForTimeout(300);
+  await P.evaluate(() => versionsModal());
+  await waitFor(P, () => Array.isArray(S.vonl) && S.vonl.length >= 2);
   await shot(P, 'telephone-catalogue-versions.png');
+  await P.evaluate(() => closeModal());
   await P.setViewportSize({ width: 1024, height: 768 });
-  await P.click('#v-mset [data-a=admcatback]');
+  await P.click('#admb [data-a=admback]');
   await P.waitForTimeout(300);
   await shot(P, 'tablette-catalogue.png');
 

@@ -393,7 +393,7 @@ function spUpdate(P) {
         can = !check || !o.sendable || o.sendable(s),
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '';
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s)}${o.space ? verCountTag(s) + (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s)}${o.space ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">à fusionner</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;
@@ -458,11 +458,6 @@ const spaceKeep = s => {
   const r = famVersion(s.fam || famOf(s.id), spaceCur());
   return !!r && r.s === s;
 };
-/* étiquette « 2 versions » d'une ligne de la recherche */
-function verCountTag(s) {
-  const n = famVers(s.fam || famOf(s.id)).length;
-  return n > 1 ? `<span class="tag v2">${n} versions</span>` : '';
-}
 function spaceBarHTML() {
   const L = spaceChoices(),
     c = spaceCur();
@@ -567,6 +562,21 @@ Object.assign(A, {
     else P.o.sel.add(s.id);
     if (P.o.onSel) P.o.onSel();
     P.update();
+  },
+  /* bouton ⋯ de l'en-tête de la recherche (specs 5.5, § 4.1) */
+  shmenu: () => {
+    const q = S.q.trim(),
+      t = [];
+    if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
+    if (isAndroid) {
+      t.push(tile('shug', 'ext', 'Chercher sur Ultimate Guitar dans l’app', 'data-ugapp="1"'));
+      t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar sur le site'));
+    } else t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar'));
+    modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);
+  },
+  shugweb: () => {
+    closeModal();
+    window.open(ugLinks(S.q.trim()).web, '_blank', 'noopener');
   },
   /* bouton + de l'onglet Recherche : Importer | Créer de zéro, et les favoris UG */
   addmenu: () =>

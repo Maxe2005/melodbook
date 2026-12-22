@@ -1,4 +1,4 @@
-/* Plus › Administration (js/40-admin.js, chargé à la demande ; specs 5.0, § 10.3) */
+/* mode administration (js/40-admin.js, chargé à la demande ; specs 5.5, § 2 ; specs 5.0, § 10.3) */
 .adm .admh {
   margin: 18px 0 6px;
   font-size: 15px;
@@ -79,16 +79,6 @@
   max-height: 60vh;
   overflow: auto;
 }
-/* Catalogue (CO2b) */
-.adm .admcatbar {
-  gap: 8px;
-  margin: 4px 0 8px;
-  flex-wrap: wrap;
-}
-.adm .admcatbar input {
-  flex: 1 1 220px;
-  min-width: 0;
-}
 .admpub {
   display: flex;
   flex-wrap: wrap;
@@ -98,26 +88,131 @@
   padding: 10px 0;
   border-top: 1px solid var(--line);
 }
-/* provenance (js/35-copier.js) dans la section : neutralise les .prow, .pk et .pv de la page Plus et de l'import */
-.adm .prov .prow {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  cursor: default;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+
+/* bandeau « Mode administration · Quitter » en haut de chaque onglet (specs 5.5, § 2.1) : violet, distinct de
+   l'accent jaune, en clair comme en sombre */
+#admb {
+  --admbg: light-dark(#ece6ff, #2a2142);
+  --admink: light-dark(#4b2a9e, #cdbcff);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0 0 12px;
+  padding: 2px 4px 2px 12px;
+  border-radius: 10px;
+  background: var(--admbg);
+  color: var(--admink);
+  font-size: 14px;
+  font-weight: 600;
 }
-.adm .prov .prow:hover {
+/* au-dessus de la chanson ou de l'éditeur : leur bandeau collant remonte de 18 px (.stk, css/05-chanson.css) */
+#admb.sub {
+  margin-bottom: 30px;
+}
+#admb[hidden] {
+  display: none;
+}
+#admb .admbt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+#admb .admbt > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#admb .i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#admb button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
   background: none;
+  color: inherit;
+  font: inherit;
 }
-.adm .prov .pk {
-  display: block;
+#admb .admbk {
+  margin-left: -8px;
+  padding-left: 4px;
 }
-.adm .prov .pv {
-  display: block;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
+#admb .admbq {
+  background: var(--bg);
+  color: var(--admink);
+}
+#admb .admbk + .admbt {
+  font-weight: 500;
+  opacity: 0.85;
+}
+@media (hover: hover) {
+  #admb button:hover {
+    background: color-mix(in srgb, var(--admink) 14%, transparent);
+  }
+}
+body.stage #admb {
+  display: none;
+}
+/* onglets en mode administration : l'onglet allumé prend la couleur du bandeau */
+body.adm nav.tabs button.on .i {
+  color: light-dark(#4b2a9e, #cdbcff);
+}
+/* Catalogue : sous-onglets et propositions */
+#v-adm .admsq .segm {
+  margin-top: 0;
+}
+#v-adm .spmode .pbadge,
+#v-adm .admsq .pbadge {
+  margin-left: 4px;
+}
+/* barre de recherche en bas (téléphone) : comme l'onglet Recherche (css/18-filtres.css) */
+html[data-lay='phone'] body.sb #v-adm .spk {
+  display: flex;
+  flex-direction: column;
+}
+html[data-lay='phone'] body.sb #v-adm {
+  padding-bottom: var(--sbh, 60px);
+}
+html[data-lay='phone'] body.sb #v-adm .spbar {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--navh, 60px) + var(--kb, 0px));
+  z-index: 4;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+html[data-lay='phone'] body.sb.sbkb #v-adm .spbar {
+  bottom: var(--kb, 0px);
+}
+html[data-lay='phone'] body.sb #v-adm .spbar > .sppanel {
+  order: 1;
+  margin: 0 0 8px;
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+html[data-lay='phone'] body.sb #v-adm .spbar > .spmode {
+  order: 2;
+}
+html[data-lay='phone'] body.sb #v-adm .spbar > .sppills {
+  order: 3;
+  margin-bottom: 6px;
+}
+html[data-lay='phone'] body.sb #v-adm .spbar > .sprow {
+  order: 4;
+}
+html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   margin: 0;
 }
