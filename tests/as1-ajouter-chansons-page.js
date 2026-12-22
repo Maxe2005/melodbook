@@ -88,6 +88,55 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
       await ctx.close();
     }
   }
+  // Lecteur : bouton grisé, message, page impossible à ouvrir (téléphone) ; Éditeur : page ouverte
+  for (const role of ['r', 'e']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch: true }),
+      page = await ctx.newPage();
+    page.on('pageerror', e => ok(false, 'role ' + role + ' erreur ' + e.message));
+    await page.goto(BASE + 'index.html');
+    await page.waitForFunction(() => typeof S !== 'undefined' && S.songs);
+    await page.waitForTimeout(500);
+    await page.evaluate(role => {
+      LIBS.push('grp1');
+      CL.user = { email: 'me@test.fr' };
+      CL.acc = 'ok';
+      CL.grps.set('grp1', { st: 'in', n: 0, data: { name: 'Chorale', owner: 'x@test.fr', m: { 'me@test.fr': role } } });
+      S.songs.set('s1', normalizeSong({ id: 's1', title: 'Chanson 1', artist: 'A', parts: [{ kind: 'lines', type: 'couplet', lines: [{ k: 'l', text: 'bonjour', ch: [{ p: 0, c: 'Am' }] }] }] }));
+      S.lists.set('l1', { id: 'l1', name: 'Répète', sp: 'grp1', songIds: [], lab: {}, u: 1 });
+      S.curList = 'l1';
+      show('lists');
+      show('list');
+    }, role);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${CAP}/telephone-role-${role}.png` });
+    const dis = await page.getAttribute('[data-a=laddsongs]', 'aria-disabled');
+    await page.click('[data-a=laddsongs]', { force: true });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${CAP}/telephone-role-${role}-clic.png` });
+    const v = await page.evaluate(() => S.view);
+    if (role === 'r') {
+      ok(dis === 'true', 'Lecteur : bouton grisé');
+      ok(v === 'list', 'Lecteur : la page ne s\'ouvre pas');
+      ok(/Lecteur/.test(await page.evaluate(() => document.querySelector('.toast, #toast') ? document.querySelector('.toast, #toast').textContent : '')), 'Lecteur : message affiché');
+      // avance / retour de l'appareil, action directe
+      await page.evaluate(() => A.laddsongs());
+      ok((await page.evaluate(() => S.view)) === 'list', 'Lecteur : action directe refusée');
+      await page.evaluate(() => show('addsongs'));
+      await page.waitForTimeout(200);
+      ok((await page.evaluate(() => S.view)) === 'list', 'Lecteur : la page est refermée si elle est appelée (avance de l\'appareil)');
+    } else {
+      ok(dis !== 'true', 'Éditeur : bouton actif');
+      ok(v === 'addsongs', 'Éditeur : la page s\'ouvre');
+      // passage en Lecteur pendant que la page est ouverte
+      await page.evaluate(() => {
+        CL.grps.get('grp1').data.m['me@test.fr'] = 'r';
+        render();
+      });
+      await page.waitForTimeout(200);
+      ok((await page.evaluate(() => S.view)) === 'list', 'Passage en Lecteur page ouverte : retour à la liste');
+    }
+    await ctx.close();
+  }
   await b.close();
   process.exit(bad ? 1 : 0);
 })();
