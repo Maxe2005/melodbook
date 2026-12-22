@@ -2,7 +2,7 @@
    Mélod’Book — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV = '5.34';
+const APPV = '5.40';
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
@@ -195,6 +195,7 @@ async function saveSong(s) {
   // espace et famille (specs 5.0, § 2) : une chanson créée ici est perso, sa famille se lit sur l'identifiant
   if (!spOk(s.sp)) s.sp = 'me';
   s.fam = famOf(s.id);
+  lgFix(s); // chanson en deux langues : jumelles remises en forme (js/39-langues.js)
   S.songs.set(s.id, s);
   IX.delete(s.id);
   refDrop(s); // une version de l'espace remplace son renvoi (js/35-copier.js)
@@ -294,12 +295,16 @@ const qRank = (q, ...fs) => {
 function ix(s, M = IX) {
   let x = M.get(s.id);
   if (!x) {
+    // chanson en deux langues : titre, artiste et paroles des deux langues (js/39-langues.js)
+    const g = s.lg || {};
     x = {
-      nt: norm(s.title),
-      na: norm(s.artist),
-      t: norm((s.title || '') + ' ' + (s.artist || '')),
+      nt: norm(s.title + (g.t ? ' ' + g.t : '')),
+      na: norm(s.artist + (g.ar ? ' ' + g.ar : '')),
+      t: norm((s.title || '') + ' ' + (s.artist || '') + (g.t ? ' ' + g.t : '') + (g.ar ? ' ' + g.ar : '')),
       l: norm(
-        s.parts.map(p => p.name + ' ' + p.lines.map(l => l.text + ' ' + (l.note || '')).join(' ')).join(' ') +
+        s.parts
+          .map(p => p.name + ' ' + p.lines.map(l => l.text + ' ' + (l.tw ? l.tw.t + ' ' : '') + (l.note || '')).join(' '))
+          .join(' ') +
           ' ' +
           (s.notes || '') +
           ' ' +

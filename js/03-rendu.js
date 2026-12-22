@@ -419,6 +419,7 @@ function modHTML(s, pi, tr) {
   return `<div class="modl">${ic('modu')}<span>Modulation en <b>${esc(show(p.mod))}</b> <span class="sm">(${esc(KEYFR(show(p.mod)))}${d ? `, ${d > 0 ? '+' : ''}${d} demi-ton${Math.abs(d) > 1 ? 's' : ''}` : ''})</span></span></div>`;
 }
 function bodyHTML(s, opt = {}) {
+  s = lgView(s); // chanson en deux langues : la langue choisie (js/39-langues.js)
   const yt = ytId(s.yt);
   return s.parts
     .map(

@@ -43,7 +43,7 @@ const SUPER_UID = 'GeDNGiXphddxGP0eaERwTyDByKn2';
 const isSuperUser = () => !!(CL.user && CL.user.uid === SUPER_UID);
 /* couche personnelle d'une chanson (jamais envoyée dans un groupe) */
 /* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
-const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd'];
+const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd', 'lgv']; // lgv : langue affichée (js/39-langues.js)
 /* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
 const PERSO_UP = PERSO.filter(f => f !== 'opened');
 /* espaces synchronisés : « me », puis les groupes connus (clSetGroups) */
@@ -66,7 +66,7 @@ const inLib = (x, lb, k) =>
 /* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils, jamais envoyés dans un groupe) :
    vue et voix par défaut, couleur de surlignage (hl), couleur par type de partie (pc), artistes favoris
    (favArt). Voir « réglages du compte » plus bas. */
-const ACCT = ['view', 'voice', 'pastOff', 'hl', 'pc', 'favArt'];
+const ACCT = ['view', 'voice', 'pastOff', 'hl', 'pc', 'favArt', 'lgPref'];
 /* structures indexées par espace : { me: …, gid: … } */
 const byLib = f => Object.fromEntries(LIBS.map(lb => [lb, f(lb)]));
 const newRS = () => byLib(() => ({ s: new Map(), l: new Map() }));
@@ -1001,6 +1001,7 @@ function clPersoOf(x) {
   if (x.voice) o.voice = x.voice;
   if (x.gcapo) o.gcapo = x.gcapo;
   if (x.spd) o.spd = x.spd;
+  if (x.lgv) o.lgv = x.lgv;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
   const out = {};
   for (const key of Object.keys(o).sort()) out[key] = o[key];
@@ -1025,6 +1026,8 @@ function clPersoApply(x, p) {
   else delete x.gcapo;
   if (sp >= 1 && sp <= 10) x.spd = sp;
   else delete x.spd;
+  if (lgOk(p.lgv)) x.lgv = p.lgv;
+  else delete x.lgv;
   if (ann.length) x.ann = ann;
   else delete x.ann;
 }
@@ -1052,7 +1055,7 @@ function persoPull(x) {
   x.fav = !!p.fav;
   x.shift = p.shift || 0;
   x.opened = p.opened || 0;
-  for (const f of ['voice', 'ann', 'gcapo', 'spd'])
+  for (const f of ['voice', 'ann', 'gcapo', 'spd', 'lgv'])
     if (p[f] !== undefined) x[f] = clone(p[f]);
     else delete x[f];
   x.fl = autoFl({ ...x, fl: false });
@@ -1599,6 +1602,13 @@ function clPush(lb, k, id, L) {
     : { j: '', u: Math.max(Date.now(), p0 + 1), d: true, p: p0 };
   data.by = (CL.user.email || '').toLowerCase();
   if (lk) data.lk = true;
+  // chanson en deux langues (js/39-langues.js) : bl la protège des versions de l'app qui ne connaissent pas lg
+  // (elles l'effaceraient en l'enregistrant). Les règles exigent bl de qui modifie un document qui a bl: true ;
+  // une ancienne version ne l'écrit pas et se voit refuser l'écriture. bl: false quand la seconde langue part.
+  if (k === 's' && !ref) {
+    if (j.includes('"lg":{')) data.bl = true;
+    else if (r0 && r0.j && r0.j.includes('"lg":{')) data.bl = false;
+  }
   // date du serveur, exigée par les règles : la lecture différentielle (P1) repose sur elle
   data.su = firebase.firestore.FieldValue.serverTimestamp();
   const key = lb + k + id,
@@ -2100,6 +2110,7 @@ function acctClean(o) {
   const out = {};
   if (!o || typeof o !== 'object') return out;
   for (const k of ACCT_TXT) if (typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 60);
+  if (lgOk(o.lgPref)) out.lgPref = o.lgPref; // langue préférée des chansons en deux langues (js/39-langues.js)
   if (acctCol(o.hl, ACCT_PAL.hl)) out.hl = o.hl;
   if (o.pc && typeof o.pc === 'object' && !Array.isArray(o.pc)) {
     const pc = {};
@@ -2135,7 +2146,7 @@ function acctIsV2(j) {
 function acctMerge(mine, base, their, fresh) {
   const out = {},
     get = (o, k) => (k.startsWith('pc.') ? (o.pc || {})[k.slice(3)] : o[k]);
-  for (const k of ['view', 'voice', 'pastOff', 'hl', ...ACCT_PC.map(t => 'pc.' + t)]) {
+  for (const k of ['view', 'voice', 'pastOff', 'hl', 'lgPref', ...ACCT_PC.map(t => 'pc.' + t)]) {
     const v = base && get(mine, k) !== get(base, k) ? get(mine, k) : fresh ? get(their, k) : get(mine, k);
     if (v === undefined) continue;
     if (k.startsWith('pc.')) (out.pc = out.pc || {})[k.slice(3)] = v;

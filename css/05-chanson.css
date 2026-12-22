@@ -611,3 +611,38 @@ body.learn .hint {
   width: 100%;
   box-sizing: border-box;
 }
+/* chanson en deux langues (js/39-langues.js) : pastille « FR · EN » sous le titre, un appui bascule */
+.sh .lgtag {
+  display: inline-block;
+  margin: 6px 0 0;
+}
+.sh .vtag + .lgtag {
+  margin-left: 6px;
+}
+.sh .vtag:has(+ .lgtag) {
+  display: inline-block;
+}
+.lgb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--s1);
+  color: var(--mute);
+  font: 700 12px var(--sans);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.lgb span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+}
+.lgb span.on {
+  background: color-mix(in srgb, #2b8fd9 20%, transparent);
+  color: light-dark(#14548a, #9fd0ff);
+}

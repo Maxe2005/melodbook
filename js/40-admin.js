@@ -992,7 +992,7 @@ const visWhere = L => (L.k === 'u' ? 'Perso ' + visDe(visOwner(L)) : visOwner(L)
 function visCopy(s0, id) {
   const s = clone(strip(s0)),
     ps = { fav: !!s.fav, shift: s.shift || 0, ann: Array.isArray(s.ann) ? s.ann.length : 0 };
-  for (const f of ['fav', 'voice', 'gcapo', 'spd', 'opened']) delete s[f];
+  for (const f of ['fav', 'voice', 'gcapo', 'spd', 'opened', 'lgv']) delete s[f];
   s.shift = 0;
   s.fl = !!s.fl0;
   s.id = id;

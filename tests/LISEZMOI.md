@@ -9,6 +9,7 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   auteur, source dans Provenance (UG, autre lien, note, création originale), pastille de `badgesHTML`, effacement de
   `meta › bk5`. Trois tailles d'écran, captures dans `CAP` (`/tmp/ch1`).
 - `node tests/ag1-aide-retour.js` : retour dans le guide (3 tailles, téléphone Android tactile, 4 façons d'ouvrir une page, bouton de l'app et retour du navigateur) : la liste est à l'écran dès le premier appui, écran d'avant au second ; le retour ferme l'aide en contexte sans changer d'écran.
+- `node tests/l1-deux-langues.js` : L1 (5.40, chansons en deux langues) : modèle et invariants (`lgFix`), format texte aller-retour, report par syllabes, fusion à trois (une modification par langue, sans conflit), pastille « FR · EN » et bascule (ligne du haut gardée, choix retenu au rechargement), recherche (titre et paroles de la seconde langue, pastille, filtre), réglage Langue préférée, garde-fou `bl`. Trois tailles, captures dans `CAP` (`/tmp/l1`).
 - `node tests/ug1-recherche-ug.js` : menu ⋯ de la Recherche, entrées Ultimate Guitar (Android : app, message si elle ne s'ouvre pas, site ; ordinateur : site).
 - `node tests/es1-synchro.js` : synchro avec l'émulateur Firestore (perso, deux groupes de test, renvois
   perso, adaptation, listes par famille, paquets). Lancer d'abord l'émulateur, dans `tests/emulateur` :

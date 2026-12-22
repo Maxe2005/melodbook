@@ -162,7 +162,9 @@ function srExcerptLines(q, texts) {
 /* extrait d'une ligne de paroles d'une chanson (même règle que srExcerptLines) */
 function srExcerpt(q, s) {
   const texts = [];
-  for (const p of s.parts || []) for (const l of p.lines || []) texts.push(l.text || '');
+  // chanson en deux langues : la langue affichée d'abord, puis l'autre (js/39-langues.js)
+  for (const p of lgView(s).parts || []) for (const l of p.lines || []) texts.push(l.text || '');
+  if (s.lg) for (const p of lgView(s, lgSide(s) === 'b' ? 'a' : 'b').parts || []) for (const l of p.lines || []) texts.push(l.text || '');
   return srExcerptLines(q, texts);
 }
 
@@ -179,7 +181,8 @@ const SF_CHIPS = [
   ['key', 'Tonalité', 'Avec tonalité', 'Sans tonalité'],
   ['src', 'Source', 'Avec source', 'Sans source'],
   ['staff', 'Partition', 'Avec partition', 'Sans partition'],
-  ['vx', 'Voix', 'Multi-voix', 'Sans voix']
+  ['vx', 'Voix', 'Multi-voix', 'Sans voix'],
+  ['lng', 'Deux langues', 'Deux langues', 'Une seule langue']
 ];
 const SF_KEYS = SF_CHIPS.map(c => c[0]);
 const SF_DEF = SF_KEYS.slice();
@@ -192,7 +195,8 @@ const SF_HAS = {
   key: s => !!String(s.key || '').trim(),
   src: s => !!srcTypeOf(s),
   staff: s => (s.parts || []).some(p => p.kind === 'staff' && !staffEmpty(p)),
-  vx: s => !!(s.voices && s.voices.length)
+  vx: s => !!(s.voices && s.voices.length),
+  lng: s => !!s.lg
 };
 function sfAdd(chips, has) {
   for (const c of chips)
@@ -338,12 +342,13 @@ function spCompute(P) {
     for (let i = 0; i < chips.length; i++)
       if ((!nb || (nb === 1 && bad === i)) && ok(x.f, i, sfNext(st[i]))) cnt[chips[i]]++;
   }
+  // titre et artiste dans la langue affichée (chansons en deux langues, js/39-langues.js)
   const cmp = (a, b) =>
-      SR_COLL(a.s.title || '', b.s.title || '') || SR_COLL(a.s.artist || '', b.s.artist || ''),
+      SR_COLL(lgTitle(a.s), lgTitle(b.s)) || SR_COLL(lgArtist(a.s), lgArtist(b.s)),
     so = (o.sort && o.sort()) || 'title',
     by =
       so === 'artist'
-        ? (a, b) => SR_COLL(a.s.artist || '', b.s.artist || '') || cmp(a, b)
+        ? (a, b) => SR_COLL(lgArtist(a.s), lgArtist(b.s)) || cmp(a, b)
         : so === 'recent'
           ? (a, b) => (+b.s.updated || 0) - (+a.s.updated || 0) || cmp(a, b)
           : so === 'none'
@@ -440,7 +445,7 @@ function spUpdate(P) {
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '',
         hid = o.key === 'search' ? pastHid : () => false; // pastilles masquées (Plus › Apparence)
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p && !hid('par') ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${!hid('gri') && isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${(k => (k && !hid(k) ? (k === 'txt' ? '<span class="tag tx">texte seul</span>' : '<span class="tag ac">accords seuls</span>') : ''))(hid('txt') && hid('acc') ? '' : songKind(s))}${o.ext || hid('lck') ? '' : grpTag(s)}${o.space && !hid('esp') ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${!o.ext && !hid('cfl') && CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${o.sub ? o.sub(s) : esc(s.artist || 'Artiste inconnu') + (s.shift ? ' · transposée' : '')}</span>${(o.tags && o.tags(s)) || ''}${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space, hid)}</button>${o.after ? o.after(s) : ''}${check || o.ext ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(lgTitle(s) || 'Sans titre')}${x.p && !hid('par') ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${!hid('gri') && isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${(k => (k && !hid(k) ? (k === 'txt' ? '<span class="tag tx">texte seul</span>' : '<span class="tag ac">accords seuls</span>') : ''))(hid('txt') && hid('acc') ? '' : songKind(s))}${o.ext || hid('lck') ? '' : grpTag(s)}${o.space && !hid('esp') ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${!o.ext && !hid('cfl') && CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${o.sub ? o.sub(s) : esc(lgArtist(s) || 'Artiste inconnu') + (s.shift ? ' · transposée' : '')}</span>${(o.tags && o.tags(s)) || ''}${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space, hid)}</button>${o.after ? o.after(s) : ''}${check || o.ext ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;

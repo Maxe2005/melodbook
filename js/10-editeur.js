@@ -1055,6 +1055,10 @@ function applyText() {
   if (r.meta.srcNote) d.srcNote = r.meta.srcNote;
   if (r.meta.voices.length) d.voices = r.meta.voices;
   else delete d.voices;
+  // seconde langue (js/39-langues.js) : {language_2: …} et les lignes « ~en … »
+  if (r.meta.lg) d.lg = r.meta.lg;
+  else delete d.lg;
+  lgFix(d);
   return true;
 }
 function setMode(m) {

@@ -95,8 +95,11 @@ const MFIELDS = {
   src: 'Source',
   srcType: 'Origine',
   srcNote: 'Précision sur la source',
-  notes: 'Notes'
+  notes: 'Notes',
+  lg: 'Seconde langue'
 };
+/* valeur d'un champ en texte (comparateur, conflits) */
+const mfTxt = (f, v) => (f === 'lg' ? lgDesc(v) : String(v ?? ''));
 const jeq = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
 /* corps de la chanson au format texte, sans les métadonnées */
 function songBody(s) {
@@ -120,9 +123,10 @@ function mergeSongs(o, a, b, choices = {}, all = false) {
     else if (o && jeq(va, vo) && !all) song[f] = vb;
     else {
       const id = 'f:' + f;
-      conflicts.push({ id, label: MFIELDS[f], a: [String(va ?? '')], b: [String(vb ?? '')], text: false });
+      conflicts.push({ id, label: MFIELDS[f], a: [mfTxt(f, va)], b: [mfTxt(f, vb)], text: false });
       song[f] = choices[id] === 'b' ? vb : va;
     }
+    if (song[f] === undefined) delete song[f];
   }
   song.fl0 = o && jeq(a.fl0, o.fl0) ? b.fl0 : a.fl0;
   const A = songBody(a),
@@ -138,6 +142,15 @@ function mergeSongs(o, a, b, choices = {}, all = false) {
       if (c.ok) {
         out.push(...c.ok);
         continue;
+      }
+      // chanson en deux langues : une ligne et sa jumelle se suivent ; une modification de chaque côté sur deux
+      // lignes voisines (paroles françaises ici, anglaises là) se fusionne ligne à ligne (js/39-langues.js)
+      if (!all && (a.lg || b.lg)) {
+        const r = lgMergeHunk(c.cf);
+        if (r) {
+          out.push(...r);
+          continue;
+        }
       }
       const id = 't' + n++,
         h = [...out].reverse().find(l => /^## /.test(l)),
@@ -159,6 +172,7 @@ function mergeSongs(o, a, b, choices = {}, all = false) {
   }
   /* voix : celles des deux côtés sont gardées (les identifiants relus en premier) */
   vxMerge(song, a, b, { meta: { voices: song.voices || [] } });
+  lgFix(song); // jumelles relues dans le texte fusionné (js/39-langues.js)
   return { song, conflicts };
 }
 /* listes : nom champ par champ (la plus récente gagne en cas de conflit), chansons fusionnées sans conflit */

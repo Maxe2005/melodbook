@@ -70,7 +70,7 @@ window.addEventListener('scroll', updateMapActive, { passive: true });
 
 /* vidéo YouTube */
 function playAt(t) {
-  const s = cur();
+  const s = lgView(cur()); // seconde langue affichée : sa vidéo, s'il y en a une (js/39-langues.js)
   const id = ytId(s && s.yt);
   if (!id) {
     toast('Ajoute le lien YouTube dans « Modifier »');
