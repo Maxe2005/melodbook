@@ -73,6 +73,12 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   masse depuis une liste (ctb, renvoi perso, liste et favori gardés), Copier vers Officiel, Publier au catalogue depuis la
   bibliothèque d'un compte (chanson entière, puis passages choisis) et depuis un groupe, notifications, journal.
   Captures dans `CAP` (`/tmp/co2b`).
+- `node tests/ol1-lectures.js` : OL1 (specs 5.5, § 6) avec les vraies règles : lectures du démarrage par espace (catalogue de
+  700 chansons, groupes de 300 et 100, perso de 50) en mode « tout sur l'appareil » et « en ligne seulement » (passage,
+  réouverture, 60 changements, nouvel appareil), copie compressée `oc:{lb}`, paquets refaits au-delà de 50 changements et
+  après une copie en masse, Lecteur ajouté à un groupe, compte tout juste approuvé, déconnexion, écran déconnecté (adresse
+  e-mail, « Utiliser l'app sans compte » avec une modification en attente). `MESURE=1` : chiffres seuls. Dure environ
+  3 minutes. Captures dans `CAP` (`/tmp/ol1`).
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).

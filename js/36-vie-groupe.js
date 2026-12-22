@@ -274,6 +274,7 @@ async function grpPurge(g, why) {
     for (const id of Object.keys((M.b[g] && M.b[g][k]) || {})) clBaseSet(g, k, id, null);
   }
   for (const o of [M.b, M.su, M.rx, M.pk, CL.R, CL.rl, CL.gen, CL.ready, CL.unsub]) delete o[g];
+  stoOcDrop(x => x === g); // copie compressée (js/32-stockage.js)
   for (const k of [...CL.cfl.keys()]) if (CL.cfl.get(k).lb === g) CL.cfl.delete(k);
   M.gl = (M.gl || []).filter(x => x !== g);
   clSaveMeta();

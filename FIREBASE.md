@@ -277,6 +277,8 @@ Firestore › Règles › Publier. Recharger ensuite l'app sur chaque appareil.
   navigateur ne sait pas compresser, et 800 Ko au plus. Il garde aussi les pierres tombales de moins de 90 jours.
 - **Qui les refait :** un appareil connecté et à jour, au plus une fois par jour, si les paquets ont plus d'un
   jour et que des chansons ont changé depuis. Une transaction évite que deux appareils les refassent ensemble.
+  Depuis la 5.5 (OL1), aussi dès que plus de 50 documents ont changé depuis le dernier paquet, et tout de suite
+  après une écriture en masse (voir « Stockage » ci-dessous).
 - **Règles :** lisibles par le propriétaire (perso) ou les membres (groupe) ; écrits seulement avec
   `su = request.time` et une taille bornée. Tant que les règles ne sont pas publiées, l'app ne peut ni les
   lire ni les écrire : elle fait la lecture complète habituelle, sans erreur.
@@ -284,6 +286,41 @@ Firestore › Règles › Publier. Recharger ensuite l'app sur chaque appareil.
   Firestore › Règles › Publier. Rien ne casse si la publication attend : seuls les paquets restent inutilisés.
 - **Si un paquet semble faux :** Plus › À propos › Détails techniques › « Tout relire » relit tout, sans les
   paquets. On peut aussi effacer la collection `packs` dans la console : elle sera refaite le lendemain.
+
+### Stockage : mode « en ligne seulement » (5.5, OL1, specs 5.5 § 6.1)
+
+- **Constat en 5.4 :** un espace lu en ligne (perso en mode « En ligne seulement », groupes, catalogue quand il
+  n'est pas gardé sur l'appareil) ne gardait ni date serveur ni copie : chaque ouverture relisait ses paquets,
+  puis tous les documents écrits depuis le dernier paquet (refait une fois par jour au plus).
+- **Copie compressée :** l'appareil garde, pour chaque espace lu en ligne, un seul enregistrement IndexedDB
+  `meta › oc:{espace}` = `{ v, uid, su, w, z }` (gzip du format des paquets, avec la date serveur `su`). Il est
+  écrit après une lecture qui a changé quelque chose (au plus une fois par minute, tout de suite quand l'app
+  passe en arrière-plan). À l'ouverture, l'app le relit puis ne demande que `su >= w` : une réouverture sans
+  changement coûte 2 lectures par espace (chansons, listes), plus le document du groupe. Les chansons restent
+  hors de la base `songs` de l'appareil. La copie est effacée par « Se déconnecter », par un changement de
+  compte, par le passage en mode « Tout sur l'appareil » et quand l'espace est quitté ; ignorée au-delà de
+  60 jours. Sa taille est dans Plus › Compte et groupes › Données sur cet appareil (environ 60 Ko pour
+  1 150 chansons de test).
+- **Paquets plus frais :** un appareil qui peut écrire dans l'espace compte les documents changés qu'il reçoit
+  (`meta › cloud › pkn`) ; au-delà de 50, il vérifie les paquets et les refait, même s'ils ont moins d'un jour.
+  Après une copie ou un déplacement de plusieurs chansons (dont Déplacer vers Officiel) ou une publication au
+  catalogue, l'appareil qui écrit les refait dès que tout est envoyé (`pkAfter`).
+- **Écoutes secondaires :** propositions et boîte de réception sont relues à chaque ouverture, mais ces
+  collections se vident une fois traitées (quelques lectures au plus) ; les versions en ligne ne sont lues
+  qu'à la demande (20 au plus). Aucune écoute n'est rouverte au retour d'un onglet en arrière-plan.
+- **Mesures** (émulateur, `tests/ol1-lectures.js` : catalogue de 700 chansons, groupes de 300 et 100, perso de
+  50, paquets à jour ; lectures du démarrage, toutes écoutes comprises) :
+
+  | Ouverture | 5.4 | 5.5 |
+  |---|---|---|
+  | En ligne seulement, réouverture sans changement | 23 (4 par espace) | 15 (2 par espace) |
+  | En ligne seulement, réouverture après 60 changements dans un groupe | 82, puis 82 à chaque réouverture jusqu'au lendemain | 74 une fois, puis 15 |
+  | Nouvel appareil après ces 60 changements | 82 | 23 (paquets refaits au-delà de 50 changements) |
+  | Lecteur ajouté à un groupe juste après une copie de 100 chansons | 174 | 15 |
+  | Tout sur l'appareil, réouverture sans changement | 15 | 15 |
+  | Compte approuvé qui reçoit le catalogue de 700 chansons | 4 (catalogue) | 4 |
+
+- **Aucune règle ne change.**
 
 ### Réglages du compte (4.07, specs 4.2 § 1.5 et 10.5, à publier avec les règles)
 

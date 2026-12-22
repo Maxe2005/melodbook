@@ -122,13 +122,15 @@ const CL = {
   t: 0,
   // compteur de la session (P5) : lectures et écritures Firestore, estimées comme Firestore les facture ;
   // open : lectures du démarrage (jusqu'à la première réponse de toutes les écoutes)
-  ops: { r: 0, w: 0, open: -1 }
+  ops: { r: 0, w: 0, open: -1, by: {}, ob: null }
 };
 /* compte r lectures et w écritures (P5), affichées dans Plus › À propos › Détails techniques */
 let clOpsT = 0;
-function clCount(r, w) {
+function clCount(r, w, lb) {
   CL.ops.r += r || 0;
   CL.ops.w += w || 0;
+  // lectures par espace (OL1) : chansons, listes, paquets et document du groupe ; le reste sous « autre »
+  if (r) CL.ops.by[lb || 'autre'] = (CL.ops.by[lb || 'autre'] || 0) + r;
   clearTimeout(clOpsT);
   clOpsT = setTimeout(() => {
     const e = $('#clops');
@@ -137,16 +139,17 @@ function clCount(r, w) {
 }
 /* lectures facturées par une réponse du serveur à une écoute : un document par changement reçu, et au
    moins une lecture pour une requête, même vide */
-function clCountSnap(snap, first) {
+function clCountSnap(snap, first, lb) {
   if (snap.metadata.fromCache) return;
   let n = 0;
   for (const ch of snap.docChanges()) if (ch.type !== 'removed' && !ch.doc.metadata.hasPendingWrites) n++;
-  clCount(first ? Math.max(1, n) : n, 0);
+  clCount(first ? Math.max(1, n) : n, 0, lb);
 }
 /* le démarrage est fini quand toutes les écoutes ont répondu : on note ses lectures une fois */
 function clOpenDone() {
   if (CL.ops.open >= 0 || !clAllReady()) return;
   CL.ops.open = CL.ops.r;
+  CL.ops.ob = { ...CL.ops.by };
   stoOpened();
 }
 /* toutes les écoutes ont répondu : « me », et chaque groupe dont on est membre (état connu pour les autres) */
@@ -176,7 +179,13 @@ function clEnsure(lb) {
 }
 function clOpsHTML() {
   const o = CL.ops;
-  return `<li>Lectures depuis l’ouverture de l’app : <b>${o.r}</b>${o.open >= 0 ? ` (dont ${o.open} au démarrage)` : ''}</li><li>Écritures : <b>${o.w}</b></li>`;
+  // lectures du démarrage par espace (OL1)
+  const by = o.ob
+    ? Object.entries(o.ob)
+        .map(([lb, n]) => `${lb === 'autre' ? 'compte et groupes' : spName(lb)} ${n}`)
+        .join(', ')
+    : '';
+  return `<li>Lectures depuis l’ouverture de l’app : <b>${o.r}</b>${o.open >= 0 ? ` (dont ${o.open} au démarrage${by ? ' : ' + esc(by) : ''})` : ''}</li><li>Écritures : <b>${o.w}</b></li>`;
 }
 
 function loadScript([src, sri]) {
@@ -241,7 +250,7 @@ async function cloudBoot() {
   if ((CL.meta.gl && CL.meta.gl.length) || offWanted()) clSetGroups(CL.meta.gl || []);
   await psBoot(); // effacement de la copie en ligne interrompu (js/37-compte.js)
   // stockage mixte (js/32-stockage.js) : espaces lus en ligne relus en entier, bases reprises de la file
-  if (DB.mix) stoBootMeta();
+  if (DB.mix) await stoBootMeta();
   if (CL.meta.on) {
     clState('load');
     cloudInit();
@@ -388,7 +397,7 @@ async function clListen(lb) {
       q.onSnapshot(
         { includeMetadataChanges: true },
         snap => {
-          clCountSnap(snap, !got);
+          clCountSnap(snap, !got, lb);
           if (!snap.metadata.fromCache) got = true;
           clSnap(lb, k, snap);
         },
@@ -418,6 +427,7 @@ function cloudUser(u) {
   }
   if (CL.meta.uid !== u.uid) {
     // autre compte : on oublie tout ce qu'on savait de l'en-ligne
+    stoOcDrop();
     for (const lb of Object.keys(CL.meta.rx))
       for (const k of ['s', 'l'])
         for (const [id, o] of Object.entries(CL.meta.rx[lb][k]))
@@ -724,7 +734,7 @@ function clWatchGroup(gid) {
       .doc(gid)
       .onSnapshot(
         d => {
-          if (!d.metadata.fromCache && !d.metadata.hasPendingWrites) clCount(1, 0);
+          if (!d.metadata.fromCache && !d.metadata.hasPendingWrites) clCount(1, 0, gid);
           if (d.metadata.fromCache && !d.exists) return; // pas encore de réponse du serveur
           const g = CL.grps.get(gid);
           if (!g) return;
@@ -856,7 +866,16 @@ function clSnap(lb, k, snap) {
     }
     // après une lecture complète sans aucune date su (documents d'avant la 4.05) : [0, 0], la suite sera
     // différentielle (toute écriture pose su)
-    if (!snap.metadata.fromCache) CL.meta.su[lb][k] = w || [0, 0];
+    if (!snap.metadata.fromCache) {
+      const w0 = CL.meta.su[lb][k];
+      // première réponse d'une lecture différentielle : ce qui a changé depuis la dernière ouverture (le
+      // dernier document déjà vu revient toujours : il ne compte pas)
+      if (w0 && !CL.ready[lb][k] && ids.length > 1) pkCount(lb, ids.length - 1);
+      CL.meta.su[lb][k] = w || [0, 0];
+      // copie compressée d'un espace lu en ligne (js/32-stockage.js) : à réécrire si quelque chose a changé
+      if (DB.mix && (!w0 || pkLater(CL.meta.su[lb][k], w0) || chs.some(ch => ch.type === 'removed')))
+        STO.oc.dirty.add(lb);
+    }
   }
   if (snap.metadata.fromCache) {
     if (!CL.ready[lb][k]) return clState('offline');
@@ -867,6 +886,9 @@ function clSnap(lb, k, snap) {
   if (lb !== 'me' && CL.grps.get(lb)) CL.grps.get(lb).n = 0;
   const first = !CL.ready[lb][k];
   CL.ready[lb][k] = true;
+  if (!snap.metadata.fromCache && CL.ready[lb].s && CL.ready[lb].l) stoOcSoon(lb);
+  // documents changés reçus depuis la dernière vérification des paquets (specs 5.5, § 6.1 point 3)
+  if (!snap.metadata.fromCache && ids.length && !first) pkCount(lb, ids.length);
   clOpenDone();
   if (first) setTimeout(clPurge, 20000);
   if (first && CL.ready[lb].s && CL.ready[lb].l) setTimeout(() => clPackCheck(lb), 30000);
@@ -1705,14 +1727,54 @@ async function clPurge() {
    Le JSON vaut { v: 1, e: [[id, u, j, by, lk?], …] } : j vaut 0 pour une pierre tombale (gardée, pour qu'un
    appareil qui a encore la chanson la supprime aussi). Un jeu s'écrit d'un bloc, dans une transaction.
    Reconstruction : un appareil connecté et à jour vérifie au plus une fois par jour ; il reconstruit les paquets
-   d'une collection s'ils ont plus d'un jour et que des documents ont changé depuis. La transaction relit le
+   d'une collection s'ils ont plus d'un jour et que des documents ont changé depuis. Specs 5.5 (§ 6.1) : il
+   vérifie aussi dès qu'il a reçu plus de PK_CHG documents changés (meta › cloud › pkn), et refait alors les
+   paquets même s'ils ont moins d'un jour ; après une écriture en masse (copie ou déplacement de plusieurs
+   chansons, publication), l'appareil qui écrit les refait tout de suite (pkAfter). La transaction relit le
    premier paquet : si un autre appareil vient de le refaire, elle s'arrête. Un paquet absent, illisible ou
    incomplet ne gêne rien : la collection est relue en entier, comme avant. */
 const PK_V = 1,
   PK_MAX = 800000, // octets gardés par paquet (un document Firestore : 1 Mo au plus)
   PK_N = 1000, // entrées par paquet au plus (une chanson commune n'y est qu'un court renvoi)
   PK_GZ = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+const PK_CHG = 50; // documents changés depuis le dernier paquet au-delà desquels on le refait (mesure OL1)
 const pkCol = lb => clRoot(lb).collection('packs');
+/* n documents changés reçus dans lb : au-delà de PK_CHG, une vérification des paquets est lancée */
+function pkCount(lb, n) {
+  const M = CL.meta;
+  if (!M.pkn || typeof M.pkn !== 'object') M.pkn = {};
+  M.pkn[lb] = (+M.pkn[lb] || 0) + n;
+  if (M.pkn[lb] > PK_CHG && spCanWrite(lb) && !(CL.pkt && CL.pkt[lb])) {
+    CL.pkt = CL.pkt || {};
+    CL.pkt[lb] = setTimeout(() => {
+      delete CL.pkt[lb];
+      clPackCheck(lb);
+    }, 30000);
+  }
+}
+/* après une écriture en masse dans les espaces lbs : dès que tout est envoyé et revenu du serveur, l'appareil
+   refait leurs paquets (specs 5.5, § 6.1 point 6), sans attendre le lendemain */
+function pkAfter(lbs) {
+  CL.pkf = CL.pkf || new Set();
+  for (const lb of lbs) if (LIBS.includes(lb) && spCanWrite(lb)) CL.pkf.add(lb);
+  if (!CL.pkf.size || CL.pkfT) return;
+  const t0 = Date.now();
+  let calm = 0;
+  const tick = async () => {
+    CL.pkfT = 0;
+    if (!CL.user || Date.now() - t0 > 180000) return CL.pkf.clear();
+    // comparaison finie et rien en cours d'envoi depuis deux secondes : les écoutes ont reçu les documents écrits
+    await CL.chain;
+    calm = CL.fly.size ? 0 : calm + 1;
+    if (calm >= 2)
+      for (const lb of [...CL.pkf]) {
+        await clPackCheck(lb, true);
+        CL.pkf.delete(lb);
+      }
+    if (CL.pkf.size) CL.pkfT = setTimeout(tick, 1000);
+  };
+  CL.pkfT = setTimeout(tick, 1000);
+}
 async function pkZip(s) {
   const st = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Uint8Array(await new Response(st).arrayBuffer());
@@ -1734,7 +1796,7 @@ async function clPackLoad(lb, gen) {
   let docs;
   try {
     const q = await pkCol(lb).get({ source: 'server' });
-    clCount(Math.max(1, q.size), 0);
+    clCount(Math.max(1, q.size), 0, lb);
     docs = q.docs;
   } catch (e) {
     console.warn('paquets illisibles : lecture complète', lb, e && e.code);
@@ -1824,8 +1886,10 @@ async function clPackCheck(lb, force) {
   if (!CL.user || !CL.ready[lb] || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
     return;
   if (!spCanWrite(lb)) return; // un Lecteur ne refait pas les paquets du groupe (les règles le refusent)
-  if (!force && now - (CL.meta.pk[lb] || 0) < DAY) return;
+  const chg = (CL.meta.pkn && +CL.meta.pkn[lb]) || 0;
+  if (!force && now - (CL.meta.pk[lb] || 0) < DAY && chg <= PK_CHG) return;
   CL.meta.pk[lb] = now;
+  if (CL.meta.pkn) CL.meta.pkn[lb] = 0;
   clSaveMeta();
   const uid = CL.user.uid,
     col = pkCol(lb),
@@ -1839,8 +1903,15 @@ async function clPackCheck(lb, force) {
       const w = CL.meta.su[lb][k];
       if (!w) return false;
       if (!old[k] || old[k].v !== PK_V) return true;
-      const at = old[k].su && old[k].su.toMillis ? old[k].su.toMillis() : 0;
-      return (force || now - at > DAY) && pkLater(w, pkTs(old[k].w));
+      const at = old[k].su && old[k].su.toMillis ? old[k].su.toMillis() : 0,
+        ow = pkTs(old[k].w);
+      if (!pkLater(w, ow)) return false;
+      if (force || now - at > DAY || chg > PK_CHG) return true;
+      // documents modifiés depuis le paquet (date de l'appareil qui les a écrits : une estimation)
+      const t = ow[0] * 1000;
+      let n = 0;
+      for (const r of CL.R[lb][k].values()) if (r.u > t && ++n > PK_CHG) return true;
+      return false;
     });
     if (!ks.length) return;
     // la copie en ligne connue, telle qu'elle est maintenant (sans pierre tombale de plus de 90 jours)
@@ -2218,7 +2289,7 @@ function cloudCardHTML() {
   if (!CL.user) {
     if (!CL.auth) cloudInit().then(clRefresh);
     const busy = !CL.auth && CL.st !== 'err';
-    return `${h}<p class="sm">Connecte-toi pour rejoindre tes groupes et, si tu le souhaites, retrouver ta bibliothèque perso sur tous tes appareils. Tes chansons restent aussi sur cet appareil et l’app marche toujours sans réseau.</p>${CL.st === 'err' ? `<p class="err">Problème : ${esc(CL.err)}</p>` : ''}<div class="row" style="margin-top:10px"><button class="btn acc" data-a="clin"${busy ? ' disabled' : ''}>${busy ? 'Chargement…' : 'Se connecter avec Google'}</button><button class="btn" data-a="lkask"${busy ? ' disabled' : ''}>${ic('link')}Recevoir un lien par e-mail</button></div></div>`;
+    return `${h}<p class="sm">Connecte-toi pour rejoindre tes groupes et, si tu le souhaites, retrouver ta bibliothèque perso sur tous tes appareils. Tes chansons restent aussi sur cet appareil et l’app marche toujours sans réseau.</p>${CL.st === 'err' ? `<p class="err">Problème : ${esc(CL.err)}</p>` : ''}<div class="row" style="margin-top:10px"><button class="btn acc" data-a="clin"${busy ? ' disabled' : ''}>${busy ? 'Chargement…' : 'Se connecter avec Google'}</button><button class="btn" data-a="lkask"${busy ? ' disabled' : ''}>${ic('link')}Utiliser une adresse e-mail</button></div></div>`;
   }
   // accès pas encore accordé (specs 5.0, § 9.1) : l'app reste locale
   if (CL.acc === 'wait' || CL.acc === 'no')

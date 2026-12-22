@@ -156,7 +156,7 @@ const pwIn = (page, k) =>
   errs.push(tel);
   await addPerso(tel, 'perso1', 'Ma chanson perso');
   await goMore(tel, 'compte');
-  ok(await waitFor(tel, () => !!document.querySelector('[data-a="lkask"]:not([disabled])')), 'bouton « Recevoir un lien par e-mail »');
+  ok(await waitFor(tel, () => !!document.querySelector('[data-a="lkask"]:not([disabled])')), 'bouton « Utiliser une adresse e-mail »');
   await shot(tel, 'telephone-connexion.png');
   await tel.click('[data-a="lkask"]');
   await tel.fill('#lkmail', 'ann@test.fr');

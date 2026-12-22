@@ -861,6 +861,7 @@ async function admPubDone(L, n, au, whole) {
       console.warn('notification', e && e.code);
     }
   }
+  pkAfter(['officiel']); // paquets du catalogue refaits tout de suite (specs 5.5, § 6.1)
   await logAdd('pub', {
     fam: n.fam,
     n: t,

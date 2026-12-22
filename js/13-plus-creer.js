@@ -574,8 +574,8 @@ function storeLine() {
       (STO.pend.size ? ' · ' + plural(STO.pend.size, 'modification') + ' en attente' : '')
     );
   return STORE_MO == null
-    ? 'Données complètes sur ' + DEVICE
-    : 'Données complètes sur ' + DEVICE + ' · ' + STORE_MO.toFixed(1).replace('.', ',') + ' Mo';
+    ? 'Tout sur ' + DEVICE
+    : 'Tout sur ' + DEVICE + ' · ' + STORE_MO.toFixed(1).replace('.', ',') + ' Mo';
 }
 function storeMeasure() {
   try {
