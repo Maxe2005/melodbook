@@ -93,7 +93,7 @@ Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour l
 Colle le lien d’une page UG (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur UG
-Quand une recherche donne moins de 5 chansons, une carte « Chercher sur Ultimate Guitar » apparaît en fin de liste : **UG web** cherche ce que tu as tapé sur le site d’UG. Sur Android, **App UG** ouvre l’app UG et copie ta recherche pour que tu la colles dedans.
+Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : dans l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’UG ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans.
 
 ## Créer de zéro
 Le bouton **+** › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
@@ -404,7 +404,7 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 - **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
 
 ## Copier, suivre, déplacer
-- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** en haut de la recherche et dans le menu d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une adaptation à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
+- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une adaptation à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
 - **Ajouter à Perso / à Chorale** (menu ⋯ d’une chanson officielle ou d’un groupe) : tu **suis** la version, sans la copier. Elle avance toute seule et l’étiquette dit « suivie ». Pour la modifier, enregistre : ta version naît à ce moment-là.
 - **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson suivie. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
 - **Revenir à la version de Chorale** (étiquette de version) : ton adaptation est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ton adaptation est différente.

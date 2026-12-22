@@ -1,11 +1,4 @@
 /* copier, suivre, déplacer, provenance (specs 5.0, § 6 ; AD2) */
-.cpent {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 4px;
-  min-height: 40px;
-}
 .cpd {
   margin-bottom: 8px;
 }

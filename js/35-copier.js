@@ -339,12 +339,6 @@ async function cpBoot() {
 }
 
 /* ---------- menu ⋯ de la chanson : Copier vers…, Ajouter à… (suivre) ---------- */
-/* lien en haut de la recherche : plusieurs chansons à la fois (seulement s'il y a un autre espace où écrire) */
-function cpEntryHTML() {
-  return S.songs.size && cpDests().length > 1
-    ? `<button class="lnk cpent" data-a="cpbulk">${ic('copy')}Copier ou déplacer plusieurs chansons…</button>`
-    : '';
-}
 function cpTiles(s) {
   if (!s || s._demo) return [];
   const t = [],

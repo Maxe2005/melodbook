@@ -80,12 +80,13 @@ $('#ipb').innerHTML = ic('clip') + 'Coller';
 $('#ifb').innerHTML = ic('file') + 'Ouvrir un fichier';
 $('#isv').innerHTML = ic('check') + 'Enregistrer la chanson';
 $('#addb').innerHTML = ic('plus');
+$('#shmore').innerHTML = ic('dots');
 let SP = null;
-/* carte « Chercher sur UG » : une recherche tapée et moins de 5 résultats */
-function ugCardHTML(raw, n) {
-  if (!raw || n >= 5) return '';
+/* carte « Chercher sur UG » (specs 5.5, § 4.2) : toujours en fin de liste dès qu'une recherche est tapée */
+function ugCardHTML(raw) {
+  if (!raw) return '';
   const { web } = ugLinks(raw);
-  return `<div class="ugcard"><p>Pas ce que tu cherches ? Chercher « ${esc(raw)} » sur Ultimate Guitar</p><div class="row">${isAndroid ? `<a class="btn acc" href="#" data-ugapp="1">${ic('ext')}App UG</a>` : ''}<a class="btn${isAndroid ? '' : ' acc'}" href="${esc(web)}" target="_blank" rel="noopener">${ic('search')}UG web</a></div>${isAndroid ? '<p class="sm">« App UG » ouvre l’app et copie ta recherche pour la coller dans la sienne.</p>' : ''}</div>`;
+  return `<div class="ugcard"><p>Pas ce que tu cherches ? Chercher « ${esc(raw)} » sur Ultimate Guitar</p><div class="row">${isAndroid ? `<a class="btn acc" href="#" data-ugapp="1">${ic('ext')}Ouvrir l’app Ultimate Guitar</a>` : ''}<a class="btn${isAndroid ? '' : ' acc'}" href="${esc(web)}" target="_blank" rel="noopener">${ic('search')}Chercher sur le site</a></div>${isAndroid ? '<p class="sm">« Ouvrir l’app Ultimate Guitar » ouvre l’app et copie ta recherche pour la coller dans la sienne.</p>' : ''}</div>`;
 }
 function searchPicker() {
   if (SP) return SP;
@@ -127,16 +128,16 @@ function searchPicker() {
     onClear: () => (S.artist = null),
     head: P => {
       if (S.artist !== null) return '';
-      if (P.q.trim()) return cpEntryHTML();
+      if (P.q.trim()) return '';
       const rec = S.hist
         .map(h => S.songs.get(h.id))
         .filter(Boolean)
         .slice(0, 10);
-      return cpEntryHTML() + (rec.length
+      return rec.length
         ? `<p class="sm" style="margin-top:8px">Récemment ouvertes</p><div class="recent">${rec.map(s => `<button data-a="open" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><small>${esc(s.artist || '—')}</small></button>`).join('')}</div>`
-        : '');
+        : '';
     },
-    tail: P => ugCardHTML(P.q.trim(), P.rows.length),
+    tail: P => ugCardHTML(P.q.trim()),
     empty: () =>
       S.songs.size
         ? ''
