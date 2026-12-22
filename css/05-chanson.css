@@ -646,3 +646,80 @@ body.learn .hint {
   background: color-mix(in srgb, #2b8fd9 20%, transparent);
   color: light-dark(#14548a, #9fd0ff);
 }
+/* fenêtre « Ajouter une langue » (js/39-langues.js, L2) */
+.lgadd textarea {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.lgsec {
+  margin-top: 14px;
+  padding: 8px 10px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.lgsec.bad {
+  border-color: #d9822b;
+  background: color-mix(in srgb, #d9822b 7%, transparent);
+}
+.lgsec h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.lgsec h4 small {
+  font-weight: 400;
+  color: var(--mute);
+  margin-left: 6px;
+}
+.lgrow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.lgrow.ex .lgl,
+.lgrow.mi .lgr {
+  color: #b5650f;
+}
+.lgrow .cl {
+  font-size: 15px;
+}
+.lgin {
+  width: 100%;
+  min-width: 0;
+}
+.lgpv {
+  margin-top: 2px;
+}
+.lgrv {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b5650f;
+}
+.lgtools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  font-size: 13px;
+}
+.lgtools .i {
+  width: 13px;
+  height: 13px;
+}
+.lgfoot {
+  margin-top: 14px;
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding-top: 8px;
+}
+@media (max-width: 640px) {
+  .lgrow {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+#modal .card:has(.lgmap) {
+  max-width: 920px;
+}

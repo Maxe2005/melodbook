@@ -354,3 +354,340 @@ function lgMergeHunk(cf) {
   }
   return out;
 }
+
+/* ---------- Ajouter une langue par collage (§ 5, étape L2) ----------
+   Fenêtre en deux temps : langues, titre et paroles collées, puis aperçu côte à côte partie par partie (la ligne
+   de la chanson à gauche, la ligne collée à droite avec ses accords placés). La chanson n'est modifiée qu'à
+   l'enregistrement, par l'éditeur (cible d'enregistrement habituelle : adaptation, Lecteur, verrou). */
+let LGA = null;
+/* lignes de paroles d'une partie (indices) : ce sont elles qui reçoivent une traduction */
+const lgSlots = p =>
+  p.kind === 'staff'
+    ? []
+    : (p.lines || [])
+        .map((l, i) => (l.k === 'l' && String(l.text || '').trim() ? i : -1))
+        .filter(i => i >= 0);
+/* texte collé → blocs { h: { name, type } | null, lines: [{ t, c: [{p, c}] | null }] } */
+function lgPasteParse(raw) {
+  const blocks = [];
+  let cur = null,
+    pend = null;
+  for (const l0 of String(raw || '')
+    .replace(/\r/g, '')
+    .replace(/\t/g, '    ')
+    .split('\n')) {
+    const l = l0.replace(/\s+$/, ''),
+      tr = l.trim();
+    let m,
+      h = null;
+    if (!tr) {
+      if (cur && cur.lines.length) cur = null;
+      pend = null;
+      continue;
+    }
+    if (/^\{.*\}$/.test(tr) || /^(>|%%|~[a-z]{2,3}\b|&)/.test(tr) || /^\|/.test(tr)) continue;
+    if ((m = tr.match(/^##\s*(.+?)(?:\s+[x×]\d+)?(?:\s+@.*)?$/)))
+      h = { name: m[1].slice(0, 40), type: guessType(m[1]) };
+    else {
+      const sh = secHead(tr);
+      if (sh) h = { name: sh.name, type: sh.type };
+    }
+    if (h) {
+      cur = { h, lines: [] };
+      blocks.push(cur);
+      pend = null;
+      continue;
+    }
+    if (!/\[/.test(l) && isChordLine(l)) {
+      pend = { at: l, c: chordsAt(l) };
+      continue;
+    }
+    let t, c;
+    if (/\[[^\]]*\]/.test(l)) {
+      const r = lgParseChords(l);
+      t = r.text;
+      c = r.ch;
+    } else {
+      t = l;
+      c = pend ? pend.c : null;
+    }
+    pend = null;
+    const lead = t.length - t.trimStart().length;
+    t = t.trim();
+    if (c) c = c.map(x => ({ p: Math.max(0, Math.min(t.length, x.p - lead)), c: x.c }));
+    if (!cur) {
+      cur = { h: null, lines: [] };
+      blocks.push(cur);
+    }
+    cur.lines.push({ t: t.slice(0, 500), c: c && c.length ? c : null });
+  }
+  return blocks.filter(b => b.lines.length);
+}
+/* blocs → parties de la chanson : par type et rang si le texte a des en-têtes, sinon dans l'ordre. Un bloc
+   répété à l'identique juste après une partie à reprises (×2) n'est pris qu'une fois. */
+function lgPasteMatch(s, blocks) {
+  const tp = s.parts.map((p, pi) => ({ pi, n: lgSlots(p).length })).filter(x => x.n),
+    P = {};
+  for (const x of tp) P[x.pi] = [];
+  if (!tp.length) return P;
+  let j = 0,
+    prev = null,
+    prevPi = -1;
+  for (const b of blocks) {
+    const sig = b.lines.map(x => x.t).join('\n');
+    if (prev === sig && prevPi >= 0 && s.parts[prevPi].rep > 1) continue;
+    if (b.h) {
+      const k = tp.findIndex((x, i) => i >= j && s.parts[x.pi].type === b.h.type);
+      if (k >= 0) j = k;
+    }
+    const tgt = tp[Math.min(j, tp.length - 1)];
+    P[tgt.pi].push(...b.lines.map(x => ({ ...x })));
+    prev = sig;
+    prevPi = tgt.pi;
+    j++;
+  }
+  return P;
+}
+/* mêmes accords (ou les mêmes transposés) ? */
+function lgSameChords(a, b) {
+  if (a.length !== b.length) return false;
+  for (let k = 0; k < 12; k++)
+    if (a.every((x, i) => trChord(x, 0, false) === trChord(b[i], k, false))) return true;
+  return false;
+}
+/* place des accords d'une ligne de la chanson dans sa traduction : ceux du texte collé s'ils suivent ceux de
+   la chanson, sinon le report par syllabes (ligne à revoir) */
+function lgPlace(l, x) {
+  const t = (x && x.t) || '';
+  if (
+    x &&
+    x.c &&
+    lgSameChords(
+      l.ch.map(c => c.c),
+      x.c.map(c => c.c)
+    )
+  )
+    return { p: x.c.map(c => Math.min(c.p, t.length)), rv: 0 };
+  return {
+    p: lgMapPos(
+      l.text,
+      l.ch.map(c => c.p),
+      t
+    ),
+    rv: l.ch.length ? 1 : 0
+  };
+}
+const lgOpts = sel =>
+  Object.keys(LG_NAMES)
+    .map(c => `<option value="${c}"${c === sel ? ' selected' : ''}>${esc(LG_NAMES[c])}</option>`)
+    .join('') +
+  (sel && !LG_NAMES[sel] ? `<option value="${esc(sel)}" selected>${esc(lgUp(sel))}</option>` : '');
+function lgAddOpen() {
+  const s = cur();
+  if (!s || s.lg) return;
+  LGA = { id: s.id, a: 'fr', b: 'en', t: '', ar: '', yt: '', raw: '', P: null };
+  lgAddPaste();
+}
+function lgAddPaste() {
+  const s = S.songs.get(LGA.id);
+  if (!s) return closeModal();
+  modal(
+    `<div class="lgadd">${mhead('Ajouter une langue', esc(s.title || 'Sans titre'))}<p class="sm">Colle les paroles dans l’autre langue : le plan et les accords restent ceux de la chanson, l’app place chaque accord sur la ligne qui correspond. Tu vérifies ensuite l’association.</p>
+    <div class="g2"><div><label class="f" for="lga">Langue de la chanson</label><select id="lga">${lgOpts(LGA.a)}</select></div><div><label class="f" for="lgb">Nouvelle langue</label><select id="lgb">${lgOpts(LGA.b)}</select></div></div>
+    <label class="f" for="lgt">Titre dans la nouvelle langue</label><input type="text" id="lgt" maxlength="120" value="${esc(LGA.t)}" placeholder="${esc(s.title || '')}">
+    <div class="g2"><div><label class="f" for="lgr">Artiste (facultatif)</label><input type="text" id="lgr" maxlength="120" value="${esc(LGA.ar)}" placeholder="${esc(s.artist || '')}"></div><div><label class="f" for="lgy">Vidéo YouTube (facultatif)</label><input type="url" id="lgy" inputmode="url" value="${esc(LGA.yt)}" placeholder="Lien de la vidéo"></div></div>
+    <label class="f" for="lgp">Paroles</label><textarea id="lgp" rows="10" spellcheck="false" placeholder="Paroles seules, ou avec leurs accords (au-dessus des paroles ou entre crochets), avec ou sans [Couplet], [Refrain]…">${esc(LGA.raw)}</textarea>
+    <div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="lgmap">${ic('right')}Associer</button></div></div>`
+  );
+  if (!LGA.raw) setTimeout(() => $('#lgp') && $('#lgp').focus(), 0);
+}
+function lgAddRead() {
+  const v = id => (($('#' + id) && $('#' + id).value) || '').trim();
+  if (!$('#lgp')) return;
+  LGA.a = v('lga') || LGA.a;
+  LGA.b = v('lgb') || LGA.b;
+  LGA.t = v('lgt');
+  LGA.ar = v('lgr');
+  LGA.yt = v('lgy');
+  LGA.raw = ($('#lgp') && $('#lgp').value) || '';
+}
+/* une ligne collée et sa place : aperçu avec les accords */
+function lgRowPv(s, l, x) {
+  if (!x) return '<span class="sm lgmiss">ligne à traduire</span>';
+  const pl = lgPlace(l, x),
+    ln = { text: x.t, ch: l.ch.map((c, i) => ({ p: pl.p[i], c: c.c })) };
+  return `<div class="cl">${unitsHTML(ln, s, false)}</div>${pl.rv ? '<span class="lgrv" title="Accords placés automatiquement : à revoir">à revoir</span>' : ''}`;
+}
+function lgAddMap() {
+  const s = S.songs.get(LGA.id);
+  if (!s) return closeModal();
+  const tp = s.parts.map((p, pi) => ({ p, pi, sl: lgSlots(p) })).filter(x => x.sl.length),
+    A = lgName(LGA.a).toLowerCase(),
+    B = lgName(LGA.b).toLowerCase();
+  let bad = 0,
+    miss = 0;
+  const secs = tp
+    .map((x, k) => {
+      const P = LGA.P[x.pi] || [],
+        n = Math.max(x.sl.length, P.length),
+        off = P.length !== x.sl.length;
+      if (off) bad++;
+      miss += Math.max(0, x.sl.length - P.length);
+      let rows = '';
+      for (let i = 0; i < n; i++) {
+        const l = i < x.sl.length ? x.p.lines[x.sl[i]] : null,
+          y = P[i],
+          ex = !l;
+        const tools = y
+          ? `<div class="lgtools">${i + 1 < P.length ? `<button class="lnk" data-a="lgjoin" data-pi="${x.pi}" data-i="${i}">Joindre à la suivante</button>` : ''}<button class="lnk" data-a="lgcut" data-pi="${x.pi}" data-i="${i}">Couper au curseur</button>${i === 0 && k > 0 ? `<button class="lnk" data-a="lgup" data-pi="${x.pi}">${ic('up')}Partie précédente</button>` : ''}${i === P.length - 1 && k + 1 < tp.length ? `<button class="lnk" data-a="lgdn" data-pi="${x.pi}">${ic('down')}Partie suivante</button>` : ''}<button class="lnk" data-a="lgins" data-pi="${x.pi}" data-i="${i}">Ligne vide avant</button>${ex ? `<button class="lnk dan" data-a="lgdel" data-pi="${x.pi}" data-i="${i}">Retirer</button>` : ''}</div>`
+          : `<div class="lgtools"><button class="lnk" data-a="lgins" data-pi="${x.pi}" data-i="${i}">Ajouter une ligne</button></div>`;
+        rows += `<div class="lgrow${ex ? ' ex' : ''}${y ? '' : ' mi'}"><div class="lgl">${l ? `<div class="cl">${unitsHTML(l, s, false)}</div>` : '<span class="sm">en trop</span>'}</div><div class="lgr">${y ? `<input type="text" class="lgin" data-pi="${x.pi}" data-i="${i}" value="${esc(y.t)}" aria-label="Ligne ${i + 1} en ${esc(B)}"><div class="lgpv" data-pi="${x.pi}" data-i="${i}">${l ? lgRowPv(s, l, y) : ''}</div>` : lgRowPv(s, l, null)}${tools}</div></div>`;
+      }
+      return `<section class="lgsec${off ? ' bad' : ''}"><h4>${esc(x.p.name)} <small>${plural(x.sl.length, 'ligne')} en ${esc(A)}, ${P.length} en ${esc(B)}</small></h4>${rows}</section>`;
+    })
+    .join('');
+  const tg = saveTgt(s, false);
+  modal(
+    `<div class="lgadd lgmap">${mhead('Vérifier l’association', `Chaque ligne en ${esc(A)}, avec sa traduction en ${esc(B)}`)}<p class="sm">${bad ? `${plural(bad, 'partie')} n’${bad > 1 ? 'ont' : 'a'} pas le même nombre de lignes (en orange) : joins, coupe ou déplace les lignes. ` : 'Chaque ligne a sa traduction. '}Les accords marqués « à revoir » ont été placés automatiquement ; tu pourras les déplacer dans l’éditeur.${miss ? ` ${miss} ${miss > 1 ? 'lignes resteront' : 'ligne restera'} à traduire.` : ''}</p>${secs}
+    <div class="g2 lgfoot"><button class="big" data-a="lgback">${ic('back')}Retour</button><button class="big acc" data-a="lgok"${tg.why === 'lock' ? ' aria-disabled="true"' : ''}>${ic('check')}${tg.why === 'lock' ? 'Verrouillée' : spaceChoices().length ? 'Enregistrer dans ' + esc(spName(tg.sp)) : 'Enregistrer'}</button></div></div>`
+  );
+}
+/* les deux langues de la chanson, telles qu'elles seront enregistrées */
+function lgApply(d) {
+  d.lg = lgSan({ a: LGA.a, b: LGA.b, t: LGA.t, ar: LGA.ar, yt: LGA.yt });
+  if (!d.lg) return false;
+  d.parts.forEach((p, pi) => {
+    const sl = lgSlots(p),
+      P = (LGA.P[pi] || []).slice();
+    // lignes en trop : jointes à la dernière ligne de la partie, à revoir
+    let extra = '';
+    if (P.length > sl.length && sl.length)
+      extra = P.splice(sl.length)
+        .map(x => x.t)
+        .filter(Boolean)
+        .join(' ');
+    sl.forEach((li, i) => {
+      const l = p.lines[li],
+        x = P[i] ? { ...P[i] } : null;
+      if (x && extra && i === sl.length - 1) {
+        x.t = (x.t + ' ' + extra).trim();
+        x.c = null;
+      }
+      const pl = lgPlace(l, x);
+      l.tw = { t: x ? x.t : '', p: pl.p };
+      if (pl.rv || !x || !x.t) l.tw.rv = 1;
+    });
+  });
+  lgFix(d);
+  return true;
+}
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!LGA || !LGA.P || !t.matches || !t.matches('.lgin')) return;
+  const pi = +t.dataset.pi,
+    i = +t.dataset.i,
+    s = S.songs.get(LGA.id),
+    x = LGA.P[pi] && LGA.P[pi][i];
+  if (!x || !s) return;
+  x.t = t.value.slice(0, 500);
+  if (x.c) x.c = null; // texte changé : on replace les accords par syllabes
+  const sl = lgSlots(s.parts[pi]),
+    pv = $(`.lgpv[data-pi="${pi}"][data-i="${i}"]`);
+  if (pv && i < sl.length) pv.innerHTML = lgRowPv(s, s.parts[pi].lines[sl[i]], x);
+});
+const lgP = b => LGA && LGA.P && LGA.P[+b.dataset.pi];
+/* parties traduisibles voisines */
+const lgNb = (pi, d) => {
+  const s = S.songs.get(LGA.id),
+    L = s.parts.map((p, i) => (lgSlots(p).length ? i : -1)).filter(i => i >= 0),
+    k = L.indexOf(pi) + d;
+  return k >= 0 && k < L.length ? L[k] : -1;
+};
+/* garde la ligne touchée à la même place à l'écran après le nouvel aperçu */
+function lgReMap(b) {
+  const card = $('#modal .card'),
+    y = b && b.getBoundingClientRect().top;
+  lgAddMap();
+  const c2 = $('#modal .card'),
+    e = b && $(`#modal [data-pi="${b.dataset.pi}"]${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`);
+  if (card && c2 && e && y != null) c2.scrollTop += e.getBoundingClientRect().top - y;
+}
+Object.assign(A, {
+  lgadd: () => {
+    closeModal();
+    lgAddOpen();
+  },
+  lgmap: () => {
+    lgAddRead();
+    if (!LGA.raw.trim()) return toast('Colle d’abord les paroles');
+    if (!lgOk(LGA.a) || !lgOk(LGA.b) || LGA.a === LGA.b) return toast('Choisis deux langues différentes');
+    const s = S.songs.get(LGA.id);
+    LGA.P = lgPasteMatch(s, lgPasteParse(LGA.raw));
+    if (!Object.values(LGA.P).some(a => a.length)) return toast('Aucune ligne de paroles reconnue');
+    lgAddMap();
+  },
+  lgback: () => lgAddPaste(),
+  lgjoin: b => {
+    const P = lgP(b),
+      i = +b.dataset.i;
+    if (!P || !P[i + 1]) return;
+    P[i] = { t: (P[i].t + ' ' + P[i + 1].t).replace(/\s+/g, ' ').trim(), c: null };
+    P.splice(i + 1, 1);
+    lgReMap(b);
+  },
+  lgcut: b => {
+    const P = lgP(b),
+      i = +b.dataset.i,
+      inp = $(`.lgin[data-pi="${b.dataset.pi}"][data-i="${i}"]`);
+    if (!P || !P[i] || !inp) return;
+    const t = P[i].t;
+    let k = inp.selectionStart;
+    if (!(k > 0 && k < t.length)) {
+      // pas de curseur dans le texte : au milieu, entre deux mots
+      const m = t.length / 2;
+      k = [...t.matchAll(/\s+/g)].map(x => x.index).sort((x, y) => Math.abs(x - m) - Math.abs(y - m))[0] || 0;
+    }
+    if (!(k > 0 && k < t.length)) return toast('Place le curseur à l’endroit où couper');
+    P.splice(i, 1, { t: t.slice(0, k).trim(), c: null }, { t: t.slice(k).trim(), c: null });
+    lgReMap(b);
+  },
+  lgup: b => {
+    const pi = +b.dataset.pi,
+      q = lgNb(pi, -1),
+      P = lgP(b);
+    if (q < 0 || !P || !P.length) return;
+    LGA.P[q].push(P.shift());
+    lgReMap(b);
+  },
+  lgdn: b => {
+    const pi = +b.dataset.pi,
+      q = lgNb(pi, 1),
+      P = lgP(b);
+    if (q < 0 || !P || !P.length) return;
+    LGA.P[q].unshift(P.pop());
+    lgReMap(b);
+  },
+  lgins: b => {
+    const P = lgP(b);
+    if (!P) return;
+    P.splice(Math.min(+b.dataset.i, P.length), 0, { t: '', c: null });
+    lgReMap(b);
+  },
+  lgdel: b => {
+    const P = lgP(b);
+    if (!P) return;
+    P.splice(+b.dataset.i, 1);
+    lgReMap(b);
+  },
+  lgok: async () => {
+    const s = S.songs.get(LGA && LGA.id);
+    if (!s) return closeModal();
+    if (saveTgt(s, false).why === 'lock') return toast('Chanson verrouillée par un admin');
+    closeModal();
+    openEditor(s, false);
+    if (!lgApply(E.draft)) return toast('Choisis deux langues différentes');
+    E.dirty = true;
+    LGA = null;
+    await saveEditor();
+  }
+});
