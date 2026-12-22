@@ -215,6 +215,7 @@ function rememberScroll() {
 function openSong(id, ctx) {
   if (!S.songs.has(id) || S.vis) return; // en visite : rien n'entre dans les onglets ni l'historique (visEnd d'abord)
   rememberScroll();
+  S.gpFrom = null;
   if (!S.tabs.find(t => t.id === id)) {
     const tmp = S.tabs.findIndex(t => !t.pin);
     if (tmp >= 0) S.tabs[tmp] = { id, pin: false, y: 0 };
@@ -391,7 +392,8 @@ function rSong() {
     key = songKey(s),
     yt = ytId(s.yt);
   const vis = !!S.vis; // chanson visitée en mode administration (specs 5.11, § 3) : titre simple, étiquette de la visite
-  let h = `${vis ? '' : cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${vis ? `<span class="ttl vttl">${esc(s.title || 'Sans titre')}</span>` : `<button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>`}${vis ? '' : grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${vis ? visTagHTML(s) + visPersoHTML(s) : verTagHTML(s) + sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
+  const gf = !vis && S.gpFrom && S.gpFrom.id === S.cur && gpData(S.gpFrom.gid) ? S.gpFrom : null;
+  let h = `${gf ? `<button class="btn back" data-a="gpsrback">${ic('back')}Chansons ${esc(gpDe(spName(gf.gid)))}</button>` : ''}${vis ? '' : cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${vis ? `<span class="ttl vttl">${esc(s.title || 'Sans titre')}</span>` : `<button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(s.title || 'Sans titre')}${ic('edit')}</button>`}${vis ? '' : grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${vis ? visTagHTML(s) + visPersoHTML(s) : verTagHTML(s) + sndHTML(s)}${s.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(s.artist))}">${esc(s.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 

@@ -61,11 +61,41 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.click('[data-a=gpsback]');
     await page.waitForTimeout(300);
     ok(/Chansons du groupe · 3/.test(await txt('#v-mset h2')), `${nom} : retour à la page du groupe`);
-    await page.click('[data-a=gpsongs]');
-    await page.waitForTimeout(300);
-    await page.click('#gpsk [data-a=spgo][data-id=Creation]');
+    // gestes réels, au premier appui, avec ce qui est affiché à l'écran
+    const shown = () => page.evaluate(() => {
+      const v = [...document.querySelectorAll('.view')].find(e => !e.hidden);
+      return v.id + '|' + ((v.querySelector('h1') || {}).textContent || '').trim().slice(0, 40);
+    });
+    const open1 = async () => {
+      await page.click('[data-a=gpsongs]');
+      await page.waitForTimeout(300);
+      await page.click('#gpsk [data-a=spgo][data-id=Creation]');
+      await page.waitForTimeout(400);
+    };
+    await open1();
+    ok((await shown()).startsWith('v-song'), `${nom} : chanson ouverte (${await shown()})`);
+    ok(/Chansons de Chorale/.test(await txt('[data-a=gpsrback]')), `${nom} : bandeau « Chansons de Chorale »`);
+    await page.screenshot({ path: `${CAP}/${nom}-chanson-bandeau.png` });
+    // bouton de l'app : liste, puis bouton de la liste : page du groupe
+    await page.click('[data-a=gpsrback]');
     await page.waitForTimeout(400);
-    ok((await page.evaluate(() => S.view + ':' + (cur() || {}).id)) === 'song:Creation', `${nom} : toucher une chanson l'ouvre`);
+    ok((await shown()) === 'v-mset|Chansons de Chorale', `${nom} : bandeau → liste (${await shown()})`);
+    await page.click('[data-a=gpsback]');
+    await page.waitForTimeout(400);
+    ok((await shown()) === 'v-mset|Chorale', `${nom} : bouton de la liste → page du groupe (${await shown()})`);
+    // retour de l'appareil : chanson → liste → page du groupe
+    await open1();
+    await page.goBack();
+    await page.waitForTimeout(400);
+    ok((await shown()) === 'v-mset|Chansons de Chorale', `${nom} : retour appareil → liste (${await shown()})`);
+    await page.goBack();
+    await page.waitForTimeout(400);
+    ok((await shown()) === 'v-mset|Chorale', `${nom} : retour appareil → page du groupe (${await shown()})`);
+    // la même chanson rouverte ailleurs n'a pas le bandeau
+    await page.evaluate(() => openSong('Creation'));
+    await page.evaluate(() => show('song'));
+    await page.waitForTimeout(300);
+    ok((await page.evaluate(() => !document.querySelector('[data-a=gpsrback]'))), `${nom} : pas de bandeau hors de la liste`);
     await ctx.close();
   }
   await b.close();

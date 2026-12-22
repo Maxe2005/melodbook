@@ -715,6 +715,7 @@ document.addEventListener('keydown', e => {
 /* page d'un groupe (dans #v-mset) */
 /* chansons du groupe (specs 5.25) : celles qu'il a créées ou modifiées (S.songs, espace = le groupe), sans le
    catalogue ni les renvois ; même recherche et mêmes filtres que l'onglet Recherche, ouverture normale */
+const gpDe = n => (/^[aeiouyhàâéèêëîïôöûü]/i.test(String(n || '')) ? 'd’' : 'de ') + n;
 const gpSongs = gid => [...S.songs.values()].filter(s => s.sp === gid);
 const gpSkState = { sf: null, open: false };
 let GP_SK = null;
@@ -738,6 +739,15 @@ function gpSongPicker() {
     state: gpSkState,
     src: () => (GP.open ? gpSongs(GP.open) : []),
     tags: gpSkTags,
+    onOpen: id => {
+      const g = GP.open;
+      openSong(id);
+      if (S.cur === id) {
+        S.gpFrom = { gid: g, id };
+        if (S.view === 'song') rSong();
+      }
+      // bandeau « ‹ Chansons de … » et retour de l'appareil (js/04, js/08)
+    },
     empty: () => '<li class="empty" style="display:block;border:0"><p class="b1">Aucune chanson dans ce groupe pour l’instant</p></li>'
   });
   return GP_SK;
@@ -853,16 +863,32 @@ Object.assign(A, {
     gpRender();
     scrollTo(0, 0);
   },
+  // la liste des chansons est une entrée de l'historique : le retour de l'appareil ramène à la page du groupe
   gpsongs: () => {
     if (!GP.open || !gpData(GP.open)) return;
     GP.songs = true;
+    history.pushState({ v: 'mset', gs: 1 }, '');
     gpRender();
     scrollTo(0, 0);
   },
   gpsback: () => {
+    if (history.state && history.state.gs) return history.back();
     GP.songs = false;
     gpRender();
     scrollTo(0, 0);
+  },
+  // bandeau de la chanson ouverte depuis la liste : retour à la liste des chansons du groupe
+  gpsrback: () => {
+    const f = S.gpFrom;
+    if (history.state && history.state.v === 'song') return history.back();
+    S.gpFrom = null;
+    if (f && gpData(f.gid)) {
+      GP.open = f.gid;
+      GP.songs = true;
+      S.moreSec = 'compte';
+      show('mset');
+      history.pushState({ v: 'mset', gs: 1 }, '');
+    } else show('search');
   },
   grpback: () => {
     GP.open = null;
