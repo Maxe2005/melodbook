@@ -638,6 +638,39 @@ function grpRefresh() {
     } else gpRender(true);
   }
 }
+/* super admin : liste déroulante (filtrable en tapant) des comptes admis, pour inviter sans retaper l'adresse.
+   Lue une fois dans « access » (ok == true) : ni les comptes en attente, ni les refusés. Les autres n'y touchent pas. */
+const GPADM = { l: null, busy: false };
+function gpAdmLoad() {
+  if (GPADM.l || GPADM.busy || !isSuperUser() || !gpReady() || !navigator.onLine) return;
+  GPADM.busy = true;
+  CL.fs
+    .collection('access')
+    .limit(500)
+    .get()
+    .then(q => {
+      clCount(Math.max(1, q.size), 0);
+      GPADM.l = q.docs
+        .map(x => x.data() || {})
+        .filter(x => x.ok === true && typeof x.email === 'string' && x.email)
+        .map(x => x.email)
+        .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+    })
+    .catch(() => {})
+    .then(() => {
+      GPADM.busy = false;
+      if (GPADM.l && GP.open && $('#gpem') && !$('#gpeml')) gpRender(true);
+    });
+}
+function gpAdmList(d) {
+  if (!isSuperUser()) return '';
+  if (!GPADM.l) {
+    gpAdmLoad();
+    return '';
+  }
+  const in_ = new Set(gpMembers(d));
+  return `<datalist id="gpeml">${GPADM.l.filter(e => !in_.has(e)).map(e => `<option value="${esc(e)}"></option>`).join('')}</datalist>`;
+}
 /* page d'un groupe (dans #v-mset) */
 function gpRender(keep) {
   const v = $('#v-mset'),
@@ -676,7 +709,7 @@ function gpRender(keep) {
   <div class="card2 gpg"><h2>Membres · ${mem.length}</h2><ul class="hl gpl">${rows}</ul></div>
   ${
     adm
-      ? `<div class="card2 gpg"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div><div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
+      ? `<div class="card2 gpg"><h2>Inviter</h2><p class="sm">Saisis l’adresse e-mail de la personne et son rôle. Elle verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><div class="row" style="margin-top:8px"><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" list="gpeml" aria-label="Adresse e-mail à inviter" style="flex:1;min-width:200px"></div>${gpAdmList(d)}<div class="row" style="margin-top:8px"><select id="gper" aria-label="Rôle">${GP_ROLES.map(x => `<option value="${x[0]}"${x[0] === 'e' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><button class="btn acc" data-a="grpinv"${busy}>${ic('plus')}Inviter</button></div><p class="sm" style="margin-top:8px"><b>Lecteur</b> : lit et copie chez lui. <b>Éditeur</b> : ajoute et modifie chansons et listes. <b>Administrateur</b> : supprime, verrouille, invite et gère les rôles.</p></div>`
       : ''
   }
   ${vgGroupCardsHTML(gid, d)}`;
