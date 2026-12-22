@@ -197,37 +197,56 @@ const lgTodo = s =>
 
 /* ---------- langue affichée ---------- */
 /* 'b' si la seconde langue est affichée : dernier choix pour la chanson (couche perso), sinon langue préférée */
-function lgSide(s) {
+/* langue retenue par une liste pour une famille (§ 2.5) : un code de langue, ou '' */
+function lgListLang(l, fam) {
+  const v = l && l.lgl && l.lgl[fam];
+  return lgOk(v) ? v : '';
+}
+/* côté affiché : la liste d'où l'on vient (choix de la séance, puis lgl), puis la couche perso (lgv), puis la
+   langue préférée du compte, sinon la langue principale. l : une liste précise (lignes d'une liste, PDF). */
+function lgSide(s, l) {
   if (!s || !s.lg) return 'a';
-  const v = lgOk(s.lgv) ? s.lgv : lgOk(S.prefs.lgPref) ? S.prefs.lgPref : '';
+  const ok = v => (v === s.lg.a || v === s.lg.b ? v : '');
+  let v = '';
+  if (l) v = ok(lgListLang(l, s.fam || famOf(s.id)));
+  else if (S.listCtx && s.id === S.cur) {
+    const k = listCtxOk();
+    if (k) v = (k.c.lgi === k.c.idx ? ok(k.c.lg) : '') || ok(lgListLang(k.l, k.l.songIds[k.c.idx]));
+  }
+  if (!v) v = ok(lgOk(s.lgv) ? s.lgv : '') || ok(lgOk(S.prefs.lgPref) ? S.prefs.lgPref : '');
   return v && v === s.lg.b ? 'b' : 'a';
 }
-const lgCur = s => (s && s.lg ? (lgSide(s) === 'b' ? s.lg.b : s.lg.a) : '');
-const lgTitle = s => (s && s.lg && lgSide(s) === 'b' && s.lg.t ? s.lg.t : (s && s.title) || '');
-const lgArtist = s => (s && s.lg && lgSide(s) === 'b' && s.lg.ar ? s.lg.ar : (s && s.artist) || '');
-/* ligne vue dans la seconde langue */
+const lgCur = (s, l) => (s && s.lg ? (lgSide(s, l) === 'b' ? s.lg.b : s.lg.a) : '');
+const lgTitle = (s, l) => (s && s.lg && lgSide(s, l) === 'b' && s.lg.t ? s.lg.t : (s && s.title) || '');
+const lgArtist = (s, l) => (s && s.lg && lgSide(s, l) === 'b' && s.lg.ar ? s.lg.ar : (s && s.artist) || '');
+/* ligne vue dans la seconde langue (avec ses propres voix secondaires, tw.vx) */
 function lgLineB(l) {
   if (l.k !== 'l' || !l.tw) return l;
   const n = { ...l, text: l.tw.t, ch: l.ch.map((c, i) => ({ p: l.tw.p[i] ?? l.tw.t.length, c: c.c })) };
-  delete n.vx; // lignes de voix secondaires de la seconde langue : étape L5
+  if (l.tw.vx) n.vx = l.tw.vx;
+  else delete n.vx;
   return n;
 }
-/* la chanson telle qu'elle s'affiche dans la langue choisie (copie de lecture : rien n'est enregistré dessus) */
-function lgView(s, side) {
-  if (!s || !s.lg || (side || lgSide(s)) !== 'b') return s;
-  const L = s.lg;
-  return {
-    ...s,
-    title: L.t || s.title,
-    artist: L.ar || s.artist,
-    yt: L.yt || s.yt,
-    _lgb: 1,
-    parts: s.parts.map(p => {
-      const q = { ...p, lines: (p.lines || []).map(lgLineB) };
-      if (L.yt) q.t = p.tb != null ? p.tb : null; // autre vidéo : son propre minutage
-      return q;
-    })
-  };
+/* la chanson telle qu'elle s'affiche dans la langue choisie (copie de lecture : rien n'est enregistré dessus).
+   sub : l'autre langue sous chaque ligne (réglage « Sous chaque ligne », Q4), dans _ot */
+function lgView(s, side, sub = S.prefs.lgSub === '1') {
+  if (!s || !s.lg) return s;
+  const b = (side || lgSide(s)) === 'b';
+  if (!b && !sub) return s;
+  const L = s.lg,
+    ln = l => {
+      if (l.k !== 'l' || !l.tw) return l;
+      const n = b ? lgLineB(l) : { ...l },
+        o = b ? l.text : l.tw.t;
+      if (sub && o && o.trim() && o !== n.text) n._ot = o;
+      return n;
+    };
+  const v = { ...s, parts: s.parts.map(p => ({ ...p, lines: (p.lines || []).map(ln) })) };
+  if (!b) return v;
+  Object.assign(v, { title: L.t || s.title, artist: L.ar || s.artist, yt: L.yt || s.yt, _lgb: 1 });
+  // autre vidéo : son propre minutage
+  if (L.yt) v.parts.forEach((q, i) => (q.t = s.parts[i].tb != null ? s.parts[i].tb : null));
+  return v;
 }
 /* pastille « FR · EN » en tête de chanson : un appui bascule vers l'autre langue */
 function lgTagHTML(s) {
@@ -304,14 +323,22 @@ Object.assign(A, {
   lgsw: async () => {
     const s = cur();
     if (!s || !s.lg) return;
-    const k = lgTopLine();
-    s.lgv = lgSide(s) === 'b' ? s.lg.a : s.lg.b;
-    if (s._vis) {
-      rSong();
-    } else {
-      await saveSong(s);
+    const k = lgTopLine(),
+      to = lgSide(s) === 'b' ? s.lg.a : s.lg.b,
+      lc = S.listCtx && listCtxOk();
+    if (lc) {
+      // dans une liste : choix de la séance, que l'on peut retenir pour la liste (§ 4)
+      lc.c.lg = to;
+      lc.c.lgi = lc.c.idx;
       rSong();
       rTools();
+      if (!grpRO(lc.l) && lgListLang(lc.l, lc.l.songIds[lc.c.idx]) !== to)
+        toastAct(`${lgName(to)} affiché`, 'Retenir pour cette liste', 'lglkeep');
+    } else {
+      s.lgv = to;
+      if (!s._vis) await saveSong(s);
+      rSong();
+      if (!s._vis) rTools();
     }
     if (k && !flowEl()) {
       // deux fois : l'en-tête collant du téléphone peut changer de hauteur après le premier défilement
@@ -334,6 +361,78 @@ Object.assign(A, {
   }
 });
 
+/* « Retenir pour cette liste » : la langue affichée devient celle de la liste pour cette famille */
+function lgListSet(l, fam, code) {
+  if (!l || grpRO(l)) return;
+  l.lgl = { ...(l.lgl || {}) };
+  if (code) l.lgl[fam] = code;
+  else delete l.lgl[fam];
+  if (!Object.keys(l.lgl).length) delete l.lgl;
+  saveList(l);
+}
+/* tuile du menu d'une entrée de liste : chanter cette chanson dans l'autre langue dans cette liste */
+function lgListTile(l, i, s) {
+  if (!s || !s.lg || grpRO(l)) return '';
+  const on = lgCur(s, l),
+    to = on === s.lg.b ? s.lg.a : s.lg.b;
+  return `<button class="mi" data-a="lgltile" data-i="${i}" data-v="${esc(to)}">${ic('lang')}Chanter en ${esc(lgName(to).toLowerCase())} dans cette liste</button>`;
+}
+Object.assign(A, {
+  lglkeep: () => {
+    const lc = S.listCtx && listCtxOk(),
+      s = cur();
+    $('#toast').hidden = true;
+    if (!lc || !s || !s.lg) return;
+    const to = lgCur(s);
+    lgListSet(lc.l, lc.l.songIds[lc.c.idx], to);
+    toast(`${lgName(to)} retenu pour la liste « ${lc.l.name} »`);
+  },
+  lgltile: b => {
+    const l = S.lists.get(S.curList);
+    if (!l) return;
+    lgListSet(l, l.songIds[+b.dataset.i], b.dataset.v);
+    closeModal();
+    rList();
+  }
+});
+
+/* PDF (§ 9) : la langue de chaque chanson. Une chanson seule : celle choisie dans la fenêtre (o.lg : 'a', 'b', ou
+   '2' pour les deux à la suite) ; une liste : la langue de la liste, sinon la langue ouverte d'habitude. */
+function lgPdfSongs(raw, list, o) {
+  if (list) return raw.map(s => lgView(s, lgSide(s, list), false));
+  const s = raw[0];
+  if (!s || !s.lg) return raw;
+  if (o.lg === '2') return [lgView(s, 'a', false), lgView(s, 'b', false)];
+  return [lgView(s, o.lg === 'b' ? 'b' : 'a', false)];
+}
+function lgPdfHTML(raw, list, o) {
+  const s = raw[0];
+  if (list || !s || !s.lg) return '';
+  return `<p class="pdfl">Langue</p><div class="segm pdflg" role="group" aria-label="Langue">${[
+    ['a', lgName(s.lg.a)],
+    ['b', lgName(s.lg.b)],
+    ['2', 'Les deux']
+  ]
+    .map(
+      ([k, t]) =>
+        `<button data-a="pdflg" data-v="${k}" class="${o.lg === k ? 'on' : ''}" aria-pressed="${o.lg === k}">${esc(t)}</button>`
+    )
+    .join('')}</div>`;
+}
+Object.assign(A, {
+  pdflg: b => {
+    const job = S.pdf;
+    if (!job) return;
+    job.o.lg = b.dataset.v;
+    job.songs = lgPdfSongs(job.raw, job.list && S.lists.get(job.list.id), job.o);
+    document.querySelectorAll('.pdflg button').forEach(x => {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', x === b);
+    });
+    pdfRefresh(0);
+  }
+});
+
 /* Plus › Apparence : langue préférée (réglage du compte), montrée dès qu'une chanson a deux langues */
 function lgPrefHTML() {
   const codes = new Set();
@@ -344,14 +443,28 @@ function lgPrefHTML() {
     L = [...codes].sort(
       (x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99) || x.localeCompare(y)
     );
-  return prefBlock(
-    'Chansons en deux langues',
-    prefSegm(
-      'lgPref',
-      [['', 'Principale'], ...L.map(c => [c, lgName(c)])],
-      lgOk(S.prefs.lgPref) ? S.prefs.lgPref : ''
-    ),
-    'La langue ouverte par défaut. La pastille « FR · EN » d’une chanson bascule d’une langue à l’autre, et la chanson retient ton dernier choix.'
+  return (
+    prefBlock(
+      'Chansons en deux langues',
+      prefSegm(
+        'lgPref',
+        [['', 'Principale'], ...L.map(c => [c, lgName(c)])],
+        lgOk(S.prefs.lgPref) ? S.prefs.lgPref : ''
+      ),
+      'La langue ouverte par défaut. La pastille « FR · EN » d’une chanson bascule d’une langue à l’autre, et la chanson retient ton dernier choix.'
+    ) +
+    prefBlock(
+      'L’autre langue sous chaque ligne',
+      prefSegm(
+        'lgSub',
+        [
+          ['', 'Non'],
+          ['1', 'Oui']
+        ],
+        S.prefs.lgSub === '1' ? '1' : ''
+      ),
+      'En plus petit et sans accords, pour apprendre ou chanter un passage dans chaque langue.'
+    )
   );
 }
 

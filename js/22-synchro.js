@@ -984,6 +984,9 @@ function normList(l0) {
     lab = {};
   if (l0.lab && typeof l0.lab === 'object')
     for (const f of songIds) if (typeof l0.lab[f] === 'string' && l0.lab[f]) lab[f] = l0.lab[f].slice(0, 250);
+  // langue retenue par la liste pour une chanson en deux langues (js/39-langues.js)
+  const lgl = {};
+  if (l0.lgl && typeof l0.lgl === 'object') for (const f of songIds) if (lgOk(l0.lgl[f])) lgl[f] = l0.lgl[f];
   return {
     id: l0.id,
     name: String(l0.name || 'Liste').slice(0, 60),
@@ -991,7 +994,8 @@ function normList(l0) {
     created: +l0.created > 0 ? +l0.created : Date.now(),
     updated: +l0.updated > 0 ? +l0.updated : Date.now(),
     sp: spOk(l0.sp) && l0.sp !== 'officiel' ? l0.sp : 'me',
-    lab
+    lab,
+    ...(Object.keys(lgl).length ? { lgl } : {})
   };
 }
 /* couche personnelle d'une chanson, telle qu'elle part en ligne (clés triées). Sans la date d'ouverture :

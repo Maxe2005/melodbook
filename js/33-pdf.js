@@ -996,17 +996,19 @@ function pdfLayout(job, stf) {
   const o = job.o,
     base = PDF_SIZES[o.size] || PDF_SIZES.m;
   if (!job.list) {
-    const s = job.songs[0];
+    // une chanson, ou ses deux langues à la suite (chacune sur sa propre page)
+    const s = job.songs[0],
+      n = job.songs.length;
     let pt = base,
       F;
     for (;;) {
       F = pdfFlow(o);
-      pdfSongFlow(F, s, o, pt, stf, 'song');
-      if (!o.fit || F.pages.length <= 1 || pt <= PDF_MIN) break;
+      job.songs.forEach(x => pdfSongFlow(F, x, o, pt, stf, 'song'));
+      if (!o.fit || F.pages.length <= n || pt <= PDF_MIN) break;
       pt = Math.max(PDF_MIN, pt - 0.5);
     }
     pdfFooters(F.pages, s.title || 'Sans titre');
-    return { pages: F.pages, pt, fit: F.pages.length <= 1 };
+    return { pages: F.pages, pt, fit: F.pages.length <= n };
   }
   // liste : les chansons, puis la page de garde et le sommaire devant
   const F = pdfFlow(o),
@@ -1293,8 +1295,8 @@ const pdfCanShare = () => {
 };
 function pdfModal(listId) {
   const l = listId ? S.lists.get(listId) : null,
-    songs = l ? (l.songIds || []).map(id => listSong(l, id)).filter(Boolean) : [cur()].filter(Boolean);
-  if (!songs.length) {
+    raw = l ? (l.songIds || []).map(id => listSong(l, id)).filter(Boolean) : [cur()].filter(Boolean);
+  if (!raw.length) {
     toast(l ? 'Liste vide : rien à exporter' : 'Aucune chanson ouverte');
     return;
   }
@@ -1302,7 +1304,7 @@ function pdfModal(listId) {
     keep = S.pdfo || {};
   const o = {
     size: keep.size || 'm',
-    tr: sing ? false : songs.some(s => respell(s)),
+    tr: sing ? false : raw.some(s => respell(s)),
     sing: keep.sing != null && keep.view === viewOf() ? keep.sing : sing,
     cols: !!keep.cols,
     notes: keep.notes !== false,
@@ -1310,9 +1312,12 @@ function pdfModal(listId) {
     ann: keep.ann !== false,
     diag: isGuitar() && (keep.diag != null ? keep.diag : gtLvl() === 'deb'),
     fit: !l && !!keep.fit,
-    compact: !!keep.compact
+    compact: !!keep.compact,
+    lg: l ? '' : lgSide(raw[0])
   };
-  S.pdf = { list: l ? { id: l.id, name: l.name || 'Liste' } : null, songs, o, page: 0, lay: null, n: 0 };
+  // chansons en deux langues : chacune dans la langue choisie (js/39-langues.js)
+  const songs = lgPdfSongs(raw, l, o);
+  S.pdf = { list: l ? { id: l.id, name: l.name || 'Liste' } : null, raw, songs, o, page: 0, lay: null, n: 0 };
   const s = songs[0],
     ck = (k, label, sub = '') =>
       `<label class="mi pdfck"><input type="checkbox" data-pdf="${k}"${o[k] ? ' checked' : ''}><span>${label}${sub ? `<br><span class="sm">${sub}</span>` : ''}</span></label>`;
@@ -1331,6 +1336,7 @@ function pdfModal(listId) {
         `<button data-a="pdfsz" data-v="${k}" class="${o.size === k ? 'on' : ''}" aria-pressed="${o.size === k}">${t}</button>`
     )
     .join('')}</div>
+  ${lgPdfHTML(raw, l, o)}
   ${l ? '' : ck('fit', 'Tenir sur une page', 'Réduit la taille du texte, jusqu’à 9 pt au plus petit')}
   ${l ? ck('compact', 'Compact', 'Les chansons à la suite, sans changer de page') : ''}
   ${trShown ? ck('tr', 'Avec la transposition actuelle' + (!l && s.shift ? ` (${s.shift > 0 ? '+' : ''}${s.shift})` : '')) : ''}

@@ -118,7 +118,7 @@ function rList() {
     .map((id, i) => {
       const s = listSong(l, id);
       if (!s) return listGoneRow(l, i, id);
-      return `<li class="lrow" data-i="${i}"><span class="lgrip" aria-hidden="true" title="Glisser pour changer l’ordre">${ic('grip')}</span><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(lgTitle(s))}${grpTag(s)}</span><span class="a1">${esc(lgArtist(s))}</span></span></button><button class="ib" data-a="lsmenu" data-i="${i}" aria-label="Options de la chanson">${ic('dots')}</button></li>`;
+      return `<li class="lrow" data-i="${i}"><span class="lgrip" aria-hidden="true" title="Glisser pour changer l’ordre">${ic('grip')}</span><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(lgTitle(s, l))}${grpTag(s)}</span><span class="a1">${esc(lgArtist(s, l))}</span></span></button><button class="ib" data-a="lsmenu" data-i="${i}" aria-label="Options de la chanson">${ic('dots')}</button></li>`;
     })
     .join('')}</ul>
   ${ids.length ? '' : `<div class="empty"><p>Liste vide.${grpRO(l) ? '' : ' Touche « Ajouter » pour y mettre des chansons.'}</p></div>`}`;

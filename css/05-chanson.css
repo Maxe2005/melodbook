@@ -728,3 +728,12 @@ body.learn .hint {
   align-items: center;
   gap: 8px;
 }
+/* chanson en deux langues : l'autre langue sous chaque ligne (réglage, js/39-langues.js) */
+.lgsub {
+  white-space: pre-wrap;
+  font-size: 0.78em;
+  font-style: italic;
+  color: var(--mute);
+  line-height: 1.25;
+  margin: 1px 0 4px;
+}
