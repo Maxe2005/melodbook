@@ -262,9 +262,9 @@ function admGroupsHTML() {
   const L = ADM.gl.rows;
   return `${
     L.length
-      ? `<ul class="hl adml">${L.map(
+      ? `<ul class="admcs">${L.map(
           g =>
-            `<li class="admr"><div class="admw"><span class="t1">${esc(g.name || g.id)}</span><span class="a1">${esc(g.owner || '')} · ${plural(Object.keys(g.m || {}).length, 'membre')}${g.del ? ' · en cours de suppression' : ''}</span></div><div class="row"><button class="btn" data-a="admgrp" data-id="${esc(g.id)}">Ouvrir</button></div></li>`
+            `<li class="admc" data-a="admgrp" data-id="${esc(g.id)}"><button class="admw" data-a="admgrp" data-id="${esc(g.id)}"><span class="t1">${esc(g.name || g.id)}</span><span class="a1">${esc(g.owner || '')} · ${plural(Object.keys(g.m || {}).length, 'membre')}${g.del ? ' · en cours de suppression' : ''}</span></button></li>`
         ).join('')}</ul>`
       : '<p class="sm">Aucun groupe pour l’instant.</p>'
   }${vgDelHTML()}`;
@@ -1574,10 +1574,10 @@ function admLogHTML() {
   const G = ADM.lg;
   return `${
     G.rows.length
-      ? `<ul class="hl adml admlog">${G.rows
+      ? `<ul class="admcs admlog">${G.rows
           .map(
             r =>
-              `<li class="admr"><div class="admw"><span class="t1">${esc(ADM_LOGK[r.k] || r.k)}${r.n ? ' · ' + esc(r.n) : ''}</span><span class="a1">${esc(String(r.by || '').split('@')[0])} · ${esc(dateLong(+r.u))}</span>${r.txt ? `<span class="a1">${esc(r.txt)}</span>` : ''}${r.g ? `<span class="a1 mono">${esc(r.g)}${r.fam ? ' · ' + esc(r.fam) : ''}</span>` : ''}</div></li>`
+              `<li class="admc"><div class="admw"><span class="t1">${esc(ADM_LOGK[r.k] || r.k)}${r.n ? ' · ' + esc(r.n) : ''}</span><span class="a1">${esc(String(r.by || '').split('@')[0])} · ${esc(dateLong(+r.u))}</span>${r.txt ? `<span class="a1">${esc(r.txt)}</span>` : ''}${r.g ? `<span class="a1 mono">${esc(r.g)}${r.fam ? ' · ' + esc(r.fam) : ''}</span>` : ''}</div></li>`
           )
           .join('')}</ul>`
       : '<p class="sm">Rien dans le journal pour l’instant.</p>'
@@ -1817,6 +1817,7 @@ function admEnter() {
   S.admSub = '';
   if (!S.adm) {
     S.adm = true;
+    admAccApply();
     navBuild();
   }
   if (S.view === 'adm') {
@@ -1834,6 +1835,7 @@ function admQuit() {
   ADM.gname = {};
   ADM.lib = null;
   S.adm = false;
+  admAccApply();
   S.moreSec = null;
   navBuild();
   show('more');

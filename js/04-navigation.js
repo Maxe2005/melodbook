@@ -64,6 +64,7 @@ function show(v, fromPop) {
   // toute autre vue (retour de l'appareil jusqu'à Plus, par exemple) ramène en mode normal
   if (S.adm && !['adm', 'song', 'edit'].includes(v)) {
     S.adm = false;
+    if (typeof admAccApply === 'function') admAccApply();
     navBuild();
   }
   if (S.view === 'song' && !wasVis) rememberScroll();

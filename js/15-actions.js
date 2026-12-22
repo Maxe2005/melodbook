@@ -2098,6 +2098,14 @@ const A = {
     persoStore();
     rMore();
   },
+  /* couleur du mode administration : id de HL_SET ou « jaune » (réglage de l'appareil, js/13) */
+  admhl: b => {
+    try {
+      localStorage.setItem(ADM_HLK, b.dataset.v);
+    } catch (e) {}
+    admAccApply();
+    rMore();
+  },
   /* couleur d'un type de partie : l'id d'une couleur du nuancier PC_SET, ou « » pour la couleur par défaut */
   pcl: b => {
     const t = b.dataset.t,
