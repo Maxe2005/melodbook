@@ -463,6 +463,8 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'wait'), 'demande de Nina : page');
   ok((await reads(MX)) - r0 === 0 && (await MX.evaluate(() => !!$('#v-adm [data-a=admok]') && !!$('#v-adm [data-a=admno]') && !$('#v-adm .spk'))), 'en attente : Accepter / Refuser, pas de liste, 0 lecture');
   await MX.click('#admb [data-a=admlibback]');
+  // comptes refusés : partie repliée au départ (5.37)
+  if (await MX.evaluate(() => !!document.querySelector('#v-adm .card2[data-fold="adm-no"].shut'))) await MX.click('#v-adm .card2[data-fold="adm-no"] h2');
   await MX.click('#v-adm button.admw[data-uid=u_no]');
   ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok' && !!$('#v-adm [data-a=admok]') && ADM.lib.songs.length === 2 && /Compte refusé ou retiré/.test($('#admlh').textContent)), 'retiré : Accepter, et ses 2 chansons sauvegardées avant le retrait');
   await MX.click('#admb [data-a=admlibback]');
