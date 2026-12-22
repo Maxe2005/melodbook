@@ -147,13 +147,13 @@ window.addEventListener('popstate', e => {
     return;
   }
   if (typeof aidePopState === 'function') aidePopState(e.state);
-  // sous-page Pastilles de la recherche ouverte depuis Apparence : le retour revient à Apparence
+  // sous-page (Pastilles, Polices, Couleurs) ouverte depuis Apparence : le retour revient à Apparence
   if (
     S.view === 'mset' &&
-    S.moreSec === 'pastilles' &&
+    ['pastilles', 'polices', 'couleurs'].includes(S.moreSec) &&
     e.state &&
     e.state.v === 'mset' &&
-    e.state.sec !== 'pastilles'
+    e.state.sec !== S.moreSec
   )
     S.moreSec = 'appar';
   show((e.state && e.state.v) || 'search', true);

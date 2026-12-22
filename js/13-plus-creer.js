@@ -215,6 +215,8 @@ const MORE_SECS = [
   ['profil', 'Profil', 'user'],
   ['appar', 'Apparence', 'eye'],
   ['pastilles', 'Pastilles de la recherche', 'eye', 1], // sous-page d'Apparence (specs 5.13), hors de la liste de Plus
+  ['polices', 'Polices', 'eye', 1], // sous-pages d'Apparence, hors de la liste de Plus
+  ['couleurs', 'Couleurs', 'eye', 1],
   ['dispo', 'Disposition', 'layout'],
   ['lecture', 'Lecture et scène', 'play'],
   ['sons', 'Sons', 'sound'],
@@ -436,9 +438,10 @@ function swatFade() {
     w.addEventListener('scroll', upd, { passive: true });
   });
 }
-/* blocs Polices et Couleurs de Plus › Apparence */
-function persoHTML() {
+/* sous-pages Polices et Couleurs de Plus › Apparence */
+function fontsHTML() {
   return (
+    '<div class="card2 psets">' +
     prefBlock('Police de lecture', fontSegm('fRead'), 'Paroles, en lecture, en mode scène et dans le PDF.') +
     prefBlock(
       'Police des accords',
@@ -450,7 +453,13 @@ function persoHTML() {
       fontSegm('fEdit'),
       'Chasse fixe seulement : l’éditeur aligne les accords sur les caractères.'
     ) +
-    fontPreview() +
+    '</div>' +
+    fontPreview()
+  );
+}
+function colorsHTML() {
+  return (
+    '<div class="card2 psets">' +
     prefBlock(
       'Couleur de surlignage',
       swatchHL(),
@@ -462,9 +471,17 @@ function persoHTML() {
         t => `<p class="pst" style="margin-top:10px;font-size:14px">${PT[t][0]}</p>${swatchPC(t)}`
       ).join(''),
       'Pour chaque type de partie, en lecture, plan, éditeur, mode scène et PDF. Suit ton compte.'
-    )
+    ) +
+    '</div>'
   );
 }
+/* résumés des sous-pages */
+const fontsSub = () => {
+  const n = k => optLabel(FONT_LIST[k], S.prefs[k] || 'sys');
+  return n('fRead') + ' · accords ' + n('fChord').toLowerCase() + ' · éditeur ' + n('fEdit').toLowerCase();
+};
+const colorsSub = () =>
+  'Surlignage ' + (HL_SET[S.prefs.hl] ? HL_SET[S.prefs.hl][0].toLowerCase() : 'par défaut') + ' · couleurs des parties';
 /* applique et enregistre la personnalisation (copie sur l'appareil pour le démarrage hors ligne) */
 function persoStore() {
   const o = {};
@@ -697,13 +714,18 @@ async function rMoreSec() {
    }</div>`;
   } else if (k === 'appar') {
     h = `<div class="card2 psets">${prefBlock('Thème', prefSegm('theme', THEMES, P.theme))}
-   ${persoHTML()}
    ${prefBlock(
      'Taille du texte des chansons',
      prefStep('font', 'Taille du texte', P.font + ' px'),
      'Aussi réglable dans les outils de la chanson (A− A+).'
    )}</div>
-   <div class="card2 plist"><button class="prow" data-a="pastopen"><span class="pt"><b>Pastilles de la recherche</b><small>${esc(pastSub())}</small></span>${ic('right')}</button></div>`;
+   <div class="card2 plist"><button class="prow" data-a="appsub" data-k="polices"><span class="pt"><b>Polices</b><small>${esc(fontsSub())}</small></span>${ic('right')}</button>
+   <button class="prow" data-a="appsub" data-k="couleurs"><span class="pt"><b>Couleurs</b><small>${esc(colorsSub())}</small></span>${ic('right')}</button>
+   <button class="prow" data-a="pastopen"><span class="pt"><b>Pastilles de la recherche</b><small>${esc(pastSub())}</small></span>${ic('right')}</button></div>`;
+  } else if (k === 'polices') {
+    h = fontsHTML();
+  } else if (k === 'couleurs') {
+    h = colorsHTML();
   } else if (k === 'pastilles') {
     h = `<p class="sm">Choisis les pastilles que la recherche affiche sur chaque chanson. Masquer une pastille ne change ni les filtres ni les résultats.</p>
    <div class="card2 plist pastl">${pastAll()
@@ -893,8 +915,8 @@ async function rMoreSec() {
   ${plusFootHTML()}`;
   }
   $('#v-mset').innerHTML =
-    `<button class="btn back" data-a="goback">${ic('back')}${k === 'pastilles' ? (S.pastFrom === 'search' ? 'Recherche' : 'Apparence') : 'Plus'}</button><h1>${sec[1]}</h1>${h}`;
-  if (k === 'appar') swatFade();
+    `<button class="btn back" data-a="goback">${ic('back')}${k === 'pastilles' ? (S.pastFrom === 'search' ? 'Recherche' : 'Apparence') : k === 'polices' || k === 'couleurs' ? 'Apparence' : 'Plus'}</button><h1>${sec[1]}</h1>${h}`;
+  if (k === 'appar' || k === 'couleurs') swatFade();
   if (k === 'sauve') {
     // rendu après l’attente : on remet la position gardée (specs 4.3, 1), une seule fois
     moreRestore();

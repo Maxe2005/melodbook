@@ -1952,6 +1952,12 @@ const A = {
     show('mset');
     if (dej) history.pushState({ v: 'mset', sec: 'pastilles' }, ''); // show() ne pousse rien si la vue ne change pas
   },
+  // sous-pages Polices et Couleurs d'Apparence : le retour y ramène
+  appsub: b => {
+    S.moreSec = b.dataset.k;
+    show('mset');
+    history.pushState({ v: 'mset', sec: b.dataset.k }, '');
+  },
   pastsw: b => {
     const k = b.dataset.k,
       off = pastOff().filter(x => x && x !== k && pastAll().some(p => p[0] === x));

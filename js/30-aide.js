@@ -486,11 +486,12 @@ Les tailles sont des estimations. Chaque action demande confirmation et dit ce q
     id: 'apparence',
     titre: 'Polices et couleurs',
     mots: 'pastilles vignettes masquer afficher interrupteur police polices lecture accords éditeur lexend atkinson literata jetbrains fira couleur couleurs surlignage parties types nuancier apparence thème clair sombre pdf lisibilité dyslexie',
-    corps: `Plus › Apparence regroupe le thème, les polices, les couleurs et la taille du texte.
+    corps: `Plus › Apparence regroupe le thème et la taille du texte, puis ouvre trois sous-pages : **Polices**, **Couleurs** et **Pastilles de la recherche**. Le bouton de retour de chacune ramène à Apparence.
 
 [[Ouvrir Apparence|msec:appar]]
 
 ## Polices
+La sous-page **Polices** (Apparence › Polices) propose :
 - **Police de lecture** : les paroles, en lecture, en mode scène et dans le PDF.
 - **Police des accords** : les accords au-dessus des paroles et dans les grilles, aussi dans le PDF.
 - **Police de l’éditeur** : chasse fixe seulement, car l’éditeur aligne les accords sur les caractères.
@@ -500,13 +501,14 @@ Chaque choix est écrit dans sa propre police, et l’aperçu montre une ligne d
 Les polices sont dans l’app et marchent hors ligne. Le PDF les charge au moment de l’export : la toute première fois, il faut du réseau (sinon le PDF garde ses polices habituelles).
 
 ## Couleurs
+La sous-page **Couleurs** (Apparence › Couleurs) propose :
 - **Couleur de surlignage** : la pastille « D » est la couleur par défaut (jaune) ; orange, vert, bleu, rose ou violet, avec une version claire et une version sombre. Chaque nuancier tient sur une ligne qui défile sur le côté ; la couleur choisie passe en premier.
 - **Couleur des parties** : pour chaque type (intro, couplet, pré-refrain, refrain, pont, solo, outro), une couleur d’un nuancier, ou la pastille « D » (par défaut, la couleur d’origine du type). Elle sert en lecture, dans le plan, l’éditeur, le mode scène et le PDF.
 
 Une fois connecté, tes couleurs te suivent sur tous tes appareils.
 
 ## Pastilles de la recherche
-La page **Pastilles de la recherche** (en bas d’Apparence) montre chaque pastille de la recherche telle qu’elle apparaît, sa définition en une phrase et un interrupteur pour l’afficher ou la masquer. Tout est affiché au départ. Le bouton de retour ramène à Apparence. Les pastilles sont décrites dans [Groupes et catalogue](#aide/groupe).
+La page **Pastilles de la recherche** (la dernière ligne d’Apparence) montre chaque pastille de la recherche telle qu’elle apparaît, sa définition en une phrase et un interrupteur pour l’afficher ou la masquer. Tout est affiché au départ. Le bouton de retour ramène à Apparence. Les pastilles sont décrites dans [Groupes et catalogue](#aide/groupe).
 
 > Le nuancier est limité pour que les couleurs restent lisibles en clair comme en sombre.`
   },
