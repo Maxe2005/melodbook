@@ -603,7 +603,12 @@ Toucher un compte ouvre sa page : nom, adresse, état du compte et de sa sauvega
 - **Listes (N)** : toucher une liste montre ses chansons dans l’ordre ; une chanson liée y reste, avec « liée à Officiel », et s’ouvre dans la version suivie.
 - Un compte sans sauvegarde en ligne n’a rien à lire : ses chansons ne sont que sur son appareil. Un compte en attente montre seulement **Accepter** / **Refuser** ; un compte refusé ou retiré garde **Accepter**, et ses chansons sauvegardées en ligne avant le retrait restent visibles.
 
-Toucher une chanson l’ouvre en lecture seule, avec son historique et **Publier au catalogue**.
+Toucher une chanson l’ouvre dans la vue Chanson habituelle, **en lecture seule** : affichage, transposition et capo, taille du texte, vues, plan, défilement, métronome, vidéo, mode scène, analyse, apprentissage et PDF marchent comme d’habitude, mais rien n’est enregistré (ni chez lui, ni chez toi : la transposition ou la taille changées sont oubliées en sortant). **‹ Chansons d’Edith** dans le bandeau ramène à sa page, au même endroit.
+
+- Pas de modification : ni éditeur, ni Infos (le titre n’est pas un bouton), ni annotation, favori, listes, envoi, copie, duplication, suppression, proposition ou verrou. La chanson n’entre pas dans tes onglets ni dans tes chansons récentes.
+- L’étiquette sous le titre dit ce que c’est : « Perso d’Edith · version modifiée d’Officiel », « création », « dupliquée », ou le nom du groupe. Son menu donne **Publier au catalogue**, **Comparer avec la source** (ou **avec le catalogue**), **Ouvrir au catalogue**, **Versions en ligne** (ses 20 dernières versions : chacune s’ouvre en lecture seule ou se compare à la version actuelle) et **Provenance** (sa source, à ouvrir en lecture seule, ses listes qui la contiennent, et les Détails techniques).
+- Elle s’ouvre telle qu’il l’a enregistrée. Sa ligne de réglages dit s’il l’a en favori, s’il la joue transposée (« la joue en Mi (+2) » : toucher **+2** applique sa transposition) et combien il a d’annotations ; ses annotations restent affichées.
+- **Publier au catalogue** est aussi dans les outils : la chanson entière si elle n’y est pas encore, sinon les passages choisis. C’est la seule écriture possible depuis cette vue ; sa version n’est jamais modifiée.
 
 ## Catalogue
 La recherche habituelle (mêmes filtres, barre en haut ou en bas selon ton réglage), limitée au catalogue officiel. **Propositions** liste celles des autres comptes, avec leur nombre.
@@ -611,7 +616,7 @@ La recherche habituelle (mêmes filtres, barre en haut ou en bas selon ton régl
 Toucher une chanson l’ouvre par-dessus l’onglet, comme d’habitude : l’éditeur enregistre directement dans le catalogue, et le menu de l’étiquette « Officiel » donne les versions, la provenance et les contributeurs. Menu ⋯ › **Versions** : l’historique en ligne et la restauration, écrite dans le Journal. **‹ Catalogue** dans le bandeau ramène à la liste.
 
 ## Groupes
-Tous les groupes. Toucher **Ouvrir** donne la même page qu’un compte : les chansons du groupe avec leurs pastilles (**Création du groupe**, **Modifiée · Officiel**…) et les mêmes filtres, ses listes, et le repli **Membres et secours**. En secours seulement : changer le propriétaire ou supprimer un groupe. Depuis une chanson d’un compte ou d’un groupe ouverte en lecture : **Publier au catalogue**.
+Tous les groupes. Toucher **Ouvrir** donne la même page qu’un compte : les chansons du groupe avec leurs pastilles (**Création du groupe**, **Modifiée · Officiel**…) et les mêmes filtres, ses listes, et le repli **Membres et secours**. En secours seulement : changer le propriétaire ou supprimer un groupe. Une chanson du groupe s’ouvre de la même façon, en lecture seule, avec **Publier au catalogue** (bandeau « ‹ Chansons de Chorale »).
 
 ## Journal
 Les opérations sensibles, des plus récentes aux plus anciennes.

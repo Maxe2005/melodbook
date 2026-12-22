@@ -2,7 +2,7 @@
    Mélod’Book — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV = '5.13';
+const APPV = '5.14';
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
@@ -190,6 +190,7 @@ const strip = s => {
   return o;
 };
 async function saveSong(s) {
+  if (s && s._vis) return; // chanson visitée (specs 5.11, § 3.1) : réglages en mémoire seulement
   s.updated = Date.now();
   // espace et famille (specs 5.0, § 2) : une chanson créée ici est perso, sa famille se lit sur l'identifiant
   if (!spOk(s.sp)) s.sp = 'me';
@@ -225,7 +226,7 @@ async function delSong(id) {
 }
 const saveMeta = (k, v) => DB.put('meta', clone(v), k).catch(() => {});
 async function addVersion(prev) {
-  if (!prev) return;
+  if (!prev || prev._vis) return;
   await DB.put('versions', { vid: 'v' + gid(), songId: prev.id, at: Date.now(), snap: strip(clone(prev)) });
   const vs = (await DB.versionsOf(prev.id)).sort((a, b) => b.at - a.at);
   for (const v of vs.slice(30)) await DB.del('versions', v.vid);

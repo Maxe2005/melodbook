@@ -284,10 +284,11 @@ const clickOk = async page => {
   await P.click('[data-a=admuser][data-uid=u_lu]');
   ok(await waitFor(P, () => !!$('#v-adm [data-a=spgo][data-id=l1]')), 'bibliothèque de Lucie en lecture');
   await P.click('#v-adm [data-a=spgo][data-id=l1]');
-  await P.waitForTimeout(300);
-  ok(/La chanson entière entre au catalogue/.test(await P.textContent('#modal')), 'Publier au catalogue : chanson entière');
+  ok(await waitFor(P, () => S.vis && !!$('[data-a=vispub]')), 'Publier au catalogue dans les outils de la chanson visitée (UB2)');
+  await P.click('#songc [data-a=vermenu]');
+  ok(/chanson entière/.test(await P.textContent('#modal')), 'Publier au catalogue : chanson entière');
   await shot(P, 'ordinateur-publier.png');
-  await P.click('#modal [data-a=admpub]');
+  await P.click('#modal [data-a=vispub]');
   await P.waitForTimeout(300);
   ok(/avec Lucie comme créateur/.test(await P.textContent('#modal')), 'confirmation : Lucie créatrice');
   await clickOk(P);
@@ -296,10 +297,13 @@ const clickOk = async page => {
   ok(ol1 && ol1.fam === 'l1' && txt(ol1) === 'lu un a|lu un b' && ol1.ctb.some(c => c.n === 'Lucie' && c.k === 'cree') && ol1.ctb.some(c => c.n === 'Max' && c.k === 'publie'), 'l1 publiée : Lucie « cree », Max « publie »');
   ok(txt(await onlineSong('users/u_lu/songs/l1')) === 'lu un a|lu un b', 'la version de Lucie n’est pas modifiée');
   // passages choisis : o1 est déjà au catalogue
+  await P.click('#admb [data-a=visback]');
+  await waitFor(P, () => S.view === 'adm');
   await P.click('#v-adm [data-a=spgo][data-id="o1__me"]');
-  await P.waitForTimeout(300);
-  ok(/Déjà au catalogue/.test(await P.textContent('#modal')), 'o1 : déjà au catalogue, passages à choisir');
-  await P.click('#modal [data-a=admpub]');
+  await waitFor(P, () => S.vis && S.vis.id === 'o1__me');
+  await P.click('#songc [data-a=vermenu]');
+  ok(/passages choisis/.test(await P.textContent('#modal')), 'o1 : déjà au catalogue, passages à choisir');
+  await P.click('#modal [data-a=vispub]');
   ok(await waitFor(P, () => /Publier des passages au catalogue/.test($('#modal').textContent)), 'écran de fusion');
   await shot(P, 'ordinateur-publier-passages.png');
   await P.click('#modal [data-a=mgall][data-v=b]');
@@ -317,8 +321,8 @@ const clickOk = async page => {
   await P.click('[data-a=admgrp][data-id=grpb]');
   ok(await waitFor(P, () => !!$('#v-adm [data-a=spgo][data-id=q1]')), 'contenu de Quartet');
   await P.click('#v-adm [data-a=spgo][data-id=q1]');
-  await P.waitForTimeout(300);
-  await P.click('#modal [data-a=admpub]');
+  await waitFor(P, () => S.vis && S.vis.id === 'q1');
+  await P.evaluate(() => A.vispub());
   ok(await waitFor(P, () => /avec Edith comme créateur/.test($('#modal').textContent)), 'auteur : Edith (dernière à avoir écrit la chanson)');
   await clickOk(P);
   await settle(P);

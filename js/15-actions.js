@@ -2141,6 +2141,8 @@ function demoTimbre() {
   } catch (e) {}
 }
 function savePrefs() {
+  // chanson visitée : taille, vue… changent pour la visite seulement, rendus à la sortie (visEnd, js/40-admin.js)
+  if (S.vis) return;
   saveMeta('prefs', S.prefs);
 }
 /* versions d'une famille et cible d'enregistrement (AD1) : js/08-chanson.js et js/10-editeur.js */

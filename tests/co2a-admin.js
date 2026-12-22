@@ -267,21 +267,22 @@ const goMore = async (page, k) => {
   await shot(MX, 'ordinateur-utilisateur-bibliotheque.png');
   await MX.click('[data-a=spgo][data-id=e1]');
   ok(
-    await MX.evaluate(() => /paroles perso/.test($('#modal').textContent) && /Lecture seule/.test($('#modal').textContent)),
-    'chanson ouverte en lecture seule (paroles affichées)'
+    await waitFor(MX, () => S.view === 'song' && !!S.vis && /paroles perso/.test($('#songc').textContent)),
+    'chanson ouverte en lecture seule dans la vue Chanson (UB2)'
   );
   ok(
     await MX.evaluate(async () => !S.songs.has('e1') && !(await DB.get('songs', 'e1')) && !S.tabs.some(t => t.id === 'e1') && ![...S.songs.values()].some(s => /Edith/.test(s.title))),
     'rien gardé sur l’appareil (ni S.songs, ni IndexedDB, ni onglet)'
   );
-  await MX.click('[data-a=admhist]');
-  ok(await waitFor(MX, () => /Historique \(2\)/.test($('#modal').textContent)), 'historique : 2 versions');
+  await MX.evaluate(() => A.visvers());
+  ok(await waitFor(MX, () => $$('#visvl [data-a=visver]').length === 2), 'versions en ligne : 2 versions');
   await shot(MX, 'ordinateur-utilisateur-chanson.png');
-  await MX.click('[data-a=admver][data-i="1"]');
-  ok(await MX.evaluate(() => /première version/.test($('#modal').textContent)), 'ancienne version ouverte en lecture seule');
-  await MX.click('#modal [data-a=admsongback]');
-  ok(await MX.evaluate(() => /paroles perso/.test($('#modal').textContent)), 'retour à la chanson');
-  await MX.evaluate(() => closeModal());
+  await MX.click('#modal [data-a=visver][data-i="1"]');
+  ok(await waitFor(MX, () => /première version/.test($('#songc').textContent) && /version du/.test($('#songc .vtag').textContent)), 'ancienne version ouverte en lecture seule');
+  await MX.evaluate(() => A.visnow());
+  ok(await MX.evaluate(() => /paroles perso/.test($('#songc').textContent)), 'retour à la version actuelle');
+  await MX.click('#admb [data-a=visback]');
+  await waitFor(MX, () => S.view === 'adm');
   await MX.click('[data-a=admlsub][data-k=lists]');
   await MX.click('[data-a=admlist][data-id=el]');
   ok(await waitFor(MX, () => /Chanson perso d’Edith/.test($('#admlpk').textContent) && /Autre perso/.test($('#admlpk').textContent)), 'liste ouverte : titres résolus');
@@ -309,10 +310,13 @@ const goMore = async (page, k) => {
   await MX.evaluate(() => ($('#admlh details').open = true));
   await shot(MX, 'ordinateur-groupe-secours.png');
   await MX.click('[data-a=spgo][data-id=c1]');
-  ok(await MX.evaluate(() => /paroles de la chorale/.test($('#modal').textContent)), 'chanson de groupe en lecture');
-  await MX.click('[data-a=admhist]');
-  ok(await waitFor(MX, () => /Historique \(1\)/.test($('#modal').textContent)), 'historique de groupe lu');
+  ok(await waitFor(MX, () => S.vis && /paroles de la chorale/.test($('#songc').textContent)), 'chanson de groupe en lecture');
+  await MX.evaluate(() => A.visvers());
+  ok(await waitFor(MX, () => $$('#visvl [data-a=visver]').length === 1), 'historique de groupe lu');
   await MX.evaluate(() => closeModal());
+  await MX.click('#admb [data-a=visback]');
+  await waitFor(MX, () => S.view === 'adm');
+  await MX.evaluate(() => ($('#admlh details').open = true));
   // secours : changer le propriétaire (ed → rd)
   await MX.click('[data-a=admown]');
   ok(
@@ -465,9 +469,10 @@ const goMore = async (page, k) => {
   await waitFor(MT, () => ADM.lib && ADM.lib.st === 'ok');
   await shot(MT, 'telephone-bibliotheque.png');
   await MT.click('[data-a=spgo][data-id=e1]');
-  await MT.waitForTimeout(300);
+  await waitFor(MT, () => S.view === 'song' && !!S.vis);
   await shot(MT, 'telephone-chanson-lecture.png');
-  await MT.evaluate(() => closeModal());
+  await MT.click('#admb [data-a=visback]');
+  await waitFor(MT, () => S.view === 'adm');
   await MT.click('[data-a=admlibback]');
   await MT.click('#nav [data-k=groups]');
   await waitFor(MT, () => ADM.gl.st === 'ok');

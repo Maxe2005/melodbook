@@ -8,6 +8,11 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   if (b) {
     if (b.getAttribute('aria-disabled') === 'true') return;
+    // chanson visitée en mode administration : les entrées qui écrivent sont refusées (specs 5.11, § 3.3)
+    if (S.vis && VIS_NO.has(b.dataset.a)) {
+      toast('Lecture seule : la chanson n’est pas à toi');
+      return;
+    }
     const f = A[b.dataset.a];
     if (f) {
       f(b, e);

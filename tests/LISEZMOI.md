@@ -81,6 +81,12 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   à la réouverture, après Actualiser, sans paquets ; chaque pastille et chaque filtre (nombres justes) ; tri, recherche ;
   listes (chanson liée, introuvable) ; compte sans sauvegarde, en attente, refusé ; groupe ; hors ligne ; rien dans
   `S.songs` ni IndexedDB. Captures dans `CAP` (`/tmp/ub1`).
+- `node tests/ub2-lecture-seule.js` : UB2 (specs 5.11, § 3) avec l'émulateur et les vraies règles : chanson d'un compte
+  ouverte en lecture seule dans la vue Chanson (étiquette, ligne de sa couche perso, +2), aucune entrée retirée visible
+  (outils, volet, menu ⋯, menu de l'étiquette, clic droit), chaque action retirée refusée, tous les outils et les
+  raccourcis touchés, versions en ligne, provenance, comparer ; IndexedDB, `S.songs`, `S.hist`, `S.tabs`, file d'envoi
+  et écritures inchangés, retour au même défilement ; Quitter pendant une visite ; chanson vide ; Publier au catalogue
+  depuis la vue ; chanson d'un groupe. Captures dans `CAP` (`/tmp/ub2`).
 - `node tests/ol1-lectures.js` : OL1 (specs 5.5, § 6) avec les vraies règles : lectures du démarrage par espace (catalogue de
   700 chansons, groupes de 300 et 100, perso de 50) en mode « tout sur l'appareil » et « en ligne seulement » (passage,
   réouverture, 60 changements, nouvel appareil), copie compressée `oc:{lb}`, paquets refaits au-delà de 50 changements et
