@@ -317,18 +317,15 @@ function propSong(p) {
     return null;
   }
 }
-/* carte « Propositions · N » de la page du groupe */
+/* bandeau « Propositions à examiner » de la page du groupe (GP2) : rien quand il n'y en a pas */
 function propCardHTML(g) {
   const L = propList(g);
-  return `<div class="card2 gpg" id="gpprops" data-fold="g-prop"${L.length ? ` data-need="${L.length}"` : ''}><h2>Propositions · ${L.length}</h2>${
-    L.length
-      ? `<ul class="hl gpl">${L.map(p => {
-          const s = propSong(p),
-            who = p.n || String(p.by || '').split('@')[0];
-          return `<li class="lrow"><button class="o" data-a="propopen" data-g="${esc(g)}" data-p="${esc(p.pid)}"><span><span class="t1">${esc((s && s.title) || 'Sans titre')}</span><span class="a1">par ${esc(who)} · ${esc(ago(+p.u))}${p.txt ? ' · « ' + esc(p.txt.slice(0, 80)) + ' »' : ''}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
-        }).join('')}</ul>`
-      : '<p class="sm">Aucune proposition en attente. Un Lecteur, ou un membre qui a adapté une chanson du groupe dans Perso, peut proposer ses changements : ils arrivent ici.</p>'
-  }</div>`;
+  if (!L.length) return '';
+  return `<div class="gpprops" id="gpprops"><h2><span class="gpn">${L.length}</span>${L.length > 1 ? 'Propositions à examiner' : 'Proposition à examiner'}</h2><ul class="hl">${L.map(p => {
+    const s = propSong(p),
+      who = p.n || String(p.by || '').split('@')[0];
+    return `<li class="lrow"><button class="o" data-a="propopen" data-g="${esc(g)}" data-p="${esc(p.pid)}"><span><span class="t1">${esc((s && s.title) || 'Sans titre')}</span><span class="a1">par ${esc(who)} · ${esc(ago(+p.u))}${p.txt ? ' · « ' + esc(p.txt.slice(0, 80)) + ' »' : ''}</span></span></button><span class="gpchev">${ic('right')}</span></li>`;
+  }).join('')}</ul></div>`;
 }
 /* tout ce qu'il faut pour examiner une proposition */
 async function propCtx(g, pid) {
@@ -741,15 +738,14 @@ propRecs(); // pour l'étiquette « en attente » du menu
     propWatch();
     inboxWatch();
   };
-  // page d'un groupe : « Propositions · N » sous « Mon rôle », pour les Éditeurs et les Admins
+  // page d'un groupe : bandeau des propositions sous l'en-tête, pour les Éditeurs et les Admins (GP2)
   const gp0 = gpRender;
   gpRender = keep => {
     gp0(keep);
     const g = GP.open,
-      v = $('#v-mset');
-    if (!v || !g || !gpData(g) || !spCanWrite(g)) return;
-    const f = v.querySelector('.gpg');
-    if (f) f.insertAdjacentHTML('afterend', propCardHTML(g));
+      f = $('#gpslot');
+    if (!f || !g || !gpData(g) || !spCanWrite(g)) return;
+    f.innerHTML = propCardHTML(g);
   };
   // recherche : le bandeau
   const rs0 = rSearch;
