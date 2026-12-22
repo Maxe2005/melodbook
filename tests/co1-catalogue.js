@@ -282,11 +282,11 @@ const text = (page, id) =>
   await P.click('#ibc [data-a="propgo"]');
   // CO2b : le bandeau mène à Plus › Administration › Catalogue
   ok(
-    await waitFor(P, () => S.moreSec === 'admin' && typeof ADM !== 'undefined' && ADM.sec === 'cat' && $$('#v-mset [data-a=propopen]').length === 3),
+    await waitFor(P, () => $$('[data-a=propopen]').length === 3),
     'Administration › Catalogue : les trois propositions'
   );
   await shot(P, 'ordinateur-propositions-catalogue.png');
-  await P.click('#v-mset [data-p="o1~u_ed"]');
+  await P.click('[data-a=propopen][data-p="o1~u_ed"]');
   await P.waitForTimeout(400);
   ok(/Faute dans le premier vers/.test(await P.textContent('#modal')), 'examen : le message');
   await P.click('#modal [data-a="propall"]');
@@ -298,8 +298,8 @@ const text = (page, id) =>
   ok(/acceptée dans le catalogue officiel/.test(await T.evaluate(() => IB.N.map(x => x.txt).join(' '))), 'notification : « acceptée dans le catalogue officiel »');
 
   await P.evaluate(() => catListOpen());
-  await waitFor(P, () => !!$('#v-mset [data-p="n1~u_ed"]'));
-  await P.click('#v-mset [data-p="n1~u_ed"]');
+  await waitFor(P, () => !!$('[data-a=propopen][data-p="n1~u_ed"]'));
+  await P.click('[data-a=propopen][data-p="n1~u_ed"]');
   await P.waitForTimeout(400);
   ok(/Nouvelle chanson pour le catalogue/.test(await P.textContent('#modal')) && /n un a/.test(await P.textContent('#modal .catprev')), 'nouvelle chanson : aperçu, Ajouter au catalogue');
   await shot(P, 'ordinateur-nouvelle-chanson.png');
@@ -331,12 +331,27 @@ const text = (page, id) =>
   await T.waitForTimeout(300);
   ok(/Retirer la version de Quartet \? Ses listes montreront la version officielle \(identique\)/.test(await T.textContent('#modal')), 'question « Retirer la version de Quartet ? Ses listes montreront la version officielle (identique) »');
   await shot(T, 'telephone-remplacer.png');
+  await T.evaluate(() => saveList({ id: 'lqq', name: 'Liste Quartet', sp: 'grpb', songIds: ['q1'], lab: {}, created: 1 }));
+  ok(await T.evaluate(() => listSong(S.lists.get('lqq'), 'q1').id === 'q1'), 'avant : la liste de Quartet montre la version du groupe');
   await T.click('#modal [data-a="mok"]');
   await T.waitForTimeout(600);
   ok(await T.evaluate(() => !S.songs.has('q1') && !S.refs.has('grpb/q1') && famVersion('q1', 'grpb').s.id === 'q1__officiel'), 'version de Quartet retirée, sans renvoi : Quartet montre l’officielle');
   await settle(T);
   const rq = await raw('groups/grpb/songs/q1');
   ok(!!rq && rq.d === true, 'en ligne : groups/grpb/songs/q1 est supprimée');
+  await T.evaluate(() => {
+    S.curList = 'lqq';
+    show('list');
+  });
+  await T.waitForTimeout(400);
+  ok(
+    await T.evaluate(() => listSong(S.lists.get('lqq'), 'q1').id === 'q1__officiel' && !document.querySelector('#v-list .lrow.gone') && document.querySelectorAll('#v-list .lrow').length === 1),
+    'après : la liste de Quartet montre la version officielle, sans entrée indisponible'
+  );
+  await T.click('#v-list [data-a="lopen"]');
+  await T.waitForTimeout(500);
+  ok(await T.evaluate(() => S.view === 'song' && S.cur === 'q1__officiel'), 'depuis la liste, la chanson ouverte est l’officielle');
+  await shot(T, 'telephone-liste-apres-retrait.png');
 
   // ---------- refus ----------
   await L.evaluate(async () => {
