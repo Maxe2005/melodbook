@@ -72,9 +72,6 @@
 .vgdl li {
   margin: 3px 0;
 }
-.vgdanger {
-  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
-}
 .vgdel {
   margin-top: 10px;
 }
@@ -171,4 +168,336 @@
 }
 .adpo.of {
   border-style: dashed;
+}
+
+/* ---------- page d'un groupe (GP2, 5.39 ; gpRender dans js/25-groupe.js) ---------- */
+.gphd h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.gpren {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--mute);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.gpren .i {
+  width: 18px;
+  height: 18px;
+}
+.gpmeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+  color: var(--mute);
+  font-size: 15px;
+}
+.gphelp {
+  margin: 8px 0 0;
+}
+.gprl {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 99px;
+  white-space: nowrap;
+  background: var(--s2);
+  color: var(--ink);
+}
+.gprl-o {
+  background: var(--acc);
+  color: var(--onacc);
+}
+.gprl-a {
+  background: var(--mine);
+  color: var(--mineink);
+}
+.gprl-e {
+  background: light-dark(#e3f1e4, #16301a);
+  color: light-dark(#24622a, #9fdca6);
+}
+/* bandeau des propositions (js/35) */
+.gpprops {
+  margin: 16px 0 0;
+  background: var(--note);
+  color: var(--noteink);
+  border-radius: 14px;
+  padding: 12px 14px 4px;
+}
+.gpprops h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.gpn {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--ch);
+  color: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gpprops .hl li {
+  border-color: color-mix(in srgb, var(--noteink) 20%, transparent);
+}
+.gpprops .t1,
+.gpprops .a1 {
+  color: inherit;
+}
+.gpchev {
+  flex: none;
+  color: var(--mute);
+  display: inline-flex;
+}
+.gpprops .gpchev {
+  color: inherit;
+}
+/* tuiles Chansons et Listes */
+.gptiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.gptile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--s1);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.gptile[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+.gpti {
+  color: var(--ch);
+}
+.gptn {
+  font-family: var(--serif);
+  font-size: 28px;
+  line-height: 1.1;
+}
+.gptl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--mute);
+  font-size: 15px;
+}
+.gptl .i {
+  width: 16px;
+  height: 16px;
+}
+/* titres de section */
+.gph2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 22px;
+  margin: 24px 0 8px;
+}
+.gpinv {
+  min-height: 38px;
+  font-family: var(--sans);
+  font-size: 15px;
+}
+/* membres */
+.gpml {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--s1);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.gpml li + li {
+  border-top: 1px solid var(--line);
+}
+.gpmr {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 12px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.gpmr {
+  cursor: pointer;
+}
+.gpav {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--s2);
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.gpwho {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.gpwho .t1,
+.gpwho .a1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gpwho small {
+  color: var(--mute);
+}
+.gpmore {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ch);
+  cursor: pointer;
+}
+/* bas de page : Quitter, ou Gestion du groupe pour le propriétaire */
+.gpquit {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+  background: var(--bg);
+  color: var(--danger);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.gpmg {
+  background: var(--s1);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.gpmgr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gpmgr + .gpmgr {
+  border-top: 1px solid var(--line);
+}
+.gpmgr > span:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gpmgr.dan .t1 {
+  color: var(--danger);
+}
+/* fenêtres : choix d'un rôle ou d'un membre, le choix surligné en entier */
+.gplab {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 12px 0 6px;
+}
+.gpros {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.gplab + .gpros {
+  margin-top: 0;
+}
+.gpro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gpro small {
+  color: var(--mute);
+  font-size: 13px;
+}
+.gpro.on {
+  background: var(--note);
+  border-color: var(--ch);
+  box-shadow: inset 0 0 0 1px var(--ch);
+}
+.gpro:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.gpexc {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
 }

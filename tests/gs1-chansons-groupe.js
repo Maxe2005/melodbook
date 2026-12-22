@@ -45,7 +45,7 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     });
     await page.waitForTimeout(400);
     const txt = sel => page.evaluate(s => [...document.querySelectorAll(s)].map(e => e.textContent.trim()).join('|'), sel);
-    ok(/Chansons du groupe · 3/.test(await txt('#v-mset h2')), `${nom} : carte avec 3 chansons`);
+    ok(/^3Chansons/.test(await txt('[data-a=gpsongs]')), `${nom} : tuile avec 3 chansons`);
     await page.click('[data-a=gpsongs]');
     await page.waitForTimeout(400);
     const titles = () => page.evaluate(() => [...document.querySelectorAll('#gpsk .res li .t1')].map(e => e.firstChild.textContent.trim()).sort().join());
@@ -60,7 +60,7 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.waitForTimeout(200);
     await page.click('[data-a=gpsback]');
     await page.waitForTimeout(300);
-    ok(/Chansons du groupe · 3/.test(await txt('#v-mset h2')), `${nom} : retour à la page du groupe`);
+    ok(/^3Chansons/.test(await txt('[data-a=gpsongs]')), `${nom} : retour à la page du groupe`);
     // gestes réels, au premier appui, avec ce qui est affiché à l'écran
     const shown = () => page.evaluate(() => {
       const v = [...document.querySelectorAll('.view')].find(e => !e.hidden);

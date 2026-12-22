@@ -167,16 +167,9 @@ const waitFor = (page, fn, arg, ms = 10000) =>
     // page d'un groupe
     await pg.click('#grpcard .fch').catch(() => {});
     await pg.click('[data-a="grpopen"]');
-    await waitFor(pg, () => !!document.querySelector('.card2[data-fold="g-mem"]'));
-    await shot(pg, nm + '-groupe-ouvert.png');
-    await pg.click(hdr('g-mem'));
-    await pg.click(hdr('g-inv'));
-    ok((await shut('g-mem')) && (await shut('g-inv')), nm + ' : Membres et Inviter repliés');
-    await pg.evaluate(() => gpRender(true));
-    ok((await shut('g-mem')) && (await shut('g-inv')), nm + ' : état gardé après redessin de la page');
-    await shot(pg, nm + '-groupe-replie.png');
-    await pg.click(hdr('g-mem'));
-    await pg.click(hdr('g-inv'));
+    // depuis GP2 (5.39), la page d'un groupe n'a plus de panneaux : seule la liste des membres se replie (après 4)
+    await waitFor(pg, () => !!document.querySelector('#gpml'));
+    ok(!(await pg.evaluate(() => !!document.querySelector('#v-mset .card2[data-fold]'))), nm + ' : page du groupe sans panneaux');
     await pg.close();
   }
   for (const p of errs) for (const e of p.errs) console.log('ERR', e);

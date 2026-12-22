@@ -369,7 +369,7 @@ const text = (page, id) =>
     gpRender();
   });
   await P.waitForTimeout(400);
-  ok(/Propositions · 1/.test(await P.textContent('#gpprops')), 'page du groupe : « Propositions · 1 »');
+  ok(/1Proposition à examiner/.test(await P.textContent('#gpprops')), 'page du groupe : bandeau « 1 Proposition à examiner »');
   await shot(P, 'ordinateur-propositions.png');
   await P.click('#gpprops [data-a="propopen"]');
   await P.waitForTimeout(400);
@@ -501,8 +501,8 @@ const text = (page, id) =>
   });
   await T.waitForTimeout(300);
   ok(
-    /Propositions · 0/.test((await T.textContent('#gpprops')) || ''),
-    'Éditrice de Quartet : « Propositions · 0 »'
+    !(await T.evaluate(() => !!document.querySelector('#gpprops'))) && (await T.evaluate(() => !!document.querySelector('#gpslot'))),
+    'Éditrice de Quartet : aucune proposition, pas de bandeau'
   );
   await T.evaluate(() => {
     GP.open = 'grpa';
