@@ -218,10 +218,13 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   await pc.evaluate(() => A.grpopen({ dataset: { id: 'grpa' } }));
   await pc.waitForTimeout(300);
   ok((await pc.$$('[data-a="vgquit"]')).length === 0 && (await pc.$$('[data-a="vgdel"]')).length === 1, 'propriétaire : pas de Quitter, Supprimer présent');
-  ok((await pc.textContent('#v-mset')).includes('Aucun autre administrateur'), 'transfert : pas d’autre admin, le dire');
+  await pc.click('[data-a="vgownopen"]');
+  ok((await pc.textContent('#modal')).includes('Aucun autre administrateur'), 'transfert : pas d’autre admin, le dire');
+  await pc.evaluate(() => closeModal());
   // réintégrer Rémi
+  await pc.click('[data-a="grpinvopen"]');
   await pc.fill('#gpem', 'rd@test.fr');
-  await pc.selectOption('#gper', 'r');
+  await pc.click('#modal .gpro[data-r="r"]');
   await pc.click('[data-a="grpinv"]');
   ok(await waitFor(pc, () => document.body.textContent.includes('rd@test.fr')), 'Rémi réinvité');
   ok(await waitFor(tel, () => !!document.querySelector('[data-a="vgsame"]'), null, 20000), 'Rémi : copies identiques signalées au retour');
@@ -232,6 +235,7 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   ok(await tel.evaluate(async () => (await DB.versionsOf('ga1__me')).length > 0), 'la copie reste dans l’historique');
 
   // ---- exclusion : Max exclut Rémi
+  await pc.click('.gpmr[data-em="rd@test.fr"]');
   await pc.click('[data-a="grprm"][data-em="rd@test.fr"]');
   ok((await pc.textContent('#modal')).includes('Exclure rd@test.fr'), 'confirmation d’exclusion');
   await pc.click('[data-a="mok"]');
@@ -259,13 +263,16 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   await waitFor(tel, () => !LIBS.includes('grpb'));
 
   // ---- transfert de propriété : Edith devient admin de Chorale, Max lui transfère, puis elle le rend
-  await pc.selectOption('select.gpr[data-em="ed@test.fr"]', 'a');
-  ok(await waitFor(pc, () => !!document.querySelector('#vgown')), 'un admin : le transfert est possible');
+  await pc.click('.gpmr[data-em="ed@test.fr"]');
+  await pc.click('#modal .gpro[data-r="a"]');
+  await waitFor(pc, () => gpRoleOf(gpData('grpa'), 'ed@test.fr') === 'a');
+  await pc.click('[data-a="vgownopen"]');
+  ok(await waitFor(pc, () => !!document.querySelector('#modal [data-a="vgown"]')), 'un admin : le transfert est possible');
   await shot(pc, 'ordinateur-page-groupe-proprietaire.png');
   const refused = await pc.evaluate(() => gpEdit('grpa', (m, x) => (m['nope@test.fr'] === 'a' ? { owner: 'nope@test.fr' } : 'nope@test.fr doit d’abord être administrateur')));
   ok(refused === false, 'transfert vers un non-admin refusé');
-  await pc.selectOption('#vgown', 'ed@test.fr');
-  await pc.click('[data-a="vgown"]');
+  await pc.click('#modal [data-a="vgownpick"][data-em="ed@test.fr"]');
+  await pc.click('#modal [data-a="vgown"]');
   await pc.click('[data-a="mok"]');
   ok((await waitFor(pc, () => !document.querySelector('[data-a="vgdel"]') && !!document.querySelector('[data-a="vgquit"]'))), 'Max n’est plus propriétaire : Quitter apparaît');
   ok(((await raw('groups/grpa')) || {}).owner === 'ed@test.fr', 'propriétaire écrit en ligne');
@@ -293,6 +300,8 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   });
   await pc.evaluate(() => A.grpopen({ dataset: { id: 'grpc' } }));
   await pc.waitForTimeout(300);
+  // zone dangereuse repliée au départ (5.20)
+  if (await pc.evaluate(() => !!document.querySelector('.card2[data-fold="g-del"].shut'))) await pc.click('.card2[data-fold="g-del"] h2');
   await pc.click('[data-a="vgdel"]');
   ok((await pc.textContent('#modal')).includes('1 100 chansons') || (await pc.textContent('#modal')).includes('1100 chansons'), 'confirmation : nombre de chansons');
   ok(await pc.evaluate(() => document.querySelector('#vgdgo').disabled), 'bouton fermé tant que le nom n’est pas saisi');

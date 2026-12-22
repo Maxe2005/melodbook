@@ -397,9 +397,7 @@ const goMore = async (page, k) => {
   await ED.evaluate(async () => {
     GP.open = 'atelier';
     gpRender();
-    const s = document.querySelector('select.gpr[data-em="rd@test.fr"]');
-    s.value = 'r';
-    s.dispatchEvent(new Event('change', { bubbles: true }));
+    A.gprole({ dataset: { em: 'rd@test.fr', r: 'r' } });
   });
   await ED.waitForTimeout(1200);
   await ED.evaluate(() => {
@@ -408,15 +406,11 @@ const goMore = async (page, k) => {
   });
   await ED.waitForTimeout(1200);
   // rd doit être administrateur pour recevoir la propriété
-  await ED.evaluate(() => {
-    const s = document.querySelector('select.gpr[data-em="rd@test.fr"]');
-    s.value = 'a';
-    s.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  await ED.evaluate(() => A.gprole({ dataset: { em: 'rd@test.fr', r: 'a' } }));
   await ED.waitForTimeout(1200);
   await ED.evaluate(() => {
     gpRender();
-    $('#vgown').value = 'rd@test.fr';
+    GP.own = 'rd@test.fr';
     A.vgown();
     A.mok();
   });

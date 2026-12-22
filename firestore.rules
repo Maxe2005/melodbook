@@ -10,7 +10,8 @@ rules_version = '2';
 //                     écrite par soi seul ; lue aussi par le super admin (bibliothèques synchronisées) ;
 //                     users/{uid}/inbox : notifications reçues, écrites par tout compte accepté (by == son adresse),
 //                     lues et effacées par le destinataire seulement ;
-//  - groups/{g}     : le document du groupe { name, owner, m: { adresse: 'a' | 'e' | 'r' }, emails, del?, u } (§ 3.3)
+//  - groups/{g}     : le document du groupe { name, owner, m: { adresse: 'a' | 'e' | 'r' }, emails, nm?, del?, u } (§ 3.3)
+//                     nm : { adresse: nom affiché }, chaque membre y écrit le sien (GP2, 5.39)
 //                     et ses chansons, listes, paquets, historique et propositions ;
 //                     groups/officiel : le catalogue, sans document de membres : tout compte accepté y est Lecteur,
 //                     le super admin Administrateur ;
@@ -213,7 +214,7 @@ service cloud.firestore {
           || (isSuper() && (!exists(gpath()) || gone())));
       }
       function okGroup(d) {
-        return d.keys().hasOnly(['name', 'owner', 'm', 'emails', 'del', 'u'])
+        return d.keys().hasOnly(['name', 'owner', 'm', 'emails', 'nm', 'del', 'u'])
           && d.keys().hasAll(['name', 'owner', 'm', 'emails', 'u'])
           && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
           && d.owner is string && d.m is map && d.emails is list
@@ -222,6 +223,7 @@ service cloud.firestore {
           && d.m.values().hasOnly(['a', 'e', 'r'])
           && d.m.get(d.owner, '') == 'a'
           && d.u is number
+          && (!('nm' in d) || (d.nm is map && d.nm.size() <= 200))
           && (!('del' in d) || d.del == true);
       }
       function amAdmin(o) { return o.owner == me() || o.m.get(me(), '') == 'a'; }
@@ -268,6 +270,12 @@ service cloud.firestore {
             && !(me() in request.resource.data.m)
             && request.resource.data.emails == resource.data.emails.removeAll([me()])
             && request.resource.data.u is number)
+          // un membre écrit son propre nom dans nm (GP2, 5.39), et rien d'autre
+          || (me() in resource.data.emails
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nm', 'u'])
+            && request.resource.data.nm is map && request.resource.data.nm.size() <= 200
+            && request.resource.data.nm.diff(resource.data.get('nm', {})).affectedKeys().hasOnly([me()])
+            && request.resource.data.nm[me()] is string && request.resource.data.nm[me()].size() <= 60)
           // suppression en deux temps : le propriétaire marque le groupe (del: true)
           || (resource.data.owner == me()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['del', 'u'])
