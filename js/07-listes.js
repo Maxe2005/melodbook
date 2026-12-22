@@ -104,7 +104,7 @@ function rList() {
       return `<li class="lrow" data-i="${i}"><span class="lgrip" aria-hidden="true" title="Glisser pour changer l’ordre">${ic('grip')}</span><button class="o" data-a="lopen" data-i="${i}"><span class="n">${i + 1}</span><span><span class="t1">${esc(s.title)}${grpTag(s)}</span><span class="a1">${esc(s.artist || '')}</span></span></button><button class="ib" data-a="lsmenu" data-i="${i}" aria-label="Options de la chanson">${ic('dots')}</button></li>`;
     })
     .join('')}</ul>
-  ${ids.length ? '' : '<div class="empty"><p>Liste vide.${grpRO(l) ? '' : ' Touche « Ajouter » pour y mettre des chansons.'}</p></div>'}`;
+  ${ids.length ? '' : `<div class="empty"><p>Liste vide.${grpRO(l) ? '' : ' Touche « Ajouter » pour y mettre des chansons.'}</p></div>`}`;
 }
 /* page « Ajouter des chansons » d'une liste (#v-addsongs) : même recherche et mêmes filtres que l'onglet Recherche
    (songPicker, js/31-filtres.js), une ligne par famille (la version que montrerait la liste) ; toucher une ligne
