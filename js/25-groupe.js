@@ -829,6 +829,7 @@ Object.assign(A, {
     }).then(ok => {
       if (!ok) return;
       if ($('#gpem')) $('#gpem').value = '';
+      setTimeout(() => GP.open === gid && gpRender(true), 600); // la liste ne propose plus la personne invitée
       toast(em + ' invité·e comme ' + gpRoleName(ro).toLowerCase());
     });
   },
