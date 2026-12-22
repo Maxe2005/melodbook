@@ -255,6 +255,19 @@
   background: color-mix(in srgb, var(--warn) 12%, var(--bg));
   white-space: nowrap;
 }
+/* contenu : texte seul (aucun accord), accords seuls (aucune parole) */
+.tag.tx,
+.tag.ac {
+  white-space: nowrap;
+}
+.tag.tx {
+  color: var(--info);
+  background: color-mix(in srgb, var(--info) 12%, var(--bg));
+}
+.tag.ac {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--acc) 30%, var(--bg));
+}
 /* extrait de la ligne de paroles trouvée */
 .exc {
   display: block;

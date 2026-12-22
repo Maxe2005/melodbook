@@ -1370,6 +1370,18 @@ const pastAll = () =>
       'La chanson n’a pas encore de grille ni de paroles : c’est celle à remplir en premier.'
     ],
     [
+      'txt',
+      'Texte seul',
+      '<span class="tag tx" style="margin:0">texte seul</span>',
+      'La chanson a des paroles mais aucun accord. Une chanson encore vide garde « grille à compléter ».'
+    ],
+    [
+      'acc',
+      'Accords seuls',
+      '<span class="tag ac" style="margin:0">accords seuls</span>',
+      'La chanson a des accords ou une grille mais aucune parole. Une chanson encore vide garde « grille à compléter ».'
+    ],
+    [
       'par',
       'Dans les paroles',
       '<span class="tag ly" style="margin:0">' + ic('search') + 'dans les paroles</span>',
@@ -1394,6 +1406,23 @@ const pastAll = () =>
       'Un admin du groupe a verrouillé la chanson : les autres membres ne peuvent plus la modifier.'
     ]
   ]);
+/* contenu d'une chanson : 'txt' (paroles, aucun accord), 'acc' (accords ou grille, aucune parole), '' sinon
+   (vide, mélangée, ou avec une partition) */
+function songKind(s) {
+  let tx = false,
+    ac = false;
+  for (const p of s.parts || []) {
+    if (p.kind === 'staff') {
+      if (!staffEmpty(p)) return '';
+      continue;
+    }
+    for (const l of p.lines || []) {
+      if ((l.text || '').trim()) tx = true;
+      if ((l.ch && l.ch.length) || (l.cells && l.cells.length)) ac = true;
+    }
+  }
+  return tx && !ac ? 'txt' : ac && !tx ? 'acc' : '';
+}
 const pastOff = () => String(S.prefs.pastOff || '').split(',');
 /* la pastille k est-elle masquée dans la recherche ? */
 const pastHid = k => pastOff().includes(k);

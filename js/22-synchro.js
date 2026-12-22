@@ -2078,7 +2078,7 @@ const acctCol = (v, pal) => typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v)
 function acctClean(o) {
   const out = {};
   if (!o || typeof o !== 'object') return out;
-  for (const k of ACCT_TXT) if (typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 40);
+  for (const k of ACCT_TXT) if (typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 60);
   if (acctCol(o.hl, ACCT_PAL.hl)) out.hl = o.hl;
   if (o.pc && typeof o.pc === 'object' && !Array.isArray(o.pc)) {
     const pc = {};
