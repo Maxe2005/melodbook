@@ -358,6 +358,9 @@ Connecté, avec ton compte accepté : Plus › Compte et groupes › **Créer un
 
 [[Ouvrir Compte et groupes|msec:compte]]
 
+## Voir les chansons du groupe
+Sur la page du groupe, **Voir les chansons du groupe** ouvre la liste de ce que le groupe a créé et des versions qu’il a modifiées, sans le catalogue officiel. Une pastille dit l’origine de chaque chanson (**Création du groupe**, **Modifiée · Officiel**, **Dupliquée**). La recherche et les filtres sont ceux de l’onglet Recherche ; toucher une chanson l’ouvre comme d’habitude, selon ton rôle.
+
 ## Inviter des personnes
 Touche le groupe pour ouvrir sa page, puis **Inviter** : saisis l’adresse e-mail de la personne et choisis son rôle. Elle n’a rien à accepter : le groupe apparaît chez elle à sa prochaine connexion, à condition que son compte Mélod’Book soit accepté.
 

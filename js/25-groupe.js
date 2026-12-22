@@ -584,7 +584,7 @@ A.annpickx = () => {
    retirer un membre. Tout s'écrit dans groups/{gid} ({ name, owner, m, emails, u }, specs § 3.3) ; les règles
    Firestore font foi, l'app n'affiche les boutons qu'à ceux qui y ont droit. Quitter, transférer la propriété et
    supprimer le groupe : js/36-vie-groupe.js (VG1, vgGroupCardsHTML). */
-const GP = { open: null, busy: false };
+const GP = { open: null, busy: false, songs: false };
 const GP_ROLES = [
   ['a', 'Administrateur'],
   ['e', 'Éditeur'],
@@ -713,10 +713,49 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#gpsug')) $('#gpsug').hidden = true;
 });
 /* page d'un groupe (dans #v-mset) */
+/* chansons du groupe (specs 5.25) : celles qu'il a créées ou modifiées (S.songs, espace = le groupe), sans le
+   catalogue ni les renvois ; même recherche et mêmes filtres que l'onglet Recherche, ouverture normale */
+const gpSongs = gid => [...S.songs.values()].filter(s => s.sp === gid);
+const gpSkState = { sf: null, open: false };
+let GP_SK = null;
+function gpSkTags(s) {
+  const u = s.up && s.up.s;
+  const [t, c] = u
+    ? ['Modifiée · ' + (u === 'officiel' || u === 'me' || CL.grps.get(u) ? spName(u) : 'un autre groupe'), u === 'officiel' ? 'of' : 'gr']
+    : s.from
+      ? ['Dupliquée', 'gr']
+      : ['Création du groupe', 'gr'];
+  return `<span class="adtags"><span class="adpo ${c}">${esc(t)}</span></span>`;
+}
+function gpSongPicker() {
+  if (GP_SK) return GP_SK;
+  GP_SK = songPicker({
+    key: 'gpsongs',
+    root: null,
+    mode: 'open',
+    inputId: 'gpsq',
+    label: 'Chercher dans les chansons du groupe',
+    state: gpSkState,
+    src: () => (GP.open ? gpSongs(GP.open) : []),
+    tags: gpSkTags,
+    empty: () => '<li class="empty" style="display:block;border:0"><p class="b1">Aucune chanson dans ce groupe pour l’instant</p></li>'
+  });
+  return GP_SK;
+}
+function gpSongsRender(gid, d) {
+  const v = $('#v-mset');
+  sbUndock();
+  v.innerHTML = `<button class="btn back" data-a="gpsback">${ic('back')}${esc(d.name || spName(gid))}</button><h1>Chansons de ${esc(d.name || spName(gid))}</h1><p class="sm">Les chansons créées dans le groupe et les versions qu’il a modifiées. Le catalogue officiel n’en fait pas partie.</p><div id="gpsk"></div>`;
+  const P = gpSongPicker();
+  if (P.o.root !== $('#gpsk')) P.limit = P.o.limit || 200;
+  P.o.root = $('#gpsk');
+  P.render();
+}
 function gpRender(keep) {
   const v = $('#v-mset'),
     d = gpData(GP.open);
   if (!v || !d) return;
+  if (GP.songs) return gpSongsRender(GP.open, d);
   const gid = GP.open,
     me = gpMe(),
     adm = clIsAdmin(gid),
@@ -747,6 +786,7 @@ function gpRender(keep) {
       ? `<div class="card2 gpg" data-fold="g-name"><h2>Nom du groupe</h2><div class="row" style="margin-top:6px"><input type="text" id="gpname" maxlength="60" value="${esc(d.name || '')}" aria-label="Nom du groupe" style="flex:1;min-width:160px"><button class="btn" data-a="grpname"${busy}>Renommer</button></div></div>`
       : ''
   }
+  <div class="card2 gpg" data-fold="g-sng"><h2>Chansons du groupe · ${gpSongs(gid).length}</h2><p class="sm">Celles qu’il a créées et les versions qu’il a modifiées, sans le catalogue officiel.</p><button class="btn" style="margin-top:8px" data-a="gpsongs"${gpSongs(gid).length ? '' : ' disabled'}>${ic('note')}Voir les chansons du groupe</button></div>
   <div class="card2 gpg" data-fold="g-mem"><h2>Membres · ${mem.length}</h2><ul class="hl gpl">${rows}</ul></div>
   ${
     adm
@@ -809,11 +849,24 @@ Object.assign(A, {
   grpopen: b => {
     if (!gpData(b.dataset.id)) return;
     GP.open = b.dataset.id;
+    GP.songs = false;
+    gpRender();
+    scrollTo(0, 0);
+  },
+  gpsongs: () => {
+    if (!GP.open || !gpData(GP.open)) return;
+    GP.songs = true;
+    gpRender();
+    scrollTo(0, 0);
+  },
+  gpsback: () => {
+    GP.songs = false;
     gpRender();
     scrollTo(0, 0);
   },
   grpback: () => {
     GP.open = null;
+    GP.songs = false;
     rMore();
     scrollTo(0, 0);
   },
