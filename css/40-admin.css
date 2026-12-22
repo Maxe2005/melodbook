@@ -476,9 +476,15 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   text-align: left;
   cursor: pointer;
 }
+.adm li.admc button.admw {
+  flex: 1 1 120px;
+}
 .adm li.admc .row {
   margin: 0;
+  flex: 0 0 auto;
   flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
 }
 /* popup de tri : l'option choisie est surlignée en entier */
 .tile.on {
