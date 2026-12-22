@@ -282,8 +282,8 @@ const clickOk = async page => {
   await P.click('#nav [data-k=users]');
   ok(await waitFor(P, () => !!$('[data-a=admuser][data-uid=u_lu]')), 'Utilisateurs : Lucie');
   await P.click('[data-a=admuser][data-uid=u_lu]');
-  ok(await waitFor(P, () => !!$('#v-adm [data-a=admsong][data-id=l1]')), 'bibliothèque de Lucie en lecture');
-  await P.click('#v-adm [data-a=admsong][data-id=l1]');
+  ok(await waitFor(P, () => !!$('#v-adm [data-a=spgo][data-id=l1]')), 'bibliothèque de Lucie en lecture');
+  await P.click('#v-adm [data-a=spgo][data-id=l1]');
   await P.waitForTimeout(300);
   ok(/La chanson entière entre au catalogue/.test(await P.textContent('#modal')), 'Publier au catalogue : chanson entière');
   await shot(P, 'ordinateur-publier.png');
@@ -296,7 +296,7 @@ const clickOk = async page => {
   ok(ol1 && ol1.fam === 'l1' && txt(ol1) === 'lu un a|lu un b' && ol1.ctb.some(c => c.n === 'Lucie' && c.k === 'cree') && ol1.ctb.some(c => c.n === 'Max' && c.k === 'publie'), 'l1 publiée : Lucie « cree », Max « publie »');
   ok(txt(await onlineSong('users/u_lu/songs/l1')) === 'lu un a|lu un b', 'la version de Lucie n’est pas modifiée');
   // passages choisis : o1 est déjà au catalogue
-  await P.click('#v-adm [data-a=admsong][data-id="o1__me"]');
+  await P.click('#v-adm [data-a=spgo][data-id="o1__me"]');
   await P.waitForTimeout(300);
   ok(/Déjà au catalogue/.test(await P.textContent('#modal')), 'o1 : déjà au catalogue, passages à choisir');
   await P.click('#modal [data-a=admpub]');
@@ -315,8 +315,8 @@ const clickOk = async page => {
   await P.click('#nav [data-k=groups]');
   ok(await waitFor(P, () => !!$('[data-a=admgrp][data-id=grpb]')), 'Groupes : Quartet');
   await P.click('[data-a=admgrp][data-id=grpb]');
-  ok(await waitFor(P, () => !!$('#v-adm [data-a=admsong][data-id=q1]')), 'contenu de Quartet');
-  await P.click('#v-adm [data-a=admsong][data-id=q1]');
+  ok(await waitFor(P, () => !!$('#v-adm [data-a=spgo][data-id=q1]')), 'contenu de Quartet');
+  await P.click('#v-adm [data-a=spgo][data-id=q1]');
   await P.waitForTimeout(300);
   await P.click('#modal [data-a=admpub]');
   ok(await waitFor(P, () => /avec Edith comme créateur/.test($('#modal').textContent)), 'auteur : Edith (dernière à avoir écrit la chanson)');

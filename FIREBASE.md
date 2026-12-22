@@ -140,8 +140,29 @@ Le bloc de configuration n'est pas secret : il est fait pour être publié. La s
 ## Administration, secours et journal (5.3, CO2a)
 
 - **Lecture seule, en ligne seulement** : Plus › Administration lit en direct `requests`, `access`, `users/{uid}` (profil,
-  `songs`, `lists`, `…/h`), `groups` (tous, le super admin les liste) et `log` ; rien n'est gardé sur l'appareil. Les
-  chansons sont lues par lots de 50 (`orderBy('u', 'desc')`), une lecture par document.
+  `songs`, `lists`, `packs`, `…/h`), `groups` (tous, le super admin les liste) et `log` ; rien n'est gardé sur l'appareil
+  (ni `S.songs`, ni IndexedDB : ce qui est lu reste en mémoire tant que le mode administration est ouvert).
+- **Chansons d'un compte ou d'un groupe, par paquets (5.13, UB1, specs 5.11 § 5)** : comme le démarrage d'un appareil,
+  `…/packs` (une requête, `pkRead`), puis seulement les documents écrits depuis, `songs` et `lists` avec
+  `where('su', '>=', w)` (index simple automatique). Sans paquets lisibles (sauvegarde activée aujourd'hui), lecture
+  complète par pages de 200 (`orderBy(documentId())`), une fois, avec la progression. Les pierres tombales sont comptées,
+  les chansons seulement liées (renvois) comptées sans être résolues, sauf dans une liste ouverte. Sources des versions
+  modifiées : Officiel et groupes de Max sur l'appareil (0 lecture) ; autre groupe : son document (nom), ses paquets et
+  ses récents, une fois par session. Rouvrir un compte dans la session ne relit rien ; **Actualiser** relit les
+  documents écrits depuis la dernière date serveur vue. Quitter le mode oublie tout.
+
+  | Action | Avant (CO2a) | Depuis UB1 |
+  |---|---|---|
+  | Ouvrir un compte (300 chansons, paquets à jour) | 1 + 50 + listes (≥ 1) pour les 50 premières ; 301 pour tout voir | profil 1 + paquets 2 + récents 2 ≈ **5** |
+  | … dont des versions modifiées d'un groupe dont Max n'est pas membre | — | + environ **4** par groupe (document, paquets 2, récents 1) |
+  | … sans paquets (sauvegarde activée aujourd'hui) | 301 | 301 + listes, une fois |
+  | Rouvrir le même compte dans la session | 52 | **0** (mémoire) ; Actualiser ≈ 2 |
+  | Ouvrir une chanson, filtrer, trier, pastilles | 0 à 20 (historique) | **0** |
+  | Historique d'une chanson | jusqu'à 20 | jusqu'à 20 (inchangé) |
+  | Publier au catalogue | inchangé | inchangé |
+
+  Mesuré par `tests/ub1-chansons-utilisateur.js` (émulateur) : 283 documents + 17 supprimés en paquets et 10 changés
+  depuis : 18 lectures à l'ouverture (dont 4 pour un groupe hors de l'appareil), 0 à la réouverture, 2 pour Actualiser.
 - **Secours (D16)** : le super admin n'est ni propriétaire ni membre. `update({ owner, u })` vers un administrateur du
   groupe ; ou `update({ del: true, u })` (comme le propriétaire, pour que les membres fassent leur ménage), puis
   `vgDelRun` efface les documents par lots de 500 (chansons et historique, listes, paquets, propositions) et le

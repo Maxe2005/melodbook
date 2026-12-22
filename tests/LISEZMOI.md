@@ -76,6 +76,11 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   masse depuis une liste (ctb, renvoi perso, liste et favori gardés), Copier vers Officiel, Publier au catalogue depuis la
   bibliothèque d'un compte (chanson entière, puis passages choisis) et depuis un groupe, notifications, journal.
   Captures dans `CAP` (`/tmp/co2b`).
+- `node tests/ub1-chansons-utilisateur.js` : UB1 (specs 5.11, § 2 et 5) avec les vraies règles : page « Chansons de … » du
+  mode administration sur un compte de 300 documents (paquets à jour puis 10 changés) : lectures comptées à l'ouverture,
+  à la réouverture, après Actualiser, sans paquets ; chaque pastille et chaque filtre (nombres justes) ; tri, recherche ;
+  listes (chanson liée, introuvable) ; compte sans sauvegarde, en attente, refusé ; groupe ; hors ligne ; rien dans
+  `S.songs` ni IndexedDB. Captures dans `CAP` (`/tmp/ub1`).
 - `node tests/ol1-lectures.js` : OL1 (specs 5.5, § 6) avec les vraies règles : lectures du démarrage par espace (catalogue de
   700 chansons, groupes de 300 et 100, perso de 50) en mode « tout sur l'appareil » et « en ligne seulement » (passage,
   réouverture, 60 changements, nouvel appareil), copie compressée `oc:{lb}`, paquets refaits au-delà de 50 changements et
