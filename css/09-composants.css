@@ -295,7 +295,7 @@ nav.tabs button.on .i {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 45%;
+  max-width: 36%;
 }
 .srow.nav > .i:first-child {
   width: 20px;
@@ -1474,6 +1474,10 @@ html:not([data-lay='phone']) .anclose {
   html:not([data-lay='phone']) #modal.anw .anclose {
     flex: none;
   }
+}
+/* fenêtres : l'intitulé d'un champ ne colle plus au champ (MA1) */
+#modal label.f {
+  margin-bottom: 6px;
 }
 .tile small {
   display: block;
