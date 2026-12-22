@@ -21,6 +21,7 @@ function openEditor(s, isNew) {
     typing: false,
     tgt: saveTgt(s, isNew) // cible d'enregistrement (§ 6.1)
   };
+  if (E.draft.lg) lgEdStart(s); // chanson en deux langues : l'éditeur s'ouvre dans la langue lue (js/39-langues.js)
   stopScroll();
   metStop();
   S.tools = false;
@@ -249,7 +250,7 @@ function rEdit0() {
   // grand écran avec le volet ouvert : Annuler, Rétablir et les modes passent dans le volet
   const rl = edRailOn();
   $('#v-edit').innerHTML =
-    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}${saveBtnHTML('esave', 'btn acc')}</div>
+    `<div class="ehead${rl ? ' erl' : ''}"><div class="ebar"><button class="ib" data-a="ecancel" aria-label="Fermer l'éditeur">${ic('x')}</button><button class="et" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…"><span id="ett">${esc(d.title || 'Nouvelle chanson')}</span>${ic('edit')}</button>${lgEdTagHTML()}${rl ? '' : `<button class="ib" data-a="eundo" aria-label="Annuler">${ic('undo')}</button><button class="ib" data-a="eredo" aria-label="Rétablir">${ic('redo')}</button>`}${rl ? aideBtn('modifier', 'modifier une chanson') : ''}${saveBtnHTML('esave', 'btn acc')}</div>
   ${rl ? '' : `<div class="erow2">${edModesHTML()}${railMode() ? edFoldHTML() : ''}<button class="ib" data-a="edmore" aria-label="Outils de l’éditeur" title="Outils de l’éditeur">${ic('dots')}</button>${aideBtn('modifier', 'modifier une chanson')}</div>`}</div>
   <p class="sm" id="ehint"></p>
   <div id="eext"></div><div id="ebanner"></div><div id="ebx"><div id="ebody"></div></div>`;
@@ -268,6 +269,7 @@ function rEditBody0() {
   let b = '';
   // Lecteur dans le groupe du contexte, ou chanson verrouillée : la mention de la cible (specs 5.0, § 6.1)
   b += tgtNote();
+  b += lgEdBanner(); // lignes à revoir dans l'une ou l'autre langue (js/39-langues.js)
   if (E.fromCreate && E.mode === 'chords')
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
   if (E.mode !== 'text' && !E.vt && !edRailOn())
@@ -304,6 +306,7 @@ function rEditBody0() {
     d.parts.map((p, pi) => emodHTML(p, pi) + partEditHTML(p, pi)).join('') +
     `<div class="g2" style="margin-top:6px"><button class="big" data-a="addpart">${ic('plus')}Partie</button><button class="big" data-a="addstaff">${ic('music')}Partition</button></div>`;
   if (E.mode === 'lyrics') $$('#ebody .lt').forEach(autosize);
+  lgEdMark();
   d.parts.forEach((p, pi) => {
     if (p.kind === 'staff') renderStaffEdit(pi);
   });
@@ -1142,6 +1145,8 @@ async function saveEditor() {
   // modifiée ailleurs pendant l'édition : on intègre d'abord, pour ne rien écraser
   if (E.ext && !E.isNew) return edIntegrate(true);
   if (E.mode === 'text' && !applyText()) return;
+  // deux langues : retour à la langue principale, puis report obligatoire sur l'autre langue (js/39-langues.js)
+  if (E.draft.lg && !E.lgOk) return lgEdSave();
   const d = E.draft;
   d.title = (d.title || '').trim() || 'Sans titre';
   d.artist = (d.artist || '').trim();
@@ -1238,6 +1243,7 @@ const dupSp = () => (E && E.tgt && E.tgt.why !== 'lock' ? E.tgt.sp : 'me');
 async function dupSave() {
   if (!E) return;
   if (E.mode === 'text' && !applyText()) return;
+  if (E.lgb) lgEdUnswap();
   const t = (($('#dupt') && $('#dupt').value) || '').trim(),
     prev = S.songs.get(E.orig.id) || E.orig,
     n = clone(E.draft);
@@ -1338,6 +1344,7 @@ function edExtRefresh() {
 function edIntegrate(save) {
   if (!E || !E.ext) return save ? saveEditor() : undefined;
   if (E.mode === 'text' && E.text !== E.text0 && !applyText()) return;
+  if (E.lgb) lgEdUnswap(); // la version reçue est dans la langue principale
   const id = E.draft.id,
     theirs = S.songs.get(id),
     who = E.ext.who;

@@ -1713,7 +1713,9 @@ function normalizeSong(s) {
           : [],
         note: String(l.note || ''),
         ...vxSanLine(l, VX),
-        ...(l.tw && typeof l.tw === 'object' ? { tw: l.tw } : {})
+        ...(l.tw && typeof l.tw === 'object'
+          ? { tw: { ...l.tw, vx: vxSanLine({ k: 'l', vx: l.tw.vx }, VX).vx } }
+          : {})
       }))
     }));
   out.parts.forEach(p => {

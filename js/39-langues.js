@@ -149,7 +149,19 @@ function lgFixLine(l) {
       !!p &&
       p.length === n &&
       p.every((x, i) => Number.isFinite(x) && x >= 0 && x <= t.length && (!i || x >= p[i - 1]));
-  if (!okN || !okP) {
+  if (names && !okN && Array.isArray(tw.p) && tw.p.length === names.length) {
+    // accords changés depuis l'instantané (éditeur) : ceux qui restent gardent leur place dans l'autre langue
+    const r = lgAlign(
+      names.map(String),
+      tw.p.map(x => Math.floor(+x)),
+      l.ch.map(c => c.c),
+      l.text,
+      l.ch.map(c => c.p),
+      t
+    );
+    p = r.p;
+    if (r.rv || tw.x) rv = 1; // x : jumelle lue dans un texte, aux accords différents de la ligne
+  } else if (!okN || !okP) {
     p = lgMapPos(
       l.text,
       l.ch.map(c => c.p),
@@ -158,7 +170,9 @@ function lgFixLine(l) {
     rv = 1;
   }
   l.tw = { t, p };
+  if (Array.isArray(tw.vx) && tw.vx.length) l.tw.vx = tw.vx;
   if (rv) l.tw.rv = 1;
+  if (tw.ra) l.tw.ra = 1;
 }
 /* remet une chanson en forme : sans lg, plus aucune jumelle ; avec lg, une jumelle valide par ligne de paroles */
 function lgFix(s) {
@@ -273,7 +287,7 @@ function lgTwinIn(l) {
   const m = l.match(/^~([a-z]{2,3})(\?)?(?:\s(.*))?$/);
   if (!m) return null;
   const r = lgParseChords(m[3] || '');
-  return { t: r.text, p: r.ch.map(c => c.p), c: r.ch.map(c => c.c), ...(m[2] ? { rv: 1 } : {}) };
+  return { t: r.text, p: r.ch.map(c => c.p), c: r.ch.map(c => c.c), x: 1, ...(m[2] ? { rv: 1 } : {}) };
 }
 
 /* ---------- bascule de langue ---------- */
@@ -689,5 +703,346 @@ Object.assign(A, {
     E.dirty = true;
     LGA = null;
     await saveEditor();
+  }
+});
+
+/* ---------- Corriger et reporter (§ 6 et 7, étape L3) ---------- */
+/* accords d'une ligne changés : on (noms d'avant) aux positions op dans dst ; nn (noms d'après) aux positions sp
+   dans src. Même nombre : chacun garde sa place (accord renommé). Sinon les accords communs (plus longue
+   sous-suite commune) gardent la leur, les nouveaux sont placés par syllabes entre leurs voisins (rv). */
+function lgAlign(on, op, nn, src, sp, dst) {
+  const n = nn.length,
+    m = on.length;
+  if (m === n) return { p: op.slice(), rv: false };
+  const L = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--)
+    for (let j = n - 1; j >= 0; j--)
+      L[i][j] = on[i] === nn[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = new Array(n).fill(null);
+  for (let i = 0, j = 0; i < m && j < n; )
+    if (on[i] === nn[j]) {
+      out[j] = op[i];
+      i++;
+      j++;
+    } else if (L[i + 1][j] >= L[i][j + 1]) i++;
+    else j++;
+  const auto = lgMapPos(src, sp, dst);
+  let rv = false;
+  for (let j = 0; j < n; j++) {
+    if (out[j] !== null) continue;
+    rv = true;
+    const lo = j ? out[j - 1] : 0,
+      hiK = out.findIndex((x, k) => k > j && x !== null),
+      hi = hiK >= 0 ? out[hiK] : dst.length;
+    out[j] = Math.max(lo, Math.min(hi, auto[j]));
+  }
+  for (let j = 1; j < n; j++) if (out[j] < out[j - 1]) out[j] = out[j - 1];
+  return { p: out, rv };
+}
+/* instantané des noms d'accords : lgFix saura ce qui a changé depuis */
+function lgSnap(d) {
+  for (const p of d.parts || []) for (const l of p.lines || []) if (l.tw) l.tw.c = l.ch.map(c => c.c);
+  return d;
+}
+/* échange les deux langues d'une chanson (éditeur dans la seconde langue, § 8.3 langue principale) :
+   paroles et place des accords, voix secondaires, titre, artiste, vidéo, minutage, drapeaux à revoir
+   (rv : la jumelle, ra : la ligne principale) */
+function lgSwap(d) {
+  lgFix(d);
+  const L = d.lg;
+  if (!L) return d;
+  const own = !!L.yt;
+  for (const [k, lk] of [
+    ['title', 't'],
+    ['artist', 'ar'],
+    ['yt', 'yt']
+  ]) {
+    const x = d[k] || '',
+      y = L[lk] || '';
+    d[k] = y || x;
+    L[lk] = x;
+    if (!L[lk] || L[lk] === d[k]) delete L[lk];
+  }
+  [L.a, L.b] = [L.b, L.a];
+  for (const p of d.parts) {
+    if (own) {
+      const t = p.t,
+        tb = p.tb;
+      p.t = tb != null ? tb : null;
+      if (t != null) p.tb = t;
+      else delete p.tb;
+    }
+    for (const l of p.lines || []) {
+      if (!l.tw) continue;
+      const b = l.tw,
+        a = { t: l.text, p: l.ch.map(c => c.p), vx: l.vx };
+      l.text = b.t;
+      l.ch = l.ch.map((c, i) => ({ p: b.p[i] ?? b.t.length, c: c.c }));
+      if (b.vx) l.vx = b.vx;
+      else delete l.vx;
+      l.tw = { t: a.t, p: a.p };
+      if (a.vx) l.tw.vx = a.vx;
+      if (b.ra) l.tw.rv = 1;
+      if (b.rv) l.tw.ra = 1;
+    }
+  }
+  return lgSnap(d);
+}
+/* l'éditeur s'ouvre : dans la langue lue */
+function lgEdStart(s) {
+  E.lgb = false;
+  lgFix(E.draft);
+  if (lgSide(s) === 'b') {
+    lgSwap(E.draft);
+    E.lgb = true;
+  } else lgSnap(E.draft);
+  E.lgo = clone(E.draft);
+}
+/* lignes dont la langue affichée a été touchée (paroles ou accords) depuis l'instantané : plus à revoir */
+function lgEdTouch() {
+  const o = new Map();
+  for (const p of E.lgo ? E.lgo.parts : []) for (const l of p.lines || []) o.set(l.id, l);
+  for (const p of E.draft.parts)
+    for (const l of p.lines || []) {
+      const x = o.get(l.id);
+      if (l.tw && l.tw.ra && x && (x.text !== l.text || JSON.stringify(x.ch) !== JSON.stringify(l.ch)))
+        delete l.tw.ra;
+    }
+}
+function lgEdUnswap() {
+  if (!E || !E.lgb) return;
+  lgEdTouch();
+  lgSwap(E.draft);
+  E.lgb = false;
+  E.lgo = clone(E.draft);
+}
+/* nombre de lignes à revoir : dans la langue affichée (ra) et dans l'autre (rv) */
+function lgEdTodo(d) {
+  let ra = 0,
+    rv = 0;
+  for (const p of d.parts) for (const l of p.lines || []) if (l.tw) (l.tw.ra && ra++, l.tw.rv && rv++);
+  return { ra, rv };
+}
+/* pastille de l'éditeur : dans la barre, sauf sur téléphone (barre trop étroite) où elle ouvre les bandeaux */
+const lgEdTagHTML = () => (layout() === 'phone' ? '' : lgEdPill());
+function lgEdPill() {
+  const d = E && E.draft;
+  if (!d || !d.lg) return '';
+  // dans l'éditeur, d.lg.a est toujours la langue affichée (les langues sont échangées en seconde langue)
+  const a = E.lgb ? d.lg.b : d.lg.a,
+    b = E.lgb ? d.lg.a : d.lg.b;
+  return `<button class="lgb" data-a="lgedsw" aria-label="Langue modifiée : ${esc(lgName(d.lg.a))}. Passer à ${esc(lgDe(d.lg.b))}" title="Passer à ${esc(lgDe(d.lg.b))}"><span class="${E.lgb ? '' : 'on'}">${esc(lgUp(a))}</span><span class="${E.lgb ? 'on' : ''}">${esc(lgUp(b))}</span></button>`;
+}
+function lgEdBanner() {
+  const d = E && E.draft;
+  if (!d || !d.lg) return '';
+  if (E.mode === 'text')
+    return layout() === 'phone'
+      ? `<div class="lgedrow"><span class="sm">Langue modifiée</span>${lgEdPill()}</div>`
+      : '';
+  const t = lgEdTodo(d);
+  let h =
+    layout() === 'phone'
+      ? `<div class="lgedrow"><span class="sm">Langue modifiée</span>${lgEdPill()}</div>`
+      : '';
+  if (t.ra)
+    h += `<div class="banner lgban"><span>${t.ra > 1 ? `${t.ra} lignes à revoir` : '1 ligne à revoir'} en ${esc(lgName(d.lg.a).toLowerCase())} (marquées dans la marge) : place les accords sur la bonne syllabe, corrige le texte.</span><span class="row"><button class="btn" data-a="lgednext">${ic('down')}Suivante</button><button class="btn" data-a="lgedok">${ic('check')}Tout est bon</button></span></div>`;
+  if (t.rv)
+    h += `<div class="banner lgban"><span>${t.rv > 1 ? `${t.rv} lignes à revoir` : '1 ligne à revoir'} en ${esc(lgName(d.lg.b).toLowerCase())}.</span><button class="btn" data-a="lgedsw">${ic('lang')}Passer en ${esc(lgName(d.lg.b).toLowerCase())}</button></div>`;
+  return h;
+}
+/* trait dans la marge des lignes à revoir */
+function lgEdMark() {
+  const d = E && E.draft;
+  if (!d || !d.lg) return;
+  d.parts.forEach((p, pi) =>
+    (p.lines || []).forEach((l, li) => {
+      if (l.tw && l.tw.ra)
+        $$(`#ebody .el[data-pi="${pi}"][data-li="${li}"]`).forEach(e => e.classList.add('lgra'));
+    })
+  );
+}
+/* ---------- fenêtre de report (§ 7) ---------- */
+const lgLnHTML = (d, l, side) =>
+  `<span class="lglang">${esc(lgUp(side === 'b' ? d.lg.b : d.lg.a))}</span><div class="cl">${String((side === 'b' ? l.tw && l.tw.t : l.text) || '').trim() || l.ch.length ? unitsHTML(side === 'b' ? lgLineB(l) : l, d, false) : '<span class="sm">(vide)</span>'}</div>`;
+/* ce qui, entre la version de départ et le brouillon (langue principale tous les deux), touche les deux langues */
+function lgEdReport(o, d) {
+  const items = [],
+    oP = new Map(o.parts.map((p, i) => [p.id, { p, i }])),
+    dP = new Map(d.parts.map((p, i) => [p.id, { p, i }])),
+    oL = new Map();
+  for (const p of o.parts) for (const l of p.lines || []) oL.set(l.id, l);
+  const dL = new Set();
+  for (const p of d.parts) for (const l of p.lines || []) dL.add(l.id);
+  for (const [id, x] of dP) {
+    const y = oP.get(id);
+    if (!y)
+      items.push({ k: 'pa', txt: `Partie « ${x.p.name} » ajoutée : elle existe dans les deux langues.` });
+    else {
+      if (y.p.name !== x.p.name)
+        items.push({ k: 'pn', txt: `Partie « ${y.p.name} » renommée « ${x.p.name} ».` });
+      if ((y.p.rep || 1) !== (x.p.rep || 1))
+        items.push({
+          k: 'pr',
+          txt: `Reprises de « ${x.p.name} » changées : ×${x.p.rep || 1} dans les deux langues.`
+        });
+    }
+  }
+  for (const [id, y] of oP)
+    if (!dP.has(id)) items.push({ k: 'pd', txt: `Partie « ${y.p.name} » supprimée dans les deux langues.` });
+  {
+    const a = o.parts.map(p => p.id).filter(id => dP.has(id)),
+      b = d.parts.map(p => p.id).filter(id => oP.has(id));
+    if (a.join() !== b.join())
+      items.push({ k: 'po', txt: 'Ordre des parties changé dans les deux langues.' });
+  }
+  for (const p of d.parts)
+    for (const l of p.lines || []) {
+      if (l.k !== 'l' || !l.tw) continue;
+      const x = oL.get(l.id),
+        ea = !String(l.text || '').trim(),
+        eb = !String(l.tw.t || '').trim();
+      if (!x) {
+        if (ea && eb) continue;
+        if (ea !== eb) items.push({ k: 'ln', l, side: ea ? 'a' : 'b' });
+        continue;
+      }
+      const na = x.ch.map(c => c.c),
+        nb = l.ch.map(c => c.c);
+      if (na.join('|') === nb.join('|')) continue;
+      if (na.length === nb.length) {
+        const ch = na.map((c, i) => [c, nb[i]]).filter(([a, b]) => a !== b);
+        items.push({
+          k: 'cr',
+          l,
+          txt: `${ch.length > 1 ? 'Accords changés' : 'Accord changé'} : ${ch
+            .slice(0, 4)
+            .map(([a, b]) => a + ' → ' + b)
+            .join(', ')}, dans les deux langues.`
+        });
+      } else items.push({ k: 'ca', l, n: nb.length - na.length });
+    }
+  for (const p of o.parts)
+    if (dP.has(p.id))
+      for (const l of p.lines || [])
+        if (
+          l.k === 'l' &&
+          !dL.has(l.id) &&
+          (String(l.text || '').trim() || (l.tw && String(l.tw.t || '').trim()))
+        )
+          items.push({ k: 'ld', l });
+  return items;
+}
+function lgRepModal(items) {
+  const d = E.draft,
+    info = items.filter(x => x.txt && !x.l),
+    rows = items
+      .map((x, i) => {
+        if (x.k === 'ln')
+          return `<div class="lgit"><p class="lgik">Ligne ajoutée : sa traduction en ${esc(lgName(x.side === 'b' ? d.lg.b : d.lg.a).toLowerCase())}</p><div class="lgpair">${lgLnHTML(d, x.l, x.side === 'b' ? 'a' : 'b')}</div><input type="text" class="lgrin" data-i="${i}" maxlength="500" placeholder="Traduction (facultatif : sinon la ligne reste à traduire)"></div>`;
+        if (x.k === 'ca')
+          return `<div class="lgit"><p class="lgik">${x.n > 0 ? 'Accord ajouté' : 'Accord retiré'} : ${x.n > 0 ? 'place proposée dans l’autre langue' : 'retiré aussi dans l’autre langue'}</p><div class="lgpair">${lgLnHTML(d, x.l, 'a')}</div><div class="lgpair">${lgLnHTML(d, x.l, 'b')}${x.l.tw.rv || x.l.tw.ra ? '<span class="lgrv">à revoir</span>' : ''}</div></div>`;
+        if (x.k === 'cr') return `<div class="lgit"><p class="lgik">${esc(x.txt)}</p></div>`;
+        if (x.k === 'ld')
+          return `<div class="lgit"><p class="lgik">Ligne supprimée dans les deux langues</p><div class="lgpair lgdel">${lgLnHTML(E.orig, x.l, 'a')}</div>${x.l.tw && x.l.tw.t ? `<div class="lgpair lgdel">${lgLnHTML(E.orig, x.l, 'b')}</div>` : ''}</div>`;
+        return '';
+      })
+      .join(''),
+    todo = lgEdTodo(d);
+  modal(
+    `<div class="lgrep">${mhead('Reporter sur l’autre langue', `${esc(lgName(d.lg.a))} et ${esc(lgName(d.lg.b).toLowerCase())}`)}<p class="sm">Le plan et les accords sont communs aux deux langues : voici ce que l’app a reporté. Vérifie avant d’enregistrer.</p>${info.length ? `<ul class="lginfo">${info.map(x => `<li>${esc(x.txt)}</li>`).join('')}</ul>` : ''}${rows}
+    <div class="lgfoot g3"><button class="big" data-a="mclose">Annuler</button>${todo.ra || todo.rv ? `<button class="big" data-a="lgrepedit">${ic('edit')}Revoir dans l’éditeur</button>` : ''}<button class="big acc" data-a="lgrepok">${ic('check')}Valider et enregistrer</button></div></div>`
+  );
+  E.lgItems = items;
+}
+async function lgEdSave() {
+  if (!E || !E.draft.lg) return;
+  if (E.lgb) {
+    E.draft.lgv = E.draft.lg.a; // la lecture rouvre la langue modifiée
+    lgEdUnswap();
+  } else lgEdTouch();
+  lgFix(E.draft);
+  const items = lgEdReport(E.orig, E.draft);
+  if (!items.length) return lgEdGo();
+  lgRepModal(items);
+}
+async function lgEdGo() {
+  if (!E) return;
+  for (const p of E.draft.parts) for (const l of p.lines || []) if (l.tw) delete l.tw.c;
+  E.lgOk = true;
+  try {
+    await saveEditor();
+  } finally {
+    if (E) E.lgOk = false;
+  }
+}
+Object.assign(A, {
+  lgedsw: () => {
+    if (!E || !E.draft.lg) return;
+    if (E.mode === 'text' && E.text !== E.text0 && !applyText()) return;
+    lgEdTouch();
+    lgSwap(E.draft);
+    E.lgb = !E.lgb;
+    E.lgo = clone(E.draft);
+    // l'historique d'annulation est propre à une langue
+    E.undo = [];
+    E.redo = [];
+    if (E.mode === 'text') E.text0 = E.text = toChordPro(E.draft);
+    rEdit();
+    toast('Modification en ' + lgName(E.draft.lg.a).toLowerCase());
+  },
+  lgednext: () => {
+    const L = $$('#ebody .el.lgra');
+    if (!L.length) return;
+    const y = 90,
+      e = L.find(x => x.getBoundingClientRect().top > y + 4) || L[0];
+    e.scrollIntoView({ block: 'center' });
+    e.classList.remove('lgfl');
+    void e.offsetWidth;
+    e.classList.add('lgfl');
+  },
+  lgedok: () => {
+    if (!E) return;
+    for (const p of E.draft.parts) for (const l of p.lines || []) if (l.tw) delete l.tw.ra;
+    E.dirty = true;
+    rEditBody();
+  },
+  lgrepedit: () => {
+    if (!E) return;
+    closeModal();
+    const t = lgEdTodo(E.draft);
+    // la langue où il reste le plus à revoir
+    if (t.rv > t.ra) A.lgedsw();
+    else rEdit();
+    setTimeout(() => A.lgednext(), 50);
+  },
+  lgrepok: async () => {
+    if (!E) return;
+    const d = E.draft,
+      items = E.lgItems || [];
+    for (const inp of $$('#modal .lgrin')) {
+      const x = items[+inp.dataset.i],
+        v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 500);
+      if (!x || !v) continue;
+      const l = x.l;
+      if (x.side === 'b') {
+        l.tw.t = v;
+        l.tw.p = lgMapPos(
+          l.text,
+          l.ch.map(c => c.p),
+          v
+        );
+        if (l.ch.length) l.tw.rv = 1;
+        else delete l.tw.rv;
+      } else {
+        const pb = l.tw.p;
+        l.text = v;
+        l.ch = l.ch.map((c, i) => ({ c: c.c, p: lgMapPos(l.tw.t, pb, v)[i] }));
+        if (l.ch.length) l.tw.ra = 1;
+        else delete l.tw.ra;
+      }
+    }
+    closeModal();
+    await lgEdGo();
   }
 });
