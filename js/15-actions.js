@@ -790,11 +790,21 @@ const A = {
     toast('Copie créée');
   },
   delsong: () => {
-    const s = cur();
+    const s = cur(),
+      // plusieurs espaces (Perso et au moins un groupe) : la confirmation dit dans lequel la chanson disparaît
+      several = inGroup(),
+      sn = spName(spaceOf(s)),
+      where = isGrp(s)
+        ? several
+          ? ` de l’espace « ${sn} »`
+          : ' du groupe'
+        : several
+          ? ' de l’espace Perso'
+          : '';
     ask(
       isGrp(s)
-        ? `Supprimer « ${s.title} » du groupe ? Elle disparaîtra pour tous ses membres.`
-        : `Supprimer « ${s.title} » ? Cette action est définitive.`,
+        ? `Supprimer « ${s.title} »${where} ? Elle disparaîtra pour tous ses membres.`
+        : `Supprimer « ${s.title} »${where} ? Cette action est définitive.`,
       'Supprimer',
       async () => {
         const id = s.id,
