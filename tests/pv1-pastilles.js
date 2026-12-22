@@ -25,12 +25,27 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.waitForFunction(() => typeof S !== 'undefined' && S.songs);
     await page.waitForTimeout(500);
     await page.evaluate(() => {
-      const mk = (id, o) => normalizeSong(Object.assign({ id, title: id, artist: 'Brassens', parts: [{ kind: 'lines', type: 'couplet', lines: [{ t: 'bonjour la lune', ch: [] }] }] }, o));
-      for (const s of [mk('Pleine', { key: 'Am', yt: 'dQw4w9WgXcQ', srcType: 'ug' }), mk('Vide', { parts: [] })]) S.songs.set(s.id, s);
+      const mk = (id, o) => normalizeSong(Object.assign({ id, title: id, artist: 'Brassens', parts: [{ kind: 'lines', type: 'couplet', lines: [{ k: 'l', text: 'bonjour la lune', ch: [] }] }] }, o));
+      for (const s of [
+        mk('Pleine', { key: 'Am', yt: 'dQw4w9WgXcQ', srcType: 'ug' }),
+        mk('Vide', { parts: [] }),
+        mk('Accords', { parts: [{ kind: 'lines', type: 'couplet', lines: [{ k: 'l', text: '', ch: [{ p: 0, c: 'Am' }] }] }] })
+      ])
+        S.songs.set(s.id, s);
       S.q = '';
       show('search');
     });
     await page.waitForTimeout(400);
+    ok((await vis('#spk .tag.tx')) === 1 && (await vis('#spk .tag.ac')) === 1, `${nom} : « texte seul » et « accords seuls » chacun sur une ligne`);
+    ok((await page.evaluate(() => songKind(S.songs.get('Vide')))) === '', `${nom} : chanson vide ni l'un ni l'autre`);
+    await page.evaluate(() => { sfSearch().txt = 1; show('search'); });
+    await page.waitForTimeout(300);
+    ok((await page.evaluate(() => [...document.querySelectorAll('#spk .res li .t1')].map(e => e.firstChild.textContent.trim()).join())) === 'Pleine', `${nom} : filtre Texte seul`);
+    await page.evaluate(() => { const f = sfSearch(); f.txt = 0; f.acc = 1; show('search'); });
+    await page.waitForTimeout(300);
+    ok((await page.evaluate(() => [...document.querySelectorAll('#spk .res li .t1')].map(e => e.firstChild.textContent.trim()).join())) === 'Accords', `${nom} : filtre Accords seuls`);
+    await page.evaluate(() => { sfSearch().acc = 0; show('search'); });
+    await page.waitForTimeout(300);
     const n0 = await page.evaluate(() => document.querySelectorAll('#spk .res li').length);
     ok((await vis('#spk .bdg')) >= 3, `${nom} : toutes les pastilles à droite par défaut`);
     ok((await vis('#spk .tag.gc')) >= 1, `${nom} : « grille à compléter » par défaut`);
@@ -41,18 +56,18 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.click('[data-a=pastopen]');
     await page.waitForTimeout(300);
     ok((await view()) === 'mset:pastilles', `${nom} : la page s'ouvre (${await view()})`);
-    ok((await vis('.prow.past')) === 9, `${nom} : 9 lignes, une par pastille`);
+    ok((await vis('.prow.past')) === 11, `${nom} : 11 lignes, une par pastille`);
     ok((await page.textContent('#v-mset .btn.back')).trim() === 'Apparence', `${nom} : bouton retour « Apparence »`);
     await page.screenshot({ path: `${CAP}/${nom}-page.png`, fullPage: true });
     for (const k of ['vid', 'ton', 'ver', 'src', 'gri']) await page.click(`[data-a=pastsw][data-k=${k}]`);
     ok((await page.evaluate(() => S.prefs.pastOff)) === 'vid,ton,ver,src,gri', `${nom} : réglage ${await page.evaluate(() => S.prefs.pastOff)}`);
-    ok((await vis('.sw.on')) === 4, `${nom} : 4 interrupteurs restent actifs à l'écran`);
+    ok((await vis('.sw.on')) === 6, `${nom} : 4 interrupteurs restent actifs à l'écran`);
     await page.screenshot({ path: `${CAP}/${nom}-page-masquees.png` });
     // bouton de l'app
     await page.click('#v-mset .btn.back');
     await page.waitForTimeout(300);
     ok((await view()) === 'mset:appar', `${nom} : bouton retour → Apparence (${await view()})`);
-    ok((await page.textContent('#v-mset')).includes('4 sur 9') || (await page.textContent('#v-mset')).includes('affichées'), `${nom} : résumé dans Apparence`);
+    ok((await page.textContent('#v-mset')).includes('4 sur 11') || (await page.textContent('#v-mset')).includes('affichées'), `${nom} : résumé dans Apparence`);
     // retour de l'appareil
     await page.click('[data-a=pastopen]');
     await page.waitForTimeout(250);

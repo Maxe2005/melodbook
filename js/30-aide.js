@@ -395,7 +395,7 @@ Une liste fait pareil avec l’espace auquel elle appartient.
 
 **Les pastilles à droite d’une ligne** : ▶ rouge, la chanson a une vidéo ; la tonalité (« Am »), sa tonalité de base ; deux feuilles orange, plusieurs versions accessibles (le nombre exact est dans le texte de la pastille) ; « UG » (Ultimate Guitar), une icône crayon ou un lien, la source de la grille.
 
-À gauche, sous le titre, des petites étiquettes préviennent : « grille à compléter », « dans les paroles », le nom du groupe ou du catalogue (quand la recherche porte sur Tout), « deux versions à départager », un cadenas pour une chanson verrouillée.
+À gauche, sous le titre, des petites étiquettes préviennent : « grille à compléter » (chanson encore vide), « texte seul » (des paroles, aucun accord), « accords seuls » (des accords ou une grille, aucune parole), « dans les paroles », le nom du groupe ou du catalogue (quand la recherche porte sur Tout), « deux versions à départager », un cadenas pour une chanson verrouillée.
 
 Tu n’as pas besoin de tout voir : Plus › Apparence › **Pastilles de la recherche** (ou le menu ⋯ de la recherche) donne la définition de chacune, avec un interrupteur. Masquer une pastille ne change ni les filtres ni les résultats, et le choix te suit sur tous tes appareils.
 
