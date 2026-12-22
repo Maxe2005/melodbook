@@ -94,6 +94,9 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
   avec le catalogue, Publier des passages en page jusqu'à l'écriture dans Officiel, retour de l'appareil, changement
   d'onglet ; l'app normale ouvre toujours le comparateur et la fusion en fenêtre ; tablette et ordinateur. Captures
   dans `CAP` (`/tmp/ub3`).
+- `node tests/ub4-comparateur-page.js` : UB4 (specs 5.11, § 4.2), sans émulateur : comparateur, liste de chansons et fusion en page
+  (`#v-cmp`) sur trois tailles, retour (bouton, Échap, retour du navigateur sans entrée en trop), changement d'onglet avec la
+  question, fusion qui va au bout, fusion ouverte depuis l'éditeur. Captures dans `CAP` (`/tmp/ub4`).
 - `node tests/ol1-lectures.js` : OL1 (specs 5.5, § 6) avec les vraies règles : lectures du démarrage par espace (catalogue de
   700 chansons, groupes de 300 et 100, perso de 50) en mode « tout sur l'appareil » et « en ligne seulement » (passage,
   réouverture, 60 changements, nouvel appareil), copie compressée `oc:{lb}`, paquets refaits au-delà de 50 changements et
