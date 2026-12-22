@@ -10,6 +10,17 @@
   flex-wrap: nowrap;
   margin-bottom: 6px;
 }
+.shead .shmore {
+  margin-left: auto;
+  margin-right: 6px;
+  color: var(--ink, currentColor);
+}
+.shead .shmore .i {
+  stroke-width: 3.2;
+}
+.shead .shmore ~ .stocl {
+  margin-left: 0;
+}
 .addb {
   flex: none;
   width: 44px;

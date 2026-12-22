@@ -563,6 +563,21 @@ Object.assign(A, {
     if (P.o.onSel) P.o.onSel();
     P.update();
   },
+  /* bouton ⋯ de l'en-tête de la recherche (specs 5.5, § 4.1) */
+  shmenu: () => {
+    const q = S.q.trim(),
+      t = [];
+    if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
+    if (isAndroid) {
+      t.push(tile('shug', 'ext', 'Chercher sur Ultimate Guitar dans l’app', 'data-ugapp="1"'));
+      t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar sur le site'));
+    } else t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar'));
+    modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);
+  },
+  shugweb: () => {
+    closeModal();
+    window.open(ugLinks(S.q.trim()).web, '_blank', 'noopener');
+  },
   /* bouton + de l'onglet Recherche : Importer | Créer de zéro, et les favoris UG */
   addmenu: () =>
     modal(
