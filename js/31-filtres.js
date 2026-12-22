@@ -520,6 +520,12 @@ A.spspace = b => {
     P.update();
   }
 };
+/* filtre d'espace de l'onglet Listes (js/07) */
+A.lspace = b => {
+  S.prefs.lspc = b.dataset.k;
+  savePrefs();
+  rLists();
+};
 /* une frappe dans le champ d'un songPicker */
 document.addEventListener('input', e => {
   const t = e.target;

@@ -46,15 +46,31 @@ function newListBtnHTML() {
     )
     .join('')}</div></span>`;
 }
+/* filtre d'espace de l'onglet Listes (5.34) : Tout, Perso, un groupe par pastille. Réglage propre à cet onglet
+   (prefs.lspc), distinct du sélecteur de la recherche de chansons (prefs.spc) : les deux ne se contredisent pas. */
+const listSpaceChoices = () => spaceChoices().filter(x => x[0] !== 'officiel');
+function listSpaceCur() {
+  const c = S.prefs.lspc || 'all';
+  return c === 'all' || listSpaceChoices().some(x => x[0] === c) ? c : 'all';
+}
+function listSpaceBarHTML() {
+  const L = listSpaceChoices(),
+    c = listSpaceCur();
+  if (L.length < 2) return '';
+  return `<div class="spsp" role="group" aria-label="Espace">${L.map(([k, n]) => `<button class="${k === c ? 'on' : ''}" data-a="lspace" data-k="${esc(k)}" aria-pressed="${k === c}">${esc(n)}</button>`).join('')}</div>`;
+}
 function rLists() {
   const q = norm(S.lq.trim());
-  const ls = listsSorted().filter(l => !q || norm(l.name).includes(q));
+  const sc = listSpaceCur();
+  const inSp = listsSorted().filter(l => sc === 'all' || spaceOf(l) === sc);
+  const ls = inSp.filter(l => !q || norm(l.name).includes(q));
   const v = $('#v-lists');
   if (!v.dataset.built) {
     v.dataset.built = 1;
     v.innerHTML = `<div class="top"><h1>Mes listes${aideBtn('listes', 'listes et mode scène')}</h1></div>
   <div class="sbq"><div class="srch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.search}"/></svg><input type="search" id="lq" placeholder="Chercher une liste" autocomplete="off" aria-label="Chercher une liste"></div></div>
-  <div class="row" style="margin-top:10px"><input type="text" id="nl" placeholder="Nouvelle liste, ex. Feu de camp" style="flex:1;min-width:160px"><span id="nlb"></span></div>
+  <div class="spspace" id="lsp" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:2px"><input type="text" id="nl" placeholder="Nouvelle liste, ex. Feu de camp" style="flex:1;min-width:160px"><span id="nlb"></span></div>
   <div class="cntrow"><p class="sm" id="lcount"></p></div><ul class="ll" id="lres"></ul>`;
     $('#lq').addEventListener('input', e => {
       S.lq = e.target.value;
@@ -62,8 +78,9 @@ function rLists() {
     });
   }
   $('#nlb').innerHTML = newListBtnHTML();
+  $('#lsp').innerHTML = listSpaceBarHTML();
   $('#lcount').textContent = S.lists.size
-    ? q
+    ? q || sc !== 'all'
       ? plural(ls.length, 'liste') + ' sur ' + S.lists.size
       : plural(S.lists.size, 'liste')
     : '';
