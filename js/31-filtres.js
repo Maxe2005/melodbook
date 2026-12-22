@@ -27,8 +27,8 @@ function srParse(q) {
   return srLast;
 }
 /* mots du titre, de l'artiste et des paroles, ajoutés à l'index ix(s) (invalidé à l'enregistrement) */
-function srIx(s) {
-  const x = ix(s);
+function srIx(s, M) {
+  const x = ix(s, M);
   if (x.wt === undefined) {
     x.wt = srWords(s.title);
     x.wa = srWords(s.artist);
@@ -85,8 +85,8 @@ function rankFields(q, T, A, L) {
   return { r: 0, sub: 0, p: false };
 }
 /* palier d'une chanson pour une recherche ; inF : champs où chercher ({t, a, l}, tous par défaut) */
-function searchRank(q, s, inF = SR_ALL) {
-  const x = srIx(s);
+function searchRank(q, s, inF = SR_ALL, M) {
+  const x = srIx(s, M);
   return rankFields(q, inF.t ? x.wt : '', inF.a ? x.wa : '', inF.l ? x.wl : '');
 }/* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
 function srMap(text) {
@@ -167,7 +167,9 @@ function srExcerpt(q, s) {
 }
 
 /* ---------- filtres ---------- */
-/* [clé, nom de la pastille, avec, sans] ; SF_HAS[clé](s) : la chanson a-t-elle la propriété ? */
+/* [clé, nom de la pastille, avec, sans, groupe du panneau ?] ; SF_HAS[clé](s) : la chanson a-t-elle la propriété ?
+   SF_DEF : les pastilles proposées par défaut ; sfAdd ajoute des pastilles qu'un songPicker demande par son option
+   filters (mode administration, specs 5.11, § 2.4), jamais montrées ailleurs. */
 const SF_CHIPS = [
   ['fav', 'Favoris', 'Favoris', 'Sans les favoris'],
   ['grid', 'Grille à compléter', 'Grille à compléter', 'Grille remplie'],
@@ -178,6 +180,7 @@ const SF_CHIPS = [
   ['vx', 'Voix', 'Multi-voix', 'Sans voix']
 ];
 const SF_KEYS = SF_CHIPS.map(c => c[0]);
+const SF_DEF = SF_KEYS.slice();
 const SF_HAS = {
   fav: s => !!s.fav,
   grid: s => isEmptySong(s),
@@ -187,9 +190,17 @@ const SF_HAS = {
   staff: s => (s.parts || []).some(p => p.kind === 'staff' && !staffEmpty(p)),
   vx: s => !!(s.voices && s.voices.length)
 };
+function sfAdd(chips, has) {
+  for (const c of chips)
+    if (!SF_KEYS.includes(c[0])) {
+      SF_CHIPS.push(c);
+      SF_KEYS.push(c[0]);
+    }
+  Object.assign(SF_HAS, has);
+}
 /* propriétés d'une chanson pour les pastilles (un bit par clé de SF_KEYS), gardées dans l'index ix(s) */
-function srFlags(s) {
-  const x = ix(s);
+function srFlags(s, M) {
+  const x = ix(s, M);
   if (x.fl === undefined) {
     x.fl = 0;
     SF_KEYS.forEach((k, i) => {
@@ -204,9 +215,9 @@ const SF_IN = [
   ['l', 'Paroles']
 ];
 /* remet un objet de filtres en forme (anciennes valeurs, valeurs inconnues) */
-function sfFix(sf) {
+function sfFix(sf, keys = SF_DEF) {
   sf = sf && typeof sf === 'object' ? sf : {};
-  for (const k of SF_KEYS) if (![1, -1].includes(sf[k])) sf[k] = 0;
+  for (const k of keys) if (![1, -1].includes(sf[k])) sf[k] = 0;
   delete sf.lib; // filtre Bibliothèque (4.x) : remplacé par le sélecteur d'espace (specs 5.0, § 5.1)
   const i = sf.in && typeof sf.in === 'object' ? sf.in : {};
   sf.in = { t: i.t !== 0 ? 1 : 0, a: i.a !== 0 ? 1 : 0, l: i.l !== 0 ? 1 : 0 };
@@ -223,7 +234,14 @@ const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
    opts :
    - key : nom unique (actions des boutons) ; root : élément où dessiner ;
    - mode : 'open' (ouvrir la chanson, étoile des favoris) ou 'check' (cases à cocher, opts.sel : Set d'ids) ;
-   - filters : pastilles proposées (toutes par défaut) ;
+   - filters : pastilles proposées, dans l'ordre du panneau (SF_DEF par défaut) ; base : titre du groupe des
+     pastilles sans groupe (« Afficher » par défaut) ;
+   - src() : chansons parmi lesquelles chercher (S.songs par défaut) ; ix : index de recherche à part (Map) pour
+     ces chansons (leurs identifiants peuvent exister aussi dans la bibliothèque) ; ext : chansons hors de la
+     bibliothèque (ni favori, ni verrou, ni « deux versions à départager ») ;
+   - sort() : ordre sans recherche, 'title' (par défaut), 'artist', 'recent' (modifiées récemment) ou 'none'
+     (celui de src) ;
+   - sub(s) : HTML de la ligne sous le titre (artiste par défaut) ; tags(s) : HTML d'une ligne de pastilles en plus ;
    - state : {sf, open} où retenir les filtres et l'ouverture du panneau ; save() : après un changement ;
    - q : recherche de départ ; onQ(q) : à chaque frappe ; inputId, placeholder, label ;
    - keep(s) : filtre supplémentaire (doublons, artiste…) ; pills() : pastilles retirables en plus (HTML) ;
@@ -246,12 +264,13 @@ function songPicker(o) {
     update: () => spUpdate(P)
   };
   o.state = o.state || {};
-  o.state.sf = sfFix(o.state.sf);
+  o.state.sf = sfFix(o.state.sf, o.filters);
   PICKERS[o.key] = P;
   return P;
 }
 const spSf = P => P.o.state.sf;
-const spChips = P => (P.o.filters || SF_KEYS).filter(k => SF_HAS[k]);
+const spChips = P => (P.o.filters || SF_DEF).filter(k => SF_HAS[k]);
+const spSrc = P => (P.o.src ? P.o.src() : S.songs.values());
 /* nombre de filtres actifs (« Filtres · N ») */
 function spActive(P) {
   const sf = spSf(P);
@@ -282,17 +301,19 @@ function spCompute(P) {
     base = [];
   if (o.begin) o.begin(P);
   if (Q && !Q.w.length) return { rows: [], cnt: {} };
-  for (const s of S.songs.values()) {
+  let i0 = 0;
+  for (const s of spSrc(P)) {
+    i0++;
     if (o.keep && !o.keep(s)) continue;
     let rk = null;
     if (Q) {
-      rk = searchRank(Q, s, sf.in);
+      rk = searchRank(Q, s, sf.in, o.ix);
       if (!rk.r) continue;
     }
-    const fl = srFlags(s);
+    const fl = srFlags(s, o.ix);
     let f = 0;
     for (let i = 0; i < ci.length; i++) if (fl & (1 << ci[i])) f |= 1 << i;
-    base.push({ s, f, r: rk ? rk.r : 0, sub: rk ? rk.sub : 0, p: !!(rk && rk.p) });
+    base.push({ s, f, r: rk ? rk.r : 0, sub: rk ? rk.sub : 0, p: !!(rk && rk.p), i: i0 });
   }
   const st = chips.map(k => sf[k]),
     ok = (f, i, v) => !v || !!(f & (1 << i)) === (v === 1),
@@ -313,8 +334,17 @@ function spCompute(P) {
       if ((!nb || (nb === 1 && bad === i)) && ok(x.f, i, sfNext(st[i]))) cnt[chips[i]]++;
   }
   const cmp = (a, b) =>
-    SR_COLL(a.s.title || '', b.s.title || '') || SR_COLL(a.s.artist || '', b.s.artist || '');
-  rows.sort(Q ? (a, b) => a.r - b.r || a.sub - b.sub || cmp(a, b) : cmp);
+      SR_COLL(a.s.title || '', b.s.title || '') || SR_COLL(a.s.artist || '', b.s.artist || ''),
+    so = (o.sort && o.sort()) || 'title',
+    by =
+      so === 'artist'
+        ? (a, b) => SR_COLL(a.s.artist || '', b.s.artist || '') || cmp(a, b)
+        : so === 'recent'
+          ? (a, b) => (+b.s.updated || 0) - (+a.s.updated || 0) || cmp(a, b)
+          : so === 'none'
+            ? (a, b) => a.i - b.i
+            : cmp;
+  rows.sort(Q ? (a, b) => a.r - b.r || a.sub - b.sub || cmp(a, b) : by);
   return { rows, cnt };
 }
 function spUpdate(P) {
@@ -329,7 +359,7 @@ function spUpdate(P) {
     nAct = spActive(P),
     open = !!o.state.open;
   P.rows = rows;
-  r.querySelector('.spk').classList.toggle('none', !S.songs.size);
+  r.querySelector('.spk').classList.toggle('none', o.src ? false : !S.songs.size);
   const fb = $('.spfb', r);
   const fl = nAct ? `Filtres, ${nAct} ${nAct > 1 ? 'actifs' : 'actif'}` : 'Filtres';
   fb.innerHTML = ic('filter') + (nAct ? `<span class="spn" aria-hidden="true">${nAct}</span>` : '');
@@ -345,8 +375,8 @@ function spUpdate(P) {
   {
     const ps = [];
     if (!open) {
-      for (const c of SF_CHIPS)
-        if (chips.includes(c[0]) && sf[c[0]])
+      for (const c of chips.map(x => SF_CHIPS.find(y => y[0] === x)))
+        if (sf[c[0]])
           ps.push(
             `<button class="pill${sf[c[0]] < 0 ? ' no' : ''}" data-a="sprm" data-pk="${k}" data-k="${c[0]}" aria-label="Retirer le filtre ${esc(sf[c[0]] > 0 ? c[2] : c[3])}">${esc(sf[c[0]] > 0 ? c[2] : c[3])}${ic('x')}</button>`
           );
@@ -366,8 +396,17 @@ function spUpdate(P) {
   {
     const pn = $('.sppanel', r);
     pn.hidden = !open;
+    // pastilles par groupe (c[4]), dans l'ordre de opts.filters
+    const grp = [];
+    for (const c of chips.map(x => SF_CHIPS.find(y => y[0] === x))) {
+      const g = c[4] || o.base || 'Afficher';
+      if (!grp.length || grp[grp.length - 1].g !== g) grp.push({ g, c: [] });
+      grp[grp.length - 1].c.push(c);
+    }
     pn.innerHTML = open
-      ? `<p class="spl">Afficher</p><div class="tris">${SF_CHIPS.filter(c => chips.includes(c[0]))
+      ? `${grp
+          .map(
+            G => `<p class="spl">${esc(G.g)}</p><div class="tris">${G.c
           .map(([x, l, w, wo]) => {
             const v = sf[x],
               nx = sfNext(v),
@@ -375,7 +414,9 @@ function spUpdate(P) {
               then = nx > 0 ? w : nx < 0 ? wo : 'indifférent';
             return `<button class="tri${v > 0 ? ' on' : v < 0 ? ' no' : ''}" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)} : ${now}. Toucher pour ${esc(then.toLowerCase())}, ${plural(cnt[x], 'chanson')}" title="Toucher : ${esc(then)} (${plural(cnt[x], 'chanson')})"><span>${esc(l)}</span><small>${cnt[x]}</small></button>`;
           })
-          .join('')}</div><p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
+          .join('')}</div>`
+          )
+          .join('')}<p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
           const on = !!sf.in[x],
             last = on && SF_IN.filter(([y]) => sf.in[y]).length === 1;
           return `<button class="spck${on ? ' on' : ''}" data-a="spin" data-pk="${k}" data-k="${x}" role="checkbox" aria-checked="${on}"${last ? ' aria-disabled="true" title="Il faut chercher dans au moins un champ"' : ''}><span class="gsck">${on ? ic('check') : ''}</span>${l}</button>`;
@@ -393,7 +434,7 @@ function spUpdate(P) {
         can = !check || !o.sendable || o.sendable(s),
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '';
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${grpTag(s)}${o.space ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${esc(s.artist || 'Artiste inconnu')}${s.shift ? ' · transposée' : ''}</span>${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space)}</button>${o.after ? o.after(s) : ''}${check ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(s.title || 'Sans titre')}${x.p ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${o.ext ? '' : grpTag(s)}${o.space ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${!o.ext && CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${o.sub ? o.sub(s) : esc(s.artist || 'Artiste inconnu') + (s.shift ? ' · transposée' : '')}</span>${(o.tags && o.tags(s)) || ''}${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space)}</button>${o.after ? o.after(s) : ''}${check || o.ext ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;
@@ -529,7 +570,7 @@ Object.assign(A, {
     const P = spOf(b);
     if (!P) return;
     const sf = spSf(P);
-    for (const k of SF_KEYS) sf[k] = 0;
+    for (const k of spChips(P)) sf[k] = 0;
     sf.in = { t: 1, a: 1, l: 1 };
     if (P.o.onClear) P.o.onClear();
     spSave(P);

@@ -29,7 +29,15 @@ const ADM = {
   gl: { st: 'load', rows: [], err: '' }, // groupes
   lg: { st: 'load', rows: [], last: null, end: false, err: '' }, // journal
   // catalogue : sous-onglet (songs | props), recherche, filtres et panneau de son songPicker (clé admcat)
-  cat: { sub: S.admSub || 'songs', q: '', st: { sf: null, open: false } }
+  cat: { sub: S.admSub || 'songs', q: '', st: { sf: null, open: false } },
+  // chansons d'un compte ou d'un groupe (specs 5.11) : bibliothèques lues dans la session, sources des groupes hors
+  // de l'appareil, noms de groupes lus, filtres de la page et d'une liste ouverte, tri
+  libs: new Map(),
+  src: {},
+  gname: {},
+  ust: { sf: null, open: false },
+  lst: { sf: null, open: false },
+  sort: 'recent'
 };
 const ADM_PAGE = 50;
 
@@ -90,15 +98,15 @@ const admWho = x =>
 function admReqHTML(r) {
   const inv = ADM.inv.get(r.uid) || [],
     busy = ADM.busy.has(r.uid) ? ' disabled' : '';
-  return `<li class="admr"><div class="admw">${admWho(r)}<span class="a1">${esc(r.prov === 'google.com' ? 'Google' : r.prov || '')}${r.u ? ' · ' + esc(ago(r.u)) : ''}</span>${inv
+  return `<li class="admr"><button class="admw" data-a="admuser" data-uid="${esc(r.uid)}">${admWho(r)}<span class="a1">${esc(r.prov === 'google.com' ? 'Google' : r.prov || '')}${r.u ? ' · ' + esc(ago(r.u)) : ''}</span>${inv
     .map(g => `<span class="adminv">invité dans ${esc(g.name)}</span>`)
     .join(
       ''
-    )}</div><div class="row"><button class="btn acc" data-a="admok" data-uid="${esc(r.uid)}"${busy}>${ic('check')}Accepter</button><button class="btn dan" data-a="admno" data-uid="${esc(r.uid)}"${busy}>${ic('x')}Refuser</button></div></li>`;
+    )}</button><div class="row"><button class="btn acc" data-a="admok" data-uid="${esc(r.uid)}"${busy}>${ic('check')}Accepter</button><button class="btn dan" data-a="admno" data-uid="${esc(r.uid)}"${busy}>${ic('x')}Refuser</button></div></li>`;
 }
 function admAccHTML(a) {
   const busy = ADM.busy.has(a.uid) ? ' disabled' : '';
-  return `<li class="admr"><div class="admw">${admWho(a)}${a.u ? `<span class="a1">${a.ok ? 'accepté' : 'refusé'} ${esc(ago(a.u))}</span>` : ''}</div><div class="row"><button class="btn" data-a="admuser" data-uid="${esc(a.uid)}">Voir</button>${
+  return `<li class="admr"><button class="admw" data-a="admuser" data-uid="${esc(a.uid)}">${admWho(a)}${a.u ? `<span class="a1">${a.ok ? 'accepté' : 'refusé'} ${esc(ago(a.u))}</span>` : ''}</button><div class="row"><button class="btn" data-a="admuser" data-uid="${esc(a.uid)}">Voir</button>${
     a.ok
       ? `<button class="btn dan" data-a="admrm" data-uid="${esc(a.uid)}"${busy}>Retirer l’accès</button>`
       : `<button class="btn" data-a="admok" data-uid="${esc(a.uid)}"${busy}>${ic('check')}Accepter</button>`
@@ -137,6 +145,7 @@ function rAdmin() {
   const v = $('#v-adm');
   if (!v || S.view !== 'adm') return;
   if (!isSuperUser()) return admQuit();
+  admBar();
   const sec = admSec();
   if (sec.k === 'cat') return admCatRender(v);
   const head = `<div class="top"><h1>${sec.l}</h1></div>`;
@@ -146,9 +155,9 @@ function rAdmin() {
       `<div class="card2 adm"><p class="sm" role="status">Disponible en ligne seulement</p><button class="btn" style="margin-top:10px" data-a="admre">${ic('refresh')}Réessayer</button></div>`;
     return;
   }
+  if (admLibHere()) return admLibRender(v);
   let body;
-  if (admLibHere()) body = admLibHTML();
-  else {
+  {
     if (sec.load && admSt() === 'load' && !ADM.loading) {
       ADM.loading = Promise.resolve(sec.load()).then(() => {
         ADM.loading = null;
@@ -190,6 +199,11 @@ async function admDecide(uid, ok) {
     toast('Impossible d’enregistrer la décision' + (e && e.code ? ' (' + e.code + ')' : ''));
   }
   ADM.busy.delete(uid);
+  // page du compte ouverte : elle repart avec son nouvel état
+  if (ADM.lib && ADM.lib.k === 'u' && ADM.lib.id === uid) {
+    ADM.libs.delete('u:' + uid);
+    return admLibOpen('u', uid, email || uid);
+  }
   rAdmin();
 }
 Object.assign(A, {
@@ -252,39 +266,202 @@ function admGroupsHTML() {
   }<button class="btn" style="margin-top:12px" data-a="admre">${ic('refresh')}Actualiser</button>${vgDelHTML()}`;
 }
 
-/* ---------- bibliothèque en lecture (compte ou groupe) ----------
-   ADM.lib = { k: 'u' | 'g', id, title, prof?, songs: [], lists: [], last: {}, end: {}, n: {}, h: {}, st } ; rien n'est
-   gardé : les chansons sont lues, normalisées et affichées, jamais ajoutées à S.songs ni à IndexedDB. */
+/* ---------- chansons d'un compte ou d'un groupe (specs 5.11, § 2 et 5) ----------
+   Toucher un compte (Utilisateurs) ou un groupe (Groupes) ouvre une page dans #v-adm : en-tête compact, puis
+   l'interface de la recherche (songPicker clé admusr) sur ses chansons, sous-onglets Chansons (N) | Listes (N).
+   Lecture comme le démarrage d'un appareil (paquets P3) : users/{uid}/packs ou groups/{gid}/packs (pkRead), puis
+   les documents écrits depuis (su >= w) ; sans paquets lisibles, lecture complète par pages, une fois.
+   ADM.libs : bibliothèques lues dans la session (clé 'u:uid' ou 'g:gid'), en mémoire seulement, jamais dans S.songs
+   ni dans IndexedDB ; oubliées à Quitter ; Actualiser relit les récents. Une bibliothèque :
+   { k: 'u' | 'g', id, title, prof, st: 'load' | 'ok' | 'err' | 'off' (sans sauvegarde) | 'wait' | 'no', err, prog,
+     R: { s, l } (documents bruts, comme CL.R), su: { s, l } (dernière date serveur vue), songs: [{ id, u, by, s }]
+     (chansons avec un contenu propre ; s._ab : pastilles, admMark), refs: [{ id, u, ref }] (chansons seulement
+     liées : comptées, pas montrées), lists: [{ id, u, l }], gone, ix (index de recherche à part), lk (versions
+     suivies résolues pour une liste ouverte), sub, list, q, at }.
+   Sources des versions modifiées (§ 5.2) : Officiel et groupes de Max sur l'appareil ; autre groupe : ses paquets
+   et ses documents récents, une fois par session (ADM.src[gid]). */
 const admLibRef = L => CL.fs.collection(L.k === 'u' ? 'users' : 'groups').doc(L.id);
-async function admLibOpen(k, id, title) {
-  ADM.lib = { k, id, title, prof: null, songs: [], lists: [], last: {}, end: {}, h: {}, st: 'load', err: '', gone: 0 };
-  rAdmin();
-  const L = ADM.lib;
+const ADM_PG = 200; // lecture complète : documents par page
+const admRec = x => ({
+  j: typeof x.j === 'string' ? x.j : '',
+  u: +x.u || 0,
+  d: x.d === true,
+  by: typeof x.by === 'string' ? x.by : '',
+  ...(x.lk === true ? { lk: true } : {})
+});
+/* paquets d'une bibliothèque : { s?, l? } = { w, e } pour chaque collection dont le jeu est complet et lisible */
+async function admPacks(ref, ks) {
+  const out = {};
   try {
-    if (k === 'u') {
-      const p = await admLibRef(L).get();
-      clCount(1, 0);
-      L.prof = p.exists ? p.data() || {} : null;
-    }
-    await admLibMore(L, 'songs');
-    await admLibMore(L, 'lists');
-    L.st = 'ok';
+    const q = await ref.collection('packs').get();
+    clCount(Math.max(1, q.size), 0);
+    for (const k of ks)
+      try {
+        const got = await pkRead(q.docs.filter(d => d.get('k') === k));
+        if (got) out[k] = got;
+      } catch (e) {
+        console.warn('paquet illisible : lecture complète', k, e);
+      }
   } catch (e) {
-    console.warn('administration', e && e.code);
-    L.st = 'err';
-    L.err = admErrTxt(e);
+    console.warn('paquets illisibles : lecture complète', e && e.code);
   }
-  if (ADM.lib === L) rAdmin();
+  return out;
 }
-async function admLibMore(L, col) {
-  let q = admLibRef(L).collection(col).orderBy('u', 'desc').limit(ADM_PAGE);
-  if (L.last[col]) q = q.startAfter(L.last[col]);
-  const snap = await q.get();
-  clCount(Math.max(1, snap.size), 0);
-  if (snap.size) L.last[col] = snap.docs[snap.size - 1];
-  L.end[col] = snap.size < ADM_PAGE;
-  for (const d of snap.docs) {
-    const r = d.data() || {};
+/* lit la collection col de ref dans R : depuis w (su >= w), sinon en entier par pages (prog(n) après chacune).
+   Rend la plus grande date serveur vue. */
+async function admColRead(ref, col, R, w, prog) {
+  let hi = w;
+  const take = d => {
+    const x = d.data() || {},
+      t = pkTs(x.su);
+    R.set(d.id, admRec(x));
+    if (pkLater(t, hi)) hi = t;
+  };
+  if (w) {
+    const q = await ref
+      .collection(col)
+      .where('su', '>=', new firebase.firestore.Timestamp(w[0], w[1]))
+      .get();
+    clCount(Math.max(1, q.size), 0);
+    q.docs.forEach(take);
+    return hi;
+  }
+  let last = null;
+  for (;;) {
+    let q = ref.collection(col).orderBy(firebase.firestore.FieldPath.documentId()).limit(ADM_PG);
+    if (last) q = q.startAfter(last);
+    const s = await q.get();
+    clCount(Math.max(1, s.size), 0);
+    s.docs.forEach(take);
+    if (prog) prog(s.size);
+    if (s.size < ADM_PG) break;
+    last = s.docs[s.size - 1];
+  }
+  return hi || [0, 0];
+}
+/* une chanson lue en ligne (ni renvoi, ni pierre tombale), sans couche perso */
+function admParse(r, id) {
+  if (!r || r.d) return null;
+  let o = null;
+  try {
+    o = JSON.parse(r.j);
+  } catch (e) {}
+  if (!o || typeof o !== 'object' || o.ref) return null;
+  const s = normalizeSong({ ...o, sp: 'me' });
+  if (!s) return null;
+  for (const f of PERSO) delete s[f];
+  s.id = id;
+  s.updated = r.u;
+  return s;
+}
+/* nom d'un espace : Officiel, Perso, groupe de l'appareil, groupe lu dans la session */
+function admSpName(sp) {
+  if (sp === 'me' || sp === 'officiel' || (CL.grps.get(sp) && (CL.grps.get(sp).data || {}).name)) return spName(sp);
+  const g = admGrp(sp);
+  return (g && g.name) || ADM.gname[sp] || VG.nm[sp] || 'un autre groupe';
+}
+const admNameKnown = sp =>
+  sp === 'me' || sp === 'officiel' || !!(CL.grps.get(sp) && (CL.grps.get(sp).data || {}).name) || !!admGrp(sp) || sp in ADM.gname;
+
+/* ---------- sources des versions modifiées (§ 5.2) ---------- */
+/* source actuelle d'une version modifiée (up) : { st: 'ok', s } | { st: 'gone' } | { st: '?' } (illisible) */
+function admSrcOf(up) {
+  const sp = up && up.s,
+    id = up && up.id;
+  if (!sp || sp === 'me') return { st: '?' }; // le Perso de quelqu'un : pas lisible sans son compte
+  if (LIBS.includes(sp)) {
+    const v = S.songs.get(id);
+    if (v && spaceOf(v) === sp && !v._ref && !v._demo) return { st: 'ok', s: v };
+    const r = CL.R[sp] && CL.R[sp].s && CL.R[sp].s.get(id);
+    if (r) {
+      if (r.d) return { st: 'gone' };
+      const p = admParse(r, id);
+      return p ? { st: 'ok', s: p } : { st: '?' };
+    }
+    return CL.ready[sp] && CL.ready[sp].s ? { st: 'gone' } : { st: '?' };
+  }
+  const G = ADM.src[sp];
+  if (!G || G.st !== 'ok') return { st: '?' };
+  const r = G.R.get(id);
+  if (!r || r.d) return { st: 'gone' };
+  if (!G.S.has(id)) G.S.set(id, admParse(r, id));
+  const v = G.S.get(id);
+  return v ? { st: 'ok', s: v } : { st: '?' };
+}
+/* chansons d'un groupe dont Max n'est pas membre : paquets puis récents, une fois par session (et son nom) */
+function admSrcLoad(gid) {
+  if (ADM.src[gid]) return ADM.src[gid].p;
+  const G = (ADM.src[gid] = { st: 'load', R: new Map(), S: new Map() });
+  G.p = (async () => {
+    try {
+      const ref = CL.fs.collection('groups').doc(gid),
+        [d, pk] = await Promise.all([ref.get(), admPacks(ref, ['s'])]);
+      clCount(1, 0);
+      ADM.gname[gid] = (d.exists && (d.data() || {}).name) || '';
+      let w = null;
+      if (pk.s) {
+        for (const [id, r] of pk.s.e) G.R.set(id, r);
+        w = pk.s.w;
+      }
+      await admColRead(ref, 'songs', G.R, w);
+      G.st = 'ok';
+    } catch (e) {
+      console.warn('administration, source', gid, e && e.code);
+      G.st = 'err';
+    }
+  })();
+  return G.p;
+}
+/* noms des groupes cités (origine, chansons liées) qu'on ne connaît pas encore : un document chacun */
+async function admNames(sps) {
+  await Promise.all(
+    [...new Set(sps)]
+      .filter(sp => spOk(sp) && !admNameKnown(sp))
+      .map(async sp => {
+        try {
+          const d = await CL.fs.collection('groups').doc(sp).get();
+          clCount(1, 0);
+          ADM.gname[sp] = (d.exists && (d.data() || {}).name) || '';
+        } catch (e) {
+          ADM.gname[sp] = '';
+        }
+      })
+  );
+}
+/* sources à lire pour les versions modifiées de L (groupes hors de l'appareil), puis les noms */
+async function admSources(L) {
+  const sps = L.songs.map(x => x.s.up && x.s.up.s).filter(sp => sp && sp !== 'me' && sp !== 'officiel');
+  await Promise.all(sps.filter(sp => !LIBS.includes(sp)).map(admSrcLoad));
+  await admNames([...sps, ...L.refs.map(r => r.ref.s)]);
+}
+
+/* ---------- lecture d'une bibliothèque ---------- */
+async function admLibLoad(L) {
+  const ref = admLibRef(L),
+    pk = await admPacks(ref, ['s', 'l']);
+  for (const [k, col] of [
+    ['s', 'songs'],
+    ['l', 'lists']
+  ]) {
+    L.R[k] = new Map();
+    let w = null;
+    if (pk[k]) {
+      for (const [id, r] of pk[k].e) L.R[k].set(id, r);
+      w = pk[k].w;
+    } else L.full = true;
+    L.su[k] = await admColRead(ref, col, L.R[k], w, n => {
+      L.prog += n;
+      if (ADM.lib === L) admLibPaint();
+    });
+  }
+}
+/* chansons, renvois et listes à partir des documents lus */
+function admLibBuild(L) {
+  L.songs = [];
+  L.refs = [];
+  L.lists = [];
+  L.gone = 0;
+  for (const [id, r] of L.R.s) {
     if (r.d) {
       L.gone++;
       continue;
@@ -293,55 +470,490 @@ async function admLibMore(L, col) {
     try {
       o = JSON.parse(r.j);
     } catch (e) {}
-    if (!o || typeof o !== 'object') continue;
-    if (col === 'songs') {
-      if (o.ref) L.songs.push({ id: d.id, u: r.u, by: r.by, ref: o.ref, s: null });
-      else L.songs.push({ id: d.id, u: r.u, by: r.by, s: normalizeSong({ ...o, sp: 'me' }) });
-    } else {
-      const l = normList({ ...o, sp: 'me' });
-      if (l) L.lists.push({ id: d.id, u: r.u, l });
+    if (!o || typeof o !== 'object' || o.ref === 'g') continue;
+    if (o.ref) {
+      const ref = spRefOk(o.ref);
+      if (ref) L.refs.push({ id, u: r.u, by: r.by, ref });
+      continue;
     }
+    const s = normalizeSong({ ...o, sp: 'me' });
+    if (!s) continue;
+    for (const f of PERSO) delete s[f];
+    // sa couche perso (compte seulement) : favori, transposition, annotations, pour les filtres « Ses réglages »
+    if (L.k === 'u' && o.perso && typeof o.perso === 'object') clPersoApply(s, o.perso);
+    s.id = id;
+    s.updated = r.u;
+    L.songs.push({ id, u: r.u, by: r.by, s });
   }
+  for (const [id, r] of L.R.l) {
+    if (r.d) continue;
+    let o = null;
+    try {
+      o = JSON.parse(r.j);
+    } catch (e) {}
+    const l = o && typeof o === 'object' ? normList({ ...o, sp: 'me' }) : null;
+    if (l) L.lists.push({ id, u: r.u, l });
+  }
+  L.lists.sort((a, b) => b.u - a.u);
+  L.ix = new Map();
+  L.lk = new Map();
 }
-function admLibHTML() {
-  const L = ADM.lib,
-    back = `<button class="btn" data-a="admlibback">${ic('back')}${L.k === 'u' ? 'Utilisateurs' : 'Groupes'}</button>`;
-  if (L.st === 'load') return back + '<p class="sm" role="status">Chargement…</p>';
-  if (L.st === 'err') return `${back}<p class="err">Problème : ${esc(L.err)}</p>`;
-  const songs = L.songs.map(
-      x =>
-        `<li class="lrow"><button class="o" data-a="admsong" data-id="${esc(x.id)}"><span><span class="t1">${esc(x.s ? x.s.title || 'Sans titre' : 'Chanson suivie')}</span><span class="a1">${x.s ? esc(x.s.artist || '') + (x.s.artist ? ' · ' : '') : ''}${x.u ? esc(ago(+x.u)) : ''}${x.by ? ' · ' + esc(String(x.by).split('@')[0]) : ''}${x.ref ? ' · renvoi vers ' + esc(spName(x.ref.s || '') || '') : ''}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`
-    ),
-    lists = L.lists.map(
-      x =>
-        `<li class="lrow"><button class="o" data-a="admlist" data-id="${esc(x.id)}"><span><span class="t1">${esc(x.l.name)}</span><span class="a1">${plural(x.l.songIds.length, 'chanson')}${x.u ? ' · ' + esc(ago(+x.u)) : ''}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`
-    ),
-    more = col =>
-      L.end[col] ? '' : `<button class="btn" style="margin-top:8px" data-a="admlibmore" data-c="${col}">Afficher la suite</button>`;
-  let h = back;
-  if (L.k === 'u') {
-    const a = ADM.acc.find(x => x.uid === L.id) || ADM.req.find(x => x.uid === L.id) || {},
-      p = L.prof;
-    h += `<h2>${esc((p && p.name) || a.name || L.title)}</h2><p class="sm">${esc((p && p.email) || a.email || L.id)}</p><ul class="admkv"><li><span>Compte</span><b>${a.ok === true ? 'accepté' : a.ok === false ? 'refusé ou retiré' : 'en attente'}</b></li><li><span>Synchro perso</span><b>${p ? (p.sync ? 'activée' : 'désactivée') : 'jamais activée'}</b></li>${p && p.u ? `<li><span>Profil mis à jour</span><b>${esc(ago(+p.u))}</b></li>` : ''}<li><span>Identifiant</span><b class="mono">${esc(L.id)}</b></li></ul>`;
-  } else {
+/* ---------- pastilles d'état (§ 2.3), calculées une fois après lecture ---------- */
+const ADM_INF = ['title', 'artist', 'bpm', 'sig', 'capo', 'notes'];
+function admMark(L) {
+  const pf = new Set(
+    propList('officiel')
+      .filter(p => (L.k === 'u' ? p.uid === L.id : p.s === L.id))
+      .map(p => String(p.pid || '').split('~')[0])
+  );
+  for (const x of L.songs) {
+    const s = x.s,
+      fam = s.fam || famOf(x.id),
+      b = {};
+    if (s.up) {
+      b.o = s.up.s === 'officiel' ? 'of' : s.up.s === 'me' ? 'me' : 'gr';
+      b.sp = s.up.s;
+      const src = admSrcOf(s.up);
+      if (src.st === 'gone') b.gone = 1;
+      else if (src.st === 'ok') {
+        const v = src.s,
+          d = songDiff(v, s);
+        if (String(v.key || '').trim() !== String(s.key || '').trim()) b.key = [v.key || '', s.key || ''];
+        if ((ytId(v.yt) || '') !== (ytId(s.yt) || '')) b.vid = 1;
+        if (d.n) b.txt = d.n;
+        const inf = d.fields.filter(f => ADM_INF.includes(f.f)).map(f => f.label);
+        if (inf.length) b.inf = inf;
+        if (+v.updated > (+s.up.u || 0)) b.nw = 1; // même calcul qu'adNew
+      }
+    } else b.o = s.from ? 'du' : 'cr';
+    if (offOf(fam)) b.cat = 1;
+    if (pf.has(fam)) b.prop = 1;
+    if (L.k === 'u') {
+      if (s.shift) b.tr = s.shift;
+      if (Array.isArray(s.ann) && s.ann.length) b.ann = 1;
+    }
+    s._ab = b;
+  }
+  L.ix = new Map(); // les pastilles des filtres sont gardées dans l'index (srFlags)
+}
+/* pastille d'origine : [texte, couleur de l'étiquette de version (.vtagb me | of | gr)] */
+function admOrig(b) {
+  const g = ADM.lib && ADM.lib.k === 'g';
+  if (b.o === 'of') return ['Modifiée · Officiel', 'of'];
+  if (b.o === 'gr') return ['Modifiée · ' + admSpName(b.sp), 'gr'];
+  if (b.o === 'me') return ['Modifiée · Perso', 'me'];
+  if (b.o === 'du') return ['Dupliquée', g ? 'gr' : 'me'];
+  return [g ? 'Création du groupe' : 'Création', g ? 'gr' : 'me'];
+}
+const admX = (cls, t, h) => `<span class="adx x-${cls}" title="${esc(t)}" aria-label="${esc(t)}">${h}</span>`;
+/* ligne de pastilles : l'origine en toutes lettres, puis trois pastilles d'écart ou de suivi au plus */
+function admTags(s) {
+  const b = s._ab;
+  if (!b) return '';
+  const [t, c] = admOrig(b),
+    x = [];
+  if (b.gone) x.push(admX('gone', 'Source supprimée', ic('trash')));
+  if (b.key) x.push(admX('key', `Tonalité changée : ${b.key[0] || 'aucune'} → ${b.key[1] || 'aucune'}`, `${esc(b.key[0] || '–')} → ${esc(b.key[1] || '–')}`));
+  if (b.txt) x.push(admX('txt', `Texte modifié : ${plural(b.txt, 'passage')}`, `${ic('edit')}${b.txt}`));
+  if (b.vid) x.push(admX('vid', 'Vidéo changée', ic('video')));
+  if (b.inf) x.push(admX('inf', 'Infos changées : ' + b.inf.join(', ').toLowerCase(), ic('note')));
+  if (b.nw) x.push(admX('nw', 'Source plus récente', '<span class="vdot"></span>'));
+  if (b.cat && b.o !== 'of') x.push(admX('cat', 'Au catalogue', ic('book')));
+  if (b.prop) x.push(admX('prop', 'Proposée au catalogue', ic('share')));
+  return `<span class="adtags"><span class="adpo ${c}">${esc(t)}</span>${x.slice(0, 3).join('')}</span>`;
+}
+/* « 3 chansons liées » : nom et adjectif au pluriel */
+const admPl = (n, w, a) => `${n} ${w}${n > 1 ? 's' : ''} ${a}${n > 1 ? 's' : ''}`;
+const admAgo = t => {
+  const a = ago(+t);
+  return /^(il|à)/.test(a) ? a : 'le ' + a;
+};
+/* ligne sous le titre : artiste · modifiée il y a 3 jours (ou « liée à Officiel » dans une liste) */
+const admSub = s =>
+  esc(s.artist || 'Artiste inconnu') +
+  (s._lk ? ' · liée à ' + esc(admSpName(s._lk)) : s.updated ? ' · modifiée ' + esc(admAgo(s.updated)) : '');
+
+/* ---------- filtres (§ 2.4) ---------- */
+const adB = k => s => !!(s._ab && s._ab[k]);
+sfAdd(
+  [
+    ['aocr', 'Créations', 'Créations', 'Sans les créations', 'Origine'],
+    ['aoof', 'Modifiées d’Officiel', 'Modifiées d’Officiel', 'Sans les modifiées d’Officiel', 'Origine'],
+    ['aogr', 'Modifiées d’un groupe', 'Modifiées d’un groupe', 'Sans les modifiées d’un groupe', 'Origine'],
+    ['aodu', 'Dupliquées', 'Dupliquées', 'Sans les dupliquées', 'Origine'],
+    ['aekey', 'Tonalité changée', 'Tonalité changée', 'Même tonalité', 'Écarts avec la source'],
+    ['aevid', 'Vidéo changée', 'Vidéo changée', 'Même vidéo', 'Écarts avec la source'],
+    ['aetxt', 'Texte modifié', 'Texte modifié', 'Même texte', 'Écarts avec la source'],
+    ['aenw', 'Source plus récente', 'Source plus récente', 'Source à jour', 'Écarts avec la source'],
+    ['accat', 'Au catalogue', 'Au catalogue', 'Pas au catalogue', 'Catalogue'],
+    ['acprop', 'Proposées', 'Proposées', 'Non proposées', 'Catalogue'],
+    ['arfav', 'Favoris', 'Ses favoris', 'Sans ses favoris', 'Ses réglages'],
+    ['artr', 'Transposées', 'Transposées', 'Non transposées', 'Ses réglages'],
+    ['arann', 'Avec annotations', 'Avec annotations', 'Sans annotations', 'Ses réglages']
+  ],
+  {
+    aocr: s => !!s._ab && s._ab.o === 'cr',
+    aoof: s => !!s._ab && s._ab.o === 'of',
+    aogr: s => !!s._ab && s._ab.o === 'gr',
+    aodu: s => !!s._ab && s._ab.o === 'du',
+    aekey: adB('key'),
+    aevid: adB('vid'),
+    aetxt: adB('txt'),
+    aenw: adB('nw'),
+    accat: adB('cat'),
+    acprop: adB('prop'),
+    arfav: s => !!s._ab && !!s.fav,
+    artr: adB('tr'),
+    arann: adB('ann')
+  }
+);
+const ADM_F = ['aocr', 'aoof', 'aogr', 'aodu', 'aekey', 'aevid', 'aetxt', 'aenw', 'accat', 'acprop'],
+  ADM_FU = ['arfav', 'artr', 'arann'],
+  ADM_FB = ['grid', 'video', 'key', 'src', 'staff', 'vx'];
+const admFilters = L => [...ADM_F, ...(L && L.k === 'u' ? ADM_FU : []), ...ADM_FB];
+
+/* ---------- ouverture, Actualiser ---------- */
+/* état du compte : 'ok' (accepté), 'no' (refusé ou retiré), 'wait' (demande en attente), '?' (inconnu) */
+function admAccSt(uid) {
+  if (uid === SUPER_UID) return 'ok';
+  const a = ADM.acc.find(x => x.uid === uid);
+  if (a) return a.ok === true ? 'ok' : 'no';
+  return ADM.req.some(x => x.uid === uid) ? 'wait' : '?';
+}
+async function admLibOpen(k, id, title) {
+  const key = k + ':' + id;
+  let L = ADM.libs.get(key);
+  if (L && L.st !== 'err') {
+    ADM.lib = L; // rouvrir dans la session : 0 lecture (§ 5.3)
+    return rAdmin();
+  }
+  L = {
+    k,
+    id,
+    title,
+    prof: null,
+    st: 'load',
+    err: '',
+    prog: 0,
+    full: false,
+    R: { s: new Map(), l: new Map() },
+    su: { s: null, l: null },
+    songs: [],
+    refs: [],
+    lists: [],
+    gone: 0,
+    ix: new Map(),
+    lk: new Map(),
+    h: {},
+    sub: 'songs',
+    list: null,
+    q: '',
+    at: 0
+  };
+  ADM.libs.set(key, L);
+  ADM.lib = L;
+  const acc = k === 'u' ? admAccSt(id) : 'ok';
+  if (acc === 'wait') {
+    // il n'a jamais rien pu écrire : pas de lecture (un compte retiré, lui, a pu sauvegarder avant : on le lit)
+    L.st = acc;
+    return rAdmin();
+  }
+  rAdmin();
+  try {
+    if (k === 'u') {
+      const p = await admLibRef(L).get();
+      clCount(1, 0);
+      L.prof = p.exists ? p.data() || {} : null;
+      if (!L.prof || !L.prof.sync) L.st = 'off';
+    }
+    if (L.st === 'load') {
+      await admLibLoad(L);
+      admLibBuild(L);
+      await admSources(L);
+      admMark(L);
+      L.at = Date.now();
+      L.st = 'ok';
+    }
+  } catch (e) {
+    console.warn('administration', e && e.code);
+    L.st = 'err';
+    L.err = admErrTxt(e);
+  }
+  if (ADM.lib === L) rAdmin();
+}
+/* Actualiser : seulement ce qui a changé depuis la dernière date serveur vue (≈ 2 lectures) */
+async function admLibRefresh(L) {
+  if (!L || L.busy) return;
+  if (L.st !== 'ok') {
+    ADM.libs.delete(L.k + ':' + L.id);
+    return admLibOpen(L.k, L.id, L.title);
+  }
+  L.busy = true;
+  admLibPaint();
+  try {
+    const ref = admLibRef(L);
+    for (const [k, col] of [
+      ['s', 'songs'],
+      ['l', 'lists']
+    ])
+      L.su[k] = await admColRead(ref, col, L.R[k], L.su[k]);
+    admLibBuild(L);
+    await admSources(L);
+    admMark(L);
+    L.at = Date.now();
+    if (L.list && L.lists.some(x => x.id === L.list)) await admListLoad(L, L.list);
+  } catch (e) {
+    console.warn('administration', e && e.code);
+    toast('Lecture impossible' + (e && e.code ? ' (' + e.code + ')' : ''));
+  }
+  L.busy = false;
+  if (ADM.lib === L) rAdmin();
+}
+
+/* ---------- page ---------- */
+function admLibHead(L) {
+  const btns = `<div class="admub"><button class="ib" data-a="admlibre" aria-label="Actualiser" title="Actualiser"${L.busy || L.st === 'load' ? ' disabled' : ''}>${ic('refresh')}</button>${
+      L.st === 'ok' && !L.list && L.sub === 'songs'
+        ? `<button class="ib" data-a="admsort" aria-label="Trier les chansons" title="Trier les chansons">${ic('dots')}</button>`
+        : ''
+    }</div>`,
+    last = Math.max(0, ...L.songs.map(x => +x.u || 0), ...L.lists.map(x => +x.u || 0));
+  if (L.k === 'g') {
     const g = admGrp(L.id) || {};
-    h += admGroupHead(g);
+    const st = [`Propriétaire : ${g.owner || '?'}`, plural(Object.keys(g.m || {}).length, 'membre')];
+    if (g.del) st.push('en cours de suppression');
+    if (last) st.push('mis à jour ' + admAgo(last));
+    return `<div class="admuh"><div class="admuw"><h1>${esc(g.name || L.title)}</h1><p class="sm admust">${esc(st.join(' · '))}</p></div>${btns}</div><details class="admdet"><summary>Membres et secours</summary>${admGroupHead(g)}</details>`;
   }
-  h += `<p class="sm" style="margin-top:10px">Lecture seule : ouvrir une chanson l’affiche ici, sans rien garder sur cet appareil.</p><h3 class="admh">Chansons (${L.songs.length}${L.end.songs ? '' : '+'})</h3>${
-    songs.length ? `<ul class="hl gpl">${songs.join('')}</ul>${more('songs')}` : '<p class="sm">Aucune chanson synchronisée.</p>'
-  }<h3 class="admh">Listes (${L.lists.length}${L.end.lists ? '' : '+'})</h3>${
-    lists.length ? `<ul class="hl gpl">${lists.join('')}</ul>${more('lists')}` : '<p class="sm">Aucune liste.</p>'
-  }${L.gone ? `<p class="sm">${plural(L.gone, 'élément supprimé')} non montré${L.gone > 1 ? 's' : ''}.</p>` : ''}`;
-  return h;
+  const a = ADM.acc.find(x => x.uid === L.id) || ADM.req.find(x => x.uid === L.id) || {},
+    p = L.prof,
+    acc = admAccSt(L.id),
+    st = [acc === 'ok' ? 'Compte accepté' : acc === 'wait' ? 'Demande en attente' : acc === 'no' ? 'Compte refusé ou retiré' : 'Compte'];
+  if (acc !== 'wait')
+    st.push(!p && L.st === 'load' ? 'lecture…' : p && p.sync ? 'Sauvegarde en ligne activée' : 'Sauvegarde en ligne désactivée');
+  if (last) st.push('mis à jour ' + admAgo(last));
+  const busy = ADM.busy.has(L.id) ? ' disabled' : '',
+    dec =
+      acc === 'wait'
+        ? `<div class="row admdec"><button class="btn acc" data-a="admok" data-uid="${esc(L.id)}"${busy}>${ic('check')}Accepter</button><button class="btn dan" data-a="admno" data-uid="${esc(L.id)}"${busy}>${ic('x')}Refuser</button></div>`
+        : acc === 'no'
+          ? `<div class="row admdec"><button class="btn" data-a="admok" data-uid="${esc(L.id)}"${busy}>${ic('check')}Accepter</button></div>`
+          : '';
+  return `<div class="admuh"><div class="admuw"><h1>${esc((p && p.name) || a.name || (a.email || L.title || '').split('@')[0] || 'Sans nom')}</h1><p class="sm">${esc((p && p.email) || a.email || L.title || L.id)}</p><p class="sm admust">${esc(st.join(' · '))}</p></div>${acc === 'wait' ? '' : btns}</div>${dec}<details class="admdet"><summary>Détails du compte</summary><ul class="admkv"><li><span>Identifiant</span><b class="mono">${esc(L.id)}</b></li>${p && p.u ? `<li><span>Profil mis à jour</span><b>${esc(ago(+p.u))}</b></li>` : ''}${a.u ? `<li><span>${acc === 'wait' ? 'Demande' : 'Décision'}</span><b>${esc(ago(+a.u))}</b></li>` : ''}${L.at ? `<li><span>Lu sur cet appareil</span><b>${esc(ago(L.at))}</b></li>` : ''}</ul></details>`;
 }
-/* en-tête d'un groupe : membres, rôles, secours */
+/* contenu à la place de la liste quand il n'y a rien à lister */
+function admLibState(L) {
+  if (L.st === 'load')
+    return `<p class="sm" role="status">${L.prog ? `Lecture complète, une seule fois (pas encore de paquets) : ${plural(L.prog, 'élément')} lu${L.prog > 1 ? 's' : ''}…` : 'Chargement…'}</p>`;
+  if (L.st === 'err')
+    return `<p class="err">Problème : ${esc(L.err)}</p><button class="btn" style="margin-top:10px" data-a="admlibre">${ic('refresh')}Réessayer</button>`;
+  if (L.st === 'off') return '<p class="sm admoff">Ses chansons ne sont pas en ligne : elles ne sont que sur son appareil.</p>';
+  if (L.st === 'wait') return '<p class="sm admoff">Demande d’accès en attente : ce compte n’a encore rien pu enregistrer en ligne.</p>';
+  return '';
+}
+function admLibSeg(L) {
+  const c = L.sub;
+  return `<div class="segm" id="admlseg"><button class="${c === 'songs' ? 'on' : ''}" data-a="admlsub" data-k="songs" aria-pressed="${c === 'songs'}">Chansons (${L.songs.length})</button><button class="${c === 'lists' ? 'on' : ''}" data-a="admlsub" data-k="lists" aria-pressed="${c === 'lists'}">Listes (${L.lists.length})</button></div>`;
+}
+/* bas de liste : chansons liées et supprimées, comptées sans être montrées */
+function admLibTail(L) {
+  if (!L || L.st !== 'ok') return '';
+  const t = [];
+  if (L.refs.length) {
+    const sps = [...new Set(L.refs.map(r => r.ref.s))].map(admSpName);
+    t.push(`+ ${admPl(L.refs.length, 'chanson', 'liée')} (${esc(sps.join(', '))}), sans contenu propre`);
+  }
+  if (L.gone) t.push(`${admPl(L.gone, 'chanson', 'supprimée')} non montrée${L.gone > 1 ? 's' : ''}`);
+  if (L.full) t.push('Lu en entier, faute de paquets : la prochaine fois, ses appareils les auront peut-être refaits.');
+  return t.length ? `<div class="admtail">${t.map(x => `<p class="sm">${x}</p>`).join('')}</div>` : '';
+}
+let ADM_UP = null;
+function admUsrPicker() {
+  if (ADM_UP) return ADM_UP;
+  ADM_UP = songPicker({
+    key: 'admusr',
+    root: null,
+    mode: 'open',
+    inputId: 'admuq',
+    placeholder: 'Titre, artiste ou paroles',
+    label: 'Chercher dans ses chansons',
+    state: ADM.ust,
+    filters: admFilters({ k: 'u' }),
+    base: 'Contenu',
+    ext: true,
+    src: () => (ADM.lib ? ADM.lib.songs.map(x => x.s) : []),
+    sort: () => ADM.sort,
+    sub: admSub,
+    tags: admTags,
+    onQ: q => ADM.lib && (ADM.lib.q = q),
+    onOpen: id => admSongOpen(id),
+    tail: () => admLibTail(ADM.lib),
+    empty: () =>
+      ADM.lib && !ADM.lib.songs.length
+        ? '<li class="empty" style="display:block;border:0"><p class="b1">Aucune chanson avec un contenu propre</p></li>'
+        : ''
+  });
+  return ADM_UP;
+}
+let ADM_LP = null;
+function admListPicker() {
+  if (ADM_LP) return ADM_LP;
+  ADM_LP = songPicker({
+    key: 'admlst',
+    root: null,
+    mode: 'open',
+    inputId: 'admlq',
+    placeholder: 'Titre, artiste ou paroles',
+    label: 'Chercher dans la liste',
+    state: ADM.lst,
+    filters: admFilters({ k: 'u' }),
+    base: 'Contenu',
+    ext: true,
+    src: () => {
+      const L = ADM.lib,
+        x = L && L.lists.find(y => y.id === L.list);
+      return (x && x.items) || [];
+    },
+    sort: () => 'none',
+    sub: admSub,
+    tags: admTags,
+    onOpen: id => admSongOpen(id),
+    tail: () => {
+      const L = ADM.lib,
+        x = L && L.lists.find(y => y.id === L.list);
+      return x && x.miss && x.miss.length
+        ? `<div class="admtail"><p class="sm">${admPl(x.miss.length, 'chanson', 'introuvable')} : ${esc(x.miss.join(', '))}</p></div>`
+        : '';
+    }
+  });
+  return ADM_LP;
+}
+/* dessine la page (en-tête, puis liste, listes ou liste ouverte) */
+function admLibRender(v) {
+  const L = ADM.lib;
+  if (!v.querySelector(':scope > #admlh')) v.innerHTML = '<div id="admlh"></div><div id="admupk"></div>';
+  $('#admlh', v).innerHTML = admLibHead(L);
+  const pk = $('#admupk', v),
+    sig = L.k + ':' + L.id + ':' + L.st + ':' + L.sub + ':' + (L.list || '');
+  if (pk.dataset.sig !== sig) {
+    // autre page : le songPicker repart de zéro (champ de recherche compris)
+    sbUndock();
+    pk.innerHTML = '';
+    pk.dataset.sig = sig;
+  }
+  if (L.st !== 'ok') {
+    pk.innerHTML = admLibState(L);
+    return sbMeasure();
+  }
+  if (L.list) return admListRender(L, pk);
+  if (L.sub === 'lists') {
+    pk.innerHTML = `<div class="sbq admsq">${admLibSeg(L)}</div>${admListsHTML(L)}${admLibTail(L)}`;
+    return sbMeasure();
+  }
+  const P = admUsrPicker();
+  if (P.o.root !== pk || P.lib !== L) {
+    P.limit = P.o.limit || 200;
+    P.lib = L;
+  }
+  P.o.root = pk;
+  P.o.ix = L.ix;
+  P.o.filters = admFilters(L);
+  P.q = L.q;
+  P.render();
+  const m = $('.spbar > .spmode', v);
+  if (m) m.innerHTML = admLibSeg(L);
+  sbMeasure();
+}
+/* repeint l'en-tête seulement (progression, Actualiser en cours) */
+function admLibPaint() {
+  const v = $('#v-adm');
+  if (!v || S.view !== 'adm' || !admLibHere()) return;
+  const h = $('#admlh', v);
+  if (!h) return rAdmin();
+  h.innerHTML = admLibHead(ADM.lib);
+  if (ADM.lib.st === 'load') {
+    const pk = $('#admupk', v);
+    if (pk) pk.innerHTML = admLibState(ADM.lib);
+  }
+}
+/* ---------- listes (§ 2.5) ---------- */
+function admListsHTML(L) {
+  return L.lists.length
+    ? `<ul class="hl gpl admlists">${L.lists
+        .map(
+          x =>
+            `<li class="lrow"><button class="o" data-a="admlist" data-id="${esc(x.id)}"><span><span class="t1">${esc(x.l.name)}</span><span class="a1">${plural(x.l.songIds.length, 'chanson')}${x.u ? ' · ' + esc(ago(+x.u)) : ''}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`
+        )
+        .join('')}</ul>`
+    : '<p class="sm admoff">Aucune liste.</p>';
+}
+/* chansons d'une liste, dans l'ordre : ses chansons, ou la version suivie d'une chanson liée (sans pastille) */
+async function admListLoad(L, id) {
+  const x = L.lists.find(y => y.id === id);
+  if (!x) return;
+  const byFam = new Map(),
+    byId = new Map(L.songs.map(y => [y.id, y])),
+    rf = new Map(L.refs.map(r => [r.id, r]));
+  for (const y of L.songs) if (!byFam.has(y.s.fam || famOf(y.id))) byFam.set(y.s.fam || famOf(y.id), y);
+  const need = x.l.songIds
+    .filter(f => !byFam.has(f) && !byId.has(f) && rf.has(f))
+    .map(f => rf.get(f).ref.s)
+    .filter(sp => sp !== 'me' && sp !== 'officiel' && !LIBS.includes(sp));
+  await Promise.all([...new Set(need)].map(admSrcLoad));
+  await admNames(need);
+  x.items = [];
+  x.miss = [];
+  const seen = new Set();
+  for (const f of x.l.songIds) {
+    const y = byFam.get(f) || byId.get(f);
+    if (y) {
+      if (!seen.has(y.id)) x.items.push(y.s);
+      seen.add(y.id);
+      continue;
+    }
+    const r = rf.get(f),
+      src = r ? admSrcOf(r.ref) : null;
+    if (src && src.st === 'ok' && !seen.has(src.s.id)) {
+      const s = { ...src.s, _lk: r.ref.s };
+      for (const k of PERSO) delete s[k];
+      delete s._ab;
+      L.lk.set(s.id, s);
+      x.items.push(s);
+      seen.add(s.id);
+    } else if (!src || src.st !== 'ok') x.miss.push(x.l.lab[f] || f);
+  }
+  L.lix = new Map();
+}
+function admListRender(L, pk) {
+  const x = L.lists.find(y => y.id === L.list);
+  if (!x) {
+    L.list = null;
+    return rAdmin();
+  }
+  if (!x.items) {
+    pk.innerHTML = '<p class="sm" role="status">Chargement…</p>';
+    admListLoad(L, x.id).then(() => ADM.lib === L && L.list === x.id && rAdmin());
+    return;
+  }
+  if (!pk.querySelector(':scope > #admlpk'))
+    pk.innerHTML = `<div class="admlt"><h2>${esc(x.l.name)}</h2><p class="sm">${plural(x.l.songIds.length, 'chanson')}${x.u ? ' · modifiée ' + esc(admAgo(x.u)) : ''} · lecture seule</p></div><div id="admlpk"></div>`;
+  const P = admListPicker(),
+    r = $('#admlpk', pk);
+  if (P.o.root !== r) P.limit = P.o.limit || 200;
+  P.o.root = r;
+  P.o.ix = L.lix;
+  P.o.filters = admFilters(L);
+  P.render();
+  sbMeasure();
+}
+/* en-tête d'un groupe (repli « Membres et secours » de sa page) : membres, rôles, secours */
 function admGroupHead(g) {
   const m = g.m || {},
     ms = Object.keys(m).sort(
       (a, b) => (a === g.owner ? -1 : b === g.owner ? 1 : 0) || String(m[a]).localeCompare(String(m[b])) || a.localeCompare(b)
     ),
     admins = ms.filter(e => m[e] === 'a' && e !== g.owner);
-  return `<h2>${esc(g.name || g.id)}</h2><p class="sm">Propriétaire : ${esc(g.owner || '?')}${g.del ? ' · <b>en cours de suppression</b>' : ''}</p><h3 class="admh">Membres (${ms.length})</h3><ul class="hl adml">${ms
+  return `<h3 class="admh">Membres (${ms.length})</h3><ul class="hl adml">${ms
     .map(
       e =>
         `<li class="admr"><div class="admw"><span class="t1">${esc(e)}</span></div><span class="adminv">${e === g.owner ? 'Propriétaire' : admRole(m[e])}</span></li>`
@@ -355,12 +967,14 @@ const admSongHTML = (s, extra = '') =>
 function admSongOpen(id) {
   const L = ADM.lib,
     x = L && L.songs.find(y => y.id === id);
-  if (!x) return;
+  if (!x) {
+    // chanson liée d'une liste ouverte : la version suivie, en lecture (sans historique ni publication)
+    const s = L && L.lk && L.lk.get(id);
+    if (s)
+      modal(`${mhead(esc(s.title || 'Sans titre'), 'Lecture seule · liée à ' + esc(admSpName(s._lk)))}${admSongHTML(s)}`);
+    return;
+  }
   ADM.curSong = id;
-  if (!x.s)
-    return modal(
-      `${mhead(esc('Chanson suivie'), '', 'mclose')}<p class="sm">Ce document est un renvoi vers ${esc(spName((x.ref && x.ref.s) || ''))} : pas de contenu propre.</p>`
-    );
   const hs = L.h[id],
     hist = hs
       ? hs === 'load'
@@ -407,21 +1021,6 @@ function admVer(id, i) {
     `${mhead(esc(s.title || 'Sans titre'), 'Version du ' + esc(dateLong(+v.u)) + ' · lecture seule', 'mclose', 'admsongback')}${admSongHTML(s)}`
   );
 }
-function admListOpen(id) {
-  const L = ADM.lib,
-    x = L && L.lists.find(y => y.id === id);
-  if (!x) return;
-  const rows = x.l.songIds
-    .map(f => {
-      const sg = L.songs.find(y => y.s && (y.s.fam || famOf(y.id)) === f);
-      return `<li class="lrow"><span class="t1" style="padding:8px 0">${esc(sg ? sg.s.title || 'Sans titre' : x.l.lab[f] || f)}</span></li>`;
-    })
-    .join('');
-  modal(
-    `${mhead(esc(x.l.name), plural(x.l.songIds.length, 'chanson') + ' · lecture seule')}${rows ? `<ul class="hl gpl">${rows}</ul>` : '<p class="sm">Liste vide.</p>'}`
-  );
-}
-
 /* ---------- secours (D16) : changer le propriétaire, supprimer ---------- */
 function admOwnAsk(id) {
   const g = admGrp(id);
@@ -495,6 +1094,7 @@ async function admSupDo(id) {
     ADM.gl.rows = ADM.gl.rows.filter(x => x.id !== id);
     ADM.lib = null;
     ADM.lg.st = 'load'; // le journal a une ligne de plus
+  if (ADM.lib && ADM.lib.st === 'ok') admMark(ADM.lib); // pastille « Au catalogue »
   }
   rAdmin();
 }
@@ -554,7 +1154,7 @@ function admLogHTML() {
 Object.assign(A, {
   admuser: b => {
     const u = b.dataset.uid,
-      a = ADM.acc.find(x => x.uid === u) || {};
+      a = ADM.acc.find(x => x.uid === u) || ADM.req.find(x => x.uid === u) || {};
     ADM.sec = 'users';
     admLibOpen('u', u, a.email || u);
   },
@@ -562,26 +1162,46 @@ Object.assign(A, {
     const g = admGrp(b.dataset.id);
     if (g) admLibOpen('g', g.id, g.name || g.id);
   },
+  // retour du bandeau : liste ouverte → Listes, sinon Utilisateurs ou Groupes
   admlibback: () => {
-    ADM.lib = null;
+    if (ADM.lib && ADM.lib.list) ADM.lib.list = null;
+    else ADM.lib = null;
     rAdmin();
+    window.scrollTo(0, 0);
   },
-  admlibmore: async b => {
-    const L = ADM.lib;
-    if (!L) return;
-    b.disabled = true;
-    try {
-      await admLibMore(L, b.dataset.c);
-    } catch (e) {
-      toast('Lecture impossible' + (e && e.code ? ' (' + e.code + ')' : ''));
-    }
-    if (ADM.lib === L) rAdmin();
+  admlibre: () => admLibRefresh(ADM.lib),
+  admlsub: b => {
+    if (!ADM.lib) return;
+    ADM.lib.sub = b.dataset.k === 'lists' ? 'lists' : 'songs';
+    rAdmin();
+    window.scrollTo(0, 0);
+  },
+  admsort: () =>
+    modal(
+      `${mhead('Trier les chansons', 'Une recherche trie par pertinence')}${tiles(
+        [
+          ['recent', 'Modifiées récemment', 'clock'],
+          ['title', 'Titre', 'list'],
+          ['artist', 'Artiste', 'me']
+        ].map(([k, l, i]) => tile('admsortk', ADM.sort === k ? 'check' : i, l, `data-k="${k}" aria-pressed="${ADM.sort === k}"`, ADM.sort === k ? 'on' : ''))
+      )}`
+    ),
+  admsortk: b => {
+    ADM.sort = ['title', 'artist'].includes(b.dataset.k) ? b.dataset.k : 'recent';
+    closeModal();
+    if (ADM_UP) ADM_UP.limit = ADM_UP.o.limit || 200;
+    rAdmin();
   },
   admsong: b => admSongOpen(b.dataset.id),
   admsongback: () => admSongOpen(ADM.curSong),
   admhist: b => admHist(b.dataset.id),
   admver: b => admVer(b.dataset.id, +b.dataset.i),
-  admlist: b => admListOpen(b.dataset.id),
+  admlist: b => {
+    if (!ADM.lib) return;
+    ADM.lib.list = b.dataset.id;
+    rAdmin();
+    window.scrollTo(0, 0);
+  },
   admown: b => admOwnAsk(b.dataset.id),
   admown1: b => admOwnDo(b.dataset.id),
   admsup: b => admSupAsk(b.dataset.id),
@@ -731,6 +1351,7 @@ async function admPubDone(L, n, au, whole) {
     txt: `${whole ? 'Publiée' : 'Passages repris'} depuis ${L.k === 'u' ? 'la bibliothèque de ' + (au.email || L.title) : 'le groupe ' + L.title} · auteur ${au.n}${au.email ? ' (' + au.email + ')' : ''}`
   });
   ADM.lg.st = 'load'; // le journal a une ligne de plus
+  if (ADM.lib && ADM.lib.st === 'ok') admMark(ADM.lib); // pastille « Au catalogue »
   toast(`« ${t} » ${whole ? 'publiée' : 'mise à jour'} dans le catalogue` + (sent ? ` · ${au.n} est prévenu` : au.uid ? ' (l’auteur n’a pas pu être prévenu)' : ''));
   rAdmin();
 }
@@ -771,6 +1392,11 @@ function admEnter() {
 }
 /* quitte le mode : retour sur Plus */
 function admQuit() {
+  // les chansons lues pendant le mode sont oubliées (specs 5.11, § 1)
+  ADM.libs.clear();
+  ADM.src = {};
+  ADM.gname = {};
+  ADM.lib = null;
   S.adm = false;
   S.moreSec = null;
   navBuild();
@@ -782,9 +1408,11 @@ function admBar() {
   if (!b) return;
   b.hidden = !S.adm;
   if (!S.adm) return (b.innerHTML = '');
-  const back = S.view !== 'adm';
+  const back = S.view !== 'adm',
+    lib = !back && admLibHere() && navigator.onLine,
+    lb = lib ? (ADM.lib.list ? 'Listes' : ADM.lib.k === 'u' ? 'Utilisateurs' : 'Groupes') : '';
   b.classList.toggle('sub', back);
-  b.innerHTML = `${back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
+  b.innerHTML = `${back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : lib ? `<button class="admbk" data-a="admlibback">${ic('back')}${lb}</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
 }
 Object.assign(A, {
   admtab: b => {

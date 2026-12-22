@@ -262,10 +262,10 @@ const goMore = async (page, k) => {
     n: ADM.lib.songs.length,
     l: ADM.lib.lists.length
   }));
-  ok(/Edith/.test(ud.t) && /activée/.test(ud.t) && ud.n === 3 && ud.l === 1, 'profil (nom, synchro activée), 3 chansons dont un renvoi, 1 liste');
-  ok(/Chanson perso d’Edith/.test(ud.t) && /renvoi vers/.test(ud.t), 'titres lus, renvoi signalé');
+  ok(/Edith/.test(ud.t) && /activée/.test(ud.t) && ud.n === 2 && ud.l === 1, 'profil (nom, sauvegarde en ligne activée), 2 chansons propres, 1 liste');
+  ok(/Chanson perso d’Edith/.test(ud.t) && /1 chanson liée \(Chorale\)/.test(ud.t), 'titres lus, chanson liée comptée sans être montrée (UB1)');
   await shot(MX, 'ordinateur-utilisateur-bibliotheque.png');
-  await MX.click('[data-a=admsong][data-id=e1]');
+  await MX.click('[data-a=spgo][data-id=e1]');
   ok(
     await MX.evaluate(() => /paroles perso/.test($('#modal').textContent) && /Lecture seule/.test($('#modal').textContent)),
     'chanson ouverte en lecture seule (paroles affichées)'
@@ -282,17 +282,18 @@ const goMore = async (page, k) => {
   await MX.click('#modal [data-a=admsongback]');
   ok(await MX.evaluate(() => /paroles perso/.test($('#modal').textContent)), 'retour à la chanson');
   await MX.evaluate(() => closeModal());
+  await MX.click('[data-a=admlsub][data-k=lists]');
   await MX.click('[data-a=admlist][data-id=el]');
-  ok(await MX.evaluate(() => /Chanson perso d’Edith/.test($('#modal').textContent) && /Autre perso/.test($('#modal').textContent)), 'liste ouverte : titres résolus');
-  await MX.evaluate(() => closeModal());
+  ok(await waitFor(MX, () => /Chanson perso d’Edith/.test($('#admlpk').textContent) && /Autre perso/.test($('#admlpk').textContent)), 'liste ouverte : titres résolus');
+  await MX.click('[data-a=admlibback]');
   ok(
     await MX.evaluate(async () => ![...S.lists.values()].some(l => l.name === 'Ma répète') && !(await DB.get('lists', 'el'))),
     'liste : rien gardé non plus'
   );
   await MX.click('[data-a=admlibback]');
   await MX.click('[data-a=admuser][data-uid=u_rd]');
-  ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok'), 'compte de Rémi lu');
-  ok(await MX.evaluate(() => /jamais activée/.test($('#v-adm').textContent) && /Aucune chanson/.test($('#v-adm').textContent)), 'sans profil : « jamais activée », bibliothèque vide');
+  ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'off'), 'compte de Rémi lu');
+  ok(await MX.evaluate(() => /Ses chansons ne sont pas en ligne/.test($('#v-adm').textContent)), 'sans profil : pas de sauvegarde en ligne (UB1)');
   await MX.click('[data-a=admlibback]');
 
   // ---------- groupes ----------
@@ -303,10 +304,11 @@ const goMore = async (page, k) => {
   ok(await MX.evaluate(() => !LIBS.includes('chorale')), 'il n’est pas membre (aucune bibliothèque de groupe sur l’appareil)');
   await MX.click('[data-a=admgrp][data-id=chorale]');
   ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok'), 'groupe Chorale lu');
-  const gd = await MX.evaluate(() => ({ t: $('#v-adm').textContent, n: ADM.lib.songs.length, l: ADM.lib.lists.length }));
-  ok(gd.n === 2 && gd.l === 1 && /lea@test\.fr/.test(gd.t) && /Propriétaire/.test(gd.t) && /Concert de juin/.test(gd.t), 'membres et rôles, 2 chansons (la supprimée non montrée), 1 liste');
+  const gd = await MX.evaluate(() => ({ t: $('#v-adm').textContent, n: ADM.lib.songs.length, l: ADM.lib.lists.length, ln: ADM.lib.lists[0] && ADM.lib.lists[0].l.name }));
+  ok(gd.n === 2 && gd.l === 1 && /lea@test\.fr/.test(gd.t) && /Propriétaire/.test(gd.t) && gd.ln === 'Concert de juin', 'membres et rôles, 2 chansons (la supprimée non montrée), 1 liste');
+  await MX.evaluate(() => ($('#admlh details').open = true));
   await shot(MX, 'ordinateur-groupe-secours.png');
-  await MX.click('[data-a=admsong][data-id=c1]');
+  await MX.click('[data-a=spgo][data-id=c1]');
   ok(await MX.evaluate(() => /paroles de la chorale/.test($('#modal').textContent)), 'chanson de groupe en lecture');
   await MX.click('[data-a=admhist]');
   ok(await waitFor(MX, () => /Historique \(1\)/.test($('#modal').textContent)), 'historique de groupe lu');
@@ -344,6 +346,7 @@ const goMore = async (page, k) => {
   await MX.click('[data-a=admlibback]');
   await MX.click('[data-a=admgrp][data-id=quartet]');
   await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok');
+  await MX.evaluate(() => ($('#admlh details').open = true));
   await MX.click('[data-a=admsup]');
   ok(await MX.evaluate(() => $('#vgdgo').disabled), 'Supprimer : confirmation par le nom, bouton désactivé');
   await MX.fill('#vgdn', 'Quar');
@@ -461,7 +464,7 @@ const goMore = async (page, k) => {
   await MT.click('[data-a=admuser][data-uid=u_ed]');
   await waitFor(MT, () => ADM.lib && ADM.lib.st === 'ok');
   await shot(MT, 'telephone-bibliotheque.png');
-  await MT.click('[data-a=admsong][data-id=e1]');
+  await MT.click('[data-a=spgo][data-id=e1]');
   await MT.waitForTimeout(300);
   await shot(MT, 'telephone-chanson-lecture.png');
   await MT.evaluate(() => closeModal());

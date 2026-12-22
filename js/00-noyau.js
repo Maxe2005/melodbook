@@ -2,7 +2,7 @@
    Mélod’Book — application hors ligne, données sur l'appareil (IndexedDB).
    Le code t'appartient : modifie-le librement.
    ========================================================= */
-const APPV = '5.12';
+const APPV = '5.13';
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>
@@ -289,8 +289,9 @@ const qRank = (q, ...fs) => {
   }
   return r;
 };
-function ix(s) {
-  let x = IX.get(s.id);
+/* index de recherche d'une chanson ; M : un index à part (chansons lues hors de la bibliothèque, mode administration) */
+function ix(s, M = IX) {
+  let x = M.get(s.id);
   if (!x) {
     x = {
       nt: norm(s.title),
@@ -304,7 +305,7 @@ function ix(s) {
           (s.ann || []).map(a => a.note).join(' ')
       )
     };
-    IX.set(s.id, x);
+    M.set(s.id, x);
   }
   return x;
 }

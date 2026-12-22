@@ -584,7 +584,7 @@ Si la recherche affiche « Stockage indisponible », le navigateur bloque le sto
     id: 'administration',
     titre: 'Administration',
     adm: true, // super admin seulement (aideList)
-    mots: 'administration mode administration administrateur super admin utilisateurs demandes accès accepter refuser retirer catalogue officiel propositions publier restaurer historique contributeurs provenance groupes secours propriétaire supprimer journal quitter hors ligne',
+    mots: 'administration mode administration administrateur super admin utilisateurs demandes accès accepter refuser retirer catalogue officiel propositions publier restaurer historique contributeurs provenance groupes secours propriétaire supprimer journal quitter hors ligne chansons d’un utilisateur pastilles création modifiée dupliquée liée filtres écarts source tonalité au catalogue proposée listes actualiser trier',
     corps: `Réservé à l’administrateur de Mélod’Book. Le mode administration change toute l’app : la barre d’onglets montre **Utilisateurs**, **Catalogue**, **Groupes** et **Journal** à la place de Recherche, Listes, Chanson et Plus.
 
 [[Passer en mode administration|msec:admin]]
@@ -593,7 +593,17 @@ Si la recherche affiche « Stockage indisponible », le navigateur bloque le sto
 Plus › **Passer en mode administration**. Un bandeau violet en haut de chaque onglet le rappelle ; son bouton **Quitter** ramène sur Plus, en mode normal. Le retour de l’appareil depuis un onglet fait de même. Au prochain démarrage, l’app repart toujours en mode normal.
 
 ## Utilisateurs
-Les demandes d’accès en tête (**Accepter**, **Refuser**), puis les comptes acceptés et refusés. **Voir** ouvre un compte : profil, bibliothèque synchronisée et historique, en lecture seule. La pastille « Demandes » passe sur cet onglet tant que le mode est ouvert.
+Les demandes d’accès en tête (**Accepter**, **Refuser**), puis les comptes acceptés et refusés. La pastille « Demandes » passe sur cet onglet tant que le mode est ouvert.
+
+Toucher un compte ouvre sa page : nom, adresse, état du compte et de sa sauvegarde en ligne (le reste sous **Détails du compte**), puis ses chansons dans l’interface de la recherche : même champ, même panneau Filtres, barre en haut ou en bas. **‹ Utilisateurs** dans le bandeau ramène à la liste. Tout est en lecture seule et rien n’est gardé sur l’appareil ; le bouton **Actualiser** relit ce qui a changé, Quitter le mode oublie tout.
+
+- **Chansons (N)** : celles qui ont un contenu propre (créations, versions modifiées, dupliquées). Les chansons seulement liées n’apportent rien de plus que la version suivie : elles sont juste comptées en bas de liste, comme les supprimées. Menu ⋯ : trier par **Modifiées récemment** (par défaut), **Titre** ou **Artiste**.
+- Sous chaque titre, une pastille d’origine en toutes lettres : **Création**, **Modifiée · Officiel**, **Modifiée · Chorale** (le groupe), **Dupliquée** ; puis jusqu’à trois petites pastilles comparées à la source actuelle : tonalité « Ré → Mi », texte « 4 passages », vidéo changée, infos changées (titre, tempo…), source plus récente (point), source supprimée, **Au catalogue**, **Proposée**.
+- **Filtres** : en plus des pastilles habituelles, Origine, Écarts avec la source, Catalogue et Ses réglages (favoris, transposées, annotations), chacune avec son nombre. Exemple : « Créations · sans Au catalogue » montre ce qu’il a fait et qu’on pourrait publier. Ces filtres sont gardés jusqu’à la fin de la session.
+- **Listes (N)** : toucher une liste montre ses chansons dans l’ordre ; une chanson liée y reste, avec « liée à Officiel », et s’ouvre dans la version suivie.
+- Un compte sans sauvegarde en ligne n’a rien à lire : ses chansons ne sont que sur son appareil. Un compte en attente montre seulement **Accepter** / **Refuser** ; un compte refusé ou retiré garde **Accepter**, et ses chansons sauvegardées en ligne avant le retrait restent visibles.
+
+Toucher une chanson l’ouvre en lecture seule, avec son historique et **Publier au catalogue**.
 
 ## Catalogue
 La recherche habituelle (mêmes filtres, barre en haut ou en bas selon ton réglage), limitée au catalogue officiel. **Propositions** liste celles des autres comptes, avec leur nombre.
@@ -601,7 +611,7 @@ La recherche habituelle (mêmes filtres, barre en haut ou en bas selon ton régl
 Toucher une chanson l’ouvre par-dessus l’onglet, comme d’habitude : l’éditeur enregistre directement dans le catalogue, et le menu de l’étiquette « Officiel » donne les versions, la provenance et les contributeurs. Menu ⋯ › **Versions** : l’historique en ligne et la restauration, écrite dans le Journal. **‹ Catalogue** dans le bandeau ramène à la liste.
 
 ## Groupes
-Tous les groupes, leurs membres et leurs contenus en lecture. En secours seulement : changer le propriétaire ou supprimer un groupe. Depuis une chanson d’un compte ou d’un groupe ouverte en lecture : **Publier au catalogue**.
+Tous les groupes. Toucher **Ouvrir** donne la même page qu’un compte : les chansons du groupe avec leurs pastilles (**Création du groupe**, **Modifiée · Officiel**…) et les mêmes filtres, ses listes, et le repli **Membres et secours**. En secours seulement : changer le propriétaire ou supprimer un groupe. Depuis une chanson d’un compte ou d’un groupe ouverte en lecture : **Publier au catalogue**.
 
 ## Journal
 Les opérations sensibles, des plus récentes aux plus anciennes.
