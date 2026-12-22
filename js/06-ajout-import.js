@@ -47,7 +47,7 @@ function impPreview() {
     const fresh = links.filter(l => !have.has(tabKey(l)));
     S.bulk = fresh;
     $('#iug').innerHTML =
-      `<div class="card2" style="margin-top:12px"><h2>Import en lot</h2><p class="sm">${plural(links.length, 'lien')} UG détecté${links.length > 1 ? 's' : ''}${links.length - fresh.length ? ` · ${links.length - fresh.length} déjà dans ton Mélod’Book` : ''}. Chaque chanson sera créée avec son titre, son artiste et son lien, marquée « à compléter » : tu colleras ensuite la grille de chacune.</p>
+      `<div class="card2" style="margin-top:12px"><h2>Import en lot</h2><p class="sm">${plural(links.length, 'lien')} Ultimate Guitar détecté${links.length > 1 ? 's' : ''}${links.length - fresh.length ? ` · ${links.length - fresh.length} déjà dans ton Mélod’Book` : ''}. Chaque chanson sera créée avec son titre, son artiste et son lien, marquée « à compléter » : tu colleras ensuite la grille de chacune.</p>
     <ul class="hl" style="margin:8px 0;max-height:40vh;overflow:auto">${fresh
       .slice(0, 300)
       .map(l => {
@@ -68,7 +68,7 @@ function impPreview() {
   }
   if (r.ug)
     $('#iug').innerHTML =
-      `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Lien Ultimate Guitar reconnu : titre et artiste remplis${r.ug.knownArtist ? ' (artiste déjà dans ton Mélod’Book)' : ''}.${r.empty ? ' Il manque encore la grille : ouvre-la sur UG, copie le texte et colle-le sous le lien.' : ''}</span>${r.empty && /^https:/.test(r.ug.url) ? `<a class="btn acc" href="${esc(r.ug.url)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur UG</a>` : ''}</div>`;
+      `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Lien Ultimate Guitar reconnu : titre et artiste remplis${r.ug.knownArtist ? ' (artiste déjà dans ton Mélod’Book)' : ''}.${r.empty ? ' Il manque encore la grille : ouvre-la sur Ultimate Guitar, copie le texte et colle-le sous le lien.' : ''}</span>${r.empty && /^https:/.test(r.ug.url) ? `<a class="btn acc" href="${esc(r.ug.url)}" target="_blank" rel="noopener">${ic('ext')}Ouvrir sur Ultimate Guitar</a>` : ''}</div>`;
   if (!impEd.t) $('#it').value = r.meta.title;
   if (!impEd.a) $('#ia').value = r.meta.artist;
   if (!impEd.c) $('#ic').value = r.meta.capo || '';

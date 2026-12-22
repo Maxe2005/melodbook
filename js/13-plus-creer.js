@@ -485,10 +485,10 @@ function moreSub(k) {
     const cf = [...CL.cfl.values()].filter(c => S.songs.has(c.id)).length;
     return (
       (CL.user.email || CL.meta.email || 'Connecté') +
-      (cf ? ' · ' + plural(cf, 'chanson') + ' à fusionner' : '')
+      (cf ? ' · ' + plural(cf, 'chanson') + ' à départager' : '')
     );
   }
-  if (k === 'biblio') return 'Historique, importer mes favoris UG';
+  if (k === 'biblio') return 'Historique, importer mes favoris Ultimate Guitar';
   if (k === 'sauve')
     return (
       plural(S.songs.size, 'chanson') +
@@ -639,7 +639,7 @@ async function rMoreSec() {
   } else if (k === 'biblio') {
     const hl = S.hist.filter(x => S.songs.has(x.id));
     h = `<div class="card2"><h2><button class="hlink" data-a="gohist">Historique de consultation ${ic('right')}</button></h2>${hl.length ? `<ul class="hl">${histRows(hl.slice(0, 3))}</ul>${hl.length > 3 ? `<button class="btn" style="margin-top:8px" data-a="gohist">Tout l'historique (${hl.length})</button>` : ''}` : '<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
-  <details class="card2 fold"><summary><h2>Importer mes favoris UG</h2>${ic('down')}</summary><ol class="steps" style="margin:4px 0 10px">
+  <details class="card2 fold"><summary><h2>Importer mes favoris Ultimate Guitar</h2>${ic('down')}</summary><ol class="steps" style="margin:4px 0 10px">
    <li>Copie le code ci-dessous et crée un favori Chrome nommé <b>liensug</b> dont l'adresse est ce code.</li>
    <li>Sur ultimate-guitar.com, connecté, ouvre « My tabs », choisis « All » et fais défiler jusqu'en bas.</li>
    <li>Tape <b>liensug</b> dans la barre d'adresse et touche le favori : tous les liens sont copiés.</li>

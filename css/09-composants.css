@@ -1479,3 +1479,9 @@ html:not([data-lay='phone']) .anclose {
 #modal label.f {
   margin-bottom: 6px;
 }
+.tile small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  opacity: 0.7;
+}

@@ -183,6 +183,14 @@ details.fold[open] summary {
   font-weight: 700;
   color: var(--ink);
 }
+.pst small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mut, var(--ink));
+  opacity: 0.75;
+}
 .pset .segm,
 .pset .pstep,
 .pset .chips {

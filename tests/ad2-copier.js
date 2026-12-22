@@ -282,8 +282,8 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   await T.waitForTimeout(300);
   ok(await T.evaluate(() => S.refs.get('me/o1').f === 1 && S.refs.get('grpb/o1').ref.id === 'o1__officiel'), 'renvois posés : perso et Quartet');
   ok(
-    (await T.evaluate(() => famVersion('o1', 'me').ref)) === 'me' && (await T.evaluate(() => verLabel(S.songs.get('o1__officiel'), 'me'))) === 'Officiel · suivie',
-    'la version suivie s’affiche avec « suivie »'
+    (await T.evaluate(() => famVersion('o1', 'me').ref)) === 'me' && (await T.evaluate(() => verLabel(S.songs.get('o1__officiel'), 'me'))) === 'Perso · liée à Officiel',
+    'la version suivie s’affiche avec « liée à »'
   );
   await settle(T);
   const rme = await raw('users/' + USERS.max.uid + '/songs/o1'),
@@ -347,7 +347,7 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   });
   await T.waitForTimeout(300);
   const pv = await T.evaluate(() => document.querySelector('#modal').textContent);
-  ok(/Adaptation de/.test(pv) && /Deux de Chorale — Chorale/.test(pv) && /Max/.test(pv) && /Ouvrir/.test(pv), 'Provenance : famille, source directe, dernière copie, contributeurs, Ouvrir');
+  ok(/Version modifiée de/.test(pv) && /Deux de Chorale — Chorale/.test(pv) && /Max/.test(pv) && /Ouvrir/.test(pv), 'Provenance : famille, source directe, dernière copie, contributeurs, Ouvrir');
   await shot(T, 'telephone-provenance.png');
   await T.evaluate(() => document.querySelector('#modal [data-a="provopen"]').click());
   await T.waitForTimeout(300);
@@ -374,7 +374,10 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
     show('search');
   });
   await T.waitForTimeout(500);
-  ok(await T.evaluate(() => !!document.querySelector('.cpent')), 'recherche : lien « Copier ou déplacer plusieurs chansons… »');
+  await T.evaluate(() => A.shmenu());
+  await T.waitForTimeout(300);
+  ok(await T.evaluate(() => !!document.querySelector('#modal [data-a="cpbulk"]')), 'recherche : « Copier ou déplacer plusieurs chansons… » dans le menu ⋯ (RE1)');
+  await T.evaluate(() => closeModal());
   await shot(T, 'telephone-recherche-copier.png');
   await T.evaluate(() => A.cpbulk());
   await T.waitForTimeout(400);
