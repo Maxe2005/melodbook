@@ -110,6 +110,8 @@ function moreRestore() {
    sinon fermer une fenêtre de l'éditeur par le retour de l'appareil renvoyait en haut de la chanson */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('popstate', e => {
+  // aide en contexte, visite guidée, chapitre du guide (js/30-aide.js) : avant tout le reste
+  if (typeof aidePop === 'function' && aidePop()) return;
   if (!$('#modal').hidden) {
     const y = scrollY;
     closeModal();
@@ -134,6 +136,7 @@ window.addEventListener('popstate', e => {
     history.pushState({ v: S.view }, '');
     return;
   }
+  if (typeof aidePopState === 'function') aidePopState(e.state);
   show((e.state && e.state.v) || 'search', true);
 });
 function render() {
