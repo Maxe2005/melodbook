@@ -692,7 +692,14 @@ const A = {
     const l = S.lists.get(S.curList);
     if (!l) return;
     const id = famOf(b.dataset.id);
-    if (!l.songIds.includes(id) && listAddOrCopy(l, S.songs.get(b.dataset.id), () => { S.mdraw && S.mdraw(); rList(); })) return;
+    if (
+      !l.songIds.includes(id) &&
+      listAddOrCopy(l, S.songs.get(b.dataset.id), () => {
+        S.mdraw && S.mdraw();
+        rList();
+      })
+    )
+      return;
     l.songIds = l.songIds.includes(id) ? l.songIds.filter(x => x !== id) : [...l.songIds, id];
     saveList(l);
     S.mdraw && S.mdraw();
@@ -769,9 +776,7 @@ const A = {
         try {
           snap = JSON.parse(v.j);
         } catch (e) {}
-        const s =
-          snap &&
-          normalizeSong({ ...snap, ...spKeep(curS) });
+        const s = snap && normalizeSong({ ...snap, ...spKeep(curS) });
         if (!s) return toast('Version illisible');
         await addVersion(curS);
         clPersoApply(s, clPersoOf(curS));
@@ -1089,7 +1094,11 @@ const A = {
       return;
     }
     mut(() => todo.forEach(l => lineToBarsLine(l, sig)));
-    toast(todo.length === 1 ? '1 ligne passée en grille (annulable)' : todo.length + ' lignes passées en grille (annulable)');
+    toast(
+      todo.length === 1
+        ? '1 ligne passée en grille (annulable)'
+        : todo.length + ' lignes passées en grille (annulable)'
+    );
   },
   pmerge: () => {
     const pi = S.pm;
@@ -1933,6 +1942,28 @@ const A = {
     if (b.dataset.k === 'admin') return adminOpen(); // Passer en mode administration (specs 5.5, § 2.1)
     S.moreSec = b.dataset.k;
     show('mset');
+  },
+  // Pastilles de la recherche (specs 5.13) : depuis Apparence (le retour y ramène) ou depuis le menu ⋯ de la recherche
+  pastopen: () => {
+    closeModal();
+    const dej = S.view === 'mset';
+    S.pastFrom = dej ? 'appar' : 'search';
+    S.moreSec = 'pastilles';
+    show('mset');
+    if (dej) history.pushState({ v: 'mset', sec: 'pastilles' }, ''); // show() ne pousse rien si la vue ne change pas
+  },
+  pastsw: b => {
+    const k = b.dataset.k,
+      off = pastOff().filter(x => x && x !== k && pastAll().some(p => p[0] === x));
+    if (!pastHid(k)) off.push(k);
+    if (off.length)
+      S.prefs.pastOff = pastAll()
+        .map(p => p[0])
+        .filter(x => off.includes(x))
+        .join(',');
+    else delete S.prefs.pastOff;
+    savePrefs();
+    rMore();
   },
   pstep: b => {
     const k = b.dataset.k,
