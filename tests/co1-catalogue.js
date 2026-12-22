@@ -289,6 +289,20 @@ const text = (page, id) =>
   await P.click('[data-a=propopen][data-p="o1~u_ed"]');
   await P.waitForTimeout(400);
   ok(/Faute dans le premier vers/.test(await P.textContent('#modal')), 'examen : le message');
+  // PR 124 : voir les différences passe devant la proposition, le retour la rouvre au premier appui
+  await P.click('#modal [data-a="propdiff"]');
+  await P.waitForTimeout(500);
+  ok(
+    await P.evaluate(() => $('#modal').hidden && !$('#v-cmp').hidden && !!document.querySelector('#v-cmp .dfpane') && S.cmp),
+    'super admin : les différences sont seules à l’écran, la proposition est derrière'
+  );
+  await shot(P, 'ordinateur-catalogue-differences.png');
+  await P.click('#v-cmp .cmpback, #v-cmp [data-a="cmpback"]');
+  await P.waitForTimeout(400);
+  ok(
+    await P.evaluate(() => !$('#modal').hidden && !S.cmp && !!document.querySelector('#modal [data-a="propall"]')),
+    'super admin : un appui sur Retour rouvre la proposition'
+  );
   await P.click('#modal [data-a="propall"]');
   await P.waitForTimeout(800);
   await settle(P);
