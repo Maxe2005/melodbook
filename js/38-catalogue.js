@@ -55,6 +55,7 @@ async function offPurge() {
     for (const id of Object.keys((M.b.officiel && M.b.officiel[k]) || {})) clBaseSet('officiel', k, id, null);
   }
   for (const o of [M.b, M.su, M.rx, M.pk, CL.R, CL.rl, CL.gen, CL.ready, CL.unsub]) delete o.officiel;
+  stoOcDrop(x => x === 'officiel'); // copie compressée (js/32-stockage.js)
   clSaveMeta();
   if (S.prefs.spc === 'officiel') {
     S.prefs.spc = 'all';

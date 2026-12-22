@@ -104,7 +104,7 @@ async function psAsk(first) {
 /* désactiver : arrête d'écrire, propose d'effacer la copie en ligne */
 function psOffAsk() {
   if (DB.online)
-    return toast('En mode en ligne seulement, ta bibliothèque n’existe qu’en ligne : repasse d’abord en données complètes');
+    return toast('En mode en ligne seulement, ta bibliothèque n’existe qu’en ligne : repasse d’abord en mode « Tout sur l’appareil »');
   modal(
     `<h2>Arrêter de synchroniser ?</h2><p class="sm">Ta bibliothèque perso reste sur cet appareil, mais ne partira plus en ligne. Tes groupes et le catalogue restent synchronisés.</p><p class="sm" style="margin-top:6px">Tu peux aussi effacer la copie en ligne (chansons, listes, réglages, historique). Pense à le faire sur tes autres appareils aussi : un appareil qui synchronise encore la renverrait.</p><div class="row stomb"><button class="btn" data-a="mclose">Annuler</button><button class="btn" data-a="psoff">Arrêter</button><button class="btn dan" data-a="psoffwipe">Arrêter et effacer la copie en ligne</button></div>`
   );
@@ -171,6 +171,7 @@ async function psWipeRun() {
     }
     M.rx.me = { s: {}, l: {} };
     M.pk.me = 0;
+    stoOcDrop(x => x === 'me');
     M.acct = null;
     if (M.pf) delete M.pf[W.uid];
     clSaveMeta();
@@ -216,7 +217,7 @@ const LINK_KEY = 'mbLinkMail';
 const linkUrl = () => location.origin + location.pathname;
 function linkAsk() {
   modal(
-    `<h2>Recevoir un lien de connexion</h2><p class="sm">Saisis ton adresse e-mail : tu recevras un lien. Touche-le sur cet appareil pour te connecter, sans mot de passe.</p><input type="email" id="lkmail" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="email" aria-label="Adresse e-mail" style="width:100%;margin:10px 0" value="${esc(localStorage.getItem(LINK_KEY) || '')}"><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="lksend">Envoyer le lien</button></div>`
+    `<h2>Utiliser une adresse e-mail</h2><p class="sm">Saisis ton adresse e-mail : tu recevras un lien. Touche-le sur cet appareil pour te connecter, sans mot de passe.</p><input type="email" id="lkmail" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="email" aria-label="Adresse e-mail" style="width:100%;margin:10px 0" value="${esc(localStorage.getItem(LINK_KEY) || '')}"><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="lksend">Envoyer le lien</button></div>`
   );
   setTimeout(() => $('#lkmail') && $('#lkmail').focus(), 50);
 }

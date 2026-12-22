@@ -284,11 +284,11 @@ Menu ⋯ › **Mode scène** (ou le bouton Scène du volet) : plein écran, sans
   {
     id: 'compte',
     titre: 'Compte et synchro',
-    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes nuage ordinateur emprunté stockage effacer demande accès attente accepté refusé administrateur lien e-mail mail mot de passe bibliothèque perso synchroniser ma bibliothèque consentement effacer ma copie en ligne profil retiré',
+    mots: 'compte google connexion se connecter synchronisation synchro synchroniser en ligne appareils déconnexion fusion fusionner conflit hors ligne en ligne seulement données sur cet appareil complètes tout sur l’appareil sans compte copie compressée nuage ordinateur emprunté stockage effacer demande accès attente accepté refusé administrateur lien e-mail mail mot de passe bibliothèque perso synchroniser ma bibliothèque consentement effacer ma copie en ligne profil retiré',
     corps: `La synchro est facultative : sans compte, tout reste sur ton appareil.
 
 ## Se connecter
-Plus › Compte et groupes › **Se connecter avec Google**, ou **Recevoir un lien par e-mail** : saisis ton adresse (Gmail ou non), puis touche le lien reçu **sur le même appareil**. Pas de mot de passe. Si tu ouvres le lien ailleurs, l’app redemande ton adresse.
+Plus › Compte et groupes › **Se connecter avec Google**, ou **Utiliser une adresse e-mail** : saisis ton adresse (Gmail ou non), puis touche le lien reçu **sur le même appareil**. Pas de mot de passe. Si tu ouvres le lien ailleurs, l’app redemande ton adresse.
 
 [[Ouvrir Compte et groupes|msec:compte]]
 
@@ -316,7 +316,7 @@ Les autres réglages (thème, affichage, taille du texte…) restent propres à 
 ## Plusieurs appareils
 Connecte-toi avec le même compte : chaque modification part en ligne et arrive sur tes autres appareils. Tes chansons restent aussi sur chaque appareil et l’app marche toujours sans réseau : hors ligne, tes modifications partent au retour du réseau.
 
-Sur un nouvel appareil, ta bibliothèque arrive d’un bloc : l’app lit des paquets qui regroupent tes chansons, puis seulement ce qui a changé depuis. Ils sont refaits tout seuls une fois par jour par un appareil connecté.
+Sur un nouvel appareil, ta bibliothèque arrive d’un bloc : l’app lit des paquets qui regroupent tes chansons, puis seulement ce qui a changé depuis. Ils sont refaits tout seuls par un appareil connecté : une fois par jour, dès que plus de 50 chansons ont changé, et juste après une copie ou un déplacement de plusieurs chansons.
 
 ## Chanson modifiée à deux endroits
 Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson apparaît dans « Chansons à fusionner » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
@@ -326,8 +326,8 @@ La carte Synchronisation affiche « À jour », « Envoi en cours » ou « Hors 
 
 ## Données sur cet appareil
 Connecté, Plus › Compte et groupes propose deux modes, propres à chaque appareil :
-- **Complètes** (par défaut) : tout est sur l’appareil et l’app marche sans réseau. C’est le bon choix pour le téléphone et la tablette de scène.
-- **En ligne seulement** : pour un appareil qui manque de place, un ordinateur d’édition ou un appareil emprunté. Les chansons de tes groupes et du catalogue sont lues en ligne à chaque ouverture, puis gardées en mémoire. Seules celles de tes listes, celles que tu suis et celles ouvertes ces 30 derniers jours restent sur l’appareil, pour jouer sans réseau. Une petite icône nuage le rappelle en haut de la recherche.
+- **Tout sur l’appareil** (par défaut) : tout est sur l’appareil et l’app marche sans réseau. C’est le bon choix pour le téléphone et la tablette de scène.
+- **En ligne seulement** : pour un appareil qui manque de place, un ordinateur d’édition ou un appareil emprunté. Les chansons de tes groupes et du catalogue sont lues en ligne à chaque ouverture, puis gardées en mémoire. Pour ouvrir vite, l’app garde une copie compressée de ce qu’elle a lu (sa taille est affichée dans le réglage) : à l’ouverture, elle ne lit en ligne que ce qui a changé depuis. Seules celles de tes listes, celles que tu suis et celles ouvertes ces 30 derniers jours restent sur l’appareil, pour jouer sans réseau. Une petite icône nuage le rappelle en haut de la recherche.
 
 Ta bibliothèque perso suit la synchro perso :
 - **synchro perso activée** : elle aussi est lue en ligne, rien de perso ne reste sur l’appareil ;
@@ -337,11 +337,11 @@ En ligne seulement :
 - chaque enregistrement part tout de suite en ligne ;
 - une modification pas encore envoyée (réseau coupé, onglet fermé) reste sur l’appareil et part à la prochaine ouverture connectée, avec les fusions habituelles ;
 - sans réseau, tu retrouves ta bibliothèque perso si elle est sur l’appareil, et les chansons gardées. Avec la synchro perso, l’app affiche « Hors ligne », un bouton **Réessayer** et **Ouvrir les chansons gardées** ;
-- avec la synchro perso, se déconnecter efface tout de l’appareil. L’écran d’accueil propose alors de se reconnecter, ou de passer en mode Complètes pour utiliser l’app sans compte.
+- avec la synchro perso, se déconnecter efface tout de l’appareil. L’écran d’accueil propose alors de se reconnecter (avec Google ou une adresse e-mail), ou **Utiliser l’app sans compte** : l’app passe en mode « Tout sur l’appareil » sans rien télécharger, redémarre, et une modification pas encore envoyée reste sur l’appareil pour la prochaine connexion.
 
-Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil et ce qui reste, et redémarre. Pour revenir en mode Complètes, elle télécharge tout, avec une barre de progression.
+Pour passer en ligne seulement, l’app fait d’abord une synchro complète. S’il reste des chansons à fusionner ou des modifications pas encore envoyées, elle le dit et propose d’exporter une sauvegarde. Elle affiche ensuite ce qui sera retiré de l’appareil et ce qui reste, et redémarre. Pour revenir en mode « Tout sur l’appareil », elle télécharge tout, avec une barre de progression.
 
-En mode Complètes, **Garder le catalogue officiel sur cet appareil** (Non, lire en ligne) applique la même règle au seul catalogue.
+En mode « Tout sur l’appareil », **Garder le catalogue officiel sur cet appareil** (Non, lire en ligne) applique la même règle au seul catalogue.
 
 À la première connexion sur un ordinateur, une carte propose de choisir.
 

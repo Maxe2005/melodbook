@@ -316,6 +316,8 @@ async function cpRun(j) {
         (e ? ` · ${plural(e, 'erreur')}` : '')
     );
     clAll();
+    // écriture en masse : les paquets de démarrage des espaces touchés sont refaits tout de suite (OL1)
+    if (N > 1) pkAfter([j.dest, ...(j.mode === 'move' ? ['me'] : [])]);
   }
   S.listCtx = S.listCtx && S.lists.has(S.listCtx.id) ? S.listCtx : null;
   render();
