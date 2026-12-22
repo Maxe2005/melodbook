@@ -263,7 +263,7 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   ok(await T.evaluate(() => !!document.querySelector('#v-cmp .dfhd')), 'Voir les différences ouvre le comparateur');
   await T.evaluate(() => closeModal());
 
-  // ---------- Suivre : Ajouter à Perso / à Quartet ----------
+  // ---------- Suivre : plus de bouton (5.30), le renvoi perso voulu reste possible (Déplacer, Revenir…) ----------
   await T.evaluate(() => {
     S.prefs.spc = 'officiel';
     openSong('o1__officiel');
@@ -271,9 +271,13 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   });
   await T.waitForTimeout(250);
   const fol = await T.evaluate(() => [...document.querySelectorAll('#modal [data-a="cpfollow"]')].map(b => b.dataset.sp).sort());
-  ok(fol.join() === 'me', 'menu ⋯ d’une chanson officielle : Ajouter à Perso seulement, plus de groupe (5.24) (' + fol.join() + ')');
+  ok(fol.length === 0, 'menu ⋯ d’une chanson officielle : plus de « Ajouter à … (liée) » (5.30)');
   await shot(T, 'telephone-menu-suivre.png');
-  await T.evaluate(() => document.querySelector('#modal [data-sp="me"]').click());
+  await T.evaluate(() => {
+    closeModal();
+    refSet('me', 'o1', { s: 'officiel', id: 'o1__officiel' });
+    clAll();
+  });
   await T.waitForTimeout(300);
   ok(await T.evaluate(() => S.refs.get('me/o1').f === 1 && !S.refs.has('grpb/o1')), 'renvoi perso posé, aucun renvoi de groupe');
   ok(
