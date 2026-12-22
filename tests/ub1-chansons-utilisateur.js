@@ -271,7 +271,7 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
     head: $('#admlh').textContent,
     tail: $('#v-adm .admtail') && $('#v-adm .admtail').textContent,
     chg: ADM.lib.songs.filter(x => / \(changée\)$/.test(x.s.title)).length,
-    first: [...document.querySelectorAll('#v-adm .spres .t1')].slice(0, 10).map(e => e.textContent),
+    first: [...document.querySelectorAll('#v-adm .spres .t1')].slice(0, 10).map(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()),
     notIn: !S.songs.has('e1') && !S.songs.has('o1__me'),
     noFav: !$('#v-adm .spres [data-a=favrow]'),
     noSpace: !$('#v-adm .spspace').innerHTML.trim()
@@ -367,7 +367,7 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   await MX.click('#v-adm [data-a=admsort]');
   await MX.click('#modal [data-a=admsortk][data-k=title]');
   await MX.waitForTimeout(300);
-  ok((await MX.evaluate(() => $('#v-adm .spres .t1').textContent)) === 'Chorale un', 'tri par titre');
+  ok((await MX.evaluate(() => { const e = $('#v-adm .spres .t1'); return [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); })) === 'Chorale un', 'tri par titre');
   await MX.evaluate(() => {
     ADM.sort = 'recent';
     rAdmin();
@@ -414,7 +414,7 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   await MX.click('#v-adm [data-a=admlibre]');
   await MX.waitForTimeout(300);
   await waitFor(MX, () => !ADM.lib.busy);
-  ok((await reads(MX)) - r0 === 3 && (await MX.evaluate(() => $('#v-adm .spres .t1').textContent)) === 'Création 200 (à l’instant)', 'Actualiser : la chanson changée en ligne arrive en tête (' + ((await reads(MX)) - r0) + ' lectures)');
+  ok((await reads(MX)) - r0 === 3 && (await MX.evaluate(() => { const e = $('#v-adm .spres .t1'); return [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); })) === 'Création 200 (à l’instant)', 'Actualiser : la chanson changée en ligne arrive en tête (' + ((await reads(MX)) - r0) + ' lectures)');
 
   // ---------- listes ----------
   await MX.click('#v-adm [data-a=admlsub][data-k=lists]');
