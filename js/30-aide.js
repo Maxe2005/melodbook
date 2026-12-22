@@ -827,7 +827,7 @@ function rAide() {
   const v = $('#v-mset'),
     p = S.aide.p && aidePage(S.aide.p);
   if (p) {
-    v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Aide et guide</button><h1 class="aidh">${esc(p.titre)}</h1>${aideArticleHTML(p)}`;
+    v.innerHTML = `<button class="btn back" data-a="aidelist">${ic('back')}Aide et guide</button><h1 class="aidh">${esc(p.titre)}</h1>${aideArticleHTML(p)}`;
     return;
   }
   v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Plus</button><h1>Aide et guide</h1>
@@ -925,6 +925,19 @@ Object.assign(A, {
     aideGo(b.dataset.p);
   },
   aidex: () => aideClose(),
+  /* « ‹ Aide et guide » d'un chapitre : la liste s'affiche tout de suite, sans attendre l'historique ; l'entrée
+     du chapitre est ensuite retirée (elle est toujours posée sur celle de la liste, voir aideGo) */
+  aidelist: () => {
+    const onPage = history.state && history.state.v === 'mset' && history.state.aide;
+    S.moreSec = 'aide';
+    S.aide.p = null;
+    if (S.view === 'mset') {
+      rAide();
+      window.scrollTo(0, 0);
+    } else show('mset');
+    if (onPage) history.back();
+    else history.replaceState({ v: 'mset', sec: 'aide' }, '');
+  },
   aidall: () => {
     aideClose();
     aideGo('');
@@ -1332,24 +1345,23 @@ addEventListener(
   true
 );
 /* retour du téléphone : ferme l'aide ou met la visite en pause, sans changer d'écran ; dans le guide,
-   revient au chapitre précédent ou à la liste */
-addEventListener(
-  'popstate',
-  e => {
-    if ((TOUR.on && !TOUR.paused) || aideOn()) {
-      e.stopImmediatePropagation();
-      history.pushState({ v: S.view }, '');
-      if (aideOn()) aideClose();
-      else tourPause();
-      return;
-    }
-    const st = e.state;
-    if (!st || st.v !== 'mset') return;
-    if (st.sec) S.moreSec = st.sec;
-    if (S.moreSec === 'aide') S.aide.p = st.aide || null;
-  },
-  true
-);
+   revient au chapitre précédent ou à la liste. Appelé en tête du gestionnaire popstate de js/04 (et non par un
+   écouteur à part) : deux écouteurs sur window s'exécutent dans l'ordre d'inscription, même en phase de capture,
+   si bien que l'écran était redessiné avant que le chapitre soit oublié (retour du guide sans effet).
+   aidePop rend true quand le retour est consommé ici ; aidePopState pose la sous-page et le chapitre de l'entrée
+   atteinte, juste avant que js/04 redessine l'écran. */
+function aidePop() {
+  if (!(TOUR.on && !TOUR.paused) && !aideOn()) return false;
+  history.pushState({ v: S.view }, '');
+  if (aideOn()) aideClose();
+  else tourPause();
+  return true;
+}
+function aidePopState(st) {
+  if (!st || st.v !== 'mset') return;
+  if (st.sec) S.moreSec = st.sec;
+  if (S.moreSec === 'aide') S.aide.p = st.aide || null;
+}
 
 /* ---------- boutons « ? » posés dans le HTML fixe de la page ---------- */
 {

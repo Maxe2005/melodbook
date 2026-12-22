@@ -508,6 +508,41 @@ const UG_APP_INTENT =
   'intent://www.ultimate-guitar.com/#Intent;scheme=https;package=com.ultimateguitar.tabs;S.browser_fallback_url=' +
   encodeURIComponent('https://play.google.com/store/apps/details?id=com.ultimateguitar.tabs') +
   ';end';
+/* ouvre l'app Ultimate Guitar (Android) après avoir copié la recherche, à coller dans la sienne. Un lien intent://
+   peut échouer sans rien dire (app installée qui refuse le lien, navigateur qui le bloque) : si la page est encore
+   visible peu après, un message propose la recherche sur le site. */
+function ugNav(u) {
+  try {
+    location.href = u;
+  } catch (e) {}
+}
+function ugAppOpen() {
+  const q = (S.q || '').trim();
+  let left = false;
+  const away = e => {
+    if (e.type === 'pagehide' || document.hidden) left = true;
+  };
+  const go = () => {
+    document.addEventListener('visibilitychange', away);
+    window.addEventListener('pagehide', away);
+    ugNav(UG_APP_INTENT);
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', away);
+      window.removeEventListener('pagehide', away);
+      if (left || document.hidden) return;
+      toastAct('L’app Ultimate Guitar ne s’est pas ouverte', 'Chercher sur le site', 'shugweb');
+    }, 2000);
+  };
+  if (q && navigator.clipboard) {
+    navigator.clipboard
+      .writeText(q)
+      .then(() => {
+        toast('« ' + q + ' » copié : colle-le dans la recherche de l\u2019app');
+        setTimeout(go, 350);
+      })
+      .catch(go);
+  } else go();
+}
 function ugLinks(q) {
   const web = q
     ? 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent(q)
