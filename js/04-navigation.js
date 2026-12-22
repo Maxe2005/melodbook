@@ -147,6 +147,14 @@ window.addEventListener('popstate', e => {
     return;
   }
   if (typeof aidePopState === 'function') aidePopState(e.state);
+  // chansons d'un groupe (js/25-groupe.js) : depuis la chanson, le retour rouvre la liste ; depuis la liste, la page du groupe
+  if (e.state && e.state.v === 'mset') {
+    if (e.state.gs && S.gpFrom && gpData(S.gpFrom.gid)) {
+      GP.open = S.gpFrom.gid;
+      GP.songs = true;
+      S.moreSec = 'compte';
+    } else if (GP.songs) GP.songs = false;
+  }
   // sous-page (Pastilles, Polices, Couleurs) ouverte depuis Apparence : le retour revient à Apparence
   if (
     S.view === 'mset' &&
