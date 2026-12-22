@@ -177,7 +177,7 @@ const meta = {
         keys: keys.filter(k => !/^(prefs)$/.test(k)).sort(),
         cloud: await DB.get('meta', 'cloud'),
         mig5: await DB.get('meta', 'mig5'),
-        bk5: JSON.parse((await DB.get('meta', 'bk5')) || 'null')?.songs?.length
+        bk5: (await DB.get('meta', 'bk5')) ?? null
       };
     });
   await page.goto(BASE + 'index.html');

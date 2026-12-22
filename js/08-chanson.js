@@ -105,7 +105,7 @@ function verTagHTML(s) {
     n = famVers(fam).length,
     sp = spaceOf(s),
     lab = verLabel(s, rr && rr.s === s ? rr.ref : '');
-  return `<p class="vtag"><button class="vtagb ${sp === 'me' ? 'me' : sp === 'officiel' ? 'of' : 'gr'}" data-a="vermenu" aria-haspopup="dialog" aria-label="Version affichée : ${esc(lab)}. Autres versions">${typeof verDot === 'function' ? verDot(s) : ''}${esc(lab)}${n > 1 ? `<small>${n} versions</small>` : ''}${ic('down')}</button></p>`;
+  return `<p class="vtag"><button class="vtagb ${sp === 'me' ? 'me' : sp === 'officiel' ? 'of' : 'gr'}" data-a="vermenu" aria-haspopup="dialog" aria-label="Version affichée : ${esc(lab)}. Autres versions">${typeof verDot === 'function' ? verDot(s) : ''}${esc(lab)}${n > 1 ? `<span class="bdg vv" title="${n} versions" aria-label="${n} versions">${ic('vers')}</span>` : ''}${ic('down')}</button></p>`;
 }
 /* menu de l'étiquette : les versions accessibles de la famille (date, auteur), Comparer, et les emplacements
    des tâches suivantes (VER_SLOTS : AD2 Revenir à la version suivie, Provenance ; AD3 Nouvelle version,
@@ -131,8 +131,7 @@ function verMenu() {
     rr = famVersion(fam, ctxSpace()),
     row = v => {
       const on = v.id === s.id,
-        who = verWho(v),
-        sub = [v.updated ? ago(+v.updated) : '', who ? 'par ' + who : '', v.up ? 'adaptation' : v.id === fam ? 'originale' : '']
+        sub = [v.updated ? ago(+v.updated) : '', v.up ? 'adaptation' : v.id === fam ? 'originale' : '']
           .filter(Boolean)
           .join(' · ');
       return `<li class="vrow${on ? ' on' : ''}"><button class="o" data-a="verpick" data-id="${esc(v.id)}"${on ? ' aria-current="true"' : ''}><span class="t1">${esc(verLabel(v, rr && rr.s === v ? rr.ref : ''))}${on ? '<span class="tag ps">affichée</span>' : ''}</span><span class="a1">${esc(sub)}</span></button>${on ? '' : `<button class="btn vcmp" data-a="vercmp" data-id="${esc(v.id)}">Comparer</button>`}</li>`;
@@ -459,6 +458,6 @@ function toolsHTML(s) {
   return `${sing ? '' : `<div class="seg"><button data-a="tdown" aria-label="Baisser d'un demi-ton">${ic('minus')}</button><div><small>Tonalité</small>${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}</div><button data-a="tup" aria-label="Monter d'un demi-ton">${ic('plus')}</button></div>`}
   ${speedCtrlHTML(s)}
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') : ic('metro')}♩ ${s.bpm || '—'}<small>${s.sig || 4}/4 · métronome</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
-  <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('addl')}Ajouter à…</button></div>
+  <div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('list')}Listes…</button></div>
   <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`;
 }

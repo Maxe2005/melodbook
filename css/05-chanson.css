@@ -148,7 +148,14 @@
 }
 /* étiquette de version sous le titre (AD1, specs 5.0, § 5.3) : elle s'ouvre en menu des versions */
 .sh .vtag {
+  display: block;
   margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
 }
 .vtagb {
   display: inline-flex;
@@ -169,9 +176,10 @@
 .vtagb.of {
   border-style: dashed;
 }
-.vtagb small {
-  font-weight: 400;
-  color: var(--mute);
+.vtagb .bdg {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
 }
 .vtagb .i {
   width: 14px;
