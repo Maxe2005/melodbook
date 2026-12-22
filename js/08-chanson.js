@@ -194,7 +194,17 @@ const VER_A = {
       la: verLabel(v),
       lb: verLabel(s) + ' (affichée)',
       back: verMenu,
-      actions: [{ label: 'Afficher ' + verLabel(v), cls: '', fn: () => verShow(v.id) }]
+      backLbl: 'Versions',
+      actions: [
+        {
+          label: 'Afficher ' + verLabel(v),
+          cls: '',
+          fn: () => {
+            cmpClose();
+            verShow(v.id);
+          }
+        }
+      ]
     });
   }
 };

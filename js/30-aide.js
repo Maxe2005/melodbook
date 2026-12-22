@@ -419,7 +419,7 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 
 ## Nouvelle version de la source
 Ta version perso d’une chanson de groupe (une version modifiée) ne bouge pas quand le groupe change la sienne. Un point apparaît alors sur l’étiquette, et son menu dit « Nouvelle version de Chorale » :
-- **Comparer avec la nouvelle version** montre les différences ;
+- **Comparer avec la nouvelle version** montre les différences, dans une page (bouton de retour en haut à gauche, ou \`Échap\`, ou le retour de l’appareil) ;
 - **Récupérer des éléments** ouvre l’écran de fusion : chaque changement du groupe depuis la version dont tu es parti est un choix, tes propres changements sont gardés. Rien n’est repris tout seul. Le résultat devient une nouvelle version de ta chanson, et le point disparaît.
 
 ## Proposer tes changements au groupe
@@ -530,7 +530,7 @@ Plus › Disposition › **Barre de recherche** : En haut (par défaut) ou En ba
 ## Raccourcis clavier
 | Touche | Effet |
 | \`/\` | Aller à la recherche |
-| \`Échap\` | Fermer une fenêtre, les outils ou le mode scène |
+| \`Échap\` | Fermer une fenêtre, une page de comparaison ou de fusion, les outils ou le mode scène |
 | \`\\\` | Masquer ou rouvrir le volet (AltGr+8 en AZERTY) |
 | \`C\` | Vertical ou horizontal |
 | \`←\` \`→\` | Colonne précédente ou suivante, en horizontal |

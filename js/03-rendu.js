@@ -446,6 +446,8 @@ function modal(h, light) {
 }
 function closeModal() {
   const m = $('#modal');
+  // la page de comparaison ou de fusion (js/24-diff.js) se ferme avec ce que fermait la fenêtre : action faite, « Annuler »
+  if (S.cmp && typeof cmpClose === 'function') cmpClose();
   if (m.querySelector('.fsp')) fsEnd();
   const wasInfo = !!m.querySelector('.infom');
   if (S.anBack && !m.hidden && m.querySelector('.pno,.gtm') && cur()) {

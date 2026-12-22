@@ -445,3 +445,24 @@ html:not([data-lay='phone']) .dfpage {
 .dftogn {
   margin: -2px 0 8px;
 }
+
+/* page de comparaison et de fusion par-dessus l'onglet courant (#v-cmp, js/24-diff.js ; specs 5.11, § 4.2) :
+   pleine largeur de la vue, barre d'onglets visible, volets de la chanson cachés */
+html body.cmp main {
+  max-width: none;
+  padding-bottom: 12px;
+}
+body.cmp #dock,
+body.cmp #rail {
+  display: none !important;
+}
+#v-cmp .dfpage {
+  height: calc(100dvh - var(--navh, 61px) - 24px);
+  min-height: 360px;
+}
+html:not([data-lay='phone']) #v-cmp .dfpage {
+  height: calc(100dvh - 40px);
+}
+#v-cmp .mgpage > .dfhd {
+  margin-bottom: 4px;
+}

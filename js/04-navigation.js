@@ -42,6 +42,8 @@ function navOn() {
 }
 navBuild();
 function show(v, fromPop) {
+  // page de comparaison ou de fusion ouverte par-dessus la vue (js/24-diff.js) : changer de vue la ferme
+  if (S.cmp && cmpGuard(() => show(v, fromPop))) return;
   if (S.view === 'edit' && v !== 'edit' && E && E.dirty && !E.leaving) {
     ask('Quitter l’éditeur sans enregistrer tes modifications ?', 'Quitter', () => {
       E.leaving = true;
@@ -115,6 +117,12 @@ window.addEventListener('popstate', e => {
     closeModal();
     history.pushState({ v: S.view }, '');
     if (S.view === 'edit' && Math.abs(scrollY - y) > 1) window.scrollTo(0, y);
+    return;
+  }
+  // page de comparaison ou de fusion : le retour revient à l'écran d'origine (ou à la fenêtre qui l'a ouverte)
+  if (S.cmp) {
+    history.pushState({ v: S.view }, '');
+    cmpBack();
     return;
   }
   // volet d'accords ouvert (ordinateur, tablette) : le retour le replie (js/20)
