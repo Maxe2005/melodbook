@@ -550,6 +550,7 @@ const A = {
   },
   tup: () => {
     const s = cur();
+    if (!canTranspose(s)) return;
     s.shift = (s.shift || 0) + 1;
     if (s.shift > 11) s.shift -= 12;
     s.fl = autoFl(s);
@@ -559,6 +560,7 @@ const A = {
   },
   tdown: () => {
     const s = cur();
+    if (!canTranspose(s)) return;
     s.shift = (s.shift || 0) - 1;
     if (s.shift < -11) s.shift += 12;
     s.fl = autoFl(s);

@@ -834,9 +834,21 @@ function aideGo(id) {
     aideClose();
   }
   if (S.view !== 'mset' || S.moreSec !== 'aide') {
+    // arrivée dans le guide depuis une autre vue ou une autre sous-page de Plus : la liste a toujours sa propre
+    // entrée d'historique, un chapitre ouvert d'emblée a la sienne par-dessus, pour que « Aide et guide »
+    // (retour) ramène à la liste dès le premier appui
+    const dejaMset = S.view === 'mset';
     S.moreSec = 'aide';
-    S.aide = { p: p && p.id, q: '' };
-    return show('mset');
+    S.aide = { p: null, q: '' };
+    show('mset');
+    if (dejaMset) history.pushState({ v: 'mset', sec: 'aide' }, ''); // show() ne pousse rien si la vue ne change pas
+    else history.replaceState({ v: 'mset', sec: 'aide' }, '');
+    if (!p) return;
+    history.pushState({ v: 'mset', sec: 'aide', aide: p.id }, '');
+    S.aide.p = p.id;
+    rAide();
+    window.scrollTo(0, 0);
+    return;
   }
   if (!p && !S.aide.p) return;
   history.pushState({ v: 'mset', sec: 'aide', aide: p && p.id }, '');
