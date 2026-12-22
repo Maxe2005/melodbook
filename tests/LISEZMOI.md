@@ -8,6 +8,7 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
 - `node tests/ch1-chanson.js` : CH1 (specs 5.5, § 3, 4.3, 5) : étiquette de version avec pastille, menu des versions sans
   auteur, source dans Provenance (UG, autre lien, note, création originale), pastille de `badgesHTML`, effacement de
   `meta › bk5`. Trois tailles d'écran, captures dans `CAP` (`/tmp/ch1`).
+- `node tests/ag1-aide-retour.js` : retour dans le guide (3 tailles, 4 façons d'ouvrir une page, bouton de l'app et retour du navigateur) : liste dès le premier appui, écran d'avant au second.
 - `node tests/es1-synchro.js` : synchro avec l'émulateur Firestore (perso, deux groupes de test, renvois
   perso, adaptation, listes par famille, paquets). Lancer d'abord l'émulateur, dans `tests/emulateur` :
   `firebase emulators:start --only firestore,auth --project demo-melod` (firebase-tools 15 avec Java 21,

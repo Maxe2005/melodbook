@@ -866,7 +866,12 @@ function aideGo(id) {
     return;
   }
   if (!p && !S.aide.p) return;
-  history.pushState({ v: 'mset', sec: 'aide', aide: p && p.id }, '');
+  if (S.aide.p) {
+    // déjà sur un chapitre : un chapitre n'occupe jamais qu'une entrée d'historique au-dessus de la liste, pour que
+    // « Aide et guide » (et le retour du navigateur) ramène toujours à la liste, quel que soit le chemin suivi
+    if (!p) return history.back();
+    history.replaceState({ v: 'mset', sec: 'aide', aide: p.id }, '');
+  } else history.pushState({ v: 'mset', sec: 'aide', aide: p && p.id }, '');
   S.aide.p = p && p.id;
   rAide();
   window.scrollTo(0, 0);
