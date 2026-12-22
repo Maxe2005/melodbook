@@ -41,6 +41,7 @@ function famVers(fam) {
 }
 /* espace du contexte : celui de la liste ouverte, sinon celui du sélecteur ('all' possible) */
 function ctxSpace() {
+  if (S.adm) return 'officiel'; // mode administration : le Catalogue n'ouvre que des chansons officielles (specs 5.5, § 2.2)
   const lc = listCtxOk();
   if (lc) return lc.l.sp || 'me';
   return typeof spaceCur === 'function' ? spaceCur() : 'all';

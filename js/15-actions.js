@@ -1927,6 +1927,7 @@ const A = {
     });
   },
   msec: b => {
+    if (b.dataset.k === 'admin') return adminOpen(); // Passer en mode administration (specs 5.5, § 2.1)
     S.moreSec = b.dataset.k;
     show('mset');
   },

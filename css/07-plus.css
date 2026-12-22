@@ -282,6 +282,11 @@ nav.tabs .nbadge {
   line-height: 18px;
   text-align: center;
 }
+/* ordinateur : onglets en ligne (icône, libellé) : la pastille passe au bout de la ligne, sans couvrir le libellé */
+html[data-lay='pc'] nav.tabs .nbadge {
+  position: static;
+  margin-left: auto;
+}
 
 /* Plus › Compte et groupes : page d'un groupe (specs 5.0, § 8.1) */
 .gpl li.gpm {

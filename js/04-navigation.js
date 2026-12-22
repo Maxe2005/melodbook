@@ -5,9 +5,42 @@ const TABS = [
   ['song', 'Chanson', 'music'],
   ['more', 'Plus', 'more']
 ];
-$('#nav').innerHTML =
-  '<p class="sbt">Mélod’Book</p>' +
-  TABS.map(([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`).join('');
+/* barre d'onglets : en mode administration (specs 5.5, § 2), js/40-admin.js pose S.adm et ADM_TABS (Utilisateurs,
+   Catalogue, Groupes, Journal) ; navBuild() redessine la barre à chaque bascule */
+function navBuild() {
+  const adm = !!S.adm && typeof ADM_TABS !== 'undefined';
+  $('#nav').innerHTML =
+    '<p class="sbt">Mélod’Book</p>' +
+    (adm
+      ? ADM_TABS.map(([k, l, i]) => `<button data-a="admtab" data-v="adm" data-k="${k}">${ic(i)}${l}</button>`)
+      : TABS.map(([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`)
+    ).join('');
+  document.body.classList.toggle('adm', adm);
+  navOn();
+  if (typeof reqBadge === 'function') reqBadge();
+}
+/* onglet allumé selon la vue ; en mode administration, une chanson ouverte depuis le Catalogue allume le Catalogue */
+function navOn() {
+  const v = S.view;
+  if (S.adm && typeof ADM !== 'undefined') {
+    const k = v === 'adm' ? ADM.sec : 'cat';
+    $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  } else {
+    const tv =
+      {
+        list: 'lists',
+        import: 'search',
+        edit: 'song',
+        history: 'more',
+        mset: 'more',
+        bk: 'more',
+        create: 'search'
+      }[v] || v;
+    $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tv));
+  }
+  if (typeof admBar === 'function') admBar();
+}
+navBuild();
 function show(v, fromPop) {
   if (S.view === 'edit' && v !== 'edit' && E && E.dirty && !E.leaving) {
     ask('Quitter l’éditeur sans enregistrer tes modifications ?', 'Quitter', () => {
@@ -16,6 +49,12 @@ function show(v, fromPop) {
     });
     if (fromPop) history.pushState({ v: 'edit' }, '');
     return;
+  }
+  // mode administration : seuls ses onglets et la chanson ouverte depuis le Catalogue (et son éditeur) y restent ;
+  // toute autre vue (retour de l'appareil jusqu'à Plus, par exemple) ramène en mode normal
+  if (S.adm && !['adm', 'song', 'edit'].includes(v)) {
+    S.adm = false;
+    navBuild();
   }
   if (S.view === 'song') rememberScroll();
   // sous-page Plus : sa position de défilement est gardée pour que l'onglet Plus la rouvre (specs 4.3, 1)
@@ -46,17 +85,7 @@ function show(v, fromPop) {
     document.body.classList.remove('dk');
   }
   $$('.view').forEach(e => (e.hidden = e.id !== 'v-' + v));
-  const tv =
-    {
-      list: 'lists',
-      import: 'search',
-      edit: 'song',
-      history: 'more',
-      mset: 'more',
-      bk: 'more',
-      create: 'search'
-    }[v] || v;
-  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tv));
+  navOn();
   render();
   if (typeof sbMeasure === 'function') sbMeasure();
   if (v === 'song') {
@@ -116,5 +145,6 @@ function render() {
   else if (v === 'bk') rBk();
   else if (v === 'create') rCreate();
   else if (v === 'import') rImportStatic();
+  else if (v === 'adm' && typeof rAdmin === 'function') rAdmin(); // mode administration (js/40-admin.js)
   rTools();
 }

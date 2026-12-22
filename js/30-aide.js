@@ -577,6 +577,35 @@ Si la recherche affiche « Stockage indisponible », le navigateur bloque le sto
 
 ## Revoir la visite guidée
 [[Faire le tour de l’app|tour]]`
+  },
+  {
+    id: 'administration',
+    titre: 'Administration',
+    adm: true, // super admin seulement (aideList)
+    mots: 'administration mode administration administrateur super admin utilisateurs demandes accès accepter refuser retirer catalogue officiel propositions publier restaurer historique contributeurs provenance groupes secours propriétaire supprimer journal quitter hors ligne',
+    corps: `Réservé à l’administrateur de Mélod’Book. Le mode administration change toute l’app : la barre d’onglets montre **Utilisateurs**, **Catalogue**, **Groupes** et **Journal** à la place de Recherche, Listes, Chanson et Plus.
+
+[[Passer en mode administration|msec:admin]]
+
+## Entrer et sortir
+Plus › **Passer en mode administration**. Un bandeau violet en haut de chaque onglet le rappelle ; son bouton **Quitter** ramène sur Plus, en mode normal. Le retour de l’appareil depuis un onglet fait de même. Au prochain démarrage, l’app repart toujours en mode normal.
+
+## Utilisateurs
+Les demandes d’accès en tête (**Accepter**, **Refuser**), puis les comptes acceptés et refusés. **Voir** ouvre un compte : profil, bibliothèque synchronisée et historique, en lecture seule. La pastille « Demandes » passe sur cet onglet tant que le mode est ouvert.
+
+## Catalogue
+La recherche habituelle (mêmes filtres, barre en haut ou en bas selon ton réglage), limitée au catalogue officiel. **Propositions** liste celles des autres comptes, avec leur nombre.
+
+Toucher une chanson l’ouvre par-dessus l’onglet, comme d’habitude : l’éditeur enregistre directement dans le catalogue, et le menu de l’étiquette « Officiel » donne les versions, la provenance et les contributeurs. Menu ⋯ › **Versions** : l’historique en ligne et la restauration, écrite dans le Journal. **‹ Catalogue** dans le bandeau ramène à la liste.
+
+## Groupes
+Tous les groupes, leurs membres et leurs contenus en lecture. En secours seulement : changer le propriétaire ou supprimer un groupe. Depuis une chanson d’un compte ou d’un groupe ouverte en lecture : **Publier au catalogue**.
+
+## Journal
+Les opérations sensibles, des plus récentes aux plus anciennes.
+
+## Hors ligne
+Le Catalogue marche : il est sur l’appareil. Utilisateurs, Groupes et Journal affichent « Disponible en ligne seulement ».`
   }
 ];
 
@@ -715,6 +744,8 @@ const aidePlain = corps =>
     )
     .filter(Boolean);
 const aidePage = id => AIDE.find(p => p.id === id);
+/* chapitres listés : « Administration » seulement pour le super admin (specs 5.5, § 2) */
+const aideList = () => AIDE.filter(p => !p.adm || (typeof isSuperUser === 'function' && isSuperUser()));
 
 /* ---------- recherche dans le guide (titres, mots-clés, texte) ---------- */
 const AIX = new Map();
@@ -733,7 +764,7 @@ function aideIx(p) {
 function aideFind(q) {
   if (!srParse(q).w.length) return null;
   const out = [];
-  for (const p of AIDE) {
+  for (const p of aideList()) {
     const x = aideIx(p),
       k = rankFields(q, x.t, x.a, x.l);
     if (!k.r) continue;
@@ -746,8 +777,8 @@ function aideFind(q) {
 
 /* ---------- page d'un chapitre (sous-page de Plus, ou fenêtre d'aide en contexte) ---------- */
 function aideArticleHTML(p) {
-  const i = AIDE.indexOf(p),
-    nx = AIDE[i + 1];
+  const L = aideList(),
+    nx = L[L.indexOf(p) + 1];
   return `<article class="aid">${aideHTML(p.corps)}</article>
   <div class="aidfoot">${nx ? `<button class="btn acc" data-a="aidego" data-p="${esc(nx.id)}">Page suivante : ${esc(nx.titre)}${ic('right')}</button>` : `<button class="btn" data-a="aidego" data-p="">${ic('book')}Tous les chapitres</button>`}<button class="btn" data-a="aidelink" data-p="${esc(p.id)}">${ic('link')}Lien vers cette page</button></div>`;
 }
@@ -756,7 +787,7 @@ const aideSub = p => {
   return l.length > 96 ? l.slice(0, 95).replace(/\s+\S*$/, '') + '…' : l;
 };
 function aideListHTML() {
-  return `<ol class="aidlist">${AIDE.map(
+  return `<ol class="aidlist">${aideList().map(
     (p, i) =>
       `<li><button class="prow" data-a="aidego" data-p="${esc(p.id)}"><span class="aidn">${i + 1}</span><span class="pt"><b>${esc(p.titre)}</b><small>${esc(aideSub(p))}</small></span>${ic('right')}</button></li>`
   ).join('')}</ol>`;
