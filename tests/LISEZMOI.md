@@ -111,4 +111,6 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).
+- `node tests/sup1-espace-suppression.js` : SUP1 (5.28) : confirmation de suppression qui nomme l'espace (Perso ou groupe) quand il y en a plusieurs, texte d'origine sans groupe. Groupe simulé, téléphone et ordinateur. Captures dans `CAP` (`/tmp/sup1`).
 - `node tests/li1-etiquette-liste.js` : LI1 (5.27) : étiquette du groupe après le nom des listes (Mes listes, nom long, titre d'une liste ouverte), 3 tailles, groupe simulé, captures dans `CAP` (`/tmp/li1`).
+- `node tests/as1-ajouter-chansons-page.js` : AS1 (5.29), « Ajouter des chansons » d’une liste en page (3 tailles, barre en haut et en bas sur téléphone) : filtres, ajout et retrait, écart fin de liste / barre, retour (bouton de l’app et de l’appareil) à la liste dès le premier appui. Captures dans `CAP` (`/tmp/as1`).

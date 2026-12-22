@@ -132,6 +132,6 @@ document.addEventListener('keydown', e => {
       S.tools = false;
       rTools();
     } else if (inField) e.target.blur();
-    else if (['list', 'history', 'bk'].includes(S.view)) history.back();
+    else if (['list', 'addsongs', 'history', 'bk'].includes(S.view)) history.back();
   }
 });

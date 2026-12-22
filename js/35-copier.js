@@ -6,8 +6,9 @@
    - Déplacer vers… (depuis Perso seulement, § 6.4) : copie, puis la version perso devient un renvoi (S.refs, f = voulu).
      Il tient des centaines de chansons : lots de 20, barre de progression, travail gardé dans meta › cpjob
      (reprise proposée au démarrage si l'appareil a été fermé en route) ; la synchro ne part qu'à la fin (clAll).
-   - Suivre : « Ajouter à Perso (liée) » crée un renvoi perso (vers un groupe ou l'officiel). Depuis la 5.24, un
-     groupe ne suit plus de chanson : une chanson officielle se met à jour seule dans ses listes.
+   - Suivre : un renvoi perso (vers un groupe ou l'officiel) naît d'un réglage de lecture (couche perso), de
+     « Déplacer », de « Revenir » ou d'une acceptation au catalogue ; le bouton « Ajouter à Perso (liée) » est
+     retiré en 5.30. Depuis la 5.24, un groupe ne suit plus de chanson.
    - Revenir à la version suivie (menu de l'étiquette, § 6.3) ; Provenance (§ 6.5, menu de l'étiquette et fenêtre Infos).
    - Originale supprimée (§ 6.6) : refOrph ; entrées indisponibles des listes (§ 5.4) : listWhy. */
 
@@ -332,16 +333,12 @@ async function cpBoot() {
   } catch (e) {}
 }
 
-/* ---------- menu ⋯ de la chanson : Copier vers…, Ajouter à… (suivre) ---------- */
+/* ---------- menu ⋯ de la chanson : Copier vers… ----------
+   Plus de « Ajouter à Perso (liée) » (5.30, décision de Max) : un favori, une transposition ou une annotation
+   lient déjà la chanson à Perso (couche perso, § 3.2) ; les renvois voulus déjà posés restent. */
 function cpTiles(s) {
   if (!s || s._demo) return [];
-  const t = [],
-    fam = s.fam || famOf(s.id);
-  if (cpDests().some(x => x !== spaceOf(s))) t.push(tile('cpone', 'copy', 'Copier vers…'));
-  // seul Perso suit une chanson (5.24) : plus de « Ajouter à Groupe A (liée) »
-  if (refOkFor('me', spaceOf(s)) && !famIn(fam, 'me'))
-    t.push(tile('cpfollow', 'link', `Ajouter à Perso (liée)<small>suit les mises à jour de ${esc(spName(spaceOf(s)))}</small>`, 'data-sp="me"'));
-  return t;
+  return cpDests().some(x => x !== spaceOf(s)) ? [tile('cpone', 'copy', 'Copier vers…')] : [];
 }
 /* ---------- revenir à la version suivie ---------- */
 /* version que suivait l'adaptation s, si on peut y revenir */
@@ -511,16 +508,6 @@ Object.assign(A, {
     S.cpjob = null;
     DB.del('meta', 'cpjob').catch(() => {});
     closeModal();
-  },
-  cpfollow: b => {
-    const s = cur(),
-      sp = b.dataset.sp;
-    closeModal();
-    if (!s || !refOkFor(sp, spaceOf(s))) return;
-    refSet(sp, s.fam || famOf(s.id), { s: spaceOf(s), id: s.id });
-    clAll();
-    toast(`« ${s.title} » ajoutée à ${spName(sp)} (liée) : elle suit les mises à jour de ${spName(spaceOf(s))}`);
-    rSong();
   },
   revback: () => {
     const s = cur(),

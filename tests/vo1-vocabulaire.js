@@ -42,14 +42,14 @@ const ok = (c, m) => {
     ok(/version modifiée|première version/.test(vm), nom + ' : menu des versions : ' + vm.slice(0, 80));
     await page.screenshot({ path: `${CAP}/${nom}-menu-versions.png` });
     await page.evaluate(() => closeModal());
-    // menu ⋯ d'une chanson officielle : Ajouter à Perso (liée)
+    // menu ⋯ d'une chanson officielle : plus de « Ajouter à Perso (liée) » (5.30)
     await page.evaluate(() => {
       S.songs.set('fy', normalizeSong({ id: 'fy', title: 'Autre', artist: 'Artiste', sp: 'officiel', fam: 'fy', parts: [] }));
       openSong('fy');
     });
     await page.waitForTimeout(400);
     const tl = await page.evaluate(() => cpTiles(cur()).join(''));
-    ok(/Ajouter à Perso \(liée\)<small>suit les mises à jour de Officiel<\/small>/.test(tl), nom + ' : tuile Ajouter à Perso (liée)');
+    ok(!/liée\)/.test(tl) && !/cpfollow/.test(tl), nom + ' : plus de tuile Ajouter à Perso (liée)');
     await page.evaluate(() => { songMenu(); });
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${CAP}/${nom}-menu-liee.png` });
