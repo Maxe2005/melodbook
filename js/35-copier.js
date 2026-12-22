@@ -372,6 +372,21 @@ function provLink(x, open) {
   const g = GONE[fam];
   return `<span>${esc(sp)}</span><em>${g && g.id === x.id ? 'source supprimée le ' + dShort(g.at) : 'source non disponible sur cet appareil'}</em>`;
 }
+/* source de la chanson dans Contributeurs (specs 5.5, § 3.3) : lien Ultimate Guitar, autre lien (nom du site), note */
+function provSrcHTML(s) {
+  const url = /^https?:\/\//i.test(String(s.src || '').trim()) ? String(s.src).trim() : '',
+    st = srcTypeOf(s);
+  if (url) {
+    let host = '';
+    try {
+      host = new URL(url).hostname.replace(/^www\./, '');
+    } catch (e) {}
+    const name = st === 'ug' || /ultimate-guitar\.com/i.test(url) ? 'Ultimate Guitar' : host || 'Source';
+    return `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a> · grille d’origine`;
+  }
+  if (st === 'orig') return '';
+  return String(s.srcNote || s.src || '').trim() ? esc(String(s.srcNote || s.src).trim()) : '';
+}
 function provHTML(s, open) {
   const fam = s.fam || famOf(s.id),
     row = (k, v) => `<div class="prow"><span class="pk">${k}</span><span class="pv">${v}</span></div>`,
@@ -379,10 +394,10 @@ function provHTML(s, open) {
   out.push(s.up ? row('Adaptation de', provLink(s.up, open)) : row('Source directe', 'aucune : version originale'));
   if (s.from) out.push(row('Dupliquée de', provLink(s.from, open)));
   if (s.cp && s.cp.by) out.push(row('Dernière copie', `par ${esc(s.cp.by)}${s.cp.at ? ', ' + esc(dShort(s.cp.at)) : ''}`));
-  const c = Array.isArray(s.ctb) ? s.ctb : [];
-  out.push(
-    row('Contributeurs', c.length ? c.map(x => `${esc(x.n)} <small>${esc(CTB_TXT[x.k] || '')}</small>`).join('<br>') : 'non renseignés')
-  );
+  const c = Array.isArray(s.ctb) ? s.ctb : [],
+    src = provSrcHTML(s),
+    ctb = c.map(x => `${esc(x.n)} <small>${esc(CTB_TXT[x.k] || '')}</small>`);
+  out.push(row('Contributeurs', ctb.length || src ? [...ctb, src].filter(Boolean).join('<br>') : 'non renseignés'));
   return `<div class="prov">${out.join('')}</div>`;
 }
 function provModal() {

@@ -5,6 +5,9 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
 - `node tests/es1-migration.js` : jeu de données 4.07 (perso seule, groupe seule, commune, deux versions,
   listes mixtes, annotations perso, historique), migré au démarrage puis comparé ; une deuxième exécution
   ne change rien (specs 5.0, § 11 et 14).
+- `node tests/ch1-chanson.js` : CH1 (specs 5.5, § 3, 4.3, 5) : étiquette de version avec pastille, menu des versions sans
+  auteur, source dans Provenance (UG, autre lien, note, création originale), pastille de `badgesHTML`, effacement de
+  `meta › bk5`. Trois tailles d'écran, captures dans `CAP` (`/tmp/ch1`).
 - `node tests/es1-synchro.js` : synchro avec l'émulateur Firestore (perso, deux groupes de test, renvois
   perso, adaptation, listes par famille, paquets). Lancer d'abord l'émulateur, dans `tests/emulateur` :
   `firebase emulators:start --only firestore,auth --project demo-melod` (firebase-tools 15 avec Java 21,

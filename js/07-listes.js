@@ -124,7 +124,7 @@ function addtoModal(id = S.cur) {
   S.addId = s.id;
   if (!S.lists.size) {
     modal(
-      `<h2>Ajouter à une liste</h2><p class="mq">Tu n’as pas encore de liste. Crée-en une depuis l’onglet Listes, puis reviens ici.</p><div class="g2"><button class="big" data-a="mclose">Fermer</button><button class="big acc" data-a="golists">${ic('list')}Aller aux listes</button></div>`
+      `<h2>Listes de cette chanson</h2><p class="mq">Tu n’as pas encore de liste. Crée-en une depuis l’onglet Listes, puis reviens ici.</p><div class="g2"><button class="big" data-a="mclose">Fermer</button><button class="big acc" data-a="golists">${ic('list')}Aller aux listes</button></div>`
     );
     S.mdraw = null;
     return;
@@ -133,7 +133,7 @@ function addtoModal(id = S.cur) {
   const mq = S.lists.size > 6,
     bot = sbOn(),
     mqH = mq ? `<input type="search" id="mq" placeholder="Chercher une liste" autocomplete="off" style="margin-${bot ? 'top' : 'bottom'}:6px">` : '';
-  modal(`<h2>Ajouter à une liste</h2><div id="mhas"></div>${bot ? '' : mqH}<div id="mres" class="mres"></div>${bot ? mqH : ''}
+  modal(`<h2>Listes de cette chanson</h2><div id="mhas"></div>${bot ? '' : mqH}<div id="mres" class="mres"></div>${bot ? mqH : ''}
   <button class="big w" style="margin-top:12px" data-a="mclose">Terminé</button>`);
   $('#modal .card').classList.add('colcard');
   const draw = () => {
