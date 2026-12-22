@@ -6,6 +6,7 @@ function modSync() {
 }
 const A = {
   tab: b => {
+    if (S.cmp && cmpGuard(() => A.tab(b))) return;
     const v = b.dataset.v;
     if (v === 'lists') {
       if (S.view === 'list') {

@@ -176,9 +176,14 @@ function mergeLists(o, a, b) {
 
 /* ---------- écran de fusion ---------- */
 /* opts : { title, o, a, b, la, lb, intro, done(song), all?, ch? (choix déjà faits), ok? (libellé du bouton),
-   into? (élément où dessiner une page au lieu de la fenêtre : pas de « Plus tard », le retour est dans le bandeau),
+   into? (élément où dessiner la page : pas de « Plus tard », le retour est dans le bandeau d'administration ; sans lui,
+   la page #v-cmp de 24-diff.js avec le retour en en-tête), backLbl? (libellé de ce retour), back? (appelée au retour),
    leave? (appelée avant done quand la fusion est validée en page) } */
 function mergeModal(opts) {
+  if (!opts.into) {
+    opts.into = cmpOpen(opts.backLbl);
+    opts.cmp = true;
+  }
   S.mg = { opts, ch: { ...(opts.ch || {}) } };
   rMerge();
 }
@@ -199,7 +204,7 @@ function rMerge() {
     return `<button class="mgo${g.ch[c.id] === v ? ' on' : ''}" data-a="mgpick" data-c="${esc(c.id)}" data-v="${v}"><span class="mgl">${g.ch[c.id] === v ? ic('check') : ''}${esc(lab)}</span><pre>${lines.length ? mk || '(ligne vide)' : '(supprimé)'}</pre></button>`;
   };
   const html =
-    `<h2>${esc(opts.h2 || 'Fusionner « ' + opts.title + ' »')}</h2><p class="sm">${esc(opts.intro || '')} ${opts.all ? (conflicts.length ? 'Choisis pour chaque différence :' : 'Aucune différence à choisir.') : 'Les changements qui ne se touchent pas sont déjà fusionnés. Choisis pour chaque différence :'}</p>
+    `${opts.cmp ? `<div class="dfhd">${cmpBackHTML()}<div class="dft"><h2>${esc(opts.h2 || 'Fusionner « ' + opts.title + ' »')}</h2></div></div>` : `<h2>${esc(opts.h2 || 'Fusionner « ' + opts.title + ' »')}</h2>`}<p class="sm">${esc(opts.intro || '')} ${opts.all ? (conflicts.length ? 'Choisis pour chaque différence :' : 'Aucune différence à choisir.') : 'Les changements qui ne se touchent pas sont déjà fusionnés. Choisis pour chaque différence :'}</p>
     ${conflicts
       .map(
         c =>
@@ -236,7 +241,8 @@ Object.assign(A, {
     const { opts, ch } = S.mg,
       r = mergeSongs(opts.o, opts.a, opts.b, ch, !!opts.all);
     if (r.conflicts.some(c => !ch[c.id])) return;
-    if (opts.into) {
+    if (opts.cmp) cmpClose();
+    else if (opts.into) {
       opts.into.innerHTML = '';
       if (opts.leave) opts.leave();
     } else closeModal();
