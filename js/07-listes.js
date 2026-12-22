@@ -71,7 +71,7 @@ function rLists() {
     ls
       .map(l => {
         const n = (l.songIds || []).filter(id => listSong(l, id)).length;
-        return `<li class="lrow"><button class="o" data-a="openlist" data-id="${esc(l.id)}"><span style="color:var(--ch)">${ic('list')}</span><span><span class="t1">${esc(l.name)}${grpTag(l)}${spaceOf(l) !== 'me' && spaceCur() === 'all' ? `<span class="tag ps">${esc(spName(spaceOf(l)))}</span>` : ''}</span><span class="a1">${plural(n, 'chanson')}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
+        return `<li class="lrow"><button class="o" data-a="openlist" data-id="${esc(l.id)}"><span style="color:var(--ch)">${ic('list')}</span><span><span class="t1">${esc(l.name)}${grpTag(l)}${spaceOf(l) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(l)))}</span>` : ''}</span><span class="a1">${plural(n, 'chanson')}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
       })
       .join('') +
     (!S.lists.size

@@ -39,6 +39,18 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     const over = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     ok(!over, `${nom} : pas de débordement horizontal`);
     await page.screenshot({ path: `${CAP}/${nom}-listes.png` });
+    // 5.32 : quel que soit le sélecteur d'espace, et nom de groupe pas encore chargé (affiche l'identifiant, pas rien)
+    await page.evaluate(() => {
+      S.prefs.spc = 'me';
+      LIBS.push('grp9');
+      S.lists.set('l4', { id: 'l4', name: 'Ancienne', sp: 'grp9', songIds: [], lab: {}, u: 1 });
+      rLists();
+    });
+    const rows2 = await page.evaluate(() => [...document.querySelectorAll('#lres .t1')].map(e => e.textContent.trim()));
+    ok(rows2.includes('Répète du jeudiChorale'), `${nom} : étiquette aussi avec le sélecteur sur Perso`);
+    ok(rows2.includes('Anciennegrp9'), `${nom} : groupe pas encore chargé (${rows2.filter(t => /Ancienne/.test(t))})`);
+    await page.screenshot({ path: `${CAP}/${nom}-listes-perso.png` });
+    await page.evaluate(() => { S.prefs.spc = 'all'; S.lists.delete('l4'); rLists(); });
     await page.click('[data-a=openlist][data-id=l1]');
     await page.waitForTimeout(400);
     const h1 = await page.evaluate(() => [...document.querySelectorAll('.view')].find(e => !e.hidden).querySelector('h1').textContent.trim());
