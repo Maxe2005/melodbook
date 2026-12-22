@@ -111,3 +111,4 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
 - Ces tests demandent `@firebase/rules-unit-testing` et `firebase` (npm, hors du dépôt :
   `NODE_PATH=…/node_modules`). Après eux, l'émulateur garde `firestore.rules` : pour relancer
   `es1-synchro.js`, recharger `open.rules` (redémarrer l'émulateur).
+- `node tests/li1-etiquette-liste.js` : LI1 (5.27) : étiquette du groupe après le nom des listes (Mes listes, nom long, titre d'une liste ouverte), 3 tailles, groupe simulé, captures dans `CAP` (`/tmp/li1`).

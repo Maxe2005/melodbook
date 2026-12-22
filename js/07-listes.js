@@ -71,7 +71,7 @@ function rLists() {
     ls
       .map(l => {
         const n = (l.songIds || []).filter(id => listSong(l, id)).length;
-        return `<li class="lrow"><button class="o" data-a="openlist" data-id="${esc(l.id)}"><span style="color:var(--ch)">${ic('list')}</span><span><span class="t1">${esc(l.name)}${grpTag(l)}</span><span class="a1">${plural(n, 'chanson')}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
+        return `<li class="lrow"><button class="o" data-a="openlist" data-id="${esc(l.id)}"><span style="color:var(--ch)">${ic('list')}</span><span><span class="t1">${esc(l.name)}${grpTag(l)}${spaceOf(l) !== 'me' && spaceCur() === 'all' ? `<span class="tag ps">${esc(spName(spaceOf(l)))}</span>` : ''}</span><span class="a1">${plural(n, 'chanson')}</span></span></button><span style="color:var(--mute)">${ic('right')}</span></li>`;
       })
       .join('') +
     (!S.lists.size
@@ -91,7 +91,7 @@ function rList() {
   const ids = l.songIds || [],
     has = ids.some(id => listSong(l, id));
   $('#v-list').innerHTML =
-    `<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn back" style="margin:0" data-a="lhome">${ic('back')}Listes</button><button class="ib" data-a="lopts" aria-label="Options de la liste">${ic('dots')}</button></div><h1>${esc(l.name)}${grpTag(l)}</h1>
+    `<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn back" style="margin:0" data-a="lhome">${ic('back')}Listes</button><button class="ib" data-a="lopts" aria-label="Options de la liste">${ic('dots')}</button></div><h1>${esc(l.name)}${grpTag(l)}${spaceOf(l) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(l)))}</span>` : ''}</h1>
   <div class="row" style="margin:14px 0 6px">${has ? `<button class="btn acc" data-a="lplay">${ic('play', 1)}Jouer la liste</button>` : ''}<button class="btn" data-a="laddsongs">${ic('plus')}Ajouter des chansons</button></div>
   <ul class="ll">${ids
     .map((id, i) => {
