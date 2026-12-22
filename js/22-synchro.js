@@ -1662,11 +1662,31 @@ function clPush(lb, k, id, L) {
           setTimeout(() => {
             const r1 = CL.R[lb][k].get(id);
             if ((r1 ? r1.u : 0) !== p0) clSoon();
-            else if (lb !== 'me') clGroupOut(lb);
-            else clFail(e);
+            else clDeniedCheck(lb, k, id, p0, e);
           }, 2500);
         else clFail(e);
       }
+    );
+}
+/* écriture refusée sans changement connu en ligne (5.31). Souvent, le document a été écrit sans que l'appareil
+   l'ait noté : un envoi arrivé au serveur juste avant une fermeture de l'app, puis renvoyé comme une création
+   (p: 0) que les règles refusent. On relit ce seul document : s'il a changé, on le compare comme s'il venait de
+   l'écoute ; s'il est illisible dans un groupe, on n'en est plus membre ; sinon, c'est un vrai refus. Avant, un
+   seul refus faisait croire au départ du groupe : ses chansons disparaissaient et sa synchro s'arrêtait. */
+function clDeniedCheck(lb, k, id, p0, e) {
+  if (!CL.user) return;
+  clCol(lb, k)
+    .doc(id)
+    .get({ source: 'server' })
+    .then(
+      d => {
+        clCount(1, 0, lb);
+        const x = d.exists ? d.data() || {} : null;
+        if ((x ? x.u : 0) === p0) return clFail(e);
+        clRPut(lb, k, id, x);
+        clQueue(lb, k, [id]);
+      },
+      e2 => (lb !== 'me' && e2 && e2.code === 'permission-denied' ? clGroupOut(lb) : clFail(e2))
     );
 }
 /* ---------- ménage en ligne (P4) ---------- */
