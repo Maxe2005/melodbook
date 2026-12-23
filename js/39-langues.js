@@ -509,6 +509,17 @@ function lgMergeHunk(cf) {
    de la chanson à gauche, la ligne collée à droite avec ses accords placés). La chanson n'est modifiée qu'à
    l'enregistrement, par l'éditeur (cible d'enregistrement habituelle : adaptation, Lecteur, verrou). */
 let LGA = null;
+/* page « Ajouter une langue » / « Réunir avec une autre langue » : une page par-dessus la chanson (js/24-diff.js,
+   cmpOpen), pas une fenêtre. back : ce que fait la flèche de l'en-tête, le retour de l'appareil et Échap
+   (rien : ferme la page). */
+function lgPage(title, sub, body, back, keep) {
+  const y = window.scrollY,
+    b = cmpOpen('Retour');
+  S.cmp.lgb = back || null;
+  b.className = 'lgpg';
+  b.innerHTML = `<div class="lrph"><button class="ib" data-a="lgpback" aria-label="Retour">${ic('back')}</button><div><h2>${title}</h2>${sub ? `<p class="sm">${sub}</p>` : ''}</div></div>${body}`;
+  window.scrollTo(0, keep ? y : 0);
+}
 /* lignes de paroles d'une partie (indices) : ce sont elles qui reçoivent une traduction */
 const lgSlots = p =>
   p.kind === 'staff'
@@ -640,8 +651,10 @@ function lgAddOpen() {
 function lgAddPaste() {
   const s = S.songs.get(LGA.id);
   if (!s) return closeModal();
-  modal(
-    `<div class="lgadd">${mhead('Ajouter une langue', esc(s.title || 'Sans titre'))}<p class="sm">Colle les paroles dans l’autre langue : le plan et les accords restent ceux de la chanson, l’app place chaque accord sur la ligne qui correspond. Tu vérifies ensuite l’association.</p>
+  lgPage(
+    'Ajouter une langue',
+    esc(s.title || 'Sans titre'),
+    `<div class="lgadd"><p class="sm">Colle les paroles dans l’autre langue : le plan et les accords restent ceux de la chanson, l’app place chaque accord sur la ligne qui correspond. Tu vérifies ensuite l’association.</p>
     <div class="g2"><div><label class="f" for="lga">Langue de la chanson</label><select id="lga">${lgOpts(LGA.a)}</select></div><div><label class="f" for="lgb">Nouvelle langue</label><select id="lgb">${lgOpts(LGA.b)}</select></div></div>
     <label class="f" for="lgt">Titre dans la nouvelle langue</label><input type="text" id="lgt" maxlength="120" value="${esc(LGA.t)}" placeholder="${esc(s.title || '')}">
     <div class="g2"><div><label class="f" for="lgr">Artiste (facultatif)</label><input type="text" id="lgr" maxlength="120" value="${esc(LGA.ar)}" placeholder="${esc(s.artist || '')}"></div><div><label class="f" for="lgy">Vidéo YouTube (facultatif)</label><input type="url" id="lgy" inputmode="url" value="${esc(LGA.yt)}" placeholder="Lien de la vidéo"></div></div>
@@ -667,7 +680,7 @@ function lgRowPv(s, l, x) {
     ln = { text: x.t, ch: l.ch.map((c, i) => ({ p: pl.p[i], c: c.c })) };
   return `<div class="cl">${unitsHTML(ln, s, false)}</div>${pl.rv ? '<span class="lgrv" title="Accords placés automatiquement : à revoir">à revoir</span>' : ''}`;
 }
-function lgAddMap() {
+function lgAddMap(keep) {
   const s = S.songs.get(LGA.id);
   if (!s) return closeModal();
   const tp = s.parts.map((p, pi) => ({ p, pi, sl: lgSlots(p) })).filter(x => x.sl.length),
@@ -696,9 +709,13 @@ function lgAddMap() {
     })
     .join('');
   const tg = saveTgt(s, false);
-  modal(
-    `<div class="lgadd lgmap">${mhead('Vérifier l’association', `Chaque ligne en ${esc(A)}, avec sa traduction en ${esc(B)}`)}<p class="sm">${bad ? `${plural(bad, 'partie')} n’${bad > 1 ? 'ont' : 'a'} pas le même nombre de lignes (en orange) : joins, coupe ou déplace les lignes. ` : 'Chaque ligne a sa traduction. '}Les accords marqués « à revoir » ont été placés automatiquement ; tu pourras les déplacer dans l’éditeur.${miss ? ` ${miss} ${miss > 1 ? 'lignes resteront' : 'ligne restera'} à traduire.` : ''}</p>${secs}
-    <div class="g2 lgfoot"><button class="big" data-a="lgback">${ic('back')}Retour</button><button class="big acc" data-a="lgok"${tg.why === 'lock' ? ' aria-disabled="true"' : ''}>${ic('check')}${tg.why === 'lock' ? 'Verrouillée' : spaceChoices().length ? 'Enregistrer dans ' + esc(spName(tg.sp)) : 'Enregistrer'}</button></div></div>`
+  lgPage(
+    'Vérifier l’association',
+    `Chaque ligne en ${esc(A)}, avec sa traduction en ${esc(B)}`,
+    `<div class="lgadd lgmap"><p class="sm">${bad ? `${plural(bad, 'partie')} n’${bad > 1 ? 'ont' : 'a'} pas le même nombre de lignes (en orange) : joins, coupe ou déplace les lignes. ` : 'Chaque ligne a sa traduction. '}Les accords marqués « à revoir » ont été placés automatiquement ; tu pourras les déplacer dans l’éditeur.${miss ? ` ${miss} ${miss > 1 ? 'lignes resteront' : 'ligne restera'} à traduire.` : ''}</p>${secs}
+    <div class="g2 lgfoot"><button class="big" data-a="lgback">${ic('back')}Retour</button><button class="big acc" data-a="lgok"${tg.why === 'lock' ? ' aria-disabled="true"' : ''}>${ic('check')}${tg.why === 'lock' ? 'Verrouillée' : spaceChoices().length ? 'Enregistrer dans ' + esc(spName(tg.sp)) : 'Enregistrer'}</button></div></div>`,
+    lgAddPaste,
+    keep
   );
 }
 /* les deux langues de la chanson, telles qu'elles seront enregistrées */
@@ -754,14 +771,13 @@ const lgNb = (pi, d) => {
 };
 /* garde la ligne touchée à la même place à l'écran après le nouvel aperçu */
 function lgReMap(b) {
-  const card = $('#modal .card'),
-    y = b && b.getBoundingClientRect().top;
-  lgAddMap();
-  const c2 = $('#modal .card'),
-    e = b && $(`#modal [data-pi="${b.dataset.pi}"]${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`);
-  if (card && c2 && e && y != null) c2.scrollTop += e.getBoundingClientRect().top - y;
+  const y = b && b.getBoundingClientRect().top;
+  lgAddMap(true);
+  const e = b && $(`.lgpg [data-pi="${b.dataset.pi}"]${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`);
+  if (e && y != null) window.scrollBy(0, e.getBoundingClientRect().top - y);
 }
 Object.assign(A, {
+  lgpback: () => cmpBack(),
   lgadd: () => {
     closeModal();
     lgAddOpen();
@@ -1300,8 +1316,10 @@ function lgJoinPick(q) {
     $('#lgjl').innerHTML = rows || '<li class="sm">Aucune chanson</li>';
     return;
   }
-  modal(
-    `${mhead('Réunir avec une autre langue', esc(s.title || ''))}<p class="sm">Choisis la même chanson dans l’autre langue. Ses paroles et ses accords servent à l’association ; elle est ensuite supprimée et ses listes passent à « ${esc(s.title)} ».</p><input type="search" id="lgjq" placeholder="Titre ou artiste" autocomplete="off"><ul class="hl" id="lgjl" style="max-height:50vh;overflow:auto;margin-top:8px">${rows || '<li class="sm">Aucune chanson</li>'}</ul>`
+  lgPage(
+    'Réunir avec une autre langue',
+    esc(s.title || ''),
+    `<div class="lgadd"><p class="sm">Choisis la même chanson dans l’autre langue. Ses paroles et ses accords servent à l’association ; elle est ensuite supprimée et ses listes passent à « ${esc(s.title)} ».</p><input type="search" id="lgjq" placeholder="Titre ou artiste" autocomplete="off"><ul class="hl" id="lgjl" style="margin-top:8px">${rows || '<li class="sm">Aucune chanson</li>'}</ul></div>`
   );
   setTimeout(() => $('#lgjq') && $('#lgjq').focus(), 0);
 }

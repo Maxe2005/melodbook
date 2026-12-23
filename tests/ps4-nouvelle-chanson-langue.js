@@ -124,18 +124,18 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.waitForTimeout(200);
     await page.fill('#lgt', 'Morning Lighthouse');
     await page.fill('#lgy', 'https://youtu.be/bbbbbbbbbbb');
-    await page.click('#modal [data-a=lrlang]');
-    await page.waitForSelector('#modal .lrr');
+    await page.click('#cmpbody [data-a=lrlang]');
+    await page.waitForSelector('#cmpbody .lrr');
     ok((await page.inputValue('#lrq')) === 'Morning Lighthouse Anaïs Delva', `${nom} : langue : recherche avec le titre de la nouvelle langue`);
     if (nom === 'telephone') await page.screenshot({ path: `${CAP}/${nom}-langue-resultats.png` });
-    await page.click('#modal .lrr[data-i="0"]');
+    await page.click('#cmpbody .lrr[data-i="0"]');
     await page.waitForTimeout(300);
     const l1 = await page.evaluate(() => ({ raw: $('#lgp').value, t: $('#lgt').value, y: $('#lgy').value, lr: !!LGA.lr }));
     ok(l1.raw === EN_PLAIN_CHECK(l1.raw) && l1.t === 'Morning Lighthouse' && l1.y === 'https://youtu.be/bbbbbbbbbbb' && l1.lr, `${nom} : langue : paroles reprises, champs gardés`);
-    await page.click('#modal [data-a=lgmap]');
+    await page.click('#cmpbody [data-a=lgmap]');
     await page.waitForTimeout(300);
-    ok((await page.locator('#modal .lgsec.bad').count()) === 0, `${nom} : langue : chaque ligne a sa traduction`);
-    await page.click('#modal [data-a=lgok]');
+    ok((await page.locator('#cmpbody .lgsec.bad').count()) === 0, `${nom} : langue : chaque ligne a sa traduction`);
+    await page.click('#cmpbody [data-a=lgok]');
     await page.waitForTimeout(900);
     const s = await page.evaluate(() => {
       const s = S.songs.get('ps4');

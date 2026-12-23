@@ -460,6 +460,7 @@ function cmpGuard(fn) {
 /* retour : à l'écran d'origine, ou à la fenêtre qui avait ouvert la page (option back de l'appelant) */
 function cmpBack() {
   if (!S.cmp) return;
+  if (S.cmp.lgb) return S.cmp.lgb(); // page « Ajouter une langue » (js/39-langues.js)
   const f = (S.df && S.df.one && S.df.one.back) || (S.mg && S.mg.opts.back);
   if (!cmpGuard(() => f && f()) && f) f();
 }
