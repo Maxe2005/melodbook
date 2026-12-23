@@ -628,12 +628,13 @@ Object.assign(A, {
     const q = S.q.trim(),
       t = [];
     if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
+    const site = n => `Chercher sur <mark class="hsite">${n}</mark>`;
     if (isAndroid) {
-      t.push(tile('shug', 'ext', 'Chercher sur Ultimate Guitar dans l’app'));
-      t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar sur le site'));
-    } else t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar'));
-    t.push(tile('shchordie', 'search', 'Chercher sur Chordie'));
-    t.push(tile('shbac', 'ext', 'Chercher sur La Boîte à chansons (copie la recherche)'));
+      t.push(tile('shug', 'ext', `Chercher sur <mark class="happ">l’app</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+      t.push(tile('shugweb', 'search', `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+    } else t.push(tile('shugweb', 'search', `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+    t.push(tile('shchordie', 'search', site('Chordie')));
+    t.push(tile('shbac', 'ext', site('La boîte à chanson')));
     t.push(tile('pastopen', 'eye', 'Pastilles de la recherche'));
     modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);
   },
@@ -724,15 +725,28 @@ function sbKeyboard() {
     st = document.documentElement.style;
   if (!vv || typeof layout !== 'function' || layout() !== 'phone') {
     st.removeProperty('--kb');
+    st.removeProperty('--vvh');
     document.body.classList.remove('sbkb');
     return;
   }
   const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)),
     open = kb > 120;
   st.setProperty('--kb', open ? kb + 'px' : '0px');
+  // hauteur réellement visible : les fenêtres (#modal) s'y bornent, leur contenu défile (le champ touché reste lisible)
+  if (open) st.setProperty('--vvh', Math.round(vv.height) + 'px');
+  else st.removeProperty('--vvh');
+  if (open) modalFieldIntoView();
   document.body.classList.toggle('sbkb', open && sbOn());
   sbMeasure();
 }
+/* un champ de saisie d'une fenêtre reste visible quand le clavier s'ouvre (5.60) */
+function modalFieldIntoView() {
+  const a = document.activeElement;
+  if (!a || !a.closest || !a.matches('input,textarea,select') || !a.closest('#modal:not([hidden]) .card')) return;
+  clearTimeout(modalFieldIntoView.t);
+  modalFieldIntoView.t = setTimeout(() => a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120);
+}
+document.addEventListener('focusin', e => e.target && e.target.matches && e.target.matches('input,textarea') && setTimeout(modalFieldIntoView, 350));
 if (window.visualViewport) {
   visualViewport.addEventListener('resize', sbKeyboard);
   visualViewport.addEventListener('scroll', sbKeyboard);

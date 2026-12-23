@@ -5,6 +5,8 @@ function modSync() {
   $$('#modal .modq button').forEach(x => x.classList.toggle('on', (x.dataset.v === '1') === !!S.modMi));
 }
 const A = {
+  // 5e onglet du super admin : bascule entre le mode normal et le mode administration (js/04, js/13, js/40)
+  admsw: () => (S.adm ? admQuit() : adminOpen()),
   tab: b => {
     if (S.cmp && cmpGuard(() => A.tab(b))) return;
     const v = b.dataset.v;
@@ -969,6 +971,7 @@ const A = {
       const s = cur();
       if (!s) return;
       openEditor(s, false);
+      if (!E) return;
       E.infoOnly = true;
     }
     infoShow();

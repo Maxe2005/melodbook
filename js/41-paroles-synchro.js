@@ -344,23 +344,36 @@ function lrPlan(d, lrcText, lfText) {
 function lrDiffRows(d, occ, lrc, a) {
   const rows = [];
   let j = 0,
-    pn = '';
-  const lrcOnly = upto => {
-    for (; j < upto; j++) rows.push({ k: 'lrc', pn, b: lrc[j].text, t: lrc[j].t });
+    pn = '',
+    prev = null; // dernière ligne de la chanson rencontrée : { part, l }
+  const lrcOnly = (upto, next) => {
+    for (; j < upto; j++) {
+      // at : où insérer la ligne si on la reprend (après prev, ou en tête de la partie suivante)
+      const at = prev ? { part: prev.part, after: prev.l } : next ? { part: next.part, after: null } : null;
+      rows.push({ k: 'lrc', pn, b: lrc[j].text, t: lrc[j].t, at });
+    }
   };
   occ.forEach((o, i) => {
-    const l = d.parts[o.pi].lines[o.li];
-    pn = d.parts[o.pi].name + (o.r ? ` (${o.r + 1})` : '');
-    if (a[i] < 0) return rows.push({ k: 'song', pn, a: l.text.trim() });
+    const part = d.parts[o.pi],
+      l = part.lines[o.li],
+      me = { part, l };
+    pn = part.name + (o.r ? ` (${o.r + 1})` : '');
+    const first = o.k === 0 && o.r === 0; // seul le premier passage d'une ligne peut être corrigé
+    if (a[i] < 0) {
+      rows.push({ k: 'song', pn, a: l.text.trim(), l, part, first });
+      prev = me;
+      return;
+    }
     const sh = (i > 0 && a[i - 1] === a[i]) || (i + 1 < occ.length && a[i + 1] === a[i]);
-    if (a[i] >= j) lrcOnly(a[i]);
+    if (a[i] >= j) lrcOnly(a[i], me);
     const L = lrc[a[i]],
       same = !sh && lrWords(l.text).join(' ') === lrWords(L.text).join(' ');
-    rows.push({ k: same ? 'eq' : 'chg', pn, a: l.text.trim(), b: L.text, t: L.t, sh });
+    rows.push({ k: same ? 'eq' : 'chg', pn, a: l.text.trim(), b: L.text, t: L.t, sh, l, part, first });
+    prev = me;
     j = Math.max(j, a[i] + 1);
   });
   pn = 'Après ta dernière ligne';
-  lrcOnly(lrc.length);
+  lrcOnly(lrc.length, null);
   return rows;
 }
 /* mots différents de deux lignes rapprochées : <s> côté retiré, <ins> côté ajouté (plus longue sous-suite commune) */
@@ -383,8 +396,12 @@ function lrWordDiff(x, y) {
   }
   return [oa.join(' '), ob.join(' ')];
 }
-function lrDiffHTML(rows) {
-  const bad = rows.filter(r => r.k !== 'eq').length;
+/* une différence peut-elle être corrigée avec la version de LRCLIB ? (mode « corriger ma chanson ») */
+const lrFixable = r =>
+  r.k === 'lrc' ? !!(r.at && r.at.part) : (r.k === 'chg' || r.k === 'song') && !!r.first && !r.sh && !!r.l;
+function lrDiffHTML(rows, fix) {
+  const bad = rows.filter(r => r.k !== 'eq').length,
+    on = !!(fix && fix.on);
   let h = '',
     pn = null,
     eq = [];
@@ -394,7 +411,7 @@ function lrDiffHTML(rows) {
     h += eq.length > 2 ? `<details class="lrdeq"><summary class="sm">${eq.length} lignes identiques</summary>${inner}</details>` : inner;
     eq = [];
   };
-  for (const r of rows) {
+  rows.forEach((r, i) => {
     if (r.pn !== pn) {
       flush();
       pn = r.pn;
@@ -402,15 +419,135 @@ function lrDiffHTML(rows) {
     }
     if (r.k === 'eq') {
       eq.push(r);
-      continue;
+      return;
     }
     flush();
     const [x, y] = r.k === 'chg' && !r.sh ? lrWordDiff(r.a, r.b) : [esc(r.a || ''), esc(r.b || '')];
     const t = r.t != null ? `<em class="sm">${fmtTc(r.t)}</em>` : '';
-    h += `<div class="lrdr ${r.k}"><span>${r.k === 'lrc' ? '<i class="sm">absente de ta chanson</i>' : x}</span><span>${r.k === 'song' ? '<i class="sm">absente de LRCLIB : pas de minutage</i>' : y + t}${r.sh ? '<i class="sm"> (ligne partagée)</i>' : ''}</span></div>`;
-  }
+    const can = on && lrFixable(r),
+      sel = can && fix.sel.has(i),
+      att = can ? ` data-a="lrfxrow" data-i="${i}" role="checkbox" aria-checked="${sel}" tabindex="0"` : '';
+    h += `<div class="lrdr ${r.k}${can ? ' fx' : ''}${sel ? ' sel' : ''}"${att}><span>${r.k === 'lrc' ? '<i class="sm">absente de ta chanson</i>' : x}</span><span>${r.k === 'song' ? '<i class="sm">absente de LRCLIB : pas de minutage</i>' : y + t}${r.sh ? '<i class="sm"> (ligne partagée)</i>' : ''}</span></div>`;
+  });
   flush();
-  return `<p class="sm">${bad ? `${bad} ligne${bad > 1 ? 's' : ''} à regarder : en rouge, ce qui n’est que dans ta chanson ; en vert, ce qui n’est que chez LRCLIB.` : 'Toutes les lignes sont identiques.'}</p><div class="lrdcols"><b>Ta chanson</b><b>LRCLIB</b></div><div class="lrdiff">${h}</div>`;
+  const nfix = rows.filter(lrFixable).length,
+    tog = nfix
+      ? `<button class="btn lrfxt${on ? ' on' : ''}" data-a="lrfxmode" aria-pressed="${on}">${ic(on ? 'check' : 'edit')}Corriger ma chanson</button>`
+      : '';
+  const bar = on
+    ? `<div class="lrfxbar"><p class="sm">Touche une différence pour la corriger avec la version de LRCLIB, touche-la encore pour la laisser comme elle est.</p><div class="lrfxb"><button class="btn" data-a="lrfxall">Tout sélectionner</button><button class="btn" data-a="lrfxwords">Tout sauf les lignes ajoutées ou supprimées</button><button class="btn" data-a="lrfxnone">Tout désélectionner</button></div><button class="big acc" data-a="lrfxgo" id="lrfxgo"${fix.sel.size ? '' : ' disabled'}>${lrFixLbl(fix.sel.size)}</button></div>`
+    : '';
+  return `<p class="sm">${bad ? `${bad} ligne${bad > 1 ? 's' : ''} à regarder : en rouge, ce qui n’est que dans ta chanson ; en vert, ce qui n’est que chez LRCLIB.` : 'Toutes les lignes sont identiques.'}</p>${tog}${bar}<div class="lrdcols"><b>Ta chanson</b><b>LRCLIB</b></div><div class="lrdiff">${h}</div>`;
+}
+const lrFixLbl = n => (n ? `Corriger ma chanson (${n} différence${n > 1 ? 's' : ''})` : 'Choisis les différences à corriger');
+
+/* ---- corriger sa chanson avec LRCLIB ----
+   Chaque différence choisie est reprise telle que LRCLIB l'écrit : « mots différents » → le texte de la ligne est
+   remplacé (les accords restent sur le même mot), « seulement dans ta chanson » → la ligne est retirée, « seulement
+   chez LRCLIB » → la ligne est ajoutée après la précédente (sans accords). Un seul pas d'annulation de l'éditeur. */
+function lrFixText(l, nt) {
+  nt = String(nt || '').trim();
+  const ot = String(l.text || ''),
+    tk = t => [...t.matchAll(/\S+/g)].map(m => ({ s: m.index, e: m.index + m[0].length, k: lrWords(m[0]).join('') })),
+    A = tk(ot),
+    B = tk(nt),
+    n = A.length,
+    m = B.length,
+    map = new Array(n).fill(-1),
+    L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let k = m - 1; k >= 0; k--) L[i][k] = A[i].k === B[k].k ? L[i + 1][k + 1] + 1 : Math.max(L[i + 1][k], L[i][k + 1]);
+  let i = 0,
+    k = 0,
+    dels = [],
+    ins = [];
+  const flush = nextK => {
+    dels.forEach((di, z) => (map[di] = z < ins.length ? ins[z] : Math.min(nextK, m - 1)));
+    dels = [];
+    ins = [];
+  };
+  while (i < n || k < m) {
+    if (i < n && k < m && A[i].k === B[k].k) {
+      flush(k);
+      map[i++] = k++;
+    } else if (k < m && (i >= n || L[i][k + 1] >= L[i + 1][k])) ins.push(k++);
+    else dels.push(i++);
+  }
+  flush(m - 1);
+  l.ch = (l.ch || []).map(c => {
+    const p = +c.p || 0;
+    let ti = A.findIndex(t => p < t.e);
+    if (ti < 0 || !B.length) return { ...c, p: nt.length };
+    const off = Math.max(0, p - A[ti].s),
+      b = B[map[ti]] || B[B.length - 1];
+    return { ...c, p: Math.min(b.s + Math.min(off, b.e - b.s), nt.length) };
+  });
+  l.ch.sort((x, y) => x.p - y.p);
+  l.text = nt;
+}
+function lrFixApply() {
+  const g = S.lr;
+  if (!g || !g.plan || !g.fix || !E) return;
+  const rows = g.plan.diff,
+    sel = [...g.fix.sel].sort((x, y) => x - y).map(i => rows[i]).filter(r => r && lrFixable(r)),
+    d = E.draft;
+  if (!sel.length) return;
+  let n = 0;
+  mut(() => {
+    const cnt = new Map();
+    // 1. lignes ajoutées (avant les retraits, pour que leur point d'insertion existe encore)
+    for (const r of sel) {
+      if (r.k !== 'lrc' || !d.parts.includes(r.at.part)) continue;
+      const ls = r.at.part.lines,
+        key = r.at.after || r.at.part,
+        c = cnt.get(key) || 0;
+      let at = r.at.after ? ls.indexOf(r.at.after) + 1 : 0;
+      if (r.at.after && !at) continue;
+      ls.splice(at + c, 0, newLine(String(r.b).trim()));
+      cnt.set(key, c + 1);
+      n++;
+    }
+    // 2. mots changés, 3. lignes retirées
+    for (const r of sel) {
+      if (r.k === 'chg') {
+        lrFixText(r.l, r.b);
+        delete r.l.wd;
+        n++;
+      }
+    }
+    for (const r of sel) {
+      if (r.k !== 'song') continue;
+      const at = r.part.lines.indexOf(r.l);
+      if (at < 0) continue;
+      r.part.lines.splice(at, 1);
+      n++;
+    }
+  }, false);
+  // le minuteur reprend avec LRCLIB : nouveau rapprochement sur la chanson corrigée
+  g.fix = null;
+  g.plan = lrPlan(E.draft, g.pick.syncedLyrics, g.pick.lyricsfile);
+  toast(`${n} correction${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''} dans ta chanson`);
+  lrReport();
+}
+function lrFixPick(f) {
+  const g = S.lr;
+  if (!g || !g.fix) return;
+  g.fix.sel = new Set(g.plan.diff.map((r, i) => (lrFixable(r) && f(r) ? i : -1)).filter(i => i >= 0));
+  lrFixSync();
+}
+function lrFixSync() {
+  const g = S.lr;
+  if (!g || !g.fix) return;
+  document.querySelectorAll('.lrdr.fx').forEach(el => {
+    const on = g.fix.sel.has(+el.dataset.i);
+    el.classList.toggle('sel', on);
+    el.setAttribute('aria-checked', on);
+  });
+  const b = $('#lrfxgo');
+  if (b) {
+    b.disabled = !g.fix.sel.size;
+    b.textContent = lrFixLbl(g.fix.sel.size);
+  }
+  if (E && E.lrp) E.lrp.body = lrDiffHTML(g.plan.diff, g.fix);
 }
 
 /* ---------- fenêtre d'import ---------- */
@@ -607,6 +744,7 @@ function lrPick(i) {
   if (x && g.mode === 'lang') return lrLang(x);
   if (!x || !x.syncedLyrics || !E) return;
   g.pick = x;
+  g.fix = null;
   g.plan = lrPlan(E.draft, x.syncedLyrics, x.lyricsfile);
   lrReport();
 }
@@ -716,6 +854,11 @@ function lrNew(x) {
   const s = normalizeSong(buildSong(parseAny(lrSongText(x))));
   s.title = String(x.trackName || s.title || '').slice(0, 120);
   s.artist = String(x.artistName || s.artist || '').slice(0, 120);
+  // source : la fiche LRCLIB d'où viennent les paroles (lien https + mention « LRCLIB »)
+  if (x.id != null && /^\d+$/.test(String(x.id))) {
+    s.src = LR_API + 'get/' + x.id;
+    s.srcNote = 'LRCLIB';
+  }
   let st = null;
   if (x.syncedLyrics) {
     const P = lrPlan(s, x.syncedLyrics, x.lyricsfile);
@@ -803,7 +946,9 @@ function lrShift(dt) {
     for (const p of d.parts) {
       for (const l of p.lines || [])
         if (l.tm) l.tm = tmSan(l.tm.map(x => (x == null ? null : Math.max(0, x + dt)))) || undefined;
-      if (p.t != null && (!c || !c.ids || c.ids.includes(p.id))) p.t = Math.max(0, Math.floor(p.t + dt + 0.5));
+      // le début d'une partie garde sa valeur exacte (le temps affiché est tronqué à la seconde) : un décalage de ±0,5 s
+      // la suit donc toujours, même si l'affichage ne change qu'une fois sur deux
+      if (p.t != null && (!c || !c.ids || c.ids.includes(p.id))) p.t = tmR(Math.max(0, p.t + dt));
     }
     for (const p of d.parts) for (const l of p.lines || []) if (!l.tm) delete l.tm;
   });
@@ -835,8 +980,25 @@ Object.assign(A, {
   lrdiff: () => {
     const g = S.lr;
     if (!g || !g.plan) return;
-    lrView('Différences', 'Ta chanson et les paroles de LRCLIB, ligne par ligne', 'lrrep', lrDiffHTML(g.plan.diff));
+    lrView('Différences', 'Ta chanson et les paroles de LRCLIB, ligne par ligne', 'lrrep', lrDiffHTML(g.plan.diff, g.fix));
   },
+  lrfxmode: () => {
+    const g = S.lr;
+    if (!g || !g.plan) return;
+    g.fix = g.fix && g.fix.on ? { on: false, sel: new Set() } : { on: true, sel: new Set() };
+    lrView('Différences', 'Ta chanson et les paroles de LRCLIB, ligne par ligne', 'lrrep', lrDiffHTML(g.plan.diff, g.fix));
+  },
+  lrfxrow: b => {
+    const g = S.lr,
+      i = +b.dataset.i;
+    if (!g || !g.fix) return;
+    g.fix.sel.has(i) ? g.fix.sel.delete(i) : g.fix.sel.add(i);
+    lrFixSync();
+  },
+  lrfxall: () => lrFixPick(() => true),
+  lrfxwords: () => lrFixPick(r => r.k === 'chg'),
+  lrfxnone: () => lrFixPick(() => false),
+  lrfxgo: () => lrFixApply(),
   lrrep: () => (S.lr && S.lr.plan ? lrReport() : lrClose()),
   lrapply: () => lrApply(),
   lrcal: () => lrCalStart(null),
@@ -867,6 +1029,10 @@ Object.assign(A, {
   }
 });
 document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('lrdr') && e.target.dataset.a === 'lrfxrow') {
+    e.preventDefault();
+    return A.lrfxrow(e.target);
+  }
   if (e.key === 'Enter' && e.target && e.target.id === 'lrq') {
     e.preventDefault();
     lrGo();

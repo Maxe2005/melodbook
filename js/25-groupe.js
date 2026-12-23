@@ -584,7 +584,7 @@ A.annpickx = () => {
    retirer un membre. Tout s'écrit dans groups/{gid} ({ name, owner, m, emails, u }, specs § 3.3) ; les règles
    Firestore font foi, l'app n'affiche les boutons qu'à ceux qui y ont droit. Quitter, transférer la propriété et
    supprimer le groupe : js/36-vie-groupe.js (VG1, vgGroupCardsHTML). */
-const GP = { open: null, busy: false, songs: false, allMem: false, invR: 'e', own: '' };
+const GP = { open: null, busy: false, songs: false, inv: false, allMem: false, invR: 'e', own: '' };
 const GP_ROLES = [
   ['a', 'Administrateur'],
   ['e', 'Éditeur'],
@@ -639,7 +639,7 @@ function grpRefresh() {
   }
 }
 /* super admin : liste des comptes admis, dessinée par l'app (pas la liste native du navigateur, peu fiable au téléphone),
-   pour inviter sans retaper l'adresse. Visible dès qu'on touche le champ, filtrée par nom ou adresse.
+   pour inviter sans retaper l'adresse. Dans une fenêtre « Choisir un compte » (bouton de la page Inviter), filtrée par nom ou adresse.
    Lue une fois : « access » (ok == true : ni les comptes en attente, ni les refusés) complété par la fiche
    users/{uid} (nom, et adresse quand l'accès n'en porte pas). Les autres utilisateurs n'y touchent pas. */
 const GPADM = { l: null, busy: false, err: false };
@@ -677,8 +677,8 @@ function gpAdmLoad() {
 const gpAdmWho = x => `<span class="t1">${esc(x.nm || x.em.split('@')[0])}</span><span class="a1">${esc(x.em)}</span>`;
 function gpSugDraw() {
   const box = $('#gpsug'),
-    inp = $('#gpem');
-  if (!box || !inp || box.hidden) return;
+    inp = $('#gpq');
+  if (!box || !inp) return;
   const d = gpData(GP.open),
     q = inp.value.trim().toLowerCase();
   if (!GPADM.l) {
@@ -687,7 +687,7 @@ function gpSugDraw() {
   }
   const mem = new Set(gpMembers(d)),
     free = GPADM.l.filter(x => !mem.has(x.em)),
-    hit = free.filter(x => !q || x.em.includes(q) || x.nm.toLowerCase().includes(q)).slice(0, 8);
+    hit = free.filter(x => !q || x.em.includes(q) || x.nm.toLowerCase().includes(q)).slice(0, 50);
   box.innerHTML = hit.length
     ? hit.map(x => `<button type="button" class="gpsi" data-a="gpsug" data-em="${esc(x.em)}">${gpAdmWho(x)}</button>`).join('')
     : `<p class="sm" role="status">${
@@ -696,22 +696,7 @@ function gpSugDraw() {
           : 'Aucun compte admis ne correspond. Tu peux saisir l’adresse à la main.'
       }</p>`;
 }
-function gpSugShow() {
-  const box = $('#gpsug');
-  if (!box || !isSuperUser()) return;
-  box.hidden = false;
-  gpAdmLoad();
-  gpSugDraw();
-}
-document.addEventListener('focusin', e => e.target && e.target.id === 'gpem' && gpSugShow());
-document.addEventListener('input', e => e.target && e.target.id === 'gpem' && gpSugShow());
-document.addEventListener('click', e => {
-  const box = $('#gpsug');
-  if (box && !box.hidden && e.target.id !== 'gpem' && !e.target.closest('#gpsug')) box.hidden = true;
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('#gpsug')) $('#gpsug').hidden = true;
-});
+document.addEventListener('input', e => e.target && e.target.id === 'gpq' && gpSugDraw());
 /* page d'un groupe (dans #v-mset) */
 /* chansons du groupe (specs 5.25) : celles qu'il a créées ou modifiées (S.songs, espace = le groupe), sans le
    catalogue ni les renvois ; même recherche et mêmes filtres que l'onglet Recherche, ouverture normale */
@@ -817,6 +802,7 @@ function gpRender() {
     d = gpData(GP.open);
   if (!v || !d) return;
   if (GP.songs) return gpSongsRender(GP.open, d);
+  if (GP.inv) return gpInvRender(GP.open, d);
   const gid = GP.open,
     me = gpMe(),
     adm = clIsAdmin(gid),
@@ -843,6 +829,16 @@ function gpRender() {
   }</ul>
   ${vgGroupCardsHTML(gid, d)}`;
   gpNameSync();
+}
+/* page « Inviter dans le groupe » (5.60) : adresse, rôle, bouton ; le super admin a en plus « Choisir un compte » */
+function gpInvRender(gid, d) {
+  const old = ($('#gpem') || {}).value || ''; // une mise à jour de la page ne vide pas le champ
+  $('#v-mset').innerHTML = `<button class="btn back" data-a="grpinvback">${ic('back')}${esc(d.name || spName(gid))}</button>
+  <div class="gpinvp"><h1>Inviter dans le groupe</h1><p class="sm">La personne verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p>
+  <label class="gplab" for="gpem">Adresse e-mail</label><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" style="width:100%">${isSuperUser() ? `<button class="btn" style="margin-top:8px" data-a="gppick">${ic('user')}Choisir un compte</button>` : ''}
+  <p class="gplab">Rôle</p><div class="gpros">${gpRoleBtns(GP.invR, 'gpinvr')}</div>
+  <button class="big acc" style="width:100%;margin-top:12px" data-a="grpinv"${GP.busy ? ' disabled' : ''}>${ic('plus')}Inviter</button></div>`;
+  if (old && $('#gpem')) $('#gpem').value = old;
 }
 /* fenêtres de la page : choix d'un rôle (même présentation partout) */
 const gpRoleBtns = (sel, act, em) =>
@@ -905,6 +901,7 @@ Object.assign(A, {
   grpopen: b => {
     if (!gpData(b.dataset.id)) return;
     GP.open = b.dataset.id;
+    GP.inv = false;
     GP.songs = false;
     GP.allMem = false;
     gpRender();
@@ -939,6 +936,7 @@ Object.assign(A, {
   },
   grpback: () => {
     GP.open = null;
+    GP.inv = false;
     GP.songs = false;
     rMore();
     scrollTo(0, 0);
@@ -1031,26 +1029,44 @@ Object.assign(A, {
       toast('Rôle de ' + gpName(gpData(gid0) || {}, em) + ' : ' + gpRoleName(ro).toLowerCase());
     });
   },
+  // « Inviter » est une page (5.60) : le clavier ne cache plus le champ ; entrée de l'historique, le retour ramène au groupe
   grpinvopen: () => {
     if (!GP.open || !clIsAdmin(GP.open)) return;
     GP.invR = 'e';
-    modal(
-      `<h2>Inviter dans le groupe</h2><p class="sm">La personne verra le groupe à sa prochaine connexion, sans rien avoir à accepter.</p><label class="gplab" for="gpem">Adresse e-mail</label><input type="email" id="gpem" maxlength="120" placeholder="adresse@exemple.fr" autocomplete="off" style="width:100%">${isSuperUser() ? '<div id="gpsug" class="gpsug" hidden></div>' : ''}<p class="gplab">Rôle</p><div class="gpros">${gpRoleBtns(GP.invR, 'gpinvr')}</div><button class="big acc" style="width:100%;margin-top:8px" data-a="grpinv">${ic('plus')}Inviter</button>`
-    );
-    setTimeout(() => $('#gpem') && $('#gpem').focus(), 50);
+    GP.inv = true;
+    history.pushState({ v: 'mset', gi: 1 }, '');
+    gpRender();
+    scrollTo(0, 0);
+  },
+  grpinvback: () => {
+    if (history.state && history.state.gi) return history.back();
+    GP.inv = false;
+    gpRender();
+    scrollTo(0, 0);
   },
   gpinvr: b => {
     GP.invR = b.dataset.r;
-    for (const x of document.querySelectorAll('#modal .gpro')) {
+    for (const x of document.querySelectorAll('.gpinvp .gpro')) {
       x.classList.toggle('on', x === b);
       x.setAttribute('aria-pressed', x === b);
     }
   },
+  // super admin : fenêtre de choix d'un compte admis, avec filtre (la liste n'est plus collée au champ)
+  gppick: () => {
+    if (!isSuperUser()) return;
+    modal(
+      `<h2>Choisir un compte</h2><input type="search" id="gpq" placeholder="Filtrer par nom ou adresse" autocomplete="off" aria-label="Filtrer les comptes" style="width:100%;margin:8px 0"><div id="gpsug" class="gpsug"></div><div class="g2" style="margin-top:8px"><button class="big" data-a="mclose">Annuler</button></div>`
+    );
+    gpAdmLoad();
+    gpSugDraw();
+    setTimeout(() => $('#gpq') && $('#gpq').focus(), 50);
+  },
   gpsug: b => {
     const i = $('#gpem');
+    closeModal();
     if (i) i.value = b.dataset.em || '';
-    if ($('#gpsug')) $('#gpsug').hidden = true;
-    if ($('#modal .gpro.on')) $('#modal .gpro.on').focus();
+    const r = $('.gpinvp .gpro.on');
+    if (r) r.focus();
   },
   grpinv: () => {
     const gid = GP.open,
@@ -1058,13 +1074,19 @@ Object.assign(A, {
       ro = ['a', 'e', 'r'].includes(GP.invR) ? GP.invR : 'e';
     if (!gid) return;
     if (!em) return toast('Saisis une adresse e-mail valide');
-    closeModal();
     gpEdit(gid, m => {
       if (m[em]) return em + ' fait déjà partie du groupe';
       if (Object.keys(m).length >= 200) return 'Un groupe est limité à 200 membres';
       m[em] = ro;
     }).then(ok => {
       if (!ok) return;
+      if (GP.inv) {
+        if (history.state && history.state.gi) history.back();
+        else {
+          GP.inv = false;
+          gpRender();
+        }
+      }
       toast(em + ' invité·e comme ' + gpRoleName(ro).toLowerCase());
     });
   },
