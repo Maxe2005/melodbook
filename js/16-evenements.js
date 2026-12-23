@@ -53,6 +53,11 @@ document.addEventListener('click', e => {
     yts.href = u;
     return;
   }
+  if (e.target.closest('[data-bac]')) {
+    e.preventDefault();
+    bacOpen();
+    return;
+  }
   if (e.target.closest('[data-ugapp]')) {
     e.preventDefault();
     ugAppOpen();

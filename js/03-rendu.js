@@ -555,6 +555,23 @@ function ugLinks(q) {
     : web;
   return { web, app };
 }
+/* Chordie : la recherche s'ouvre directement. La Boîte à chansons n'a pas d'adresse de recherche (formulaire envoyé par
+   POST) : on copie la recherche et on ouvre le site, à coller dans son champ. */
+const chordieLink = q => (q ? 'https://www.chordie.com/search/?query=' + encodeURIComponent(q) : 'https://www.chordie.com/');
+const BAC_URL = 'https://www.boiteachansons.net/';
+function bacOpen() {
+  const q = (S.q || '').trim(),
+    go = () => window.open(BAC_URL, '_blank', 'noopener');
+  if (q && navigator.clipboard)
+    navigator.clipboard.writeText(q).then(
+      () => {
+        toast('« ' + q + ' » copié : colle-le dans la recherche du site');
+        go();
+      },
+      go
+    );
+  else go();
+}
 function downloadFile(name, text, type = 'text/plain') {
   const b = new Blob([text], { type }),
     u = URL.createObjectURL(b),

@@ -126,6 +126,23 @@ const SZ = { telephone: { ...devices['Pixel 7'] }, ordinateur: { viewport: { wid
       r = await parse(LYR);
       ok(!r.t && !r.a, 'paroles seules : pas de titre pris dans la première strophe');
     }
+    // recherche : carte et menu ⋯ avec Chordie (recherche directe) et La Boîte à chansons (recherche copiée, site ouvert)
+    await page.evaluate(() => {
+      S.q = 'Le Phare';
+      window.__op = [];
+      window.open = u => window.__op.push(u);
+      try {
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => ((window.__clip = t), Promise.resolve()) }, configurable: true });
+      } catch (e) {}
+    });
+    const card = await page.evaluate(() => ugCardHTML(S.q));
+    ok(/chordie\.com\/search\/\?query=Le%20Phare/.test(card) && /data-bac/.test(card), nom + ' : la carte propose Chordie (recherche directe) et La Boîte à chansons');
+    await page.evaluate(() => { A.shchordie(); });
+    await page.evaluate(() => { bacOpen(); });
+    await page.waitForTimeout(200);
+    const o = await page.evaluate(() => ({ op: window.__op, clip: window.__clip }));
+    ok(o.op[0] === 'https://www.chordie.com/search/?query=Le%20Phare', nom + ' : Chordie s\'ouvre sur la recherche (' + o.op[0] + ')');
+    ok(o.op[1] === 'https://www.boiteachansons.net/' && o.clip === 'Le Phare', nom + ' : La Boîte à chansons copie la recherche et ouvre le site');
     // guide : les trois pages sont des sous-pages de Premiers pas, hors de la liste, atteintes par des liens
     await page.evaluate(() => aideGo('premiers-pas'));
     await page.waitForTimeout(300);

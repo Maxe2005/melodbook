@@ -632,6 +632,8 @@ Object.assign(A, {
       t.push(tile('shug', 'ext', 'Chercher sur Ultimate Guitar dans l’app'));
       t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar sur le site'));
     } else t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar'));
+    t.push(tile('shchordie', 'search', 'Chercher sur Chordie'));
+    t.push(tile('shbac', 'ext', 'Chercher sur La Boîte à chansons (copie la recherche)'));
     t.push(tile('pastopen', 'eye', 'Pastilles de la recherche'));
     modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);
   },
@@ -643,6 +645,14 @@ Object.assign(A, {
   shugweb: () => {
     closeModal();
     window.open(ugLinks(S.q.trim()).web, '_blank', 'noopener');
+  },
+  shchordie: () => {
+    closeModal();
+    window.open(chordieLink(S.q.trim()), '_blank', 'noopener');
+  },
+  shbac: () => {
+    closeModal();
+    bacOpen();
   },
   /* bouton + de l'onglet Recherche : Importer | Créer de zéro, et les favoris UG */
   addmenu: () =>
