@@ -169,6 +169,7 @@ window.addEventListener('popstate', e => {
       GP.songs = true;
       S.moreSec = 'compte';
     } else if (GP.songs) GP.songs = false;
+    if (!e.state.gi) GP.inv = false;
   }
   // sous-page (Pastilles, Polices, Couleurs) ouverte depuis Apparence : le retour revient à Apparence
   if (

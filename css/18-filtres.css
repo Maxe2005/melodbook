@@ -555,6 +555,10 @@ html[data-lay='phone'] body.sb.sbkb nav.tabs {
 html[data-lay='phone'] #modal {
   padding-bottom: calc(10px + var(--kb, 0px));
 }
+/* clavier ouvert : la fenêtre se borne à la zone visible et défile, pour que le champ touché reste lisible (5.60) */
+html[data-lay='phone'] #modal .card {
+  max-height: min(86vh, calc(var(--vvh, 100vh) - 20px));
+}
 .spmode:empty {
   display: none;
 }

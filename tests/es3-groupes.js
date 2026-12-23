@@ -191,14 +191,14 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   // inviter (fenêtre « + Inviter », rôle choisi par un bouton surligné ; GP2)
   await tel.click('[data-a="grpinvopen"]');
   await tel.fill('#gpem', 'ed@test.fr');
-  ok(await tel.evaluate(() => document.querySelector('#modal .gpro.on').dataset.r === 'e'), 'Inviter : Éditeur choisi d’office');
+  ok(await tel.evaluate(() => document.querySelector('.gpro.on').dataset.r === 'e'), 'Inviter : Éditeur choisi d’office');
   await tel.click('[data-a="grpinv"]');
   ok(await waitFor(tel, () => document.body.textContent.includes('ed@test.fr')), 'invité affiché');
   ok(((await raw('groups/' + fam)) || {}).m['ed@test.fr'] === 'e', 'invitation écrite avec le rôle Éditeur');
   await waitFor(tel, () => document.querySelector('#modal').hidden);
   await tel.click('[data-a="grpinvopen"]');
   await tel.fill('#gpem', 'rd@test.fr');
-  await tel.click('#modal .gpro[data-r="r"]');
+  await tel.click('.gpro[data-r="r"]');
   await tel.click('[data-a="grpinv"]');
   await waitFor(tel, () => document.body.textContent.includes('rd@test.fr'));
   ok(((await raw('groups/' + fam)) || {}).m['rd@test.fr'] === 'r', 'invitation écrite avec le rôle Lecteur');
@@ -206,15 +206,14 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   await tel.fill('#gpem', 'pas une adresse');
   await tel.click('[data-a="grpinv"]');
   ok((await tel.textContent('#toast')).includes('adresse e-mail valide'), 'adresse invalide refusée');
-  await tel.click('[data-a="mclose"]').catch(() => tel.evaluate(() => closeModal()));
-  await tel.evaluate(() => closeModal());
+  await tel.click('[data-a="grpinvback"]');
   await shot(tel, 'telephone-page-groupe.png');
 
   // changer un rôle : toucher la ligne du membre, puis le rôle
   await tel.click('.gpmr[data-em="rd@test.fr"]');
-  ok(await tel.evaluate(() => document.querySelector('#modal .gpro.on').dataset.r === 'r'), 'fenêtre du membre : rôle actuel surligné');
+  ok(await tel.evaluate(() => document.querySelector('.gpro.on').dataset.r === 'r'), 'fenêtre du membre : rôle actuel surligné');
   await shot(tel, 'telephone-membre.png');
-  await tel.click('#modal .gpro[data-r="a"]');
+  await tel.click('.gpro[data-r="a"]');
   ok(await waitFor(tel, () => [...document.querySelectorAll('.gpmr')].some(x => x.textContent.includes('rd@test.fr') && x.querySelector('.gprl').textContent === 'Administrateur')), 'rôle changé dans la page');
   ok(((await raw('groups/' + fam)) || {}).m['rd@test.fr'] === 'a', 'rôle écrit en ligne');
 
