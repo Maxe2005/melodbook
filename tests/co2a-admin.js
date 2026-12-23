@@ -245,8 +245,8 @@ const goMore = async (page, k) => {
   // ---------- onglets ----------
   const tabs = await MX.evaluate(() => [...document.querySelectorAll('#nav button')].map(x => x.textContent.trim().replace(/\s+/g, ' ')));
   ok(
-    tabs.length === 4 && tabs[0].startsWith('Utilisateurs') && tabs[1] === 'Catalogue' && tabs[2] === 'Groupes' && tabs[3] === 'Journal',
-    'quatre sections : ' + tabs.join(' | ')
+    tabs.length === 5 && tabs[0].startsWith('Utilisateurs') && tabs[1] === 'Catalogue' && tabs[2] === 'Groupes' && tabs[3] === 'Journal' && tabs[4] === 'Normal',
+    'cinq onglets (dont Normal, 5.67) : ' + tabs.join(' | ')
   );
   ok(await MX.evaluate(() => /Nina/.test($('#v-adm').textContent)), 'Utilisateurs : la demande de Nina est là (existant)');
   await MX.click('#nav [data-k=cat]');
