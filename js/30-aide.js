@@ -77,15 +77,19 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
     id: 'premiers-pas',
     titre: 'Premiers pas',
     mots: 'ajouter importer coller lien ug app ug ultimate guitar créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
-    corps: `## Ajouter une chanson depuis Ultimate Guitar
-1. Sur Ultimate Guitar (le site ou l’app), ouvre la version qui te plaît.
-2. Copie tout le texte de la grille.
-3. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**. Pour un fichier .txt ou .cho reçu d’un ami, touche **Ouvrir un fichier**.
-4. Vérifie l’aperçu (parties, accords, titre), puis touche **Enregistrer la chanson**.
+    corps: `## Ajouter une chanson copiée sur un autre site
+1. Sur le site (ou l’app) de ton choix, ouvre la version qui te plaît et **copie tout le texte** de la grille, accords compris.
+2. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**. Pour un fichier .txt ou .cho reçu d’un ami, touche **Ouvrir un fichier**.
+3. Vérifie l’aperçu (titre, artiste, parties, accords), corrige ce qui cloche dans l’éditeur, puis touche **Enregistrer la chanson**.
+
+Le détail, site par site :
+- [Ultimate Guitar](#aide/import-ug), sur le site ou dans l’app.
+- [La Boîte à chansons](#aide/import-bac), pour la chanson française.
+- [Chordie](#aide/import-chordie), surtout pour l’anglais.
 
 Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
-> Les versions « Official » et « Pro » d’Ultimate Guitar ne se copient pas en texte : choisis une version « Chords ».
+> Mélod’Book ne va jamais lire ces sites à ta place : tu copies, il range. Les grilles et les paroles restent la propriété de leurs auteurs : garde-les pour ton usage.
 
 [[Ajouter une chanson|goimp]]
 
@@ -110,6 +114,85 @@ Plus › Bibliothèque › **Importer mes favoris Ultimate Guitar** (ou le menu 
 
 ## Recevoir une chanson d’un ami
 Un ami t’envoie une chanson avec menu ⋯ › **Envoyer** (un fichier .cho). Ouvre-la avec le bouton **+** › Importer › **Ouvrir un fichier**, ou colle son texte.`
+  },
+  {
+    id: 'import-ug',
+    parent: 'premiers-pas',
+    titre: 'Importer depuis Ultimate Guitar',
+    mots: 'ultimate guitar ug importer copier coller site web app android crayon mode texte official pro chords version lien my tabs favoris',
+    corps: `[← Premiers pas](#aide/premiers-pas)
+
+## Sur le site (navigateur)
+1. Sur ultimate-guitar.com, cherche la chanson. Le bouton **Chercher sur Ultimate Guitar** de la recherche de Mélod’Book ouvre déjà la recherche avec ce que tu as tapé.
+2. Choisis la version qui te plaît, de type **Chords**.
+3. Sélectionne le texte de la grille, de la première ligne à la dernière, puis copie-le.
+4. Retourne dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
+
+> Les versions « Official » et « Pro » ne se copient pas en texte : prends une version « Chords ».
+
+## Dans l’app Ultimate Guitar (téléphone)
+1. Sur Android, dans la recherche de Mélod’Book, la carte **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche.
+2. Dans l’app, colle le texte dans la barre de recherche.
+3. Trouve la chanson et choisis la version qui te plaît.
+4. Une fois sur la chanson, touche l’icône **crayon** en haut à droite.
+5. La chanson s’ouvre en mode texte : **tout sélectionner**, puis **copier**.
+6. Reviens dans Mélod’Book, colle le contenu dans l’import, puis ajuste-le dans l’éditeur.
+
+## Le lien et les favoris
+Colle aussi le lien de la page : le titre et l’artiste sont déduits du lien. Tous tes favoris d’un coup : [Premiers pas](#aide/premiers-pas), « Importer tes favoris Ultimate Guitar ».`
+  },
+  {
+    id: 'import-bac',
+    parent: 'premiers-pas',
+    titre: 'Importer depuis La Boîte à chansons',
+    mots: 'boîte à chansons boite a chansons bac boiteachansons importer copier coller txt version texte imprimable chanson française capo intro couplet refrain',
+    corps: `[← Premiers pas](#aide/premiers-pas)
+
+La Boîte à chansons (boiteachansons.net) a surtout des chansons françaises, avec les accords écrits **au-dessus** des paroles.
+
+## Copier la chanson
+1. Sur le site, ouvre la page de la chanson.
+2. Dans la barre d’outils de la chanson, touche l’icône **Version TXT** : le site ouvre le texte de la chanson dans une nouvelle fenêtre, accords compris.
+3. Sélectionne tout ce texte et copie-le.
+4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
+
+## Ce que Mélod’Book comprend
+- Le **titre** et l’**artiste**, sur une ligne (« Titre - Artiste ») ou sur deux lignes.
+- Les noms de parties (« Couplet 1 : », « Refrain : », « Pont : »), en ignorant les majuscules.
+- Une ligne qui commence par un nom de partie et qui contient des accords, comme « Intro : Am F C G » : elle devient une partie **Intro**.
+- Le **capo**, et les répétitions écrites « (bis) » ou « x2 » en fin de ligne, qui deviennent une répétition ×2.
+
+## À vérifier après coller
+- Copie bien la **Version TXT** : sur la page normale, le site dessine les accords au-dessus des paroles sans les écrire dans le texte, et un simple copier-coller risque de ne garder que les paroles.
+- Si une ligne d’accords est décalée par rapport aux paroles, l’aperçu le montre : déplace l’accord dans l’éditeur.
+- Les accords doivent être écrits en lettres (Am, F, G7…). Si une grille les écrit en notes (Do, Ré, Mi…), l’app ne les reconnaît pas comme accords : choisis une autre version du site.
+
+> Les paroles sont protégées par le droit d’auteur : garde la chanson pour ton usage personnel et ne la publie pas au catalogue sans avoir vérifié les droits.`
+  },
+  {
+    id: 'import-chordie',
+    parent: 'premiers-pas',
+    titre: 'Importer depuis Chordie',
+    mots: 'chordie importer copier coller chopro chordpro anglais accords crochets verse chorus',
+    corps: `[← Premiers pas](#aide/premiers-pas)
+
+Chordie (chordie.com) a surtout des chansons en anglais.
+
+## Copier la chanson
+1. Sur le site, ouvre la page de la chanson.
+2. Dans le menu **View** (vue), choisis **ChordPro source** : le texte s’affiche avec les accords écrits dans les paroles, comme « [Am]paroles », ce qui ne les décale jamais au collage.
+3. Touche **Copy source** (ou sélectionne tout le texte et copie-le).
+4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
+
+## Ce que Mélod’Book comprend
+- Le format **ChordPro** : « {title: …} », « {artist: …} », « {capo: 2} », les parties « {soc} … {eoc} », et les commentaires « {c: Verse 1} » ou « {comment: Chorus} » qui deviennent des parties.
+- Les noms de parties « Verse 1 », « Chorus », « Bridge », « Intro » seuls sur leur ligne.
+- Les lignes de texte écrites en « {comment: …} », gardées comme remarques, et les lignes d’accords seuls (« [C#m]____ [G]____ »).
+- Le **titre** et l’**artiste** écrits sur deux lignes au début.
+
+> Les notes de l’auteur en tête de fichier (« PLEASE NOTE… ») sont gardées comme remarques : supprime-les dans l’éditeur si elles te gênent.
+
+> La qualité des grilles varie d’une chanson à l’autre : regarde l’aperçu avant d’enregistrer. Les paroles sont protégées par le droit d’auteur : garde la chanson pour ton usage.`
   },
   {
     id: 'lire',
@@ -843,7 +926,7 @@ const aideSub = p => {
   return l.length > 96 ? l.slice(0, 95).replace(/\s+\S*$/, '') + '…' : l;
 };
 function aideListHTML() {
-  return `<ol class="aidlist">${aideList().map(
+  return `<ol class="aidlist">${aideList().filter(p => !p.parent).map(
     (p, i) =>
       `<li><button class="prow" data-a="aidego" data-p="${esc(p.id)}"><span class="aidn">${i + 1}</span><span class="pt"><b>${esc(p.titre)}</b><small>${esc(aideSub(p))}</small></span>${ic('right')}</button></li>`
   ).join('')}</ol>`;

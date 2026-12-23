@@ -34,6 +34,8 @@ const REP_END =
   /^(.*\S)\s+\(\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])\s*\)$|^(.*\S)\s+(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])$/i;
 const REP_ALONE = /^\s*\(?\s*(?:[x×]\s?(\d{1,2})|(\d{1,2})\s?[x×])\s*\)?\s*$/i;
 function splitRep(t) {
+  const bis = String(t).match(/^(.*\S)\s+\(\s*bis\s*\)\s*$/i); // « (bis) » : La Boîte à chansons
+  if (bis) return { t: bis[1], n: 2 };
   const m = String(t).match(REP_END);
   if (!m) return { t, n: 0 };
   return { t: m[1] || m[4], n: +(m[2] || m[3] || m[5] || m[6]) };
@@ -45,11 +47,14 @@ const repAlone = t => {
 /* En-tête de partie « [Nom] (précisions) » : nom, type, répétition, changement de tonalité, remarque */
 const PLAIN_HEAD =
   /^(?:(?:pre|post)[- ]?(?:chorus|refrain)|(?:final|last|end)\s+(?:chorus|refrain)|verse|couplet|chorus|refrain|intro(?:duction)?|bridge|pont|solo|instrumental|interlude|outro|ending|coda|riff|break)(?:\s*\d{1,2})?(?:\s*[-–]\s*[\wà-ÿ' ]{1,20})?\s*:\s*$/i;
+/* Nom de partie seul sur sa ligne, sans « : » (Chordie : « Verse 1 », « Chorus ») */
+const BARE_HEAD =
+  /^(?:verse|couplet|chorus|refrain|bridge|pont|intro(?:duction)?|outro|solo|(?:pre|pr[ée])[- ]?(?:chorus|refrain))(?:\s*\d{1,2})?$/i;
 /* Ligne de définition d'accord de type UG : « Dm:  xx0231 » */
 const CHORD_DEF = /^[A-G][#b♯♭]?[\w#+\/()-]{0,8}:\s+[xX\d]{6}(?:\s.*)?$/;
 function secHead(tr) {
   tr = String(tr).trim();
-  if (PLAIN_HEAD.test(tr)) tr = '[' + tr.replace(/\s*:\s*$/, '') + ']';
+  if (PLAIN_HEAD.test(tr) || BARE_HEAD.test(tr)) tr = '[' + tr.replace(/\s*:\s*$/, '') + ']';
   const m = tr.match(/^\[([^\]\[]{1,40})\]\s*(.*)$/);
   if (!m) return null;
   const nm = m[1].trim();
@@ -309,6 +314,20 @@ function ugUnwrap(L, links) {
 }
 
 /* Import « texte brut » : accords au-dessus des paroles (format UG) */
+/* Titre puis artiste sur deux lignes, avant une première partie (« Titre / Artiste / ligne vide / Couplet 1 »), comme sur
+   La Boîte à chansons ou Chordie. Sinon null : une strophe de paroles seule n'est jamais prise pour un titre. */
+function twoLineHead(L) {
+  while (L.length && !L[0].trim()) L = L.slice(1);
+  if (L.length < 4) return null;
+  const plain = x => {
+    const t = x.trim();
+    return t && t.length <= 60 && !isChordLine(x) && !isGrid(x) && !isTab(x) && !secHead(t) && !/[\[.!?;{]|^[#>%~]/.test(t);
+  };
+  if (!plain(L[0]) || !plain(L[1]) || L[2].trim()) return null;
+  const nx = L[3].trim();
+  if (!(secHead(nx) || /^##\s/.test(nx) || (isChordLine(L[3]) && !isGrid(L[3])) || /^\[[A-G][^\]\s]{0,9}\]/.test(nx))) return null;
+  return { title: L[0].trim(), artist: L[1].trim(), rest: L.slice(2) };
+}
 function fromPlain(raw, ugLinks) {
   let t = String(raw || '')
     .replace(/\r/g, '')
@@ -340,6 +359,19 @@ function fromPlain(raw, ugLinks) {
       meta.title = m[1];
       meta.artist = m[2];
       L.shift();
+    }
+  }
+  /* La Boîte à chansons : « Intro : Am F C G » → l'en-tête, puis la ligne d'accords */
+  L = L.flatMap(l => {
+    const m = l.trim().match(/^([^:\[\]]{2,30}?)\s*:\s+(\S.*)$/);
+    return m && PLAIN_HEAD.test(m[1].trim() + ' :') && isChordLine(m[2]) ? [m[1].trim() + ' :', m[2]] : [l];
+  });
+  if (!meta.title) {
+    const h2 = twoLineHead(L);
+    if (h2) {
+      meta.title = h2.title;
+      meta.artist = h2.artist;
+      L = h2.rest;
     }
   }
   L = ugUnwrap(L, ugLinks);
@@ -486,10 +518,19 @@ function fromChordPro(raw) {
     }
     return cur;
   };
-  for (const l0 of String(raw || '')
+  let CL = String(raw || '')
     .replace(/\r/g, '')
     .replace(/\t/g, '    ')
-    .split('\n')) {
+    .split('\n');
+  {
+    const h2 = twoLineHead(CL);
+    if (h2) {
+      meta.title = h2.title;
+      meta.artist = h2.artist;
+      CL = h2.rest;
+    }
+  }
+  for (const l0 of CL) {
     const l = l0.replace(/\s+$/, ''),
       tr = l.trim();
     let m;
@@ -543,7 +584,22 @@ function fromChordPro(raw) {
         const n = noteIn(v);
         if (n) ens().n0 = n;
       } else if (k === 'c' || k === 'comment' || k === 'ci') {
-        ens().lines.push((last = newLine(v, [], 'cmt')));
+        /* Chordie / ChordPro : « {c: Verse 1} » ou « {comment: Chorus} » nomme une partie (ne reste pas une ligne de texte) */
+        const h = v.length < 40 && /[a-zà-ÿ]{3}/i.test(v) && !/\[/.test(v) ? secHead('[' + v.replace(/\s*:\s*$/, '') + ']') : null;
+        if (h && h.type !== 'autre') {
+          if (!cur || cur.lines.length) {
+            cur = headPart(h);
+            parts.push(cur);
+          } else {
+            const hp = headPart(h);
+            Object.assign(cur, { name: hp.name, type: hp.type });
+            if (hp.rep) cur.rep = hp.rep;
+          }
+          if (pmod && !cur.mod) {
+            cur.mod = pmod;
+            pmod = '';
+          }
+        } else ens().lines.push((last = newLine(v, [], 'cmt')));
       } else if (k === 'sot' || k === 'start_of_tab') {
         inTab = true;
       } else if (k === 'start_of_repeat' || k === 'sor') {
@@ -690,7 +746,8 @@ function fromChordPro(raw) {
       i = re.lastIndex;
     }
     text += L2.slice(i);
-    if (ch.length && !text.trim()) {
+    if (ch.length && !text.replace(/[_\s]/g, '')) {
+      // accords seuls (Chordie : « [C#m]____  [G]____ »)
       let t2 = '';
       ch = ch.map(c => {
         const p = t2.length;
