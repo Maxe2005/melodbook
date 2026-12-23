@@ -45,7 +45,7 @@ const WEB = /ultimate-guitar\.com\/search\.php\?.*value=Brassens/;
     if (nom === 'android') {
       await boot();
       const t = await tiles();
-      ok(t.some(x => /dans l’app/.test(x)) && t.some(x => /sur le site/.test(x)), `${nom} : deux entrées UG dans le menu (${t.join(' | ')})`);
+      ok(t.some(x => /sur l’app/.test(x)) && t.some(x => /sur le site/.test(x)), `${nom} : deux entrées UG dans le menu (${t.join(' | ')})`);
       await press('#modal [data-a=shug]');
       await page.waitForTimeout(800);
       const r = await page.evaluate(() => ({ nav: window.__nav, modal: document.querySelector('#modal').hidden }));

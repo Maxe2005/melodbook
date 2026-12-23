@@ -1503,5 +1503,5 @@ html:not([data-lay='phone']) .anclose {
   background: color-mix(in srgb, #2e9d5b 32%, transparent);
 }
 .tile mark.hweb {
-  background: color-mix(in srgb, #d98a1c 32%, transparent);
+  background: color-mix(in srgb, #3b82d6 32%, transparent);
 }
