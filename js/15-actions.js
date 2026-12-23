@@ -1911,11 +1911,14 @@ const A = {
     }
     const pi = +b.dataset.pi,
       p = E.draft.parts[pi],
-      t = Math.floor(curT());
+      t = Math.floor(curT()),
+      old = p.t;
+    if (E.mode === 'timing') E.tmSh = null;
     mut(() => {
       p.t = t;
     });
     toast(p.name + ' : ' + fmtT(t));
+    if (E.mode === 'timing' && old != null && old !== t) tmShiftOffer({ pi, part: true, d: t - old });
   },
   vseek: b => {
     const p = E.draft.parts[+b.dataset.pi];

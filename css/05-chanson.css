@@ -762,3 +762,9 @@ body.an .hint {
   text-decoration: underline 2px var(--acc);
   text-underline-offset: 3px;
 }
+/* appui long sur une ligne minutée (js/41-paroles-synchro.js) : pas de sélection ni de menu sous le doigt */
+body.lslp #songc .sb {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

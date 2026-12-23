@@ -306,6 +306,7 @@ Le soleil @0:31.20      → début de la ligne dans la vidéo
   if (E.mode === 'timing') {
     // mode Minutage (js/41-paroles-synchro.js)
     $('#ebody').innerHTML = E.lrp ? lrPageHTML() : tmBodyHTML(d);
+    tmMark();
     edFlow();
     ltMark();
     return;
@@ -1094,9 +1095,8 @@ function setMode(m) {
   }
   // le lecteur de minutage vit dans le mode Minutage : il s'ouvre en y entrant et se ferme en le quittant
   if (E.mode === 'timing' && m !== 'timing') {
-    E.lrp = null;
+    E.lrp = E.tmSh = E.tmSc = null;
     E.lrCal = E.lt = null;
-    if (E.vt && E.vtAuto) closeTimer(true);
   }
   E.mode = m;
   E.pk = null;
@@ -1125,10 +1125,8 @@ function setMode(m) {
     }
     edRestore(a);
   }
-  if (m === 'timing' && !E.vt && ytId(E.draft.yt)) {
-    E.vtAuto = true;
-    openTimer();
-  } else if (E.vt) vtLabel();
+  // la vidéo ne s'ouvre plus toute seule en mode Minutage : « Ouvrir la vidéo » (outils, bandeau du mode)
+  if (E.vt) vtLabel();
 }
 /* ---------- cible d'enregistrement (specs 5.0, § 6.1 ; AD1) ----------
    La cible est l'espace du contexte : la liste ouverte, sinon le sélecteur d'espace, sinon Perso (« Tout »,

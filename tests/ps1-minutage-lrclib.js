@@ -181,6 +181,24 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     const m2 = await page.evaluate(() => ({ big: $('#ebody .lrbig').textContent, over: !!$('#lrover'), miss: $('#ebody .lrmiss')?.textContent || '' }));
     ok(/9 lignes sur 10/.test(m2.big) && m2.over && /1 ligne sans minutage/.test(m2.miss), `${nom} : résultat (${m2.big.trim()})`);
     await page.screenshot({ path: `${CAP}/${nom}-resultat.png` });
+    // différentiel (5.57) : comme entre deux versions
+    await page.click('#ebody [data-a=lrdiff]');
+    await page.waitForSelector('#ebody .lrdiff');
+    const df = await page.evaluate(() => ({
+      song: $$('#ebody .lrdr.song').map(x => x.textContent),
+      lrc: $$('#ebody .lrdr.lrc').map(x => x.textContent),
+      chg: $$('#ebody .lrdr.chg').length,
+      eq: $$('#ebody .lrdr.eq').length,
+      ins: $$('#ebody .lrdr.chg ins').length + $$('#ebody .lrdr.chg s').length,
+      end: $$('#ebody .lrdp').some(x => /Après ta dernière ligne/.test(x.textContent))
+    }));
+    ok(df.song.length === 1 && /n'existe pas chez LRCLIB/.test(df.song[0]), `${nom} : différences : ligne absente de LRCLIB (${df.song.length})`);
+    ok(df.lrc.length >= 3 && df.end, `${nom} : différences : lignes de LRCLIB absentes de la chanson, refrain final (${df.lrc.length})`);
+    ok(df.chg >= 2 && df.ins >= 1 && df.eq >= 5, `${nom} : différences : lignes rapprochées avec mots marqués (${df.chg} / ${df.eq} identiques)`);
+    if (nom === 'telephone') await page.screenshot({ path: `${CAP}/${nom}-differences.png`, fullPage: true });
+    if (nom === 'telephone') await page.goBack();
+    else await page.click('#ebody .lrph [data-a=lrrep]');
+    await page.waitForSelector('#ebody .lrbig');
     await page.click('[data-a=lrapply]');
     await page.waitForTimeout(400);
     const e1 = await page.evaluate(() => ({

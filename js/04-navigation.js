@@ -144,7 +144,8 @@ window.addEventListener('popstate', e => {
   }
   // page « Importer le minutage » du mode Minutage : le retour revient au minutage (js/41-paroles-synchro.js)
   if (S.view === 'edit' && E && E.lrp) {
-    if (S.lr && S.lr.pick && /Minutage trouvé/.test(E.lrp.title)) lrModal();
+    if (S.lr && S.lr.plan && E.lrp.title === 'Différences') lrReport();
+    else if (S.lr && S.lr.pick && /Minutage trouvé/.test(E.lrp.title)) lrModal();
     else lrClose();
     history.pushState({ v: S.view }, '');
     return;

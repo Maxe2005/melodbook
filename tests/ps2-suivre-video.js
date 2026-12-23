@@ -122,6 +122,12 @@ const fakeYT = () => {
     await page.mouse.move(box.x, box.y);
     await page.mouse.down();
     await page.waitForTimeout(650);
+    const sel = await page.evaluate(() => ({
+      us: getComputedStyle(document.querySelector('#songc .sb .ln[data-pi="1"][data-li="1"]')).userSelect,
+      ok: document.querySelector('#songc .sb .ln').dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true })),
+      txt: String(getSelection())
+    }));
+    ok(sel.us === 'none' && !sel.ok && !sel.txt, `${nom} : appui long : le texte sous le doigt n’est pas sélectionné (${sel.us})`);
     await page.mouse.up();
     await page.waitForTimeout(200);
     const lp = await page.evaluate(() => ({ t: window.__t, tools: !!S.tools }));
