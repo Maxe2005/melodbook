@@ -434,6 +434,86 @@ function listAddOrCopy(l, s, done) {
   return true;
 }
 
+/* ---------- déplacer une liste vers un autre espace (5.59) ----------
+   Menu ⋯ de la liste › « Déplacer vers un autre espace… » : Perso → groupe, groupe → Perso, groupe → groupe.
+   Il faut écrire dans l'espace de départ (la liste y est retirée) et dans celui d'arrivée. La liste renaît sous un
+   nouvel identifiant dans l'espace d'arrivée (même nom, même ordre, langues retenues), l'ancienne est supprimée : sa
+   pierre tombale ne peut pas effacer la nouvelle chez les autres membres. Comme pour l'ajout d'une chanson à une liste
+   de groupe (listAddOrCopy), les chansons absentes du groupe d'arrivée y sont copiées ; vers Perso, rien n'est copié
+   (une liste perso montre aussi les versions des groupes). */
+const lmvDests = l => wSpaces().filter(x => x !== 'officiel' && x !== spaceOf(l));
+const lmvCan = l => !!l && spCanWrite(spaceOf(l)) && lmvDests(l).length > 0;
+/* chansons de la liste à copier dans dest (versions montrées par la liste) */
+function lmvMissing(l, dest) {
+  if (dest === 'me') return [];
+  const out = [];
+  for (const fam of l.songIds || []) {
+    const s = listSong(l, fam);
+    if (s && !famVersion(fam, dest)) out.push(s);
+  }
+  return out;
+}
+let LMV = null;
+function lmvOpen() {
+  const l = S.lists.get(S.curList);
+  if (!lmvCan(l)) return toast('Tu n’as pas d’autre espace où déplacer cette liste');
+  const D = lmvDests(l);
+  LMV = { id: l.id, dest: LMV && LMV.id === l.id && D.includes(LMV.dest) ? LMV.dest : D[0] };
+  lmvRender();
+}
+function lmvRender() {
+  const l = LMV && S.lists.get(LMV.id);
+  if (!l) return closeModal();
+  const D = lmvDests(l),
+    dest = LMV.dest,
+    from = spaceOf(l),
+    miss = lmvMissing(l, dest),
+    chips = `<div class="spsp cpd" role="group" aria-label="Destination">${D.map(x => `<button class="${x === dest ? 'on' : ''}" data-a="lmvdest" data-k="${esc(x)}" aria-pressed="${x === dest}">${esc(spName(x))}</button>`).join('')}</div>`,
+    pts = [];
+  if (dest !== 'me') pts.push(`Les membres de ${esc(spName(dest))} la verront.`);
+  if (from !== 'me') pts.push(`Elle disparaît de ${esc(spName(from))} pour ses membres.`);
+  if (miss.length)
+    pts.push(
+      `${miss.length > 1 ? plural(miss.length, 'chanson') + ' ne sont' : '« ' + esc(miss[0].title || 'Sans titre') + ' » n’est'} pas dans ${esc(spName(dest))} : ${miss.length > 1 ? 'elles y seront copiées' : 'elle y sera copiée'}, comme quand tu ajoutes une chanson à une liste du groupe.`
+    );
+  else if (dest === 'me' && (l.songIds || []).length)
+    pts.push(`Les chansons de ${esc(spName(from))} restent dans le groupe : ta liste les montre tant que tu en fais partie.`);
+  modal(
+    `${mhead('Déplacer « ' + esc(l.name) + ' »', 'Aujourd’hui dans ' + esc(spName(from)))}<p class="msec" style="margin-top:0">Vers</p>${chips}<ul class="lmvpts">${pts.map(p => `<li>${p}</li>`).join('')}</ul><div class="g2" style="margin-top:12px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="lmvgo">Déplacer vers ${esc(spName(dest))}</button></div>`
+  );
+}
+async function lmvRun() {
+  const l = LMV && S.lists.get(LMV.id),
+    dest = LMV && LMV.dest;
+  LMV = null;
+  if (!l || !spCanWrite(spaceOf(l)) || !spCanWrite(dest) || dest === spaceOf(l)) return closeModal();
+  const miss = lmvMissing(l, dest);
+  closeModal();
+  let err = 0;
+  for (const s of miss)
+    try {
+      await saveSong(cpMake(s, dest, false));
+    } catch (e) {
+      console.error(e);
+      err++;
+    }
+  const n = { ...clone(l), id: 'l' + gid(), sp: dest };
+  await saveList(n);
+  S.lists.delete(l.id);
+  await DB.del('lists', l.id);
+  if (S.curList === l.id) S.curList = n.id;
+  if (S.listCtx && S.listCtx.id === l.id) S.listCtx = { ...S.listCtx, id: n.id };
+  clAll();
+  if (miss.length > 1) pkAfter([dest]); // écriture en masse (OL1), comme cpRun
+  const c = miss.length - err;
+  toast(
+    `Liste « ${l.name} » déplacée vers ${spName(dest)}` +
+      (c ? ` · ${plural(c, 'chanson')} copiée${c > 1 ? 's' : ''}` : '') +
+      (err ? ` · ${plural(err, 'erreur')}` : '')
+  );
+  render();
+}
+
 /* ---------- actions ---------- */
 Object.assign(A, {
   cpone: () => {
@@ -448,6 +528,13 @@ Object.assign(A, {
     closeModal();
     if (l) cpOpen({ list: l });
   },
+  lmvopen: () => lmvOpen(),
+  lmvdest: b => {
+    if (!LMV) return;
+    LMV.dest = b.dataset.k;
+    lmvRender();
+  },
+  lmvgo: () => lmvRun(),
   cpdest: b => {
     if (!CP) return;
     CP.dest = b.dataset.k;
