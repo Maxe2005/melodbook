@@ -331,8 +331,10 @@ Dans l’éditeur, touche le **×2** d’une ligne, d’un groupe ou d’une par
 ## Portées
 ⋯ d’une partie › **Partition en dessous** ajoute une portée de piano. Écris les notes au clavier ou en texte ABC, et écoute le résultat.
 
-## Minutage avec la vidéo
-Le mode **Minutage** ouvre la vidéo dans l’éditeur : mets en pause au début d’une partie ou d’une ligne, puis touche l’horloge à côté. En lecture, chaque partie minutée a son bouton ▶.
+## La vidéo dans l’éditeur
+Outils de l’éditeur (⋯, ou **Vidéo** dans le volet sur ordinateur) › **Ouvrir la vidéo** : la vidéo de la chanson s’ouvre sous l’éditeur, dans n’importe quel mode, pour écouter en corrigeant les accords ou les paroles. Elle reste ouverte d’un mode à l’autre jusqu’à **Fermer la vidéo**.
+
+Le mode **Minutage** ouvre la vidéo tout seul : mets en pause au début d’une partie ou d’une ligne, puis touche l’horloge à côté. En lecture, chaque partie minutée a son bouton ▶.
 
 ## Infos de la chanson
 Touche le titre (le petit crayon l’indique), en lecture comme dans l’éditeur : la fenêtre **Infos de la chanson** permet de changer le titre, l’artiste, la tonalité, le tempo, la vidéo, la source, les voix et la note. Depuis la lecture, **Enregistrer** garde une version sans ouvrir l’éditeur.
