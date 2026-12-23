@@ -321,7 +321,7 @@ button.repb:hover {
 }
 .eph {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.2fr) 4.1em 40px;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.2fr) 40px;
   gap: 6px;
   align-items: center;
   margin-bottom: 6px;
@@ -805,7 +805,7 @@ button.repb:hover {
   height: 18px;
 }
 .ep.dnd .eph {
-  grid-template-columns: 22px 32px minmax(0, 1fr) minmax(0, 1.2fr) 4.1em 40px;
+  grid-template-columns: 22px 32px minmax(0, 1fr) minmax(0, 1.2fr) 40px;
   gap: 4px;
 }
 .ep.dnd,
@@ -1124,4 +1124,110 @@ body.pdg * {
   align-items: center;
   gap: 4px;
   min-height: 36px;
+}
+
+/* ---------- modes de l'éditeur : sur téléphone, la barre défile (Accords, Paroles, Minutage, Texte) ---------- */
+html[data-lay='phone'] .erow2 .emodes {
+  grid-auto-columns: max-content;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  overscroll-behavior-x: contain;
+}
+html[data-lay='phone'] .erow2 .emodes::-webkit-scrollbar {
+  display: none;
+}
+html[data-lay='phone'] .erow2 .emodes button {
+  padding: 0 16px;
+}
+#rail .erail .segm.emodes {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ---------- mode Minutage (js/41-paroles-synchro.js) ---------- */
+.tmbar {
+  margin: 4px 0 6px;
+}
+.ep.tmp {
+  padding: 8px 10px;
+}
+.tmph {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.tmph > b {
+  color: var(--pc);
+  font-size: 16px;
+  margin-right: auto;
+}
+.tmg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.tmg input {
+  width: 5.6em;
+  min-height: 40px;
+  padding: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tmg .ib {
+  width: 36px;
+  height: 40px;
+}
+.el.tmr {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 0;
+}
+.tmt {
+  flex: 1 1 12em;
+  min-width: 0;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tmo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-left: auto;
+}
+.lrph {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.lrph h2 {
+  margin: 4px 0 2px;
+  font-size: 20px;
+}
+.lrpage {
+  max-width: 720px;
+}
+.lrvd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+.lrvd .i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.lrp.ok {
+  color: var(--ink);
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 25%, transparent);
 }

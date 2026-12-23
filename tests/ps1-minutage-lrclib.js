@@ -95,6 +95,7 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
           playVideo() {}
           pauseVideo() {}
           getPlayerState() { return 2; }
+          getDuration() { return 73.4; }
           destroy() {}
         }
       };
@@ -158,21 +159,26 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     }, SONG);
     await page.evaluate(() => openEditor(cur(), false));
     await page.waitForTimeout(300);
+    await page.click('[data-a=emode][data-m=timing]');
+    await page.waitForTimeout(300);
     await page.click('[data-a=lropen]');
-    await page.waitForSelector('#modal .lrr');
+    await page.waitForSelector('#ebody .lrr');
     const m1 = await page.evaluate(() => ({
       q: $('#lrq').value,
-      n: $$('#modal .lrr').length,
-      first: $('#modal .lrr').textContent,
-      dis: $$('#modal .lrr')[1].disabled
+      n: $$('#ebody .lrr').length,
+      first: $('#ebody .lrr').textContent,
+      dis: $$('#ebody .lrr')[1].disabled
     }));
     ok(m1.q === 'Le Phare du Matin Anaïs Delva' && m1.n === 2, `${nom} : recherche lancée avec le titre et l’artiste`);
     ok(/Synchro par ligne/.test(m1.first) && /Mot à mot/.test(m1.first) && /1:12/.test(m1.first) && m1.dis, `${nom} : résultat synchronisé en premier, paroles seules grisées`);
     ok(/track_name=Le\+Phare/.test(asked[0]) && /artist_name=/.test(asked[0]), `${nom} : recherche par titre et artiste (${asked.length} appel)`);
+    await page.waitForFunction(() => /1:13/.test($('#ebody .lrvd')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+    const vd = await page.evaluate(() => ({ p: $('#ebody .lrvd')?.textContent || '', first: $$('#ebody .lrr')[0].textContent, page: !!$('#ebody .lrpage') && $('#modal').hidden }));
+    ok(vd.page && /Durée de ta vidéo : 1:13/.test(vd.p) && /même durée que la vidéo/.test(vd.first), `${nom} : page (pas de fenêtre), durée de la vidéo annoncée et comparée (${vd.p})`);
     if (nom === 'telephone') await page.screenshot({ path: `${CAP}/${nom}-resultats.png` });
-    await page.click('#modal .lrr[data-i="0"]');
-    await page.waitForSelector('#modal .lrbig');
-    const m2 = await page.evaluate(() => ({ big: $('#modal .lrbig').textContent, over: !!$('#lrover'), miss: $('#modal .lrmiss')?.textContent || '' }));
+    await page.click('#ebody .lrr[data-i="0"]');
+    await page.waitForSelector('#ebody .lrbig');
+    const m2 = await page.evaluate(() => ({ big: $('#ebody .lrbig').textContent, over: !!$('#lrover'), miss: $('#ebody .lrmiss')?.textContent || '' }));
     ok(/9 lignes sur 10/.test(m2.big) && m2.over && /1 ligne sans minutage/.test(m2.miss), `${nom} : résultat (${m2.big.trim()})`);
     await page.screenshot({ path: `${CAP}/${nom}-resultat.png` });
     await page.click('[data-a=lrapply]');
@@ -182,11 +188,11 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
       pt: E.draft.parts.map(p => p.t),
       ban: $('#ebanner .lrcal')?.textContent || '',
       vt: E.vt,
-      chip: $$('#ebody .ltm').length
+      chip: $$('#ebody .tmi').filter(x => x.value).length
     }));
     ok(JSON.stringify(e1.tm) === '[10]' && JSON.stringify(e1.pt) === '[2,10,26,40]', `${nom} : minutage appliqué, Couplet 2 garde le sien ` + JSON.stringify(e1.pt));
     ok(e1.vt && /Maintenant/.test(e1.ban) && /Je marche sur la plage/.test(e1.ban), `${nom} : calage proposé avec le lecteur ouvert`);
-    ok(e1.chip >= 9 || nom === 'ordinateur', `${nom} : début de chaque ligne affiché dans l’éditeur (${e1.chip})`);
+    ok(e1.chip >= 9, `${nom} : mode Minutage : début de chaque passage affiché (${e1.chip})`);
     // calage : la première ligne commence à 13,2 s dans la vidéo (3,2 s plus tard)
     await page.evaluate(() => (window.__t = 13.2 + 0.2));
     await page.click('[data-a=lrcalnow]');

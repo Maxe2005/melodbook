@@ -1313,11 +1313,11 @@ Object.assign(A, {
           ? tile('vxaopen', 'brush', E.vxa ? 'Terminer l’attribution' : 'Attribuer les voix')
           : '',
         E.mode !== 'text' ? tile('fsopen', 'search', 'Rechercher, remplacer') : '',
-        E.vt ? '' : tile('edvt', 'clock', 'Minuter avec la vidéo')
+        E.mode === 'timing' ? '' : tile('edvt', 'clock', 'Minutage')
       ])}${E.mode === 'text' ? '<p class="sm" style="margin:10px 0 0">Attribuer les voix : en mode Accords ou Paroles.</p>' : ''}`
     ),
   edvt: () => {
     closeModal();
-    A.vtopen();
+    setMode('timing');
   }
 });

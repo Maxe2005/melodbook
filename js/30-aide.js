@@ -87,7 +87,7 @@ Le détail, site par site :
 - [La Boîte à chansons](#aide/import-bac), pour la chanson française.
 - [Chordie](#aide/import-chordie), surtout pour l’anglais.
 
-**Paroles synchronisées (LRCLIB) :** le bouton **+** › **Chercher les paroles** trouve la chanson sur LRCLIB, une base libre de paroles minutées. La chanson est créée avec ses paroles découpées en parties (un passage qui revient devient le refrain) et le début de chaque ligne, sans accords : ajoute-les ensuite, puis la vidéo et **Caler** dans l’éditeur. Pour une chanson qui a déjà ses accords, c’est **Importer le minutage** dans l’éditeur (voir Modifier une chanson). Dans **Ajouter une langue**, **Chercher sur LRCLIB** remplit les paroles de la nouvelle langue ; si elle a sa propre vidéo, son minutage est repris.
+**Paroles synchronisées (LRCLIB) :** le bouton **+** › **Chercher les paroles** trouve la chanson sur LRCLIB, une base libre de paroles minutées. La chanson est créée avec ses paroles découpées en parties (un passage qui revient devient le refrain) et le début de chaque ligne, sans accords : ajoute-les ensuite, puis la vidéo et **Caler** dans l’éditeur. Pour une chanson qui a déjà ses accords, c’est le mode **Minutage** de l’éditeur, bouton **Importer (LRCLIB)** (voir Modifier une chanson). Dans **Ajouter une langue**, **Chercher sur LRCLIB** remplit les paroles de la nouvelle langue ; si elle a sa propre vidéo, son minutage est repris.
 
 Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
@@ -277,9 +277,11 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
 
 Si tu fais partie d’un groupe, le bouton dit où tu enregistres (« Enregistrer dans Perso », « dans Chorale ») et sa flèche propose les autres espaces et **Dupliquer en nouvelle chanson…** : voir [Groupes](#aide/groupe).
 
-## Trois modes
+## Quatre modes
+Sur téléphone, la barre des modes défile de côté : Accords, Paroles, Minutage, Texte.
 - **Accords** : touche une lettre (ou un « · » pour un espace) pour poser un accord pile sur la syllabe. Touche un accord pour le changer, le déplacer ou le retirer.
 - **Paroles** : corrige le texte, les accords suivent. Entrée crée une ligne ; retour arrière en début de ligne la fusionne avec la précédente. Pour une harmonie ou un chœur : ⋯ de la ligne → « Ligne de voix », puis touche sous les paroles pour placer les mots.
+- **Minutage** : tout ce qui concerne le temps, avec la vidéo ouverte en dessous (voir Minutage, plus bas).
 - **Texte** : toute la chanson en texte, au format ChordPro : \`[Am]\` juste avant la syllabe, \`## Refrain @1:23\` pour une partie avec son minutage, \`>\` pour un commentaire, \`%%\` pour une note. L’aide du format est sous la zone de texte.
 
 !!accord
@@ -301,13 +303,16 @@ Sur grand écran, le choix d’accord s’ouvre dans un **volet** au lieu d’un
 - **Déplacer les parties :** replie tout, puis glisse une partie par sa poignée ⋮⋮ (à la souris) ou après un appui long (au doigt) ; une ligne montre où elle va tomber. Dans le plan, ça marche aussi sans tout replier. **Annuler** revient en arrière ; Monter et Descendre restent dans le ⋯ de la partie.
 - **Couplets numérotés tout seuls :** « Couplet 1 », « Couplet 2 »… sont renumérotés dans l’ordre de la chanson quand tu ajoutes, supprimes, dupliques ou déplaces une partie. Un couplet renommé (« Couplet final », « Couplet 2 bis ») n’est plus touché et ne compte pas.
 
-## Minutage par ligne (LRCLIB)
-- **Importer le minutage** (en haut de l’éditeur, ou dans le volet Outils sur ordinateur) cherche la chanson sur LRCLIB, une base libre de paroles synchronisées. Choisis l’enregistrement le plus proche de ta vidéo : l’app retrouve chacune de tes lignes dans ses paroles et note quand elle commence. Tes paroles et tes accords ne changent pas.
+## Minutage
+Le mode **Minutage** réunit tout le minutage. En y entrant, la vidéo s’ouvre en bas de l’écran (s’il n’y a pas encore de vidéo, un bandeau propose de l’ajouter dans les infos de la chanson).
+- Chaque partie montre son début, et chaque ligne de paroles le début de chacun de ses passages (une ligne ×2 ou une partie ×2 en ont deux). Écris un moment au clavier (\`1:02.35\`), ou mets la vidéo en pause et touche l’horloge à côté pour **prendre** le moment ; ▶ réécoute depuis ce moment.
+- **Importer (LRCLIB)** ouvre une page qui cherche la chanson sur LRCLIB, une base libre de paroles synchronisées. La page annonce la durée de ta vidéo et classe les enregistrements du plus proche au plus lointain (pastille « même durée que la vidéo ») : choisis le plus proche. L’app retrouve chacune de tes lignes dans ses paroles et note quand elle commence. Tes paroles et tes accords ne changent pas. Le retour de l’appareil ramène au minutage.
 - Le résultat dit combien de lignes ont trouvé leur place et lesquelles sont restées sans minutage. Les parties sans minutage prennent le début de leur première ligne.
-- **Caler sur la vidéo :** LRCLIB suit l’enregistrement de l’album, ta vidéo peut commencer plus tôt ou plus tard. Lance la vidéo et touche **Maintenant** quand la ligne indiquée commence : tout le minutage se décale d’autant. « −0,5 s » et « +0,5 s » affinent, « Caler les lignes » y revient plus tard.
-- **Minuter les lignes à la main** (chanson absente de LRCLIB, ou live) : avec le lecteur ouvert, touche **Minuter les lignes**, lance la vidéo et touche **Ligne suivante** (ou \`Entrée\`) au début de chaque ligne. **Revenir** reprend la ligne d’avant, la vidéo repart juste avant ; **Passer** laisse une ligne sans minutage.
+- **Caler sur la vidéo :** LRCLIB suit l’enregistrement de l’album, ta vidéo peut commencer plus tôt ou plus tard. Lance la vidéo et touche **Maintenant** quand la ligne indiquée commence : tout le minutage se décale d’autant. « −0,5 s » et « +0,5 s » affinent, **Caler** y revient plus tard.
+- **Pas à pas** (chanson absente de LRCLIB, ou live) : lance la vidéo et touche **Ligne suivante** (ou \`Entrée\`) au début de chaque ligne. **Revenir** reprend la ligne d’avant, la vidéo repart juste avant ; **Passer** laisse une ligne sans minutage.
 - **Mot à mot :** si l’enregistrement choisi l’a (pastille « Mot à mot »), le début de chaque mot est importé aussi. Corriger une faute garde le mot à mot ; ajouter ou retirer un mot l’efface pour cette ligne.
-- Le début de chaque ligne s’affiche à droite de la ligne ; en mode Texte, il suit la ligne : \`[Am]Je marche sur la plage @0:17.84\`.
+- **Effacer** retire le minutage de toutes les lignes (le début des parties reste).
+- En mode Texte, le début de chaque ligne suit la ligne : \`[Am]Je marche sur la plage @0:17.84\`.
 
 ## Grilles
 Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée. Une mesure chargée prend plus de place et ses accords rétrécissent un peu au-delà de 4 ; la grille passe à la ligne entre deux mesures, jamais au milieu (en lecture, sur scène et dans le PDF).
@@ -327,7 +332,7 @@ Dans l’éditeur, touche le **×2** d’une ligne, d’un groupe ou d’une par
 ⋯ d’une partie › **Partition en dessous** ajoute une portée de piano. Écris les notes au clavier ou en texte ABC, et écoute le résultat.
 
 ## Minutage avec la vidéo
-**Minuter les parties avec la vidéo** ouvre la vidéo dans l’éditeur : mets en pause au début d’une partie, puis touche **Prendre** sur cette partie. En lecture, chaque partie minutée a son bouton ▶.
+Le mode **Minutage** ouvre la vidéo dans l’éditeur : mets en pause au début d’une partie ou d’une ligne, puis touche l’horloge à côté. En lecture, chaque partie minutée a son bouton ▶.
 
 ## Infos de la chanson
 Touche le titre (le petit crayon l’indique), en lecture comme dans l’éditeur : la fenêtre **Infos de la chanson** permet de changer le titre, l’artiste, la tonalité, le tempo, la vidéo, la source, les voix et la note. Depuis la lecture, **Enregistrer** garde une version sans ouvrir l’éditeur.
@@ -1161,7 +1166,7 @@ const TOUR_STEPS = [
   {
     t: 'Modifier',
     x: () =>
-      '**Modifier** ouvre l’éditeur, en trois modes : **Accords** (touche une syllabe pour poser un accord), **Paroles** (le texte, les accords suivent) et **Texte** (toute la chanson au format ChordPro).',
+      '**Modifier** ouvre l’éditeur, en quatre modes : **Accords** (touche une syllabe pour poser un accord), **Paroles** (le texte, les accords suivent), **Minutage** (le début des parties et des lignes, avec la vidéo) et **Texte** (toute la chanson au format ChordPro).',
     at: ['#rail [data-a=edit]', '#tools [data-a=edit]'],
     prep: () => tourTools()
   },
