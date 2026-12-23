@@ -327,6 +327,7 @@ function lrPlan(d, lrcText, lfText) {
     wd,
     parts: first,
     lines,
+    diff: lrDiffRows(d, occ, lrc, a),
     stats: {
       words: wd.size,
       total: lines.length,
@@ -335,6 +336,81 @@ function lrPlan(d, lrcText, lfText) {
       unused: lrc.length - used.size
     }
   };
+}
+
+/* différentiel entre la chanson (passages dans l'ordre de lecture) et les lignes de LRCLIB, comme entre deux versions :
+   { k: 'eq' (mêmes mots) | 'chg' (rapprochées, mots différents) | 'song' (seulement dans la chanson) | 'lrc' (seulement
+   chez LRCLIB), pn : partie, a : texte de la chanson, b : texte de LRCLIB, t : début chez LRCLIB, sh : ligne partagée } */
+function lrDiffRows(d, occ, lrc, a) {
+  const rows = [];
+  let j = 0,
+    pn = '';
+  const lrcOnly = upto => {
+    for (; j < upto; j++) rows.push({ k: 'lrc', pn, b: lrc[j].text, t: lrc[j].t });
+  };
+  occ.forEach((o, i) => {
+    const l = d.parts[o.pi].lines[o.li];
+    pn = d.parts[o.pi].name + (o.r ? ` (${o.r + 1})` : '');
+    if (a[i] < 0) return rows.push({ k: 'song', pn, a: l.text.trim() });
+    const sh = (i > 0 && a[i - 1] === a[i]) || (i + 1 < occ.length && a[i + 1] === a[i]);
+    if (a[i] >= j) lrcOnly(a[i]);
+    const L = lrc[a[i]],
+      same = !sh && lrWords(l.text).join(' ') === lrWords(L.text).join(' ');
+    rows.push({ k: same ? 'eq' : 'chg', pn, a: l.text.trim(), b: L.text, t: L.t, sh });
+    j = Math.max(j, a[i] + 1);
+  });
+  pn = 'Après ta dernière ligne';
+  lrcOnly(lrc.length);
+  return rows;
+}
+/* mots différents de deux lignes rapprochées : <s> côté retiré, <ins> côté ajouté (plus longue sous-suite commune) */
+function lrWordDiff(x, y) {
+  const A = String(x || '').split(/(\s+)/).filter(s => s.trim()),
+    B = String(y || '').split(/(\s+)/).filter(s => s.trim()),
+    key = s => lrWords(s).join(''),
+    n = A.length,
+    m = B.length,
+    L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let k = m - 1; k >= 0; k--) L[i][k] = key(A[i]) === key(B[k]) ? L[i + 1][k + 1] + 1 : Math.max(L[i + 1][k], L[i][k + 1]);
+  const oa = [],
+    ob = [];
+  let i = 0,
+    k = 0;
+  while (i < n || k < m) {
+    if (i < n && k < m && key(A[i]) === key(B[k])) oa.push(esc(A[i++])), ob.push(esc(B[k++]));
+    else if (k < m && (i >= n || L[i][k + 1] >= L[i + 1][k])) ob.push(`<ins>${esc(B[k++])}</ins>`);
+    else oa.push(`<s>${esc(A[i++])}</s>`);
+  }
+  return [oa.join(' '), ob.join(' ')];
+}
+function lrDiffHTML(rows) {
+  const bad = rows.filter(r => r.k !== 'eq').length;
+  let h = '',
+    pn = null,
+    eq = [];
+  const flush = () => {
+    if (!eq.length) return;
+    const inner = eq.map(r => `<div class="lrdr eq"><span>${esc(r.a)}</span><span>${esc(r.b)}</span></div>`).join('');
+    h += eq.length > 2 ? `<details class="lrdeq"><summary class="sm">${eq.length} lignes identiques</summary>${inner}</details>` : inner;
+    eq = [];
+  };
+  for (const r of rows) {
+    if (r.pn !== pn) {
+      flush();
+      pn = r.pn;
+      h += `<p class="lrdp">${esc(pn)}</p>`;
+    }
+    if (r.k === 'eq') {
+      eq.push(r);
+      continue;
+    }
+    flush();
+    const [x, y] = r.k === 'chg' && !r.sh ? lrWordDiff(r.a, r.b) : [esc(r.a || ''), esc(r.b || '')];
+    const t = r.t != null ? `<em class="sm">${fmtTc(r.t)}</em>` : '';
+    h += `<div class="lrdr ${r.k}"><span>${r.k === 'lrc' ? '<i class="sm">absente de ta chanson</i>' : x}</span><span>${r.k === 'song' ? '<i class="sm">absente de LRCLIB : pas de minutage</i>' : y + t}${r.sh ? '<i class="sm"> (ligne partagée)</i>' : ''}</span></div>`;
+  }
+  flush();
+  return `<p class="sm">${bad ? `${bad} ligne${bad > 1 ? 's' : ''} à regarder : en rouge, ce qui n’est que dans ta chanson ; en vert, ce qui n’est que chez LRCLIB.` : 'Toutes les lignes sont identiques.'}</p><div class="lrdcols"><b>Ta chanson</b><b>LRCLIB</b></div><div class="lrdiff">${h}</div>`;
 }
 
 /* ---------- fenêtre d'import ---------- */
@@ -547,12 +623,14 @@ function lrReport() {
         .map(y => `<li><span class="sm">${esc(d.parts[y.pi].name)}</span> ${esc(y.l.text.trim())}</li>`)
         .join('')}${miss.length > 30 ? '<li class="sm">…</li>' : ''}</ul></details>`
     : '';
+  const ndiff = P.diff.filter(r => r.k !== 'eq').length,
+    dbtn = ndiff ? `<button class="btn lrdb" data-a="lrdiff">${ic('vers')}Voir les différences (${ndiff})</button>` : '';
   const body = st.ok
-    ? `<p class="lrbig"><b>${st.ok} ligne${st.ok > 1 ? 's' : ''} sur ${st.total}</b> ${st.ok > 1 ? 'ont' : 'a'} trouvé ${st.ok > 1 ? 'leur' : 'sa'} place.</p>${st.words ? `<p class="sm">Mot à mot : ${st.words} ligne${st.words > 1 ? 's' : ''} (les mots se colorent au fil du chant en lecture).</p>` : ''}${list}${st.unused ? `<p class="sm">${st.unused} ligne${st.unused > 1 ? 's' : ''} de LRCLIB ne correspond${st.unused > 1 ? 'ent' : ''} à aucune ligne de ta chanson (un refrain non recopié, par exemple).</p>` : ''}
+    ? `<p class="lrbig"><b>${st.ok} ligne${st.ok > 1 ? 's' : ''} sur ${st.total}</b> ${st.ok > 1 ? 'ont' : 'a'} trouvé ${st.ok > 1 ? 'leur' : 'sa'} place.</p>${st.words ? `<p class="sm">Mot à mot : ${st.words} ligne${st.words > 1 ? 's' : ''} (les mots se colorent au fil du chant en lecture).</p>` : ''}${list}${st.unused ? `<p class="sm">${st.unused} ligne${st.unused > 1 ? 's' : ''} de LRCLIB ne correspond${st.unused > 1 ? 'ent' : ''} à aucune ligne de ta chanson (un refrain non recopié, par exemple).</p>` : ''}${dbtn}
     <label class="mi"><input type="checkbox" id="lrparts" checked> Remplir le minutage des parties avec leur première ligne</label>
     ${timed ? `<label class="mi"><input type="checkbox" id="lrover"> Remplacer le minutage déjà pris pour ${timed} partie${timed > 1 ? 's' : ''}</label>` : ''}
     ${had ? '<p class="sm">Le minutage par ligne déjà présent sera remplacé.</p>' : ''}`
-    : '<p class="lrbig">Aucune ligne ne correspond.</p><p class="sm">Vérifie que c’est bien la même chanson, ou essaie un autre résultat.</p>';
+    : `<p class="lrbig">Aucune ligne ne correspond.</p><p class="sm">Vérifie que c’est bien la même chanson, ou essaie un autre résultat.</p>${dbtn}`;
   const vd = lrVidDur();
   lrView(
     'Minutage trouvé',
@@ -752,6 +830,12 @@ Object.assign(A, {
     lrModal();
   },
   lrclose: () => lrClose(),
+  lrdiff: () => {
+    const g = S.lr;
+    if (!g || !g.plan) return;
+    lrView('Différences', 'Ta chanson et les paroles de LRCLIB, ligne par ligne', 'lrrep', lrDiffHTML(g.plan.diff));
+  },
+  lrrep: () => (S.lr && S.lr.plan ? lrReport() : lrClose()),
   lrapply: () => lrApply(),
   lrcal: () => lrCalStart(null),
   lrcalnow: () => {
@@ -1136,7 +1220,10 @@ function ltTake() {
   if (!o) return;
   const t = tmR(Math.max(0, curT() - LR_REACT)),
     p = E.draft.parts[o.pi],
-    firstOfPart = o.r === 0 && !occ.some((x, j) => j < E.lt.i && x.pi === o.pi);
+    firstOfPart = o.r === 0 && !occ.some((x, j) => j < E.lt.i && x.pi === o.pi),
+    l0 = p.lines[o.li],
+    old = l0.tm && l0.tm[o.k] != null ? l0.tm[o.k] : null;
+  E.tmSh = null;
   mut(() => {
     const l = p.lines[o.li],
       a = (l.tm || []).slice();
@@ -1146,6 +1233,8 @@ function ltTake() {
     if (firstOfPart && p.t == null) p.t = Math.floor(t);
     E.lt.i++;
   });
+  // reprise d'une ligne déjà minutée : décaler la suite d'autant ?
+  if (old != null && tmMode()) tmShiftOffer({ pi: o.pi, li: o.li, k: o.k, d: t - old });
   if (E.lt.i >= occ.length) {
     E.lt = null;
     toast('Toutes les lignes sont minutées');
@@ -1222,7 +1311,7 @@ function tmBarHTML(d) {
     yt
       ? ''
       : `<div class="banner"><span>Ajoute le lien YouTube dans les infos de la chanson pour minuter avec la vidéo.</span><button class="btn" data-a="infoopen">Infos</button></div>`
-  }<div class="lrrow">${yt && !E.vt ? `<button class="btn" data-a="edvt">${ic('video')}Ouvrir la vidéo</button>` : ''}<button class="btn" data-a="lropen">${ic('download')}Importer (LRCLIB)</button>${yt ? `<button class="btn" data-a="ltopen">${ic('clock')}Pas à pas</button>` : ''}${yt && has ? `<button class="btn" data-a="lrcal">${ic('refresh')}Caler</button>` : ''}${has ? `<button class="btn" data-a="lrshift" data-d="-0.5" aria-label="Avancer tout le minutage d’une demi-seconde">−0,5 s</button><button class="btn" data-a="lrshift" data-d="0.5" aria-label="Retarder tout le minutage d’une demi-seconde">+0,5 s</button><button class="btn" data-a="tmclear">${ic('trash')}Effacer</button>` : ''}</div></div>`;
+  }<div class="lrrow">${yt && !E.vt ? `<button class="btn" data-a="edvt">${ic('video')}Ouvrir la vidéo</button>` : ''}<button class="btn" data-a="lropen">${ic('download')}Importer (LRCLIB)</button>${yt ? `<button class="btn" data-a="ltopen">${ic('clock')}Pas à pas</button>` : ''}${yt && has ? `<button class="btn" data-a="lrcal">${ic('refresh')}Caler</button>` : ''}${has ? `<button class="btn" data-a="lrshift" data-d="-0.5" aria-label="Avancer tout le minutage d’une demi-seconde">−0,5 s</button><button class="btn" data-a="lrshift" data-d="0.5" aria-label="Retarder tout le minutage d’une demi-seconde">+0,5 s</button><button class="btn${E.tmSc ? ' on' : ''}" data-a="tmsc">${ic('move')}Recaler</button><button class="btn" data-a="tmclear">${ic('trash')}Effacer</button>` : ''}</div>${tmScHTML()}<div id="tmchk"></div></div>`;
 }
 function tmBodyHTML(d) {
   const cnt = tmCounts(d),
@@ -1237,10 +1326,11 @@ function tmBodyHTML(d) {
           if (!cnt.has(l)) return '';
           const n = Math.max(cnt.get(l), l.tm ? l.tm.length : 0),
             ins = Array.from({ length: n }, (_, k) => occ(l, pi, li, k, l.tm ? l.tm[k] : null)).join('');
-          return `<div class="el tmr" data-pi="${pi}" data-li="${li}"><span class="tmt">${esc(l.text.trim())}${wdSan(l.wd, l.text) ? '<span class="lrp on" title="Mot à mot">mots</span>' : ''}</span><span class="tmo">${ins}</span></div>`;
+          return `<div class="el tmr" data-pi="${pi}" data-li="${li}"><span class="tmt">${esc(l.text.trim())}${wdSan(l.wd, l.text) ? '<span class="lrp on" title="Mot à mot">mots</span>' : ''}</span><span class="tmo">${ins}</span></div>${E.tmSh && !E.tmSh.part && E.tmSh.pi === pi && E.tmSh.li === li ? tmShiftHTML() : ''}`;
         })
         .join('');
-      return `<div class="ep tmp" data-pi="${pi}" style="--pc:${pcol(p)}">${head}${rows || (p.kind === 'staff' ? '' : '<p class="sm">Pas de paroles dans cette partie.</p>')}</div>`;
+      const sh = E.tmSh && E.tmSh.part && E.tmSh.pi === pi ? tmShiftHTML() : '';
+      return `<div class="ep tmp" data-pi="${pi}" style="--pc:${pcol(p)}">${head}${sh}${rows || (p.kind === 'staff' ? '' : '<p class="sm">Pas de paroles dans cette partie.</p>')}</div>`;
     })
     .join('');
   return tmBarHTML(d) + parts;
@@ -1261,11 +1351,14 @@ document.addEventListener('change', e => {
   const a = (l.tm || []).slice();
   while (a.length <= k) a.push(null);
   if (a[k] === v) return;
+  const old = a[k];
   a[k] = v;
   snap();
   l.tm = tmSan(a) || undefined;
   if (!l.tm) delete l.tm, delete l.wd;
   t.value = v == null ? '' : fmtTc(v);
+  tmMark();
+  if (old != null && v != null) tmShiftOffer({ pi: +t.dataset.pi, li: +t.dataset.li, k, d: v - old });
 });
 Object.assign(A, {
   tmtake: b => {
@@ -1273,7 +1366,9 @@ Object.assign(A, {
     const l = lineOf(+b.dataset.pi, +b.dataset.li),
       k = +b.dataset.k;
     if (!l) return;
-    const t = tmR(Math.max(0, curT() - LR_REACT));
+    const t = tmR(Math.max(0, curT() - LR_REACT)),
+      old = l.tm && l.tm[k] != null ? l.tm[k] : null;
+    E.tmSh = null;
     mut(() => {
       const a = (l.tm || []).slice();
       while (a.length <= k) a.push(null);
@@ -1281,6 +1376,7 @@ Object.assign(A, {
       l.tm = tmSan(a);
     });
     toast('Ligne : ' + fmtTc(t));
+    if (old != null) tmShiftOffer({ pi: +b.dataset.pi, li: +b.dataset.li, k, d: t - old });
   },
   tmplay: b => {
     if (!YTP || !YTP.seekTo) return toast('Le lecteur se charge…');
@@ -1295,4 +1391,261 @@ Object.assign(A, {
       E.lrCal = E.lt = null;
       rEditBody();
     })
+});
+
+/* ---------- Recalage (5.57) ----------
+   1. Décaler la suite : après un changement d'un minutage déjà pris (saisie, Prendre, Pas à pas), une barre sous
+      l'élément propose de décaler d'autant ses lignes / les parties suivantes (partie) ou la suite de la partie /
+      toute la suite de la chanson (ligne). Les choix s'ajoutent (« et/ou ») ; chaque bouton ne sert qu'une fois.
+   2. Validateur : les minutages doivent avancer dans l'ordre de lecture (début de partie, puis chaque passage de
+      ses lignes) ; ceux qui reviennent en arrière sont marqués (.tmbad) et comptés en tête du mode.
+   3. Recalage proportionnel : on cale le début (premier minutage) et la fin (dernier) de la chanson ou d'un groupe
+      de parties ; tout ce qui est entre les deux (parties, lignes, mots) est étiré ou resserré d'autant. */
+
+/* éléments minutés dans l'ordre de lecture : { pi, t, part: true } ou { pi, li, k, i (indice du passage), t } */
+function tmSeq(d, a, b) {
+  const occ = lrOccs(d),
+    out = [];
+  a = a == null ? 0 : a;
+  b = b == null ? d.parts.length - 1 : b;
+  let oi = 0;
+  for (let pi = 0; pi < d.parts.length; pi++) {
+    const p = d.parts[pi],
+      inR = pi >= a && pi <= b;
+    if (inR) out.push({ pi, part: true, t: p.t == null ? null : p.t });
+    for (; oi < occ.length && occ[oi].pi === pi; oi++) {
+      const o = occ[oi],
+        l = p.lines[o.li];
+      if (inR) out.push({ pi, li: o.li, k: o.k, i: oi, t: l.tm && l.tm[o.k] != null ? l.tm[o.k] : null });
+    }
+  }
+  return out;
+}
+/* minutages qui reviennent en arrière : clés « p<pi> » et « l<pi>.<li>.<k> » → minutage précédent */
+const tmKey = x => (x.part ? 'p' + x.pi : `l${x.pi}.${x.li}.${x.k}`);
+function tmCheck(d) {
+  const bad = new Map();
+  let prev = null;
+  for (const x of tmSeq(d)) {
+    if (x.t == null) continue;
+    // le début d'une partie est en secondes entières : il peut précéder sa première ligne de moins d'une seconde
+    if (prev && x.t < prev.t - (prev.part || x.part ? 0.999 : 0.001)) bad.set(tmKey(x), prev.t);
+    else prev = x;
+  }
+  return bad;
+}
+function tmMark() {
+  if (!tmMode() || E.lrp) return;
+  const bad = tmCheck(E.draft);
+  $$('#ebody .tmi, #ebody .tmph .tc').forEach(el => {
+    const k = el.classList.contains('tc') ? 'p' + el.dataset.pi : `l${el.dataset.pi}.${el.dataset.li}.${el.dataset.k}`,
+      b = bad.get(k);
+    el.classList.toggle('tmbad', b != null);
+    if (b != null) el.title = `Avant le minutage précédent (${fmtTc(b)}) : vérifie l’ordre`;
+    else el.removeAttribute('title');
+  });
+  const box = $('#tmchk');
+  if (box)
+    box.innerHTML = bad.size
+      ? `<div class="banner tmwarn"><span><b>${bad.size} minutage${bad.size > 1 ? 's' : ''} pas dans l’ordre</b> : ${bad.size > 1 ? 'ils reviennent' : 'il revient'} avant le précédent.</span><button class="btn" data-a="tmbadgo">Voir</button></div>`
+      : '';
+}
+
+/* ---- 1. décaler la suite ---- */
+function tmShiftOffer(w) {
+  if (!w || !w.d || Math.abs(w.d) < 0.005) return;
+  E.tmSh = { ...w, done: [] };
+  const old = $('#ebody .tmsh');
+  if (old) old.remove();
+  const row = w.part ? $(`#ebody .ep.tmp[data-pi="${w.pi}"] .tmph`) : $(`#ebody .el.tmr[data-pi="${w.pi}"][data-li="${w.li}"]`);
+  if (row) row.insertAdjacentHTML('afterend', tmShiftHTML());
+}
+function tmShiftHTML() {
+  const s = E.tmSh;
+  if (!s) return '';
+  const d = E.draft,
+    n = tmShiftTargets(s),
+    b = (w, lab) => (n[w] ? `<button class="btn${s.done.includes(w) ? ' on' : ''}" data-a="tmshapply" data-w="${w}"${s.done.includes(w) ? ' disabled' : ''}>${lab} (${n[w]})</button>` : '');
+  const btns = s.part
+    ? b('plines', 'Ses lignes') + b('pnext', 'Les parties suivantes')
+    : b('lpart', 'La suite de la partie') + b('lall', 'Toute la suite');
+  if (!btns) return '';
+  return `<div class="tmsh"><p class="sm">${esc(s.part ? d.parts[s.pi].name : 'Ligne')} : <b>${lrSec(s.d)}</b>. Décaler aussi d’autant :</p><div class="lrrow">${btns}<button class="ib" data-a="tmshno" aria-label="Ne rien décaler" title="Ne rien décaler">${ic('x')}</button></div></div>`;
+}
+/* ce que chaque choix décale : { w → nombre de minutages } et, avec run, le fait */
+function tmShiftTargets(s, run) {
+  const d = E.draft,
+    seq = tmSeq(d),
+    me = s.part ? -1 : seq.findIndex(x => !x.part && x.pi === s.pi && x.li === s.li && x.k === s.k),
+    pick = {
+      plines: x => s.part && !x.part && x.pi === s.pi,
+      pnext: x => s.part && x.pi > s.pi,
+      lpart: (x, j) => !s.part && j > me && x.pi === s.pi && !x.part,
+      lall: (x, j) => !s.part && j > me
+    },
+    n = {};
+  for (const w in pick) {
+    if (run && run !== w) continue;
+    // après « la suite de la partie », « toute la suite » ne redécale pas ces lignes
+    const xs = seq.filter((x, j) => x.t != null && pick[w](x, j) && !(w === 'lall' && s.done.includes('lpart') && pick.lpart(x, j)));
+    n[w] = xs.length;
+    if (!run) continue;
+    for (const x of xs) {
+      if (x.part) d.parts[x.pi].t = Math.max(0, Math.floor(x.t + s.d + 0.5));
+      else {
+        const l = d.parts[x.pi].lines[x.li];
+        l.tm = tmSan(l.tm.map((v, k) => (k === x.k && v != null ? Math.max(0, v + s.d) : v))) || undefined;
+      }
+    }
+  }
+  return n;
+}
+
+/* ---- 3. recalage proportionnel ---- */
+function tmScRange() {
+  const c = E.tmSc,
+    seq = tmSeq(E.draft, c.a, c.b).filter(x => x.t != null);
+  if (!seq.length) return null;
+  let s = seq[0],
+    e = seq[0];
+  for (const x of seq) {
+    if (x.t < s.t) s = x;
+    if (x.t > e.t) e = x;
+  }
+  return { seq, s, e };
+}
+const tmLabel = x => {
+  const p = E.draft.parts[x.pi];
+  return x.part ? `début de ${p.name}` : `« ${p.lines[x.li].text.trim().slice(0, 50)} »`;
+};
+function tmScHTML() {
+  const c = E.tmSc,
+    d = E.draft;
+  if (!c) return '';
+  const R = tmScRange(),
+    opts = sel => d.parts.map((p, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join(''),
+    vt = !!E.vt,
+    row = (w, x, lab) =>
+      `<div class="tmscr"><span class="sm">${lab} : ${esc(tmLabel(x))}, ${fmtTc(x.t)} →</span><span class="tmg"><input type="text" class="tmsci" id="tmsc${w}" value="${c[w] != null ? fmtTc(c[w]) : ''}" placeholder="${fmtTc(x.t)}" inputmode="decimal" autocomplete="off" aria-label="${lab} : nouveau minutage">${vt ? `<button class="ib" data-a="tmsctake" data-w="${w}" title="Prendre le moment de la vidéo" aria-label="Prendre le moment de la vidéo">${ic('clock')}</button><button class="ib" data-a="tmplay" data-t="${x.t}" title="Écouter depuis l’ancien minutage" aria-label="Écouter depuis ${fmtTc(x.t)}">${ic('play', 1)}</button>` : ''}</span></div>`;
+  return `<div class="banner tmsc"><div><p><b>Recaler proportionnellement</b></p><p class="sm">Cale le début et la fin : tout ce qui est entre les deux (parties, lignes, mots) s’étire ou se resserre d’autant.</p>
+  <div class="tmscp"><label class="sm">De <select id="tmsca">${opts(c.a)}</select></label><label class="sm">à <select id="tmscb">${opts(c.b)}</select></label></div>
+  ${R && R.s !== R.e ? row('s', R.s, 'Début') + row('e', R.e, 'Fin') : '<p class="sm">Il faut au moins deux minutages dans ces parties.</p>'}
+  ${c.b < d.parts.length - 1 ? `<label class="mi sm"><input type="checkbox" id="tmscnext"${c.next ? ' checked' : ''}> Décaler aussi la suite de la chanson comme la fin</label>` : ''}
+  <div class="lrrow"><button class="btn acc" data-a="tmscgo"${R && R.s !== R.e ? '' : ' disabled'}>Recaler</button><button class="btn" data-a="tmscno">Annuler</button></div></div></div>`;
+}
+function tmScApply() {
+  const c = E.tmSc,
+    d = E.draft,
+    R = tmScRange();
+  if (!R || R.s === R.e) return;
+  const s0 = R.s.t,
+    e0 = R.e.t,
+    s1 = c.s != null ? c.s : s0,
+    e1 = c.e != null ? c.e : e0;
+  if (e1 <= s1) return toast('La fin doit venir après le début');
+  const f = (e1 - s1) / (e0 - s0),
+    map = t => Math.max(0, s1 + (t - s0) * f),
+    lines = new Set();
+  mut(() => {
+    for (const x of R.seq) {
+      if (x.part) d.parts[x.pi].t = Math.max(0, Math.floor(map(x.t) + 0.5));
+      else {
+        const l = d.parts[x.pi].lines[x.li];
+        l.tm = tmSan(l.tm.map((v, k) => (k === x.k && v != null ? map(v) : v))) || undefined;
+        lines.add(l);
+      }
+    }
+    // mot à mot : relatif au début de la ligne, il s'étire aussi
+    for (const l of lines) if (l.wd) l.wd = wdSan(l.wd.map(v => (v == null ? null : v * f)), l.text) || undefined;
+    // la suite de la chanson suit la fin
+    if (c.next && c.b < d.parts.length - 1) {
+      const dt = e1 - e0;
+      for (const x of tmSeq(d, c.b + 1, d.parts.length - 1)) {
+        if (x.t == null) continue;
+        if (x.part) d.parts[x.pi].t = Math.max(0, Math.floor(x.t + dt + 0.5));
+        else {
+          const l = d.parts[x.pi].lines[x.li];
+          l.tm = tmSan(l.tm.map((v, k) => (k === x.k && v != null ? Math.max(0, v + dt) : v))) || undefined;
+        }
+      }
+    }
+    for (const p of d.parts) for (const l of p.lines || []) if (!l.tm) delete l.tm, delete l.wd;
+    E.tmSc = null;
+  });
+  toast(`Recalé : ×${String(Math.round(f * 1000) / 1000).replace('.', ',')}`);
+}
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!E || !E.tmSc || !t.id || !tmMode()) return;
+  const c = E.tmSc;
+  if (t.id === 'tmsca' || t.id === 'tmscb') {
+    c[t.id === 'tmsca' ? 'a' : 'b'] = +t.value;
+    if (c.a > c.b) t.id === 'tmsca' ? (c.b = c.a) : (c.a = c.b);
+    c.s = c.e = null;
+    rEditBody();
+  } else if (t.id === 'tmscnext') c.next = t.checked;
+  else if (t.id === 'tmscs' || t.id === 'tmsce') {
+    const v = tmParse(t.value);
+    if (Number.isNaN(v)) {
+      toast('Minutage : écris par ex. 1:02.35');
+      t.value = '';
+      return;
+    }
+    c[t.id === 'tmscs' ? 's' : 'e'] = v;
+    t.value = v == null ? '' : fmtTc(v);
+  }
+});
+
+Object.assign(A, {
+  tmshapply: b => {
+    const s = E && E.tmSh,
+      w = b.dataset.w;
+    if (!s || s.done.includes(w)) return;
+    snap();
+    tmShiftTargets(s, w);
+    for (const p of E.draft.parts) for (const l of p.lines || []) if (!l.tm) delete l.tm, delete l.wd;
+    s.done.push(w);
+    // « toute la suite » contient « la suite de la partie », et inversement « ses lignes » ne gêne pas « les parties suivantes »
+    if (w === 'lall') s.done.push('lpart');
+    rEditBody();
+    toast('Décalé : ' + lrSec(s.d));
+  },
+  tmshno: () => {
+    E.tmSh = null;
+    const el = $('#ebody .tmsh');
+    if (el) el.remove();
+  },
+  tmbadgo: () => {
+    const el = $('#ebody .tmbad');
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => el.focus({ preventScroll: true }), 300);
+  },
+  tmsc: () => {
+    E.tmSh = null;
+    E.tmSc = E.tmSc ? null : { a: 0, b: E.draft.parts.length - 1, s: null, e: null, next: true };
+    rEditBody();
+    if (E.tmSc) window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  tmscno: () => {
+    E.tmSc = null;
+    rEditBody();
+  },
+  tmsctake: b => {
+    if (!YTP || !YTP.getCurrentTime) return toast('Le lecteur se charge…');
+    E.tmSc[b.dataset.w] = tmR(Math.max(0, curT() - LR_REACT));
+    rEditBody();
+  },
+  tmscgo: () => {
+    // une valeur tapée sans quitter le champ compte aussi
+    for (const w of ['s', 'e']) {
+      const el = $('#tmsc' + w);
+      if (el && el.value.trim()) {
+        const v = tmParse(el.value);
+        if (!Number.isNaN(v)) E.tmSc[w] = v;
+      }
+    }
+    tmScApply();
+  }
 });

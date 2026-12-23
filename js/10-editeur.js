@@ -306,6 +306,7 @@ Le soleil @0:31.20      → début de la ligne dans la vidéo
   if (E.mode === 'timing') {
     // mode Minutage (js/41-paroles-synchro.js)
     $('#ebody').innerHTML = E.lrp ? lrPageHTML() : tmBodyHTML(d);
+    tmMark();
     edFlow();
     ltMark();
     return;
@@ -1094,7 +1095,7 @@ function setMode(m) {
   }
   // le lecteur de minutage vit dans le mode Minutage : il s'ouvre en y entrant et se ferme en le quittant
   if (E.mode === 'timing' && m !== 'timing') {
-    E.lrp = null;
+    E.lrp = E.tmSh = E.tmSc = null;
     E.lrCal = E.lt = null;
   }
   E.mode = m;

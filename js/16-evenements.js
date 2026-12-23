@@ -303,11 +303,17 @@ document.addEventListener('change', e => {
       t.value = fmtT(p.t);
       return;
     }
+    const old = p.t;
     if (v !== p.t)
       mut(() => {
         p.t = v;
       }, false);
     t.value = fmtT(v);
+    // mode Minutage : ordre vérifié, et décaler la suite d'autant ? (js/41-paroles-synchro.js)
+    if (typeof tmMode === 'function' && tmMode()) {
+      tmMark();
+      if (old != null && v != null && v !== old) tmShiftOffer({ pi: +t.dataset.pi, part: true, d: v - old });
+    }
   } else if (t.dataset.f === 'yt' && t.value && !ytId(t.value)) toast('Lien YouTube non reconnu');
   else if (t.dataset.f === 'key') keyChanged(E.keyPrev, t.value.trim());
 });

@@ -312,6 +312,10 @@ Le mode **Minutage** réunit tout le minutage. **Ouvrir la vidéo** (en tête du
 - **Pas à pas** (chanson absente de LRCLIB, ou live) : lance la vidéo et touche **Ligne suivante** (ou \`Entrée\`) au début de chaque ligne. **Revenir** reprend la ligne d’avant, la vidéo repart juste avant ; **Passer** laisse une ligne sans minutage.
 - **Mot à mot :** si l’enregistrement choisi l’a (pastille « Mot à mot »), le début de chaque mot est importé aussi. Corriger une faute garde le mot à mot ; ajouter ou retirer un mot l’efface pour cette ligne.
 - **Effacer** retire le minutage de toutes les lignes (le début des parties reste).
+- **Différences de l’import :** dans le résultat, **Voir les différences** montre ta chanson et les paroles de LRCLIB côte à côte, comme entre deux versions : en rouge ce qui n’est que dans ta chanson (pas de minutage), en vert ce qui n’est que chez LRCLIB, et les mots qui changent dans une ligne rapprochée.
+- **Décaler la suite :** quand tu changes un minutage déjà pris (au clavier, avec l’horloge ou en Pas à pas), une barre sous la ligne propose de décaler d’autant **la suite de la partie** et/ou **toute la suite** ; sous une partie, **ses lignes** et/ou **les parties suivantes**. Chaque choix ne sert qu’une fois, × ferme la barre sans rien décaler.
+- **Ordre vérifié :** un minutage qui revient avant le précédent (dans l’ordre de lecture) est entouré de rouge, et le haut du mode compte ces incohérences ; **Voir** amène au premier.
+- **Recaler** (proportionnellement) : le minutage importé dérive par rapport à ta vidéo ? Choisis les parties (toute la chanson, ou de telle partie à telle autre), cale le **début** et la **fin** (au clavier ou avec l’horloge, vidéo ouverte), puis **Recaler** : tout ce qui est entre les deux (parties, lignes, mots) s’étire ou se resserre d’autant. Pour un groupe de parties, la suite de la chanson peut suivre la fin.
 - En mode Texte, le début de chaque ligne suit la ligne : \`[Am]Je marche sur la plage @0:17.84\`.
 
 ## Grilles
