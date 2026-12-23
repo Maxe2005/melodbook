@@ -1232,8 +1232,8 @@ const A = {
   cell: b => cellModal(+b.dataset.pi, +b.dataset.li, +b.dataset.ci),
   celluse: b => {
     const C = S.cel;
-    C.val = b.dataset.c;
-    const m = C.val.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
+    C.val = C.opt ? optOn(b.dataset.c) : b.dataset.c;
+    const m = optOff(C.val).match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
     C.root = m ? m[1] : '';
     C.q = m ? m[2] : '';
     C.bass = (m && m[3]) || '';
@@ -1272,7 +1272,7 @@ const A = {
   cellok: () => {
     const C = S.cel,
       ln = lineOf(C.pi, C.li),
-      v = normNC((C.val || '').trim().slice(0, 16));
+      v = (C.opt ? optOn : x => x)(normNC((C.val || '').trim().slice(0, 16)));
     if (!v) {
       toast('Choisis un accord');
       return;
@@ -1450,6 +1450,18 @@ const A = {
     rPicker();
   },
   pkuse: b => placeChord(b.dataset.c),
+  cellopt: () => {
+    const C = S.cel;
+    C.opt = !C.opt;
+    C.val = C.opt ? optOn(C.val) : optOff(C.val);
+    rCell();
+  },
+  pkopt: () => {
+    const P = E.pk;
+    P.opt = !P.opt;
+    P.val = P.opt ? optOn(P.val) : optOff(P.val);
+    rPicker();
+  },
   pkok: () => placeChord((E.pk.val || '').trim()),
   pkdel: () => {
     const P = E.pk;

@@ -304,6 +304,12 @@
   color: var(--mute);
   font-weight: 500;
 }
+/* accord facultatif « (G) » : plus discret que les autres */
+.u > b.op,
+.bx .sg b.op {
+  font-weight: 500;
+  opacity: 0.68;
+}
 /* morceaux d'un même mot (accord au milieu du mot) : jamais séparés par un retour à la ligne */
 .wd {
   display: inline-flex;

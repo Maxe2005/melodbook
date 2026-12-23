@@ -329,6 +329,9 @@ Dans l’éditeur, touche le **×2** d’une ligne, d’un groupe ou d’une par
 ## N.C. (aucun accord)
 **N.C.** (No Chord) marque un silence : on ne joue aucun accord, ou seulement la voix. Il s’écrit en gris. Dans l’éditeur, c’est le bouton **N.C.** du choix d’accord. À l’import, N.C., NC et n.c. sont reconnus. Il est ignoré par la transposition, l’analyse, le capo et la vue Guitariste. En mode apprentissage, touche-le pour lire sa définition.
 
+## Accords facultatifs
+Un accord qu’on peut jouer ou non s’écrit entre parenthèses, **(G)**, un peu plus discret que les autres. À l’import, les accords entre parenthèses ou entre crochets sont reconnus, seuls ou en groupe : « D7 G7sus4 [ C ] », « [ G/B ] C6 », « Dm ( Em F ) G », et dans une grille « | F/A (Fm/Ab) | ». Dans l’éditeur, coche **(Facultatif)** dans le choix d’accord. Ils se transposent comme les autres ; leur diagramme est celui de l’accord sans parenthèses.
+
 ## Modulations
 ⋯ d’une partie › **Modulation** : choisis la nouvelle tonalité, majeure ou mineure. Elle est marquée ↗ dans le plan.
 

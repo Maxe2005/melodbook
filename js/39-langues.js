@@ -558,8 +558,8 @@ function lgPasteParse(raw) {
       pend = null;
       continue;
     }
-    if (!/\[/.test(l) && isChordLine(l)) {
-      pend = { at: l, c: chordsAt(l) };
+    if (isChordLine(optBr(l))) {
+      pend = { at: l, c: chordsAt(optBr(l)) };
       continue;
     }
     let t, c;
