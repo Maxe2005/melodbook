@@ -408,13 +408,16 @@ const editSave = (page, id, txt, extra) =>
   // ligne 2 seulement changée, depuis la version perso affichée ; la cible Chorale a déjà f1
   r = await T.evaluate(async () => {
     openEditor(S.songs.get('f1__me'), false);
+    window.__tgt0 = E.tgt.sp; // 5.62 : ma version perso, même ouverte depuis le contexte du groupe, s'enregistre dans Perso
     E.draft.parts[0].lines[1].text = 'deux fusion';
     E.dirty = true;
+    E.tgt = { sp: 'grpa', why: '', ctx: 'grpa' }; // choix explicite dans la flèche : « Enregistrer dans Chorale »
     await saveEditor();
     await new Promise(r => setTimeout(r, 300));
     const g = S.songs.get('f1');
     return { cur: S.cur, l1: g.parts[0].lines[0].text, l2: g.parts[0].lines[1].text, dup: S.songs.has('f1__grpa'), mg: !!S.mg };
   });
+  ok((await T.evaluate(() => window.__tgt0)) === 'me', 'version perso ouverte dans le contexte d’un groupe : cible par défaut = Perso');
   // les deux côtés touchent des lignes voisines : l'écran de fusion s'ouvre
   ok(r.mg && !r.dup && r.cur === 'f1__me', 'cible qui a déjà sa version : écran de fusion, pas de f1__grpa');
   await shot(T, 'telephone-fusion-cible.png');
@@ -444,23 +447,43 @@ const editSave = (page, id, txt, extra) =>
   ad = await T.evaluate(() => S.songs.get('f4__me'));
   ok(ad && ad.up.s === 'grpb' && (await T.evaluate(() => S.songs.get('f4__grpb').parts[0].lines[0].text)) === 'quatre B', 'Lecteur : adaptation perso, la version de Quartet ne change pas');
 
-  // chanson verrouillée (Éditrice, pas admin) : Enregistrer fermé, la flèche propose Perso
+  // chanson verrouillée (Éditrice, pas admin) : 5.62, la page de modification ne s'ouvre pas, le bouton Outils le dit
   await T.evaluate(() => {
     S.prefs.spc = 'grpa';
     openSong('f5');
+    S.tools = true;
+    render();
     openEditor(S.songs.get('f5'), false);
   });
   await T.waitForTimeout(300);
-  ok(await T.evaluate(() => E.tgt.why === 'lock' && /Verrouillée/.test(document.querySelector('.ebar .splitb').textContent) && !!document.querySelector('.splm [data-sp="me"]')), 'verrouillée : bouton fermé, la flèche propose Perso');
+  ok(await T.evaluate(() => E === null && S.view === 'song'), 'verrouillée : la page de modification ne s’ouvre pas');
+  ok(await T.evaluate(() => /Verrouillée/.test(document.querySelector('[data-a="edit"]').textContent) && !!document.querySelector('[data-a="edit"] svg') && !document.querySelector('[data-a="infoopen"].ttl')), 'verrouillée : le bouton Outils montre le verrou, titre non cliquable');
+  await shot(T, 'telephone-outils-verrouillee.png');
+  // ma version perso d'une chanson verrouillée : enregistrement par défaut dans Perso, Chorale non proposé
   await T.evaluate(async () => {
-    E.draft.parts[0].lines[0].text = 'cinq';
+    const n = clone(S.songs.get('f5'));
+    n.id = 'f5__me';
+    n.sp = 'me';
+    n.fam = 'f5';
+    delete n.lock;
+    n.up = { s: 'grpa', id: 'f5', u: +n.updated || 0 };
+    await saveSong(n);
+    S.prefs.spc = 'grpa';
+    openSong('f5__me');
+    openEditor(S.songs.get('f5__me'), false);
+  });
+  await T.waitForTimeout(300);
+  ok(await T.evaluate(() => !!E && E.tgt.sp === 'me' && !E.tgt.why), 'version perso d’une chanson verrouillée : cible Perso');
+  await T.click('.ebar .splt');
+  ok(await T.evaluate(() => !/Chorale/.test(document.querySelector('.splm').textContent) && /Dupliquer/.test(document.querySelector('.splm').textContent)), 'version perso d’une chanson verrouillée : Chorale non proposé');
+  await shot(T, 'telephone-perso-verrouillee-fleche.png');
+  await T.evaluate(async () => {
+    E.draft.parts[0].lines[0].text = 'cinq perso';
     E.dirty = true;
     await saveEditor();
   });
-  ok(await T.evaluate(() => !!E && !S.songs.has('f5__grpa')), 'verrouillée : Enregistrer refusé');
-  await T.evaluate(() => A.esaveto({ dataset: { sp: 'me' } }));
   await T.waitForTimeout(300);
-  ok(await T.evaluate(() => S.cur === 'f5__me' && S.songs.get('f5__me').up.id === 'f5'), 'verrouillée : enregistrée dans Perso par la flèche');
+  ok(await T.evaluate(() => S.cur === 'f5__me' && !S.songs.has('f5__grpa') && S.songs.get('f5').parts[0].lines[0].text !== 'cinq perso'), 'version perso d’une chanson verrouillée : enregistrée dans Perso seulement');
 
   // Dupliquer en nouvelle chanson… : nouvelle famille, from
   await T.evaluate(() => {
