@@ -340,6 +340,8 @@ const text = (page, id) =>
   ok(await T.evaluate(() => S.songs.has('q1')), 'rien n’est fait sans l’admin : la version de Quartet reste');
   await T.evaluate(() => show('search'));
   await T.waitForTimeout(500);
+  await T.click('#shbell');
+  await T.waitForTimeout(300);
   ok(await T.evaluate(() => !!document.querySelector('#modal [data-a="catrepl"]')), 'cloche : « Retirer… »');
   await shot(T, 'telephone-remplacer-bandeau.png');
   await T.click('#modal [data-a="catrepl"]');
