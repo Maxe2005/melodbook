@@ -234,14 +234,8 @@ const moreSecs = () =>
    en ligne, le service worker les garde : le mode s'ouvre aussi hors ligne (le Catalogue y marche).
    sec, sub : onglet et sous-onglet à ouvrir (« cat », « props » pour les propositions au catalogue). */
 let ADMIN_LD = null;
-function adminOpen(sec, sub) {
-  if (!isSuperUser()) {
-    S.moreSec = null;
-    return show('more');
-  }
-  if (sec) S.admSec = sec;
-  if (sub) S.admSub = sub;
-  if (typeof admEnter === 'function') return admEnter();
+function adminLoad() {
+  if (typeof admEnter === 'function') return Promise.resolve();
   if (!ADMIN_LD)
     ADMIN_LD = new Promise((res, rej) => {
       const l = document.createElement('link');
@@ -259,7 +253,17 @@ function adminOpen(sec, sub) {
       };
       document.head.appendChild(sc);
     });
-  ADMIN_LD.then(
+  return ADMIN_LD;
+}
+function adminOpen(sec, sub) {
+  if (!isSuperUser()) {
+    S.moreSec = null;
+    return show('more');
+  }
+  if (sec) S.admSec = sec;
+  if (sub) S.admSub = sub;
+  if (typeof admEnter === 'function') return admEnter();
+  adminLoad().then(
     () => admEnter(),
     () =>
       toast(
