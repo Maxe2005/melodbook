@@ -78,6 +78,72 @@ const CHO_REAL = `{t:Invented Song}
 
 [C#m]____  [G]____  [C#m]____  [A]
 `;
+// « Version TXT » de La Boîte à chansons : même mise en page que le vrai fichier, texte inventé
+const BAC_TXT = ` ---------------------------------------------------------------------------------
+ La Boîte à chansons - https://www.boiteachansons.net
+ ---------------------------------------------------------------------------------
+ Titres :   Le Petit Phare
+ Artistes : Folklore
+ Paroles : Anne Exemple
+ Musique : Louis Modèle
+ --------------------------------------------------------------------------------- 
+
+             C                          Am 
+ C'est le petit phare de la mer; la brume étend son manteau gris 
+             F                            C 
+ Et les yeux levés vers la nuit, les marins guettent sans un bruit 
+  F                     C      G4          G7       C4   C 
+ Avant de lever les voiles font une dernière étoile: 
+
+
+    C     Dm7  C            C          F  C 
+" Petit phare  doré, quand tu éclaires le quai 
+   Am     F             C               Am7  D7           Dm7  G7 
+ Avec tes lueurs par milliers, guide-moi vers mon foyer! 
+      C     Dm7   C       C           F     C 
+ Mais avant de partir, il faudra bien revenir, 
+
+
+
+ F                               C    Am7             D7        G  B♭7 
+ Il me tarde tant que le jour se lève pour voir si tu m'as attendu 
+ E♭                Cm          Fm7     B♭7  E♭        Fm7        G4  G7 
+ Toutes les belles lumières que je vois en rêve  et que j'ai voulues 
+
+
+
+   C     Dm7  C         C             F  C 
+ Petit phare  doré, quand tu éclaires le quai 
+  Am      F             C               F   Fm6          C 
+ Avec tes lueurs par milliers, guide-moi vers mon foyer!" 
+ F     Fm6  C 
+ Petit phare doré!"
+
+ __________________________________________________________________________________
+ Variante pour le Refrain:
+
+   C     Dm7  C  C/B           Am            Em 
+"Petit phare  doré,      quand tu éclaires le quai 
+ E7  Am      F             Em              Am7  D7           Dm7  G7 
+ A -  vec tes lueurs par milliers, guide-moi vers mon foyer! 
+
+
+ Autre orchestration possible:
+
+    C     F     C   F           C     F       C 
+" Petit phare  doré,    quand tu éclaires le quai 
+ C7  F                     C               D7               G4  G7 
+    Avec tes lueurs par milliers, guide-moi vers mon foyer! 
+
+
+
+
+
+
+ --------------------------------------------------------------------------------- 
+ Dernière modification : 2010-01-26
+ Version : 1.1
+`;
 // une simple strophe de paroles ne doit jamais devenir « titre + artiste »
 const LYR = `Je marche sur la plage
 Au lever du jour
@@ -123,6 +189,14 @@ const SZ = { telephone: { ...devices['Pixel 7'] }, ordinateur: { viewport: { wid
       r = await parse(CHO_REAL);
       ok(r.t === 'Invented Song' && r.a === 'Some Artist' && r.parts[0].lines.some(l => l.t === 'Invented words go here and there' && l.ch === 'D G D'), 'Chordie (ChordPro source réel) : {t:}, {st:}, paroles et accords');
       ok(r.parts[0].lines.some(l => l.k === 'bars') && !r.parts[0].lines.some(l => /_/.test(l.t)), 'Chordie : « [C#m]____ » devient une ligne de mesures, sans soulignés');
+      r = await parse(BAC_TXT);
+      ok(r.t === 'Le Petit Phare' && r.a === 'Folklore', 'BAC Version TXT : titre et artiste de l\'en-tête (' + r.t + ' / ' + r.a + ')');
+      const nm = r.parts.map(p => p.n).join('|');
+      ok(nm === 'Partie 1|Partie 2|Partie 3|Partie 4|Variante pour le Refrain|Autre orchestration possible', 'BAC Version TXT : strophes séparées par des lignes vides, sections après les soulignés (' + nm + ')');
+      const all = r.parts.flatMap(p => p.lines);
+      ok(!all.some(l => /Derni|Version :|Boîte à chansons|-----|____/.test(l.t)), 'BAC Version TXT : cadre, pied de page et soulignés retirés');
+      ok(all.some(l => /B♭7/.test(l.ch) && /E♭/.test(l.ch) === false) && all.some(l => /E♭ Cm Fm7/.test(l.ch)) && all.some(l => /G4/.test(l.ch)) && all.some(l => /C\/B/.test(l.ch)), 'BAC Version TXT : B♭7, E♭, G4, C4 et la basse C/B sont des accords');
+      ok(r.parts[0].lines[0].ch === 'C Am' && r.parts[0].lines[1].ch === 'F C', 'BAC Version TXT : accords au-dessus des bonnes paroles');
       r = await parse(LYR);
       ok(!r.t && !r.a, 'paroles seules : pas de titre pris dans la première strophe');
     }
