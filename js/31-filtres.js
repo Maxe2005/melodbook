@@ -628,12 +628,13 @@ Object.assign(A, {
     const q = S.q.trim(),
       t = [];
     if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
+    const site = n => `Chercher sur <mark class="hsite">${n}</mark>`;
     if (isAndroid) {
-      t.push(tile('shug', 'ext', 'Chercher sur Ultimate Guitar dans l’app'));
-      t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar sur le site'));
-    } else t.push(tile('shugweb', 'search', 'Chercher sur Ultimate Guitar'));
-    t.push(tile('shchordie', 'search', 'Chercher sur Chordie'));
-    t.push(tile('shbac', 'ext', 'Chercher sur La Boîte à chansons (copie la recherche)'));
+      t.push(tile('shug', 'ext', `Chercher sur <mark class="happ">l’app</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+      t.push(tile('shugweb', 'search', `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+    } else t.push(tile('shugweb', 'search', `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+    t.push(tile('shchordie', 'search', site('Chordie')));
+    t.push(tile('shbac', 'ext', site('La boîte à chanson')));
     t.push(tile('pastopen', 'eye', 'Pastilles de la recherche'));
     modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);
   },
