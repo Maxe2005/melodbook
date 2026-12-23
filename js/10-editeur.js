@@ -1148,8 +1148,8 @@ function wSpaces() {
 /* { sp : la cible, why : '' | 'ro' (pas le droit d'écrire dans l'espace du contexte : Perso) | 'lock'
    (la version affichée est dans la cible mais verrouillée : la flèche propose les autres espaces), ctx } */
 function saveTgt(s, isNew) {
-  // une chanson existante s'enregistre par défaut dans l'espace de la version qu'on modifie (et non celui du contexte)
-  let c = !isNew && s ? spaceOf(s) : ctxSpace();
+  // ma version perso s'enregistre dans Perso, même ouverte depuis la liste d'un groupe ; sinon l'espace du contexte
+  let c = !isNew && s && spaceOf(s) === 'me' ? 'me' : ctxSpace();
   if (c === 'all' || (c === 'officiel' && !spCanWrite('officiel'))) c = 'me';
   if (c !== 'me' && !spCanWrite(c)) return { sp: 'me', why: 'ro', ctx: c };
   if (!isNew && s && spaceOf(s) === c && grpLocked(s)) return { sp: c, why: 'lock', ctx: c };
