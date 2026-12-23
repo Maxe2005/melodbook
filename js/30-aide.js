@@ -398,6 +398,8 @@ Dans l’éditeur, la pastille de langue passe d’une langue à l’autre. Les 
     corps: `## Créer une liste
 Onglet **Listes** : donne un nom (« Feu de camp ») et touche **Créer** : la liste est dans Perso. Si tu fais partie d’un groupe où tu peux écrire, la flèche à droite de **Créer** propose **Créer dans** ce groupe : ses membres voient la liste (voir [Groupes](#aide/groupe)). Si tu as des groupes, des pastilles **Tout**, **Perso** et une par groupe, sous la recherche, filtrent les listes affichées (réglage propre à cet onglet). Pour y mettre des chansons : **Ajouter des chansons** dans la liste (une page avec la même recherche et les mêmes filtres que l’onglet Recherche ; touche une chanson pour l’ajouter ou la retirer), ou outils de la chanson › **Listes…**. Cette fenêtre montre en haut les listes qui contiennent déjà la chanson (la croix l’en retire) ; pour créer une liste, passe par l’onglet Listes.
 
+Pour changer une liste d’espace (de Perso vers un groupe, d’un groupe vers Perso ou vers un autre groupe) : menu ⋯ de la liste › **Déplacer vers un autre espace…**. Il faut pouvoir écrire dans les deux espaces (Éditeur ou administrateur pour un groupe). Les chansons qui ne sont pas dans le groupe d’arrivée y sont copiées ; vers Perso, rien n’est copié.
+
 ## Jouer une liste
 - **Jouer la liste** ouvre la première chanson. Ouverte depuis la liste, une chanson propose la précédente et la suivante (bouton liste de la barre du bas, ou en bas du volet).
 - Dans la liste, prends la poignée ⠿ à gauche d’une chanson et glisse-la pour changer l’ordre (la page défile près du bord). Le bouton ⋯ à droite propose Monter tout en haut, Descendre tout en bas et Retirer de la liste.
