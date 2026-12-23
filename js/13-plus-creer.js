@@ -222,8 +222,9 @@ const MORE_SECS = [
   ['sons', 'Sons', 'sound'],
   ['aide', 'Aide et guide', 'help'], // js/30-aide.js (specs 4.1, § 2)
   ['apropos', 'À propos', 'info'],
-  // specs 5.0, § 10.3 : visible seulement pour le super admin (js/40-admin.js, chargé à l'ouverture)
-  ['admin', 'Passer en mode administration', 'lock']
+  // specs 5.0, § 10.3 : plus de ligne dans Plus (5.67), le mode s'ouvre par l'onglet Admin (js/04) ; la route
+  // « admin » reste pour adminOpen (js/40-admin.js, chargé à l'ouverture)
+  ['admin', 'Passer en mode administration', 'lock', true]
 ];
 /* sections affichées : Administration seulement pour le super admin (simple confort : la protection est dans
    les règles Firestore) */
