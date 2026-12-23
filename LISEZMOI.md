@@ -56,6 +56,7 @@ Tout est dans `index.html`. Après une modification, change `VERSION` dans `sw.j
 
 ## Couplet 1 @0:25            ← partie + minutage vidéo
 [Am]Le matin se lè[F]ve        ← accord juste avant la syllabe
+Le soleil se lève @0:31.20     ← début de la ligne dans la vidéo (minutage importé de LRCLIB)
 [Am]  [F]  [C]  [G]            ← ligne d'accords seule
 > (×2)                         ← commentaire
 %% Gratter doucement           ← note sur la ligne précédente

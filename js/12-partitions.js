@@ -1094,6 +1094,7 @@ async function openTimer() {
 }
 function closeTimer(silent) {
   clearInterval(vti);
+  if (E) E.lrCal = null; // calage du minutage par ligne : il lui faut le lecteur
   try {
     YTP && YTP.destroy();
   } catch (e) {}

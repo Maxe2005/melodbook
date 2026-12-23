@@ -265,7 +265,7 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
   {
     id: 'modifier',
     titre: 'Modifier une chanson',
-    mots: 'éditeur modifier accords paroles texte chordpro choix d’accord volet d’accords épingler fermer basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo historique versions restaurer comparer annuler rétablir enregistrer',
+    mots: 'éditeur modifier accords paroles texte chordpro choix d’accord volet d’accords épingler fermer basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo lrclib paroles synchronisées caler historique versions restaurer comparer annuler rétablir enregistrer',
     corps: `Dans la chanson : outils › **Modifier**. Rien n’est gardé tant que tu ne touches pas **Enregistrer**, et les flèches annulent ou rétablissent.
 
 Si tu fais partie d’un groupe, le bouton dit où tu enregistres (« Enregistrer dans Perso », « dans Chorale ») et sa flèche propose les autres espaces et **Dupliquer en nouvelle chanson…** : voir [Groupes](#aide/groupe).
@@ -293,6 +293,12 @@ Sur grand écran, le choix d’accord s’ouvre dans un **volet** au lieu d’un
 - Sur ordinateur, glisse une partie ou une ligne par son bouton ⋯ pour la déplacer.
 - **Déplacer les parties :** replie tout, puis glisse une partie par sa poignée ⋮⋮ (à la souris) ou après un appui long (au doigt) ; une ligne montre où elle va tomber. Dans le plan, ça marche aussi sans tout replier. **Annuler** revient en arrière ; Monter et Descendre restent dans le ⋯ de la partie.
 - **Couplets numérotés tout seuls :** « Couplet 1 », « Couplet 2 »… sont renumérotés dans l’ordre de la chanson quand tu ajoutes, supprimes, dupliques ou déplaces une partie. Un couplet renommé (« Couplet final », « Couplet 2 bis ») n’est plus touché et ne compte pas.
+
+## Minutage par ligne (LRCLIB)
+- **Importer le minutage** (en haut de l’éditeur, ou dans le volet Outils sur ordinateur) cherche la chanson sur LRCLIB, une base libre de paroles synchronisées. Choisis l’enregistrement le plus proche de ta vidéo : l’app retrouve chacune de tes lignes dans ses paroles et note quand elle commence. Tes paroles et tes accords ne changent pas.
+- Le résultat dit combien de lignes ont trouvé leur place et lesquelles sont restées sans minutage. Les parties sans minutage prennent le début de leur première ligne.
+- **Caler sur la vidéo :** LRCLIB suit l’enregistrement de l’album, ta vidéo peut commencer plus tôt ou plus tard. Lance la vidéo et touche **Maintenant** quand la ligne indiquée commence : tout le minutage se décale d’autant. « −0,5 s » et « +0,5 s » affinent, « Caler les lignes » y revient plus tard.
+- Le début de chaque ligne s’affiche à droite de la ligne ; en mode Texte, il suit la ligne : \`[Am]Je marche sur la plage @0:17.84\`.
 
 ## Grilles
 Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée. Une mesure chargée prend plus de place et ses accords rétrécissent un peu au-delà de 4 ; la grille passe à la ligne entre deux mesures, jamais au milieu (en lecture, sur scène et dans le PDF).

@@ -985,3 +985,109 @@ body.pdg * {
     order: 3;
   }
 }
+
+/* ---------- paroles synchronisées : import LRCLIB et calage (js/41-paroles-synchro.js) ---------- */
+.lrsr {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.lrsr input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+.lrres {
+  margin-top: 6px;
+}
+.lrmsg {
+  padding: 14px 2px;
+}
+.lrr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  font-size: 16px;
+}
+.lrr[disabled] {
+  opacity: 0.55;
+}
+.lrr .lrt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lrr .lrt > b,
+.lrr .lrt > .sm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lrr em {
+  font-style: normal;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.lrps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lrp {
+  font-size: 12px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+.lrp.on {
+  color: var(--ink);
+  background: var(--s1);
+}
+.lrbig {
+  font-size: 17px;
+  margin: 4px 0 8px;
+}
+.lrmiss ul {
+  margin: 6px 0 8px;
+  padding-left: 18px;
+  font-size: 15px;
+}
+.lrmiss summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.ltm {
+  align-self: center;
+  flex: none;
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  padding: 0 2px;
+}
+.banner.lrcal > span {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex: 1 1 240px;
+}
+.banner.lrcal > span > .i {
+  flex: none;
+  margin-top: 2px;
+}
+.lrcb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

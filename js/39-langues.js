@@ -171,6 +171,8 @@ function lgFixLine(l) {
   }
   l.tw = { t, p };
   if (Array.isArray(tw.vx) && tw.vx.length) l.tw.vx = tw.vx;
+  // minutage par ligne de la seconde langue, quand elle a sa propre vidéo (js/41-paroles-synchro.js)
+  if (tmSan(tw.tm) && t.trim()) l.tw.tm = tmSan(tw.tm);
   if (rv) l.tw.rv = 1;
   if (tw.ra) l.tw.ra = 1;
 }
@@ -239,6 +241,11 @@ function lgView(s, side, sub = S.prefs.lgSub === '1') {
       const n = b ? lgLineB(l) : { ...l },
         o = b ? l.text : l.tw.t;
       if (sub && o && o.trim() && o !== n.text) n._ot = o;
+      // autre vidéo : son propre minutage par ligne
+      if (b && L.yt) {
+        if (l.tw.tm) n.tm = l.tw.tm;
+        else delete n.tm;
+      }
       return n;
     };
   const v = { ...s, parts: s.parts.map(p => ({ ...p, lines: (p.lines || []).map(ln) })) };
@@ -282,7 +289,10 @@ function lgLineText(s, l, lbl) {
     if (t.length < c.p) t = t.padEnd(c.p, ' ');
     t = t.slice(0, c.p) + '[' + lbl(c.c) + ']' + t.slice(c.p);
   }
-  return ('~' + s.lg.b + (l.tw.rv ? '?' : '') + ' ' + t.replace(/\s+$/, '')).replace(/\s+$/, '');
+  return (
+    ('~' + s.lg.b + (l.tw.rv ? '?' : '') + ' ' + t.replace(/\s+$/, '')).replace(/\s+$/, '') +
+    (s.lg.yt && l.tw.t.trim() ? tmOut(l.tw.tm) : '')
+  );
 }
 /* lit une ligne « [Am]paroles » : { text, ch } */
 function lgParseChords(L2) {
@@ -305,8 +315,16 @@ function lgParseChords(L2) {
 function lgTwinIn(l) {
   const m = l.match(/^~([a-z]{2,3})(\?)?(?:\s(.*))?$/);
   if (!m) return null;
-  const r = lgParseChords(m[3] || '');
-  return { t: r.text, p: r.ch.map(c => c.p), c: r.ch.map(c => c.c), x: 1, ...(m[2] ? { rv: 1 } : {}) };
+  const ts = tmStrip(m[3] || ''),
+    r = lgParseChords(ts.s);
+  return {
+    t: r.text,
+    p: r.ch.map(c => c.p),
+    c: r.ch.map(c => c.c),
+    x: 1,
+    ...(m[2] ? { rv: 1 } : {}),
+    ...(ts.tm ? { tm: ts.tm } : {})
+  };
 }
 
 /* ---------- bascule de langue ---------- */
@@ -895,13 +913,19 @@ function lgSwap(d) {
     for (const l of p.lines || []) {
       if (!l.tw) continue;
       const b = l.tw,
-        a = { t: l.text, p: l.ch.map(c => c.p), vx: l.vx };
+        a = { t: l.text, p: l.ch.map(c => c.p), vx: l.vx, tm: l.tm };
       l.text = b.t;
+      // minutage par ligne : échangé seulement si chaque langue a sa vidéo (sinon le même pour les deux)
+      if (own) {
+        if (b.tm) l.tm = b.tm;
+        else delete l.tm;
+      }
       l.ch = l.ch.map((c, i) => ({ p: b.p[i] ?? b.t.length, c: c.c }));
       if (b.vx) l.vx = b.vx;
       else delete l.vx;
       l.tw = { t: a.t, p: a.p };
       if (a.vx) l.tw.vx = a.vx;
+      if (own && a.tm) l.tw.tm = a.tm;
       if (b.ra) l.tw.rv = 1;
       if (b.rv) l.tw.ra = 1;
     }

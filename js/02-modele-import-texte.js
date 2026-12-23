@@ -142,6 +142,36 @@ const parseT = v => {
   if (m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
   return NaN;
 };
+/* minutage par ligne (paroles synchronisées, js/41-paroles-synchro.js) : tm = début de chaque passage de la ligne
+   dans la vidéo, en secondes au centième (null : passage sans minutage). Format texte : « … @0:17.84,1:42.10 » */
+const tmR = v => Math.round(v * 100) / 100;
+function tmSan(v) {
+  if (!Array.isArray(v)) return null;
+  const a = v.slice(0, 400).map(x => (typeof x === 'number' && isFinite(x) && x >= 0 && x < 36000 ? tmR(x) : null));
+  while (a.length && a[a.length - 1] == null) a.pop();
+  return a.length ? a : null;
+}
+const fmtTc = t => {
+  const c = Math.round(t * 100);
+  return Math.floor(c / 6000) + ':' + String(Math.floor(c / 100) % 60).padStart(2, '0') + '.' + String(c % 100).padStart(2, '0');
+};
+const TM_ONE = '(?:\\d{1,3}:\\d{2}(?:\\.\\d{1,2})?|-)';
+const TM_RE = new RegExp('\\s+@(' + TM_ONE + '(?:,' + TM_ONE + ')*)$');
+const tmOut = a => (a && a.length ? ' @' + a.map(x => (x == null ? '-' : fmtTc(x))).join(',') : '');
+const tmIn = v =>
+  tmSan(
+    String(v)
+      .split(',')
+      .map(x => {
+        const m = x.match(/^(\d+):(\d{2}(?:\.\d{1,2})?)$/);
+        return m ? +m[1] * 60 + parseFloat(m[2]) : null;
+      })
+  );
+/* retire le minutage de la fin d'une ligne de texte : { s: ligne sans minutage, tm } */
+function tmStrip(l) {
+  const m = String(l).match(TM_RE);
+  return m ? { s: l.slice(0, m.index), tm: tmIn(m[1]) } : { s: l, tm: null };
+}
 function ytId(u) {
   u = String(u || '').trim();
   if (!u) return '';
@@ -721,6 +751,8 @@ function fromChordPro(raw) {
     }
     let L2 = l,
       rp = 0;
+    const tms = tmStrip(L2);
+    L2 = tms.s;
     {
       const ra = repAlone(L2);
       if (ra > 1 && last && last.k === 'l' && !last.rep && (last.text.trim() || last.ch.length)) {
@@ -760,6 +792,7 @@ function fromChordPro(raw) {
     if (text.length < mx + 1) text = text.padEnd(mx + 1, ' ');
     ens().lines.push((last = newLine(text, ch)));
     Object.assign(last, vs);
+    if (tms.tm && text.trim()) last.tm = tms.tm;
     vmain = { ln: last, raw: L2.includes('[') && !text.trim() ? null : L2, part: cur };
     if (rp > 1) last.rep = rp;
   }
@@ -839,7 +872,9 @@ function toChordPro(s, opt = {}) {
           t = t.slice(0, c.p) + '[' + cc + ']' + t.slice(c.p);
         }
         const main = only ? t.replace(/\]\s+\[/g, '] [').trim() : t.replace(/\s+$/, '');
-        o.push(main + (main ? vxRefSuffix(s, l.voice) : '') + (l.rep > 1 ? ' x' + l.rep : ''));
+        o.push(
+          main + (main ? vxRefSuffix(s, l.voice) : '') + (l.rep > 1 ? ' x' + l.rep : '') + (only ? '' : tmOut(l.tm))
+        );
         if (l.vx) o.push(...vxLinesText(s, l, only ? p => p : vxColOf(l.ch, lbl)));
         const tw = lgLineText(s, l, n => lbl({ c: n }));
         if (tw) o.push(tw);
@@ -1769,6 +1804,7 @@ function normalizeSong(s) {
               .map(c => ({ p: Math.floor(c.p), c: normNC(c.c.slice(0, 16)) }))
           : [],
         note: String(l.note || ''),
+        ...((l.k || 'l') === 'l' && tmSan(l.tm) ? { tm: tmSan(l.tm) } : {}),
         ...vxSanLine(l, VX),
         ...(l.tw && typeof l.tw === 'object'
           ? { tw: { ...l.tw, vx: vxSanLine({ k: 'l', vx: l.tw.vx }, VX).vx } }

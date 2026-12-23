@@ -272,8 +272,13 @@ function rEditBody0() {
   b += lgEdBanner(); // lignes à revoir dans l'une ou l'autre langue (js/39-langues.js)
   if (E.fromCreate && E.mode === 'chords')
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
-  if (E.mode !== 'text' && !E.vt && !edRailOn())
-    b += `<button class="btn w" style="margin:4px 0 8px" data-a="vtopen">${ic('clock')}Minuter les parties avec la vidéo</button>`;
+  if (E.mode !== 'text' && !edRailOn())
+    b += E.vt
+      ? lrFirst(d) && !E.lrCal
+        ? `<div class="g2" style="margin:4px 0 8px"><button class="btn" data-a="lropen">${ic('download')}Importer le minutage</button><button class="btn" data-a="lrcal">${ic('clock')}Caler les lignes</button></div>`
+        : `<button class="btn w" style="margin:4px 0 8px" data-a="lropen">${ic('download')}Importer le minutage (LRCLIB)</button>`
+      : `<div class="g2" style="margin:4px 0 8px"><button class="btn" data-a="vtopen">${ic('clock')}Minuter avec la vidéo</button><button class="btn" data-a="lropen">${ic('download')}Importer le minutage</button></div>`;
+  if (E.mode !== 'text') b += lrCalBanner(); // calage du minutage par ligne sur la vidéo (js/41-paroles-synchro.js)
   if (E.moving)
     b += `<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
   if (E.vmove)
@@ -289,6 +294,7 @@ function rEditBody0() {
 
 ## Couplet 1 @0:25      → partie + minutage vidéo
 [Am]Le matin se lè[F]ve  → accord juste avant la syllabe
+Le soleil @0:31.20      → début de la ligne dans la vidéo
 [Am]  [F]  [C]  [G]      → ligne d'accords seule
 > (×2)                  → commentaire
 %% Gratter doucement     → note sur la ligne précédente</pre></details>`;
@@ -394,6 +400,7 @@ const lmBtn = (pi, li) => {
   return (
     (l && l.rep > 1 && l.k !== 'bars' ? edRepB('l', pi, li, l.rep) : '') +
     vxEdLineChip(l, pi, li) +
+    lrChip(l) +
     `<button class="ib lm" data-a="lmenu" data-pi="${pi}" data-li="${li}" aria-label="Options de la ligne">${ic('dots')}</button>`
   );
 };
