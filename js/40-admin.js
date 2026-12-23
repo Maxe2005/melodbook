@@ -1775,7 +1775,7 @@ async function admPubDone(L, n, au, whole) {
   await logAdd('pub', {
     fam: n.fam,
     n: t,
-    txt: `${whole ? 'Publiée' : 'Passages repris'} depuis ${L.k === 'u' ? 'la bibliothèque de ' + (au.email || L.title) : L.k === 'me' ? 'sa version perso' : 'le groupe ' + L.title} · auteur ${au.n}${au.email ? ' (' + au.email + ')' : ''}`
+    txt: `${whole ? 'Publiée' : 'Passages repris'} depuis ${L.k === 'u' ? 'la bibliothèque de ' + (au.email || L.title) : L.k === 'me' ? 'la version perso' : 'le groupe ' + L.title} · auteur ${au.n}${au.email ? ' (' + au.email + ')' : ''}`
   });
   ADM.lg.st = 'load'; // le journal a une ligne de plus
   if (ADM.lib && ADM.lib.st === 'ok') admMark(ADM.lib); // pastille « Au catalogue »
