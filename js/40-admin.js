@@ -916,10 +916,12 @@ async function admListLoad(L, id) {
       seen.add(y.id);
       continue;
     }
+    // sans contenu propre ni renvoi (groupe depuis la 5.24) : la chanson montre l'officielle de sa famille
     const r = rf.get(f),
-      src = r ? admSrcOf(r.ref) : null;
+      src = r ? admSrcOf(r.ref) : admSrcOf({ s: 'officiel', id: f + '__officiel' });
     if (src && src.st === 'ok' && !seen.has(src.s.id)) {
-      const s = { ...src.s, _lk: r.ref.s };
+      const s = { ...src.s };
+      if (r) s._lk = r.ref.s;
       for (const k of PERSO) delete s[k];
       delete s._ab;
       L.lk.set(s.id, s);
