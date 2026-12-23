@@ -587,9 +587,9 @@ function pickerOpen(pi, li, p, idx) {
   const ln = lineOf(pi, li);
   if (!ln) return;
   const c = idx >= 0 ? ln.ch[idx].c : '';
-  const m = c.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/),
+  const m = optOff(c).match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/),
     old = E.pk;
-  E.pk = { pi, li, p, idx, root: m ? m[1] : '', q: m ? m[2] : '', bass: (m && m[3]) || '', val: c };
+  E.pk = { pi, li, p, idx, root: m ? m[1] : '', q: m ? m[2] : '', bass: (m && m[3]) || '', val: c, opt: isOpt(c) };
   // volet d'accords (ordinateur, tablette : js/20) : l'ancienne lettre perd sa marque, le volet s'ouvre
   if (cpPane()) {
     E.cpShut = false;
@@ -633,7 +633,7 @@ function pkHTML(P, pane) {
   const keys = pane && cpPinned() && layout() === 'pc' ? ' title="← → : lettre précédente ou suivante"' : '';
   return `<div class="pk"><div class="pkA"><div class="pktop">${grab}<div class="pkh"${keys}><button class="ib" data-a="pkl" aria-label="Une lettre à gauche">${ic('back')}</button><div class="pctx">${ctx}</div><button class="ib" data-a="pkr" aria-label="Une lettre à droite">${ic('right')}</button></div>
   <input type="text" id="pkv" value="${esc(P.val)}" placeholder="Accord" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
-  <div class="pkc"><button data-a="pkuse" data-c="N.C." style="color:var(--mute)" aria-label="N.C., aucun accord">N.C.</button>${used
+  <div class="pkc"><button data-a="pkopt" class="pkopt${P.opt ? ' on' : ''}" aria-pressed="${!!P.opt}" title="Accord facultatif, noté entre parenthèses">(Facultatif)</button><button data-a="pkuse" data-c="N.C." style="color:var(--mute)" aria-label="N.C., aucun accord">N.C.</button>${used
     .slice(0, 18)
     .map(c => `<button data-a="pkuse" data-c="${esc(c)}">${esc(c)}</button>`)
     .join('')}</div></div>
@@ -680,7 +680,10 @@ function pkEnd() {
     cpShow();
   } else closeModal();
 }
-const compose = P => (P.root ? P.root + P.q + (P.bass ? '/' + P.bass : '') : P.val);
+const compose = P => {
+  const c = P.root ? P.root + P.q + (P.bass ? '/' + P.bass : '') : P.val;
+  return P.opt ? optOn(c) : c;
+};
 function placeChord(c) {
   const P = E.pk;
   if (!c) {
@@ -688,6 +691,7 @@ function placeChord(c) {
     return;
   }
   c = normNC(c.slice(0, 16));
+  if (P.opt) c = optOn(c); // « Facultatif » coché : l'accord est posé entre parenthèses
   mut(() => {
     const ln = lineOf(P.pi, P.li);
     if (P.idx >= 0) {
@@ -944,12 +948,13 @@ function cellModal(pi, li, ci) {
   const sig = E.draft.sig || 4,
     c = ci >= 0 ? ln.cells[ci] : null,
     val = c ? c.c : '',
-    m = val.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
+    m = optOff(val).match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
   S.cel = {
     pi,
     li,
     ci,
     val,
+    opt: isOpt(val),
     root: m ? m[1] : '',
     q: m ? m[2] : '',
     bass: (m && m[3]) || '',
@@ -979,11 +984,11 @@ function rCell(first) {
   });
   const h = `<div class="pk"><div class="pktop"><div class="pkxrow"><p class="sm">${C.ci < 0 ? 'Nouvel accord dans la grille' : 'Accord ' + (C.ci + 1) + ' de la grille'} · mesure à ${sig} temps</p>${pkCloseBtn()}</div>
   <input type="text" id="cellv" value="${esc(C.val)}" placeholder="Accord (ou N.C.)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Accord"></div>
-  <div class="pkc"><button data-a="celluse" data-c="N.C." aria-label="N.C., aucun accord" style="${C.val === 'N.C.' ? 'background:var(--ch);color:var(--bg)' : 'color:var(--mute)'}">N.C.</button>${used
+  <div class="pkc"><button data-a="cellopt" class="pkopt${C.opt ? ' on' : ''}" aria-pressed="${!!C.opt}" title="Accord facultatif, noté entre parenthèses">(Facultatif)</button><button data-a="celluse" data-c="N.C." aria-label="N.C., aucun accord" style="${C.val === 'N.C.' ? 'background:var(--ch);color:var(--bg)' : 'color:var(--mute)'}">N.C.</button>${used
     .slice(0, 18)
     .map(
       c =>
-        `<button data-a="celluse" data-c="${esc(c)}" ${c === C.val ? 'style="background:var(--ch);color:var(--bg)"' : ''}>${esc(c)}</button>`
+        `<button data-a="celluse" data-c="${esc(c)}" ${c === optOff(C.val) ? 'style="background:var(--ch);color:var(--bg)"' : ''}>${esc(c)}</button>`
     )
     .join('')}</div>
   <div class="pkr">${ROOTS.map(r => `<button data-a="cellroot" data-r="${r}" class="${C.root === r ? 'on' : ''}">${r}</button>`).join('')}</div>

@@ -1285,6 +1285,7 @@ function ncModal() {
   <button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`);
 }
 function learnModal(c) {
+  c = optOff(c); // accord facultatif « (G) » : celui de G
   if (isGuitar()) return gtModal(gtPlayed(c, cur())); // vue Guitariste : diagramme (js/27-vues.js)
   const info = chordInfo(c);
   if (!info) {

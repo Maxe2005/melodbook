@@ -232,11 +232,11 @@ function tidy(s) {
   return s.slice(0, 120);
 }
 function chordsAt(l) {
-  const out = [],
+  const tk = [],
     re = /\S+/g;
   let m;
-  while ((m = re.exec(l))) out.push({ p: m.index, c: normNC(m[0]) });
-  return out;
+  while ((m = re.exec(l))) tk.push({ p: m.index, t: m[0] });
+  return optToks(tk).map(x => ({ p: x.p, c: normNC(x.c) }));
 }
 function finishParts(parts) {
   for (const p of parts) {
@@ -473,7 +473,7 @@ function fromPlain(raw, ugLinks) {
       L = h2.rest;
     }
   }
-  L = ugUnwrap(L, ugLinks);
+  L = ugUnwrap(L, ugLinks).map(optBr); // accords facultatifs entre crochets : « D7 G7sus4 [ C ] »
   const parts = [];
   let cur = null;
   const ens = () => {

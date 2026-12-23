@@ -1330,6 +1330,12 @@ html:not([data-lay='phone']) .anclose {
   color: var(--ch);
   border-color: var(--ch);
 }
+.pkc button.pkopt {
+  color: var(--mute);
+  border-color: var(--line);
+  font-weight: 500;
+}
+.pkc button.pkopt.on,
 .pkr button.on,
 .pkq button.on,
 .pkb button.on {

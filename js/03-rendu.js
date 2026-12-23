@@ -19,7 +19,7 @@ function unitsHTML(ln, s, tr) {
         c === null || c === undefined
           ? ''
           : CH.test(c)
-            ? `<b data-c="${esc(showChord(c, s, tr))}">${chordLabel(c, s, tr)}</b>`
+            ? `<b data-c="${esc(showChord(c, s, tr))}"${isOpt(c) ? ' class="op" title="Accord facultatif"' : ''}>${chordLabel(c, s, tr)}</b>`
             : isNC(c)
               ? `<b class="x nc" data-nc="1">${esc(normNC(c))}</b>`
               : `<b class="x">${chordLabel(c, s, tr)}</b>`;
@@ -181,7 +181,7 @@ function gridRep(s) {
   return { s, rp };
 }
 function isGrid(l) {
-  const g = gridRep(String(l || '').replace(/‖/g, '||'));
+  const g = gridRep(optGrid(String(l || '').replace(/‖/g, '||')));
   const s = g.s.trim();
   if (!/\|/.test(s)) return false;
   let c = 0;
@@ -227,7 +227,8 @@ function lineToBarsLine(ln, sig) {
     const own = [],
       re = /\S+/g;
     let m;
-    while ((m = re.exec(tx0))) own.push({ p: m.index, c: normNC(m[0]) });
+    while ((m = re.exec(tx0))) own.push({ p: m.index, t: m[0] });
+    own.splice(0, own.length, ...optToks(own).map(x => ({ p: x.p, c: normNC(x.c) })));
     ln = Object.assign(ln, { text: '', ch: [...(ln.ch || []), ...own].sort((a, b) => a.p - b.p) });
   }
   const raw = lineRaw(ln);
@@ -260,6 +261,7 @@ function lineToBarsLine(ln, sig) {
 }
 function parseBars(l, sig) {
   sig = sig || 4;
+  l = optGrid(l);
   if (isGrid(l)) l = normGrid(l);
   let rp = 0;
   l = l.replace(/\s*[x×]\s*(\d{1,2})\s*$/, (m, n) => {
@@ -341,7 +343,7 @@ function barsHTML(ln, s, tr, en) {
             uneven && Number.isInteger(x.b) && x.b > 1
               ? `<span class="ct">${' ·'.repeat(x.b - 1)}</span>`
               : '';
-          return `<span class="sg" style="flex:${x.b}">${x.cont ? `<span class="ct">${'·'.repeat(Math.max(1, Math.round(x.b)))}</span>` : CH.test(x.c) ? `<b data-c="${esc(showChord(x.c, s, tr))}">${chordLabel(x.c, s, tr)}</b>` : isNC(x.c) ? `<b class="x nc" data-nc="1">${esc(normNC(x.c))}</b>` : `<b class="x">${esc(x.c)}</b>`}${x.cont ? '' : dots}</span>`;
+          return `<span class="sg" style="flex:${x.b}">${x.cont ? `<span class="ct">${'·'.repeat(Math.max(1, Math.round(x.b)))}</span>` : CH.test(x.c) ? `<b data-c="${esc(showChord(x.c, s, tr))}"${isOpt(x.c) ? ' class="op" title="Accord facultatif"' : ''}>${chordLabel(x.c, s, tr)}</b>` : isNC(x.c) ? `<b class="x nc" data-nc="1">${esc(normNC(x.c))}</b>` : `<b class="x">${esc(x.c)}</b>`}${x.cont ? '' : dots}</span>`;
         })
         .join('')}</span>`;
     })
