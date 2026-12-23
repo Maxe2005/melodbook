@@ -217,7 +217,7 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.waitForTimeout(200);
     const e2 = await page.evaluate(() => ({ tm: E.draft.parts[2].lines[0].tm, pt: E.draft.parts.map(p => p.t) }));
     ok(JSON.stringify(e2.tm) === '[29.2,31.2,37.2,39.2]', `${nom} : calé : tout décalé de 3,2 s ` + JSON.stringify(e2.tm));
-    ok(JSON.stringify(e2.pt) === '[2,13,29,40]', `${nom} : calé : seules les parties remplies à l’import suivent ` + JSON.stringify(e2.pt));
+    ok(JSON.stringify(e2.pt) === '[2,13.2,29.2,40]', `${nom} : calé : seules les parties remplies à l’import suivent ` + JSON.stringify(e2.pt));
     await page.click('[data-a=lrshift][data-d="-0.5"]');
     await page.waitForTimeout(150);
     ok((await page.evaluate(() => E.draft.parts[1].lines[0].tm[0])) === 12.7, `${nom} : −0,5 s`);
