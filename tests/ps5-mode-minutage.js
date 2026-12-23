@@ -160,6 +160,34 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => !E.vt && E.mode === 'chords'), `${nom} : le lecteur se ferme en quittant le mode`);
 
+    // ---- Ouvrir la vidéo (outils de l'éditeur, 5.55) : dans n'importe quel mode, reste ouverte ----
+    if (await page.isVisible('#rail [data-a=edvt]')) await page.click('#rail [data-a=edvt]');
+    else {
+      await page.click('[data-a=edmore]');
+      await page.waitForTimeout(150);
+      ok(await page.evaluate(() => /Ouvrir la vidéo/.test($('#modal').textContent) && !/Minutage/.test($('#modal').textContent)), `${nom} : outils : « Ouvrir la vidéo » au lieu de « Minutage »`);
+      await page.click('#modal [data-a=edvt]');
+    }
+    await page.waitForTimeout(300);
+    const o1 = await page.evaluate(() => ({ vt: !!E.vt, mode: E.mode, hint: $('#evid .evh').hidden, title: $('#evid .vft span').textContent }));
+    ok(o1.vt && o1.mode === 'chords' && o1.hint && o1.title === 'Vidéo', `${nom} : vidéo ouverte en mode Accords (${o1.title})`);
+    await page.click('[data-a=emode][data-m=timing]');
+    await page.waitForTimeout(250);
+    ok(await page.evaluate(() => E.vt && !$('#evid .evh').hidden && $('#evid .vft span').textContent === 'Minuter avec la vidéo'), `${nom} : en mode Minutage, la consigne s’affiche`);
+    await page.click('[data-a=emode][data-m=lyrics]');
+    await page.waitForTimeout(250);
+    ok(await page.evaluate(() => E.vt && E.mode === 'lyrics'), `${nom} : ouverte depuis les outils, elle reste ouverte en quittant le Minutage`);
+    if (await page.isVisible('#rail [data-a=edvt]')) await page.click('#rail [data-a=edvt]');
+    else {
+      await page.click('[data-a=edmore]');
+      await page.waitForTimeout(150);
+      await page.click('#modal [data-a=edvt]');
+    }
+    await page.waitForTimeout(250);
+    ok(await page.evaluate(() => !E.vt), `${nom} : « Fermer la vidéo »`);
+    await page.click('[data-a=emode][data-m=chords]');
+    await page.waitForTimeout(200);
+
     // ---- sans vidéo ----
     await page.evaluate(() => {
       E.draft.yt = '';

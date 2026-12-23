@@ -1055,6 +1055,16 @@ function tickT() {
     pp.innerHTML = st === 1 || st === 3 ? ic('pause') : ic('play', 1);
   }
 }
+const vtTitle = () => (E && E.mode === 'timing' ? 'Minuter avec la vidéo' : 'Vidéo');
+/* changement de mode avec le lecteur ouvert : titre et consigne suivent */
+function vtLabel() {
+  const v = $('#evid');
+  if (!v || v.hidden) return;
+  const h = v.querySelector('.evh'),
+    t = v.querySelector('.vft span');
+  if (h) h.hidden = E.mode !== 'timing';
+  if (t) t.textContent = vtTitle();
+}
 async function openTimer() {
   const id = ytId(E.draft.yt);
   if (!id) {
@@ -1066,14 +1076,15 @@ async function openTimer() {
     }, 100);
     return;
   }
-  // tout le minutage est dans le mode Minutage (js/41-paroles-synchro.js) : y entrer ouvre le lecteur
-  if (E.mode !== 'timing') return setMode('timing');
+  // le lecteur s'ouvre tout seul en entrant dans le mode Minutage (E.vtAuto : il se referme en le quittant) ;
+  // ouvert depuis les outils de l'éditeur, il reste ouvert d'un mode à l'autre
+  E.vtAuto = E.mode === 'timing' && !!E.vtAuto;
   E.vt = true;
   const v = $('#evid');
   v.hidden = false;
   document.body.classList.add('ev');
   // sur tablette et ordinateur, le lecteur flotte (js/28-video.js) : barre de titre en haut, pastille
-  v.innerHTML = `${vfBar('Minuter avec la vidéo', '', 'vtclose')}<div id="ytp"></div><div class="evc"><button data-a="vtb" data-d="-5" aria-label="Reculer de 5 secondes">−5 s</button><b id="vtime">0:00</b><button data-a="vtb" data-d="5" aria-label="Avancer de 5 secondes">+5 s</button><button class="pp" id="vtplay" data-a="vtplay" aria-label="Lecture ou pause">${ic('play', 1)}</button><button class="vfno" data-a="vtclose" aria-label="Fermer le lecteur">${ic('x')}</button></div><div id="ltbar"></div><p class="sm evh" style="margin-top:6px">Mets en pause au début d\u2019une partie ou d\u2019une ligne, puis touche l\u2019horloge à côté.</p>${vfTail}`;
+  v.innerHTML = `${vfBar(vtTitle(), '', 'vtclose')}<div id="ytp"></div><div class="evc"><button data-a="vtb" data-d="-5" aria-label="Reculer de 5 secondes">−5 s</button><b id="vtime">0:00</b><button data-a="vtb" data-d="5" aria-label="Avancer de 5 secondes">+5 s</button><button class="pp" id="vtplay" data-a="vtplay" aria-label="Lecture ou pause">${ic('play', 1)}</button><button class="vfno" data-a="vtclose" aria-label="Fermer le lecteur">${ic('x')}</button></div><div id="ltbar"></div><p class="sm evh" style="margin-top:6px"${E.mode === 'timing' ? '' : ' hidden'}>Mets en pause au début d\u2019une partie ou d\u2019une ligne, puis touche l\u2019horloge à côté.</p>${vfTail}`;
   vfOpen(v);
   rEditBody();
   try {
@@ -1109,7 +1120,7 @@ function closeTimer(silent) {
   vfFit();
   document.body.classList.remove('ev');
   if (E && E.vt) {
-    E.vt = false;
+    E.vt = E.vtAuto = false;
     if (!silent && S.view === 'edit') rEditBody();
   }
 }

@@ -1313,11 +1313,13 @@ Object.assign(A, {
           ? tile('vxaopen', 'brush', E.vxa ? 'Terminer l’attribution' : 'Attribuer les voix')
           : '',
         E.mode !== 'text' ? tile('fsopen', 'search', 'Rechercher, remplacer') : '',
-        E.mode === 'timing' ? '' : tile('edvt', 'clock', 'Minutage')
+        E.vt ? tile('edvt', 'x', 'Fermer la vidéo') : tile('edvt', 'video', 'Ouvrir la vidéo')
       ])}${E.mode === 'text' ? '<p class="sm" style="margin:10px 0 0">Attribuer les voix : en mode Accords ou Paroles.</p>' : ''}`
     ),
+  // la vidéo de la chanson sous l'éditeur, dans n'importe quel mode (js/12-partitions.js)
   edvt: () => {
     closeModal();
-    setMode('timing');
+    if (E.vt) closeTimer();
+    else openTimer();
   }
 });
