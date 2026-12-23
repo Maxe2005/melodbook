@@ -173,6 +173,7 @@ function lgFixLine(l) {
   if (Array.isArray(tw.vx) && tw.vx.length) l.tw.vx = tw.vx;
   // minutage par ligne de la seconde langue, quand elle a sa propre vidéo (js/41-paroles-synchro.js)
   if (tmSan(tw.tm) && t.trim()) l.tw.tm = tmSan(tw.tm);
+  if (wdSan(tw.wd, t)) l.tw.wd = wdSan(tw.wd, t); // mot à mot de la seconde langue (ou de la principale, éditeur échangé)
   if (rv) l.tw.rv = 1;
   if (tw.ra) l.tw.ra = 1;
 }
@@ -245,7 +246,9 @@ function lgView(s, side, sub = S.prefs.lgSub === '1') {
       if (b && L.yt) {
         if (l.tw.tm) n.tm = l.tw.tm;
         else delete n.tm;
-      }
+        if (l.tw.wd) n.wd = l.tw.wd;
+        else delete n.wd;
+      } else if (b) delete n.wd; // même vidéo : minutage des lignes commun, mais pas les mots
       return n;
     };
   const v = { ...s, parts: s.parts.map(p => ({ ...p, lines: (p.lines || []).map(ln) })) };
@@ -291,7 +294,7 @@ function lgLineText(s, l, lbl) {
   }
   return (
     ('~' + s.lg.b + (l.tw.rv ? '?' : '') + ' ' + t.replace(/\s+$/, '')).replace(/\s+$/, '') +
-    (s.lg.yt && l.tw.t.trim() ? tmOut(l.tw.tm) : '')
+    (s.lg.yt && l.tw.t.trim() ? tmOut(l.tw.tm, wdSan(l.tw.wd, l.tw.t)) : '')
   );
 }
 /* lit une ligne « [Am]paroles » : { text, ch } */
@@ -323,7 +326,8 @@ function lgTwinIn(l) {
     c: r.ch.map(c => c.c),
     x: 1,
     ...(m[2] ? { rv: 1 } : {}),
-    ...(ts.tm ? { tm: ts.tm } : {})
+    ...(ts.tm ? { tm: ts.tm } : {}),
+    ...(ts.tm && ts.wd ? { wd: ts.wd } : {})
   };
 }
 
@@ -913,19 +917,23 @@ function lgSwap(d) {
     for (const l of p.lines || []) {
       if (!l.tw) continue;
       const b = l.tw,
-        a = { t: l.text, p: l.ch.map(c => c.p), vx: l.vx, tm: l.tm };
+        a = { t: l.text, p: l.ch.map(c => c.p), vx: l.vx, tm: l.tm, wd: l.wd };
       l.text = b.t;
       // minutage par ligne : échangé seulement si chaque langue a sa vidéo (sinon le même pour les deux)
       if (own) {
         if (b.tm) l.tm = b.tm;
         else delete l.tm;
       }
+      // mot à mot : toujours échangé (il suit le texte)
+      if (b.wd) l.wd = b.wd;
+      else delete l.wd;
       l.ch = l.ch.map((c, i) => ({ p: b.p[i] ?? b.t.length, c: c.c }));
       if (b.vx) l.vx = b.vx;
       else delete l.vx;
       l.tw = { t: a.t, p: a.p };
       if (a.vx) l.tw.vx = a.vx;
       if (own && a.tm) l.tw.tm = a.tm;
+      if (a.wd) l.tw.wd = a.wd;
       if (b.ra) l.tw.rv = 1;
       if (b.rv) l.tw.ra = 1;
     }

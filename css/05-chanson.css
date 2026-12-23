@@ -751,3 +751,14 @@ body.an .hint {
 #vid .vb .lsf.on {
   color: var(--ch);
 }
+.ln.lnow .kw {
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+.ln.lnow .kw.on {
+  opacity: 1;
+}
+.ln.lnow .kw.cur {
+  text-decoration: underline 2px var(--acc);
+  text-underline-offset: 3px;
+}
