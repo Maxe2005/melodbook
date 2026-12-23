@@ -607,11 +607,11 @@ function clReqCount() {
     })
     .catch(e => console.warn('demandes', e && e.code));
 }
-/* pastille « Demandes · N » : onglet Plus et ligne Administration ; en mode administration, onglet Utilisateurs
+/* pastille « Demandes · N » : onglet Admin (5.67) ; en mode administration, onglet Utilisateurs
    (specs 5.5, § 2.1) */
 function reqBadge() {
   const n = isSuperUser() ? CL.reqN : 0,
-    b = $(S.adm ? '#nav [data-k=users]' : '#nav [data-v=more]');
+    b = $(S.adm ? '#nav [data-k=users]' : '#nav .admsw');
   if (b) {
     let x = b.querySelector('.nbadge');
     if (n && !x) {
@@ -621,7 +621,7 @@ function reqBadge() {
     if (x && !n) x.remove();
     else if (x) {
       x.textContent = n > 99 ? '99+' : String(n);
-      b.setAttribute('aria-label', (S.adm ? 'Utilisateurs' : 'Plus') + ' · Demandes · ' + n);
+      b.setAttribute('aria-label', (S.adm ? 'Utilisateurs' : 'Admin') + ' · Demandes · ' + n);
     }
     if (!n) b.removeAttribute('aria-label');
   }

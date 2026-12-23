@@ -248,11 +248,10 @@ const goMore = async (page, k) => {
   await goMore(MX, null);
   ok(
     await MX.evaluate(() => {
-      const r = document.querySelector('[data-k=admin] .pbadge'),
-        n = document.querySelector('#nav [data-v=more] .nbadge');
-      return !!r && /Demandes · 1/.test(r.textContent) && !!n && n.textContent === '1';
+      const n = document.querySelector('#nav .admsw .nbadge');
+      return !document.querySelector('[data-k=admin]') && !!n && n.textContent === '1';
     }),
-    'pastille « Demandes · 1 » sur Plus et sur Administration'
+    'pastille « 1 » sur l’onglet Admin, plus de ligne Administration dans Plus'
   );
   await shot(MX, 'ordinateur-plus-pastille.png');
   ok(

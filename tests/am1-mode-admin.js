@@ -1,5 +1,5 @@
 /* AM1 (specs 5.5, § 2) avec l'émulateur et les vraies règles, deux comptes (Max, super admin ; Lucie, acceptée) :
-   Plus › Passer en mode administration, barre d'onglets Utilisateurs, Catalogue, Groupes, Journal, bandeau « Mode
+   onglet Admin (5.67), barre d'onglets Utilisateurs, Catalogue, Groupes, Journal, bandeau « Mode
    administration · Quitter », pastille « Demandes · N » sur Utilisateurs ; Catalogue limité à l'Officiel (sans
    sélecteur d'espace), Chansons | Propositions ; chanson officielle ouverte par-dessus l'onglet, modifiée (envoyée au
    catalogue en ligne), historique en ligne et provenance du menu des versions, retour au Catalogue ; Groupes et
@@ -124,9 +124,7 @@ const tab = async (page, k) => {
   await page.waitForTimeout(500);
 };
 const enter = async page => {
-  await page.evaluate(() => show('more'));
-  await page.waitForTimeout(300);
-  await page.click('#v-more [data-a="msec"][data-k="admin"]');
+  await page.click('#nav .admsw');
   await waitFor(page, () => S.view === 'adm' && S.adm === true);
   await page.waitForTimeout(400);
 };
@@ -189,15 +187,14 @@ const enter = async page => {
   await waitFor(T, () => CL.reqN === 1);
   await T.evaluate(() => show('more'));
   await T.waitForTimeout(300);
-  const row = await T.$eval('#v-more [data-k="admin"]', e => e.textContent);
-  ok(/Passer en mode administration/.test(row), 'Plus : « Passer en mode administration »');
-  ok(/Demandes · 1/.test(row) && (await T.$eval('#nav [data-v="more"] .nbadge', e => e.textContent)) === '1', 'pastille « Demandes · 1 » sur Plus en mode normal');
+  ok(!(await T.$('#v-more [data-k="admin"]')), 'Plus : plus de ligne « Passer en mode administration » (5.67)');
+  ok(/^Admin/.test(await T.$eval('#nav .admsw', e => e.textContent)) && (await T.$eval('#nav .admsw .nbadge', e => e.textContent)) === '1', 'onglet Admin avec la pastille « 1 » en mode normal');
 
   await enter(T);
   ok(JSON.stringify(await navTabs(T)).includes('Utilisateurs') && (await navTabs(T)).length === 5 && (await navTabs(T)).includes('Normal'), 'barre : quatre onglets et Normal (5.61) ' + (await navTabs(T)).join(', '));
   ok(!(await T.$('#nav [data-v="search"]')), 'les onglets normaux ont disparu');
   ok(await T.isVisible('#admb'), 'bandeau visible');
-  ok(/Mode administration/.test(await T.textContent('#admb')) && !!(await T.$('#admb [data-a="admquit"]')), 'bandeau « Mode administration · Quitter »');
+  ok(/Mode administration/.test(await T.textContent('#admb')) && !(await T.$('#admb [data-a="admquit"]')), 'bandeau « Mode administration » sans Quitter (5.67)');
   ok((await T.$eval('#nav [data-k="users"] .nbadge', e => e.textContent)) === '1', 'pastille sur l’onglet Utilisateurs');
   ok(await waitFor(T, () => /Demandes d’accès/.test(document.querySelector('#v-adm').textContent) && /nouveau@test\.fr/.test(document.querySelector('#v-adm').textContent)), 'Utilisateurs : demandes d’accès');
   ok(await T.$eval('#nav [data-k="users"]', e => e.classList.contains('on')), 'onglet Utilisateurs allumé');
@@ -311,12 +308,12 @@ const enter = async page => {
   });
 
   // Quitter
-  await T.click('#admb [data-a="admquit"]');
+  await T.click('#nav .admsw');
   await T.waitForTimeout(400);
-  ok((await T.evaluate(() => S.view + ' ' + !!S.adm)) === 'more false', 'Quitter ramène sur Plus');
+  ok((await T.evaluate(() => S.view + ' ' + !!S.adm)) === 'more false', 'l’onglet Normal ramène sur Plus');
   ok((await navTabs(T)).join(',') === 'Recherche,Listes,Chanson,Plus,Admin', 'barre normale rétablie (avec l\'onglet Admin du super admin, 5.61) : ' + (await navTabs(T)).join(','));
   ok(await T.isHidden('#admb'), 'bandeau masqué');
-  ok((await T.$eval('#nav [data-v="more"] .nbadge', e => e.textContent)) === '1', 'pastille revenue sur Plus');
+  ok((await T.$eval('#nav .admsw .nbadge', e => e.textContent)) === '1', 'pastille revenue sur l’onglet Admin');
   // retour de l'appareil
   await enter(T);
   await T.goBack();
