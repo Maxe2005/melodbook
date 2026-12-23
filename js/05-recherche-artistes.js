@@ -86,7 +86,7 @@ let SP = null;
 function ugCardHTML(raw) {
   if (!raw) return '';
   const { web } = ugLinks(raw);
-  return `<div class="ugcard"><p>Pas ce que tu cherches ? Chercher « ${esc(raw)} » sur Ultimate Guitar</p><div class="row">${isAndroid ? `<a class="btn acc" href="#" data-ugapp="1">${ic('ext')}Ouvrir l’app Ultimate Guitar</a>` : ''}<a class="btn${isAndroid ? '' : ' acc'}" href="${esc(web)}" target="_blank" rel="noopener">${ic('search')}Chercher sur le site</a></div>${isAndroid ? '<p class="sm">« Ouvrir l’app Ultimate Guitar » ouvre l’app et copie ta recherche pour la coller dans la sienne.</p>' : ''}</div>`;
+  return `<div class="ugcard"><p>Pas ce que tu cherches ? Chercher « ${esc(raw)} » sur Ultimate Guitar</p><div class="row">${isAndroid ? `<a class="btn acc" href="#" data-ugapp="1">${ic('ext')}Ouvrir l’app Ultimate Guitar</a>` : ''}<a class="btn${isAndroid ? '' : ' acc'}" href="${esc(web)}" target="_blank" rel="noopener">${ic('search')}Chercher sur le site</a></div>${isAndroid ? '<p class="sm">« Ouvrir l’app Ultimate Guitar » ouvre l’app et copie ta recherche pour la coller dans la sienne.</p>' : ''}<p class="ugmore">Ou sur un autre site :</p><div class="row"><a class="btn" href="${esc(chordieLink(raw))}" target="_blank" rel="noopener">${ic('search')}Chordie</a><a class="btn" href="#" data-bac="1">${ic('ext')}La Boîte à chansons</a></div><p class="sm">Sur La Boîte à chansons, ta recherche est copiée : colle-la dans le champ du site.</p></div>`;
 }
 function searchPicker() {
   if (SP) return SP;

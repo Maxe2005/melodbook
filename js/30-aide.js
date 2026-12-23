@@ -97,7 +97,7 @@ Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour l
 Colle le lien d’une page Ultimate Guitar (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur Ultimate Guitar
-Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : dans l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’Ultimate Guitar ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans.
+Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : dans l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’Ultimate Guitar ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans. Sous cette carte, **Chordie** ouvre directement sa recherche, et **La Boîte à chansons** copie ta recherche puis ouvre le site : colle-la dans son champ de recherche (le site n’a pas d’adresse de recherche). Le menu **⋯** propose les mêmes entrées.
 
 ## Créer de zéro
 Le bouton **+** › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
@@ -151,7 +151,7 @@ Colle aussi le lien de la page : le titre et l’artiste sont déduits du lien. 
 La Boîte à chansons (boiteachansons.net) a surtout des chansons françaises, avec les accords écrits **au-dessus** des paroles.
 
 ## Copier la chanson
-1. Sur le site, ouvre la page de la chanson.
+1. Sur le site, cherche la chanson (la carte de recherche de Mélod’Book copie ta recherche et ouvre le site : colle-la dans son champ) puis ouvre sa page.
 2. Dans la barre d’outils de la chanson, touche l’icône **Version TXT** : le site ouvre le texte de la chanson dans une nouvelle fenêtre, accords compris.
 3. Sélectionne tout ce texte et copie-le.
 4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
@@ -179,7 +179,7 @@ La Boîte à chansons (boiteachansons.net) a surtout des chansons françaises, a
 Chordie (chordie.com) a surtout des chansons en anglais.
 
 ## Copier la chanson
-1. Sur le site, ouvre la page de la chanson.
+1. Dans la recherche de Mélod’Book, la carte du bas ouvre Chordie directement sur ta recherche. Ouvre la page de la chanson.
 2. Dans le menu **View** (vue), choisis **ChordPro source** : le texte s’affiche avec les accords écrits dans les paroles, comme « [Am]paroles », ce qui ne les décale jamais au collage.
 3. Touche **Copy source** (ou sélectionne tout le texte et copie-le).
 4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
