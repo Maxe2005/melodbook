@@ -915,3 +915,73 @@ body.pdg * {
   padding: 0;
   cursor: pointer;
 }
+/* chansons en deux langues (js/39-langues.js, L3) */
+.ebar .lgb {
+  flex: none;
+}
+#ebody .el.lgra {
+  box-shadow: inset 3px 0 0 #d9822b;
+  background: color-mix(in srgb, #d9822b 6%, transparent);
+}
+#ebody .el.lgfl {
+  animation: lgfl 1.2s ease-out;
+}
+@keyframes lgfl {
+  0% {
+    background: color-mix(in srgb, #d9822b 30%, transparent);
+  }
+}
+.lgrep .lgit {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.lgrep .lgik {
+  margin: 0 0 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.lgrep .lgpair {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.lgrep .lgpair .cl {
+  font-size: 15px;
+}
+.lgrep .lglang {
+  flex: none;
+  font: 700 11px var(--sans);
+  color: var(--mute);
+  padding-bottom: 2px;
+}
+.lgrep .lgdel {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.lgrep .lginfo {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.lgrep .lgrin {
+  width: 100%;
+  margin-top: 4px;
+}
+.lgrep .g3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.lgedrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+@media (max-width: 640px) {
+  .lgrep .g3 .acc {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

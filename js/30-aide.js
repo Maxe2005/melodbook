@@ -259,6 +259,30 @@ Pour une harmonie, un écho ou un chœur : ⋯ d’une ligne › **Ligne de voix
 - En vue Chanteur, choisis **ma voix** : voir [Vues](#aide/vues).`
   },
   {
+    id: 'deux-langues',
+    titre: 'Chansons en deux langues',
+    mots: 'langue langues deux langues bilingue français anglais traduction version anglaise disney fr en basculer séparer réunir langue principale coller paroles',
+    corps: `Une même chanson dans deux langues (par exemple un dessin animé en français et en anglais) : un seul plan, les mêmes accords, et deux jeux de paroles.
+
+## Ajouter une langue
+⋯ de la chanson › **Ajouter une langue** : choisis la langue, le titre et l’artiste dans cette langue, puis colle les paroles. L’app associe chaque ligne collée à une ligne de la chanson et place les accords à peu près au même endroit (même syllabe). Vérifie l’association partie par partie, corrige au besoin, puis enregistre.
+
+Deux chansons déjà séparées ? ⋯ › **Réunir avec une autre langue**.
+
+## Lire dans l’une ou l’autre langue
+- La pastille **FR · EN** en tête de chanson bascule d’une langue à l’autre, sans perdre la ligne en cours. La chanson retient ton choix.
+- Plus › Apparence › **Chansons en deux langues** : la langue ouverte par défaut, et **L’autre langue sous chaque ligne** (en plus petit, sans accords).
+- Dans une liste, la pastille propose **Retenir pour cette liste** ; le ⋯ d’une chanson de la liste propose aussi **Chanter en anglais dans cette liste**.
+- Export PDF : choisis la langue, ou **Les deux** à la suite.
+
+## Modifier
+Dans l’éditeur, la pastille de langue passe d’une langue à l’autre. Les accords et le plan sont communs : si tu changes une partie ou un accord, l’app reporte la modification sur l’autre langue et te montre le résultat à l’enregistrement, pour que tu le valides ou le corriges.
+
+## Séparer, langue principale
+- ⋯ › **Séparer les langues** : deux chansons distinctes, chacune dans sa langue.
+- ⋯ › **Langue principale** : la langue montrée en premier (titre de la recherche, chanson par défaut).`
+  },
+  {
     id: 'listes',
     titre: 'Listes et mode scène',
     mots: 'liste listes setlist concert répète feu de camp ordre jouer la liste scène mode scène plein écran pédale bluetooth clavier ligne par ligne page suivante',

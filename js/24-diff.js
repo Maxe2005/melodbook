@@ -99,6 +99,7 @@ function dfVal(f, v) {
   if (f === 'sig') return (v || 4) + '/4';
   if (f === 'bpm') return v + ' bpm';
   if (f === 'srcType') return SRC_LBL[v] || String(v);
+  if (f === 'lg') return lgDesc(v);
   const s = String(v).replace(/\s+/g, ' ');
   return s.length > 60 ? s.slice(0, 58) + '…' : s;
 }

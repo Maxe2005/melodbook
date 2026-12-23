@@ -875,7 +875,7 @@ const A = {
         `<h2>${esc((l.lab || {})[l.songIds[i]] || 'Chanson indisponible')}</h2><p class="sm">${esc(listWhy(l, l.songIds[i]))}</p><button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
       );
     modal(
-      `<h2>${esc(so ? so.title : 'Chanson')}</h2>${i > 0 ? `<button class="mi" data-a="ltop" data-i="${i}">${ic('up')}Monter tout en haut</button>` : ''}${i < n - 1 ? `<button class="mi" data-a="lbot" data-i="${i}">${ic('down')}Descendre tout en bas</button>` : ''}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc(so ? so.title : 'Chanson')}</h2>${i > 0 ? `<button class="mi" data-a="ltop" data-i="${i}">${ic('up')}Monter tout en haut</button>` : ''}${i < n - 1 ? `<button class="mi" data-a="lbot" data-i="${i}">${ic('down')}Descendre tout en bas</button>` : ''}${lgListTile(l, i, so)}<button class="mi dan" data-a="lrm" data-i="${i}">${ic('trash')}Retirer de la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltop: b => {
@@ -2124,7 +2124,7 @@ const A = {
       v = b.dataset.v;
     S.prefs[k] = ['click', 'rpBan', 'rpNext', 'partFlash'].includes(k) ? v === '1' : v;
     if (k === 'gtLvl') S.gtFold = null;
-    if (['rpBan', 'vx', 'gtLvl', 'vxOnly', 'voice'].includes(k) && S.cur && cur()) rSong();
+    if (['rpBan', 'vx', 'gtLvl', 'vxOnly', 'voice', 'lgPref', 'lgSub'].includes(k) && S.cur && cur()) rSong();
     savePrefs();
     if (k === 'theme') {
       if (v === 'auto') delete document.documentElement.dataset.theme;

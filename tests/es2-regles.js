@@ -325,6 +325,17 @@ const item = (j, extra = {}) => ({
     'éditeur : ajoute une chanson',
     assertSucceeds(setDoc(doc(db('ed'), 'groups/grpa/songs/n2'), item({ id: 'n2' }, { by: 'ed@test.fr' })))
   );
+  // chanson en deux langues (specs deux langues, § 9) : bl protège la seconde langue des anciennes versions
+  {
+    const b1 = doc(db('ed'), 'groups/grpa/songs/b1'),
+      it = (u, p, x) => ({ j: '{"lg":{"a":"fr","b":"en"}}', u, d: false, p, su: serverTimestamp(), by: 'ed@test.fr', ...x });
+    await t('deux langues : création avec bl', assertSucceeds(setDoc(b1, it(10, 0, { bl: true }))));
+    await t('deux langues : bl doit être un booléen', assertFails(setDoc(b1, it(11, 10, { bl: 'oui' }))));
+    await t('deux langues : ancienne version (sans bl) refusée', assertFails(setDoc(b1, it(11, 10, {}))));
+    await t('deux langues : nouvelle version (bl) acceptée', assertSucceeds(setDoc(b1, it(11, 10, { bl: true }))));
+    await t('deux langues : langues séparées (bl: false)', assertSucceeds(setDoc(b1, it(12, 11, { bl: false }))));
+    await t('deux langues : ensuite, sans bl accepté', assertSucceeds(setDoc(b1, it(13, 12, {}))));
+  }
   await t(
     'éditeur : crée une liste',
     assertSucceeds(setDoc(doc(db('ed'), 'groups/grpa/lists/l2'), item({ id: 'l2' })))
