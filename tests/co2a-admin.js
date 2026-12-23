@@ -185,7 +185,10 @@ const goMore = async (page, k) => {
     await setDoc(doc(f, 'groups/chorale/songs/c1'), sdoc('c1', 'Chanson de la chorale', 'paroles de la chorale', 'ed@test.fr'));
     await setDoc(doc(f, 'groups/chorale/songs/c2'), sdoc('c2', 'Deuxième de la chorale', 'deux', 'rd@test.fr'));
     await setDoc(doc(f, 'groups/chorale/songs/c3'), { ...sdoc('c3', 'Supprimée', 'x', 'ed@test.fr'), d: true });
-    await setDoc(doc(f, 'groups/chorale/lists/l1'), ldoc('l1', 'Concert de juin', ['c1', 'c2', 'zz'], 'ed@test.fr'));
+    await setDoc(doc(f, 'groups/chorale/lists/l1'), ldoc('l1', 'Concert de juin', ['c1', 'c2', 'o1', 'zz'], 'ed@test.fr'));
+    // chanson officielle, sans renvoi dans le groupe (5.24) : la liste doit la montrer (5.68)
+    await setDoc(doc(f, 'groups/officiel'), { name: 'Officiel', owner: 'ed@test.fr', m: {}, emails: [], u: 1 });
+    await setDoc(doc(f, 'groups/officiel/songs/o1__officiel'), sdoc('o1__officiel', 'Officielle du concert', 'texte officiel', 'ed@test.fr'));
     await setDoc(doc(f, 'groups/chorale/songs/c1/h/100'), { j: sdoc('c1', 'Chanson de la chorale', 'ancienne version', 'ed@test.fr').j, u: 100, by: 'ed@test.fr' });
     // Quartet : à supprimer en secours (document, chansons, historique, listes, propositions)
     await setDoc(doc(f, 'groups/quartet'), {
@@ -242,8 +245,8 @@ const goMore = async (page, k) => {
   // ---------- onglets ----------
   const tabs = await MX.evaluate(() => [...document.querySelectorAll('#nav button')].map(x => x.textContent.trim().replace(/\s+/g, ' ')));
   ok(
-    tabs.length === 4 && tabs[0].startsWith('Utilisateurs') && tabs[1] === 'Catalogue' && tabs[2] === 'Groupes' && tabs[3] === 'Journal',
-    'quatre sections : ' + tabs.join(' | ')
+    tabs.length === 5 && tabs[0].startsWith('Utilisateurs') && tabs[1] === 'Catalogue' && tabs[2] === 'Groupes' && tabs[3] === 'Journal' && tabs[4] === 'Normal',
+    'cinq onglets (dont Normal, 5.67) : ' + tabs.join(' | ')
   );
   ok(await MX.evaluate(() => /Nina/.test($('#v-adm').textContent)), 'Utilisateurs : la demande de Nina est là (existant)');
   await MX.click('#nav [data-k=cat]');
@@ -307,6 +310,12 @@ const goMore = async (page, k) => {
   ok(await waitFor(MX, () => ADM.lib && ADM.lib.st === 'ok'), 'groupe Chorale lu');
   const gd = await MX.evaluate(() => ({ t: $('#v-adm').textContent, n: ADM.lib.songs.length, l: ADM.lib.lists.length, ln: ADM.lib.lists[0] && ADM.lib.lists[0].l.name }));
   ok(gd.n === 2 && gd.l === 1 && /lea@test\.fr/.test(gd.t) && /Propriétaire/.test(gd.t) && gd.ln === 'Concert de juin', 'membres et rôles, 2 chansons (la supprimée non montrée), 1 liste');
+  await MX.click('[data-a=admlsub][data-k=lists]');
+  await MX.click('[data-a=admlist][data-id=l1]');
+  ok(await waitFor(MX, () => /Officielle du concert/.test($('#admlpk').textContent) && /Chanson de la chorale/.test($('#admlpk').textContent)), 'liste de groupe : la chanson officielle sans renvoi est résolue (5.68)');
+  ok(await MX.evaluate(() => ADM.lib.lists[0].miss.length === 1), 'liste de groupe : seule la chanson vraiment disparue reste signalée');
+  await MX.click('[data-a=admlibback]');
+  await MX.click('[data-a=admlsub][data-k=songs]');
   await MX.evaluate(() => ($('#admlh details').open = true));
   await shot(MX, 'ordinateur-groupe-secours.png');
   await MX.click('[data-a=spgo][data-id=c1]');
