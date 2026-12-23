@@ -157,6 +157,9 @@ La Boîte à chansons (boiteachansons.net) a surtout des chansons françaises, a
 4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
 
 ## Ce que Mélod’Book comprend
+- L’en-tête de la **Version TXT** : « Titres : » et « Artistes : » donnent le titre et l’artiste, « Paroles : » et « Musique : » vont dans les **notes** de la chanson, et le cadre de tirets et le pied de page (date, version) sont retirés.
+- Les strophes séparées par plusieurs lignes vides deviennent les parties « Partie 1 », « Partie 2 »… (renomme-les dans l’éditeur), et « Variante pour le Refrain: » ou « Autre orchestration possible: » après la ligne de soulignés deviennent des parties à part.
+- Les accords avec ♭ (B♭7, E♭), les C4 ou G4 et les basses (C/B).
 - Le **titre** et l’**artiste**, sur une ligne (« Titre - Artiste ») ou sur deux lignes.
 - Les noms de parties (« Couplet 1 : », « Refrain : », « Pont : »), en ignorant les majuscules.
 - Une ligne qui commence par un nom de partie et qui contient des accords, comme « Intro : Am F C G » : elle devient une partie **Intro**.

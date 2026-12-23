@@ -333,7 +333,7 @@ function fromPlain(raw, ugLinks) {
     .replace(/\r/g, '')
     .replace(/\[\/?(ch|tab)\]/gi, '')
     .replace(/\t/g, '    ');
-  const meta = { title: '', artist: '', capo: 0, src: '', bpm: 0 },
+  const meta = { title: '', artist: '', capo: 0, src: '', bpm: 0, notes: '' },
     vctx = vxCtx();
   let L = t.split('\n').filter(l => {
     const m = l.trim().match(/^https?:\/\/\S+$/);
@@ -343,8 +343,63 @@ function fromPlain(raw, ugLinks) {
     }
     return true;
   });
+  /* « Version TXT » de La Boîte à chansons : cadre de tirets avec « Titres : », « Artistes : », « Paroles : »,
+     « Musique : », pied « Dernière modification / Version », strophes sans nom séparées par des lignes vides, et
+     après une ligne de soulignés des sections comme « Variante pour le Refrain: » */
+  if (L.slice(0, 6).some(l => /^\s*La Bo[iî]te à chansons\b/i.test(l))) {
+    const nt = [];
+    let gaps = 0,
+      pn = 0,
+      sect = false;
+    const out = [];
+    for (const l of L) {
+      const tr = l.trim();
+      let m;
+      if (/^La Bo[iî]te à chansons\b/i.test(tr) || /^-{10,}$/.test(tr)) continue;
+      if ((m = tr.match(/^Titres?\s*:\s*(.+)$/i))) {
+        meta.title = m[1];
+        continue;
+      }
+      if ((m = tr.match(/^Artistes?\s*:\s*(.+)$/i))) {
+        meta.artist = m[1];
+        continue;
+      }
+      if ((m = tr.match(/^(Paroles|Musique)\s*:\s*(.+)$/i))) {
+        nt.push(m[1] + ' : ' + m[2]);
+        continue;
+      }
+      if (/^(Derni[eè]re modification|Version)\s*:/i.test(tr)) continue;
+      if (/^_{10,}$/.test(tr)) {
+        sect = true;
+        gaps = 2;
+        continue;
+      }
+      if (!tr) {
+        gaps++;
+        continue;
+      }
+      const hd = tr.match(/^((?:variante|autre)\b[^:]{0,50}):$/i);
+      if (hd) {
+        out.push('', '[' + hd[1].trim() + ']');
+        gaps = 0;
+        sect = true;
+        continue;
+      }
+      if (gaps >= 2 && out.length && !sect) {
+        out.push('', '[Partie ' + ++pn + ']'); // strophes séparées par plusieurs lignes vides : une partie chacune
+      } else if (gaps) out.push('');
+      if (!out.length || (pn === 0 && !sect && out.every(x => !x.trim()))) {
+        pn = 1;
+        out.push('[Partie 1]');
+      }
+      out.push(l);
+      gaps = 0;
+    }
+    meta.notes = nt.join('\n');
+    L = out;
+  }
   while (L.length && !L[0].trim()) L.shift();
-  if (L.length) {
+  if (L.length && !meta.title) {
     const f = L[0].trim();
     let m;
     if (
