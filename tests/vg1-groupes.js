@@ -224,7 +224,7 @@ const waitFor = (page, fn, arg, ms = 10000) =>
   // réintégrer Rémi
   await pc.click('[data-a="grpinvopen"]');
   await pc.fill('#gpem', 'rd@test.fr');
-  await pc.click('#modal .gpro[data-r="r"]');
+  await pc.click('.gpro[data-r="r"]');
   await pc.click('[data-a="grpinv"]');
   ok(await waitFor(pc, () => document.body.textContent.includes('rd@test.fr')), 'Rémi réinvité');
   ok(await waitFor(tel, () => !!document.querySelector('[data-a="vgsame"]'), null, 20000), 'Rémi : copies identiques signalées au retour');
@@ -264,7 +264,7 @@ const waitFor = (page, fn, arg, ms = 10000) =>
 
   // ---- transfert de propriété : Edith devient admin de Chorale, Max lui transfère, puis elle le rend
   await pc.click('.gpmr[data-em="ed@test.fr"]');
-  await pc.click('#modal .gpro[data-r="a"]');
+  await pc.click('.gpro[data-r="a"]');
   await waitFor(pc, () => gpRoleOf(gpData('grpa'), 'ed@test.fr') === 'a');
   await pc.click('[data-a="vgownopen"]');
   ok(await waitFor(pc, () => !!document.querySelector('#modal [data-a="vgown"]')), 'un admin : le transfert est possible');

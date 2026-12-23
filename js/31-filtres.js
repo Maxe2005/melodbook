@@ -724,15 +724,28 @@ function sbKeyboard() {
     st = document.documentElement.style;
   if (!vv || typeof layout !== 'function' || layout() !== 'phone') {
     st.removeProperty('--kb');
+    st.removeProperty('--vvh');
     document.body.classList.remove('sbkb');
     return;
   }
   const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)),
     open = kb > 120;
   st.setProperty('--kb', open ? kb + 'px' : '0px');
+  // hauteur réellement visible : les fenêtres (#modal) s'y bornent, leur contenu défile (le champ touché reste lisible)
+  if (open) st.setProperty('--vvh', Math.round(vv.height) + 'px');
+  else st.removeProperty('--vvh');
+  if (open) modalFieldIntoView();
   document.body.classList.toggle('sbkb', open && sbOn());
   sbMeasure();
 }
+/* un champ de saisie d'une fenêtre reste visible quand le clavier s'ouvre (5.60) */
+function modalFieldIntoView() {
+  const a = document.activeElement;
+  if (!a || !a.closest || !a.matches('input,textarea,select') || !a.closest('#modal:not([hidden]) .card')) return;
+  clearTimeout(modalFieldIntoView.t);
+  modalFieldIntoView.t = setTimeout(() => a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120);
+}
+document.addEventListener('focusin', e => e.target && e.target.matches && e.target.matches('input,textarea') && setTimeout(modalFieldIntoView, 350));
 if (window.visualViewport) {
   visualViewport.addEventListener('resize', sbKeyboard);
   visualViewport.addEventListener('scroll', sbKeyboard);
