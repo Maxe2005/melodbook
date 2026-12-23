@@ -1091,3 +1091,25 @@ body.pdg * {
   flex-wrap: wrap;
   gap: 6px;
 }
+.lrrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.lrrow .btn {
+  flex: 1 1 auto;
+}
+.el.lcur {
+  background: color-mix(in srgb, var(--acc) 22%, transparent);
+  border-radius: 8px;
+}
+.ltb .ltgo {
+  min-width: 9em;
+}
+#ltbar .ltb {
+  margin-top: 8px;
+}
+#ltbar .ltb .sm {
+  margin: 0 0 6px;
+}

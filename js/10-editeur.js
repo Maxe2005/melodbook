@@ -274,11 +274,11 @@ function rEditBody0() {
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
   if (E.mode !== 'text' && !edRailOn())
     b += E.vt
-      ? lrFirst(d) && !E.lrCal
-        ? `<div class="g2" style="margin:4px 0 8px"><button class="btn" data-a="lropen">${ic('download')}Importer le minutage</button><button class="btn" data-a="lrcal">${ic('clock')}Caler les lignes</button></div>`
-        : `<button class="btn w" style="margin:4px 0 8px" data-a="lropen">${ic('download')}Importer le minutage (LRCLIB)</button>`
+      ? E.lrCal || E.lt
+        ? ''
+        : `<div class="lrrow"><button class="btn" data-a="lropen">${ic('download')}Importer le minutage</button><button class="btn" data-a="ltopen">${ic('clock')}Minuter les lignes</button>${lrFirst(d) ? `<button class="btn" data-a="lrcal">${ic('refresh')}Caler</button>` : ''}</div>`
       : `<div class="g2" style="margin:4px 0 8px"><button class="btn" data-a="vtopen">${ic('clock')}Minuter avec la vidéo</button><button class="btn" data-a="lropen">${ic('download')}Importer le minutage</button></div>`;
-  if (E.mode !== 'text') b += lrCalBanner(); // calage du minutage par ligne sur la vidéo (js/41-paroles-synchro.js)
+  if (E.mode !== 'text') b += lrCalBanner() + ltBanner(); // calage du minutage par ligne sur la vidéo (js/41-paroles-synchro.js)
   if (E.moving)
     b += `<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
   if (E.vmove)
@@ -317,6 +317,7 @@ Le soleil @0:31.20      → début de la ligne dans la vidéo
     if (p.kind === 'staff') renderStaffEdit(pi);
   });
   edFlow();
+  ltMark();
 }
 function partEditHTML(p, pi) {
   const dnd = pdgFolded();

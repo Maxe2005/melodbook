@@ -197,7 +197,7 @@ Chordie (chordie.com) a surtout des chansons en anglais.
   {
     id: 'lire',
     titre: 'Lire une chanson',
-    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler métronome tempo tap vidéo youtube minutage apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
+    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler métronome tempo tap vidéo youtube minutage suivre ligne surlignée appui long apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
     corps: `!!ecran
 
 ## Les outils
@@ -224,6 +224,8 @@ Une partie ou un groupe de lignes à jouer plusieurs fois porte des signes de re
 
 ## Vidéo
 Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie minutée a un bouton ▶ 0:42 qui démarre la vidéo à cet endroit. Sur tablette et ordinateur, la vidéo flotte : déplace-la par sa barre de titre et agrandis-la par son coin.
+
+**Paroles minutées ligne par ligne** (importées de LRCLIB ou prises à la main, voir Modifier une chanson) : pendant la vidéo, la ligne chantée est surlignée et la page défile toute seule pour la garder en vue, à la place du défilement à vitesse fixe. Le bouton **Suivre** de la vidéo arrête ou reprend ce défilement ; faire défiler toi-même le suspend quelques secondes. **Appui long sur une ligne** : la vidéo part de cette ligne.
 
 ## Le menu ⋯
 - **Apprendre** : touche un accord pour voir ses notes au piano.
@@ -298,6 +300,7 @@ Sur grand écran, le choix d’accord s’ouvre dans un **volet** au lieu d’un
 - **Importer le minutage** (en haut de l’éditeur, ou dans le volet Outils sur ordinateur) cherche la chanson sur LRCLIB, une base libre de paroles synchronisées. Choisis l’enregistrement le plus proche de ta vidéo : l’app retrouve chacune de tes lignes dans ses paroles et note quand elle commence. Tes paroles et tes accords ne changent pas.
 - Le résultat dit combien de lignes ont trouvé leur place et lesquelles sont restées sans minutage. Les parties sans minutage prennent le début de leur première ligne.
 - **Caler sur la vidéo :** LRCLIB suit l’enregistrement de l’album, ta vidéo peut commencer plus tôt ou plus tard. Lance la vidéo et touche **Maintenant** quand la ligne indiquée commence : tout le minutage se décale d’autant. « −0,5 s » et « +0,5 s » affinent, « Caler les lignes » y revient plus tard.
+- **Minuter les lignes à la main** (chanson absente de LRCLIB, ou live) : avec le lecteur ouvert, touche **Minuter les lignes**, lance la vidéo et touche **Ligne suivante** (ou \`Entrée\`) au début de chaque ligne. **Revenir** reprend la ligne d’avant, la vidéo repart juste avant ; **Passer** laisse une ligne sans minutage.
 - Le début de chaque ligne s’affiche à droite de la ligne ; en mode Texte, il suit la ligne : \`[Am]Je marche sur la plage @0:17.84\`.
 
 ## Grilles

@@ -81,17 +81,25 @@ function playAt(t) {
     window.open(`https://youtu.be/${id}?t=${t}`, '_blank', 'noopener');
     return;
   }
-  S.vid = { sid: s.id, id, t };
+  // même vidéo déjà ouverte avec le lecteur pilotable (paroles synchronisées) : on s'y déplace simplement
+  if (lsSeek(s.id, id, t)) return;
+  const sync = lsHas(s);
+  S.vid = { sid: s.id, id, t, sync };
   const v = $('#vid');
   v.hidden = false;
   // même HTML sur tous les affichages : sur tablette et ordinateur, la barre de titre (.vfh) remplace la barre
   // du bas (.vb) et la vidéo flotte (js/28-video.js)
   const yu = `https://youtu.be/${id}?t=${t}`;
-  v.innerHTML = `${vfBar(s.title || 'Vidéo', `<a class="ib" href="${yu}" target="_blank" rel="noopener" title="Ouvrir dans YouTube" aria-label="Ouvrir dans YouTube">${ic('ext')}</a>`, 'vclose')}<iframe src="https://www.youtube-nocookie.com/embed/${id}?start=${t}&autoplay=1&playsinline=1&rel=0" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="vb"><button data-a="vclose">${ic('x')}Fermer</button><a href="${yu}" target="_blank" rel="noopener">${ic('ext')}Ouvrir dans YouTube</a></div>${vfTail}`;
+  // paroles minutées ligne par ligne : lecteur pilotable (js/41-paroles-synchro.js), qui suit la vidéo
+  v.innerHTML = `${vfBar(s.title || 'Vidéo', `${sync ? lsFollowBtn('ib') : ''}<a class="ib" href="${yu}" target="_blank" rel="noopener" title="Ouvrir dans YouTube" aria-label="Ouvrir dans YouTube">${ic('ext')}</a>`, 'vclose')}${sync ? '<div id="rytp"></div>' : vidFrame(id, t)}<div class="vb"><button data-a="vclose">${ic('x')}Fermer</button>${sync ? lsFollowBtn('') : ''}<a href="${yu}" target="_blank" rel="noopener">${ic('ext')}Ouvrir dans YouTube</a></div>${vfTail}`;
   vfOpen(v);
   setTimeout(setStkH, 50);
+  if (sync) lsStart(id, t);
 }
+const vidFrame = (id, t) =>
+  `<iframe src="https://www.youtube-nocookie.com/embed/${id}?start=${t}&autoplay=1&playsinline=1&rel=0" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
 function closeVideo() {
+  lsStop();
   S.vid = null;
   const v = $('#vid');
   v.hidden = true;

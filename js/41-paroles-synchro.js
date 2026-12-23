@@ -459,3 +459,321 @@ document.addEventListener('keydown', e => {
     lrGo();
   }
 });
+
+/* ---------- Lecture : suivre la vidéo ligne par ligne (étape 2) ----------
+   Quand la chanson affichée a des lignes minutées, la vidéo de lecture (#vid, js/09-menus.js) utilise le lecteur
+   YouTube pilotable plutôt qu'une simple fenêtre : on sait alors où en est la vidéo. Toutes les 200 ms, la ligne en
+   cours est mise en valeur (.lnow) et, si « Suivre » est actif (S.prefs.lsFollow, actif par défaut), la page défile
+   pour la garder en vue (en vertical comme en horizontal ; pas sur scène, où l'on tourne les pages soi-même).
+   Faire défiler à la main suspend le suivi quelques secondes. Un appui long sur une ligne minutée lance la vidéo
+   à cette ligne (au passage le plus proche du moment en cours). */
+let RYT = null,
+  lsTimer = 0,
+  lsKey = '',
+  lsHold = 0,
+  lsIdxC = null;
+const LS_HOLD = 6000; // suivi suspendu après un défilement à la main
+const lsOn = () => S.prefs.lsFollow !== '0';
+/* la chanson (telle qu'affichée) a-t-elle des lignes minutées ? */
+function lsHas(s) {
+  return !!(s && s.parts && s.parts.some(p => (p.lines || []).some(l => l.k === 'l' && l.tm && l.tm.some(x => x != null))));
+}
+const lsFollowBtn = cls =>
+  cls
+    ? `<button class="ib lsf${lsOn() ? ' on' : ''}" data-a="lsfollow" aria-pressed="${lsOn()}" title="Suivre la vidéo ligne par ligne" aria-label="Suivre la vidéo ligne par ligne">${ic('scroll')}</button>`
+    : `<button class="lsf${lsOn() ? ' on' : ''}" data-a="lsfollow" aria-pressed="${lsOn()}" aria-label="Suivre la vidéo ligne par ligne">${ic(lsOn() ? 'check' : 'scroll')}Suivre</button>`;
+/* passages minutés de la chanson affichée, dans l'ordre du temps : [{ t, pi, li }] */
+function lsIdx() {
+  const s = lgView(cur());
+  if (!s) return [];
+  const k = s.id + '|' + s.updated + '|' + (s._lgb ? 'b' : 'a');
+  if (lsIdxC && lsIdxC.k === k) return lsIdxC.v;
+  const v = [];
+  s.parts.forEach((p, pi) =>
+    (p.lines || []).forEach((l, li) => {
+      if (l.k === 'l' && l.tm) for (const t of l.tm) if (t != null) v.push({ t, pi, li });
+    })
+  );
+  v.sort((a, b) => a.t - b.t);
+  lsIdxC = { k, v };
+  return v;
+}
+/* passage en cours au temps t (ou null : avant la première ligne, ou longue pause instrumentale) */
+function lsAt(v, t) {
+  let lo = 0,
+    hi = v.length - 1,
+    r = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (v[m].t <= t + 0.15) (r = m), (lo = m + 1);
+    else hi = m - 1;
+  }
+  if (r < 0) return null;
+  const nx = v[r + 1];
+  if (t - v[r].t > 12 && (!nx || nx.t - v[r].t > 12)) return null;
+  return v[r];
+}
+function lsStart(id, t) {
+  lsStop();
+  loadYT()
+    .then(() => {
+      if (!S.vid || S.vid.id !== id || !$('#rytp')) return;
+      RYT = new YT.Player('rytp', {
+        videoId: id,
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: { start: t, autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+        events: { onError: () => toast('Cette vidéo refuse d’être lue hors de YouTube : ouvre-la dans YouTube') }
+      });
+      lsTimer = setInterval(lsTick, 200);
+    })
+    .catch(() => {
+      // YouTube injoignable : simple fenêtre, sans suivi
+      const el = $('#rytp');
+      if (el && S.vid && S.vid.id === id) el.outerHTML = vidFrame(id, t);
+    });
+}
+function lsStop() {
+  clearInterval(lsTimer);
+  lsTimer = 0;
+  try {
+    RYT && RYT.destroy();
+  } catch (e) {}
+  RYT = null;
+  lsKey = '';
+  $$('#songc .lnow').forEach(e => e.classList.remove('lnow'));
+}
+/* la vidéo demandée est déjà dans le lecteur pilotable : on s'y déplace */
+function lsSeek(sid, id, t) {
+  if (!RYT || !RYT.seekTo || !S.vid || S.vid.sid !== sid || S.vid.id !== id || $('#vid').hidden) return false;
+  RYT.seekTo(Math.max(0, t), true);
+  RYT.playVideo();
+  lsHold = 0;
+  return true;
+}
+const lsTime = () => {
+  try {
+    return RYT && RYT.getCurrentTime ? RYT.getCurrentTime() || 0 : 0;
+  } catch (e) {
+    return 0;
+  }
+};
+function lsTick() {
+  if (!RYT || S.view !== 'song' || !S.vid || S.vid.sid !== (cur() && cur().id)) return;
+  const v = lsIdx(),
+    t = lsTime(),
+    o = lsAt(v, t),
+    k = o ? o.pi + ':' + o.li : '',
+    el = o ? $(`#songc .sb .ln[data-pi="${o.pi}"][data-li="${o.li}"]`) : null;
+  for (const e of $$('#songc .lnow')) if (e !== el) e.classList.remove('lnow');
+  if (el && !el.classList.contains('lnow')) el.classList.add('lnow');
+  const playing = RYT.getPlayerState && RYT.getPlayerState() === 1;
+  if (k === lsKey) return;
+  lsKey = k;
+  if (!el || !playing || !lsOn() || Date.now() < lsHold || S.stage) return;
+  if (S.scroll) {
+    stopScroll(); // le suivi remplace le défilement à vitesse fixe
+    if (typeof rTools === 'function') rTools();
+  }
+  lsShow(el);
+}
+/* garde la ligne en vue : vers le tiers haut de l'écran (sous la vidéo et la barre du haut) */
+function lsShow(el) {
+  const hz = typeof flowEl === 'function' && flowEl();
+  if (hz) {
+    const r = el.getBoundingClientRect(),
+      b = hz.getBoundingClientRect();
+    if (r.left < b.left || r.right > b.right) flowGoto(el, true);
+    return;
+  }
+  const top = ($('#stk') || { offsetHeight: 0 }).offsetHeight,
+    r = el.getBoundingClientRect(),
+    room = innerHeight - top,
+    want = top + room * 0.3;
+  if (r.top < top + 8 || r.bottom > top + room * 0.75) window.scrollBy({ top: r.top - want, behavior: 'smooth' });
+}
+for (const ev of ['wheel', 'touchmove']) addEventListener(ev, () => RYT && (lsHold = Date.now() + LS_HOLD), { passive: true });
+addEventListener('keydown', e => {
+  if (RYT && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key)) lsHold = Date.now() + LS_HOLD;
+});
+
+/* appui long sur une ligne minutée : la vidéo à cette ligne */
+let lsLP = null,
+  lsNoClick = 0;
+document.addEventListener(
+  'pointerdown',
+  e => {
+    if (S.view !== 'song' || S.annot || S.learn || e.button > 0) return;
+    const el = e.target.closest && e.target.closest('#songc .sb .ln[data-pi]');
+    if (!el) return;
+    const s = lgView(cur()),
+      l = s && s.parts[+el.dataset.pi] && s.parts[+el.dataset.pi].lines[+el.dataset.li];
+    if (!l || !l.tm || !ytId(s.yt)) return;
+    clearTimeout(lsLP && lsLP.tm);
+    lsLP = {
+      x: e.clientX,
+      y: e.clientY,
+      tm: setTimeout(() => {
+        lsLP = null;
+        lsNoClick = Date.now();
+        const now = RYT ? lsTime() : 0,
+          ts = l.tm.filter(x => x != null),
+          t = RYT ? ts.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a)) : ts[0];
+        if (navigator.vibrate) navigator.vibrate(15);
+        lsHold = 0;
+        lsKey = '';
+        if (!lsSeek(s.id, ytId(s.yt), Math.max(0, t - 0.3))) playAt(t);
+      }, 500)
+    };
+  },
+  true
+);
+const lsCancel = e => {
+  if (!lsLP) return;
+  if (e.type === 'pointermove' && Math.hypot(e.clientX - lsLP.x, e.clientY - lsLP.y) < 10) return;
+  clearTimeout(lsLP.tm);
+  lsLP = null;
+};
+for (const ev of ['pointermove', 'pointerup', 'pointercancel']) document.addEventListener(ev, lsCancel, true);
+// l'appui long ne doit ni ouvrir les outils ni montrer le menu du navigateur
+document.addEventListener(
+  'click',
+  e => {
+    if (Date.now() - lsNoClick < 700) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  },
+  true
+);
+document.addEventListener('contextmenu', e => {
+  if (Date.now() - lsNoClick < 700 || (lsLP && e.target.closest && e.target.closest('#songc .sb .ln'))) e.preventDefault();
+});
+
+Object.assign(A, {
+  lsfollow: () => {
+    S.prefs.lsFollow = lsOn() ? '0' : '1';
+    savePrefs();
+    lsHold = 0;
+    lsKey = '';
+    for (const b of $$('#vid .lsf')) {
+      b.classList.toggle('on', lsOn());
+      b.setAttribute('aria-pressed', lsOn());
+      if (!b.classList.contains('ib')) b.innerHTML = ic(lsOn() ? 'check' : 'scroll') + 'Suivre';
+    }
+    toast(lsOn() ? 'La page suit la vidéo' : 'La page ne suit plus la vidéo');
+  }
+});
+
+/* ---------- Éditeur : minuter les lignes à la main (étape 2) ----------
+   Pour une chanson absente de LRCLIB, ou un live : la vidéo joue, on touche « Ligne suivante » au début de chaque
+   ligne (Entrée au clavier). Les passages sont pris dans l'ordre de lecture (lrOccs : parties, groupes et lignes
+   répétés dépliés). Une partie sans minutage prend le début de sa première ligne. */
+const ltOccs = () => lrOccs(E.draft);
+function ltStart() {
+  if (!E) return;
+  const occ = ltOccs();
+  if (!occ.length) return toast('Aucune ligne de paroles à minuter');
+  let i = occ.findIndex(o => {
+    const l = E.draft.parts[o.pi].lines[o.li];
+    return !l.tm || l.tm[o.k] == null;
+  });
+  if (i < 0) i = 0;
+  E.lrCal = null;
+  E.lt = { i };
+  if (!E.vt) openTimer();
+  else rEditBody();
+}
+/* la barre de prise est dans la fenêtre du lecteur (#ltbar), toujours à portée de main ; rien dans l'éditeur */
+const ltBanner = () => '';
+function ltBarHTML() {
+  if (!E || !E.lt || !E.vt) return '';
+  const occ = ltOccs(),
+    o = occ[E.lt.i];
+  if (!o) return '';
+  const l = E.draft.parts[o.pi].lines[o.li],
+    has = l.tm && l.tm[o.k] != null;
+  return `<div class="ltb"><p class="sm"><b>Minuter les lignes</b> : touche <b>Ligne suivante</b> au début de chaque ligne. Prochaine (${E.lt.i + 1}/${occ.length}) : « ${esc(l.text.trim())} »${has ? ` (déjà à ${fmtTc(l.tm[o.k])})` : ''}</p><div class="lrcb"><button class="btn acc ltgo" data-a="lttake">Ligne suivante</button><button class="btn" data-a="ltback"${E.lt.i ? '' : ' disabled'}>Revenir</button><button class="btn" data-a="ltskip">Passer</button><button class="btn" data-a="ltend">Terminé</button></div></div>`;
+}
+/* la ligne à minuter, repérée dans l'éditeur */
+function ltMark() {
+  $$('#ebody .el.lcur').forEach(e => e.classList.remove('lcur'));
+  const bar = $('#ltbar'),
+    h = ltBarHTML();
+  if (bar && bar.innerHTML !== h) {
+    bar.innerHTML = h;
+    const ev = $('#evid .evh');
+    if (ev) ev.hidden = !!h;
+  }
+  if (!E || !E.lt || !E.vt) return;
+  const o = ltOccs()[E.lt.i],
+    el = o && $(`#ebody .el[data-pi="${o.pi}"][data-li="${o.li}"]`);
+  if (!el) return;
+  el.classList.add('lcur');
+  clearTimeout(ltMark.tm);
+  ltMark.tm = setTimeout(() => ltSee(el), 80); // après le recalage de l'éditeur (edAnchor)
+}
+function ltSee(el) {
+  if (!el.isConnected) return;
+  // entre la barre de l'éditeur et le lecteur (en bas sur téléphone)
+  const r = el.getBoundingClientRect(),
+    top = typeof edH === 'function' ? edH() : 0,
+    ev = $('#evid'),
+    bot = ev && !ev.classList.contains('vfl') ? ev.getBoundingClientRect().top : innerHeight;
+  if (r.top < top + 8 || r.bottom > bot - 8)
+    window.scrollBy({ top: r.top - top - Math.max(8, (bot - top) * 0.25), behavior: 'smooth' });
+}
+function ltTake() {
+  if (!E || !E.lt) return;
+  if (!YTP || !YTP.getCurrentTime) return toast('Le lecteur se charge…');
+  const occ = ltOccs(),
+    o = occ[E.lt.i];
+  if (!o) return;
+  const t = tmR(Math.max(0, curT() - LR_REACT)),
+    p = E.draft.parts[o.pi],
+    firstOfPart = o.r === 0 && !occ.some((x, j) => j < E.lt.i && x.pi === o.pi);
+  mut(() => {
+    const l = p.lines[o.li],
+      a = (l.tm || []).slice();
+    while (a.length < o.k) a.push(null);
+    a[o.k] = t;
+    l.tm = tmSan(a);
+    if (firstOfPart && p.t == null) p.t = Math.floor(t);
+    E.lt.i++;
+  });
+  if (E.lt.i >= occ.length) {
+    E.lt = null;
+    toast('Toutes les lignes sont minutées');
+    rEditBody();
+  }
+}
+Object.assign(A, {
+  ltopen: () => ltStart(),
+  lttake: () => ltTake(),
+  ltskip: () => {
+    if (!E || !E.lt) return;
+    E.lt.i++;
+    if (E.lt.i >= ltOccs().length) E.lt = null;
+    rEditBody();
+  },
+  ltback: () => {
+    if (!E || !E.lt || !E.lt.i) return;
+    E.lt.i--;
+    const o = ltOccs()[E.lt.i],
+      l = o && E.draft.parts[o.pi].lines[o.li],
+      t = l && l.tm && l.tm[o.k];
+    // la vidéo repart juste avant la ligne à reprendre
+    if (t != null && YTP && YTP.seekTo) YTP.seekTo(Math.max(0, tmR(t - 3)), true);
+    rEditBody();
+  },
+  ltend: () => {
+    if (!E) return;
+    E.lt = null;
+    rEditBody();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !E || !E.lt || !E.vt || S.view !== 'edit' || !$('#modal').hidden) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+  e.preventDefault();
+  ltTake();
+});
