@@ -3,6 +3,11 @@ let E = null;
 const ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
   QUALS = ['', 'm', '7', 'm7', 'maj7', 'sus2', 'sus4', 'add9', 'dim', 'aug', '6', '9', '5', 'm7b5'];
 function openEditor(s, isNew) {
+  // chanson verrouillée par un admin du groupe : la page de modification ne s'ouvre pas (le bouton du menu Outils le dit)
+  if (!isNew && typeof grpLocked === 'function' && grpLocked(s)) {
+    toast(`Chanson verrouillée par un admin de ${spName(spaceOf(s))}`);
+    return false;
+  }
   S.stf = null;
   if (staffPlayStop) staffPlayStop();
   E = {
@@ -1143,7 +1148,8 @@ function wSpaces() {
 /* { sp : la cible, why : '' | 'ro' (pas le droit d'écrire dans l'espace du contexte : Perso) | 'lock'
    (la version affichée est dans la cible mais verrouillée : la flèche propose les autres espaces), ctx } */
 function saveTgt(s, isNew) {
-  let c = ctxSpace();
+  // une chanson existante s'enregistre par défaut dans l'espace de la version qu'on modifie (et non celui du contexte)
+  let c = !isNew && s ? spaceOf(s) : ctxSpace();
   if (c === 'all' || (c === 'officiel' && !spCanWrite('officiel'))) c = 'me';
   if (c !== 'me' && !spCanWrite(c)) return { sp: 'me', why: 'ro', ctx: c };
   if (!isNew && s && spaceOf(s) === c && grpLocked(s)) return { sp: c, why: 'lock', ctx: c };
@@ -1306,6 +1312,8 @@ function saveBtnHTML(a, cls) {
     `<button class="mi" role="menuitem" data-a="${act}"${sp ? ` data-sp="${esc(sp)}"` : ''}><span><b>${l}</b><small>${sub}</small></span></button>`;
   const others = wSpaces()
     .filter(x => x !== t.sp)
+    // un espace dont la version de cette chanson est verrouillée par un admin n'est même pas proposé
+    .filter(x => E.isNew || !grpLocked(tgtHas(fam, x)))
     .map(x => {
       const h = E.isNew ? null : tgtHas(fam, x),
         sub = E.isNew

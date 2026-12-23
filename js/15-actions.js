@@ -969,6 +969,7 @@ const A = {
       const s = cur();
       if (!s) return;
       openEditor(s, false);
+      if (!E) return;
       E.infoOnly = true;
     }
     infoShow();
