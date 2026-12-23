@@ -194,7 +194,7 @@ const enter = async page => {
   ok(/Demandes · 1/.test(row) && (await T.$eval('#nav [data-v="more"] .nbadge', e => e.textContent)) === '1', 'pastille « Demandes · 1 » sur Plus en mode normal');
 
   await enter(T);
-  ok(JSON.stringify(await navTabs(T)).includes('Utilisateurs') && (await navTabs(T)).length === 4, 'barre : quatre onglets ' + (await navTabs(T)).join(', '));
+  ok(JSON.stringify(await navTabs(T)).includes('Utilisateurs') && (await navTabs(T)).length === 5 && (await navTabs(T)).includes('Normal'), 'barre : quatre onglets et Normal (5.61) ' + (await navTabs(T)).join(', '));
   ok(!(await T.$('#nav [data-v="search"]')), 'les onglets normaux ont disparu');
   ok(await T.isVisible('#admb'), 'bandeau visible');
   ok(/Mode administration/.test(await T.textContent('#admb')) && !!(await T.$('#admb [data-a="admquit"]')), 'bandeau « Mode administration · Quitter »');
@@ -314,7 +314,7 @@ const enter = async page => {
   await T.click('#admb [data-a="admquit"]');
   await T.waitForTimeout(400);
   ok((await T.evaluate(() => S.view + ' ' + !!S.adm)) === 'more false', 'Quitter ramène sur Plus');
-  ok((await navTabs(T)).join(',') === 'Recherche,Listes,Chanson,Plus', 'barre normale rétablie');
+  ok((await navTabs(T)).join(',') === 'Recherche,Listes,Chanson,Plus,Admin', 'barre normale rétablie (avec l\'onglet Admin du super admin, 5.61) : ' + (await navTabs(T)).join(','));
   ok(await T.isHidden('#admb'), 'bandeau masqué');
   ok((await T.$eval('#nav [data-v="more"] .nbadge', e => e.textContent)) === '1', 'pastille revenue sur Plus');
   // retour de l'appareil
