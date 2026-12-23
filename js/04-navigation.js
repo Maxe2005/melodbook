@@ -16,8 +16,13 @@ function navBuild() {
           ([k, l, i]) => `<button data-a="admtab" data-v="adm" data-k="${k}">${ic(i)}${l}</button>`
         )
       : TABS.map(([v, l, i]) => `<button data-a="tab" data-v="${v}">${ic(i)}${l}</button>`)
-    ).join('');
+    ).join('') +
+    // 5e onglet, tout à droite, réservé au super admin : bascule entre le mode normal et le mode administration
+    (typeof isSuperUser === 'function' && isSuperUser()
+      ? `<button data-a="admsw" class="admsw">${ic(adm ? 'exit' : 'lock')}${adm ? 'Normal' : 'Admin'}</button>`
+      : '');
   document.body.classList.toggle('adm', adm);
+  S.navSu = typeof isSuperUser === 'function' && isSuperUser();
   navOn();
   if (typeof reqBadge === 'function') reqBadge();
 }
@@ -164,6 +169,7 @@ window.addEventListener('popstate', e => {
       GP.songs = true;
       S.moreSec = 'compte';
     } else if (GP.songs) GP.songs = false;
+    if (!e.state.gi) GP.inv = false;
   }
   // sous-page (Pastilles, Polices, Couleurs) ouverte depuis Apparence : le retour revient à Apparence
   if (

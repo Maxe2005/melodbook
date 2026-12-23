@@ -394,7 +394,7 @@ function rSong() {
     yt = ytId(sv.yt);
   const vis = !!S.vis; // chanson visitée en mode administration (specs 5.11, § 3) : titre simple, étiquette de la visite
   const gf = !vis && S.gpFrom && S.gpFrom.id === S.cur && gpData(S.gpFrom.gid) ? S.gpFrom : null;
-  let h = `${gf ? `<button class="btn back" data-a="gpsrback">${ic('back')}Chansons ${esc(gpDe(spName(gf.gid)))}</button>` : ''}${vis ? '' : cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${vis ? `<span class="ttl vttl">${esc(sv.title || 'Sans titre')}</span>` : `<button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(sv.title || 'Sans titre')}${ic('edit')}</button>`}${vis ? '' : grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${vis ? visTagHTML(s) + visPersoHTML(s) : verTagHTML(s) + sndHTML(s)}${lgTagHTML(s)}${sv.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(sv.artist))}">${esc(sv.artist)}</button></p>` : ''}<div class="meta">`;
+  let h = `${gf ? `<button class="btn back" data-a="gpsrback">${ic('back')}Chansons ${esc(gpDe(spName(gf.gid)))}</button>` : ''}${vis ? '' : cfBanner(s)}<header class="sh"><button class="ib shtog" data-a="headfold" title="Replier ou déplier l’en-tête" aria-label="Replier ou déplier l’en-tête">${ic(S.prefs.headFold ? 'down' : 'up')}</button><h1>${vis || grpLocked(s) ? `<span class="ttl vttl">${esc(sv.title || 'Sans titre')}</span>` : `<button class="ttl" data-a="infoopen" aria-label="Infos de la chanson : modifier le titre, l’artiste, la tonalité…">${esc(sv.title || 'Sans titre')}${ic('edit')}</button>`}${vis ? '' : grpTag(s)}${S.stage && gtCapo(s) ? `<span class="capov">Capo ${gtCapo(s)}</span>` : ''}</h1>${vis ? visTagHTML(s) + visPersoHTML(s) : verTagHTML(s) + sndHTML(s)}${lgTagHTML(s)}${sv.artist ? `<p class="ar"><button class="arb" data-a="artgo" data-k="${esc(akey(sv.artist))}">${esc(sv.artist)}</button></p>` : ''}<div class="meta">`;
   if (key && !isSinger())
     h += `<button class="pill" data-a="anopen" aria-label="Analyser le morceau">Tonalité ${esc(key)}${k ? ` (${k > 0 ? '+' : ''}${k})` : ''}${String(s.key || '').trim() ? '' : ' <span class="sm">(détectée)</span>'}</button>`;
 
@@ -500,7 +500,7 @@ function toolsHTML(s) {
   ${
     S.vis
       ? visToolsHTML(s)
-      : `<div class="g2"><button class="big" data-a="edit">${ic('edit')}Modifier</button><button class="big" data-a="addto">${ic('list')}Listes…</button></div>
+      : `<div class="g2">${grpLocked(s) ? `<button class="big" data-a="edit" aria-disabled="true" title="Verrouillée par un admin de ${esc(spName(spaceOf(s)))}">${ic('lock')}Verrouillée</button>` : `<button class="big" data-a="edit">${ic('edit')}Modifier</button>`}<button class="big" data-a="addto">${ic('list')}Listes…</button></div>
   <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`
   }`;
 }
