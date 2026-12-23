@@ -666,22 +666,37 @@ async function inboxInvites(L) {
   inboxSave();
   if (S.view === 'search') inboxHead();
 }
-/* bandeau discret de la recherche : notifications, et propositions à examiner (Éditeurs et Admins) */
+/* cloche de l'en-tête de la recherche : pastille = notifications + propositions à examiner ; elle ouvre la fenêtre des notifications */
+function inboxItems() {
+  const N = IB.N || [],
+    P = [...PR.P.entries()].filter(([g, L]) => L.length && spCanWrite(g));
+  return { N, P, n: N.length + P.reduce((t, [, L]) => t + L.length, 0) };
+}
 function inboxHead() {
   const top = $('#v-search .shead');
   if (!top) return;
-  let c = $('#ibc');
-  if (!c) {
-    ($('#stoc') || $('#tourc') || top).insertAdjacentHTML('afterend', '<div id="ibc"></div>');
-    c = $('#ibc');
+  let b = $('#shbell');
+  if (!b) {
+    top.insertAdjacentHTML(
+      'afterbegin',
+      `<button class="ib shbell" id="shbell" data-a="ibopen" aria-label="Notifications" title="Notifications">${ic('bell')}<span class="bdgn" hidden></span></button>`
+    );
+    top.insertBefore($('#shbell'), $('#shmore'));
+    b = $('#shbell');
   }
   if (!IB.N) {
     inboxLoad().then(() => S.view === 'search' && inboxHead());
-    c.innerHTML = '';
     return;
   }
-  const N = IB.N.slice(0, 4),
-    P = [...PR.P.entries()].filter(([g, L]) => L.length && spCanWrite(g)),
+  const { n } = inboxItems(),
+    d = b.querySelector('.bdgn');
+  d.hidden = !n;
+  d.textContent = n > 9 ? '9+' : String(n);
+  b.setAttribute('aria-label', n ? `Notifications : ${n}` : 'Notifications');
+  if ($('#modal .ibpop')) inboxPop();
+}
+function inboxPop() {
+  const { N, P } = inboxItems(),
     rows = [
       ...N.map(
         x =>
@@ -692,22 +707,18 @@ function inboxHead() {
           `<li>${L.length > 1 ? L.length + ' propositions' : 'Une proposition'} à examiner ${g === 'officiel' ? 'pour le catalogue' : 'dans ' + esc(spName(g))} · <button class="lnk" data-a="propgo" data-g="${esc(g)}">Voir</button></li>`
       )
     ];
-  if (!rows.length) {
-    c.innerHTML = '';
-    return;
-  }
-  c.innerHTML = `<div class="ibban" role="status"><span class="ibi">${ic('note')}</span><ul>${rows.join('')}${IB.N.length > 4 ? `<li class="sm">et ${IB.N.length - 4} de plus</li>` : ''}</ul>${N.length ? `<button class="ib" data-a="ibok" aria-label="Fermer les notifications" title="Fermer">${ic('x')}</button>` : ''}</div>`;
-  // vue : effacée en ligne (elle reste ici jusqu'à « Fermer »)
-  if (document.visibilityState === 'visible') {
-    let ch = false;
-    for (const x of IB.N)
-      if (!x.on) {
-        x.on = true;
-        ch = true;
-        inboxDel(x.id);
-      }
-    if (ch) inboxSave();
-  }
+  modal(
+    `${mhead('Notifications')}<div class="ibpop">${rows.length ? `<ul>${rows.join('')}</ul>` : '<p class="sm">Aucune notification.</p>'}${N.length ? '<button class="btn" data-a="ibok">Tout effacer</button>' : ''}</div>`
+  );
+  // vue : effacée en ligne (elle reste ici jusqu'à « Tout effacer »)
+  let ch = false;
+  for (const x of N)
+    if (!x.on) {
+      x.on = true;
+      ch = true;
+      inboxDel(x.id);
+    }
+  if (ch) inboxSave();
 }
 
 /* ---------- branchements ---------- */
@@ -776,6 +787,7 @@ Object.assign(A, {
     await propDone({ g, p, prop: propSong(p) }, 'prop-non', msg);
   },
   propgo: b => {
+    closeModal();
     const g = b.dataset.g;
     if (g === 'officiel' && typeof catListOpen === 'function') return catListOpen(); // js/38-catalogue.js
     if (!gpData(g)) return;
@@ -786,9 +798,14 @@ Object.assign(A, {
     scrollTo(0, 0);
     setTimeout(() => $('#gpprops') && $('#gpprops').scrollIntoView({ block: 'start' }), 50);
   },
+  ibopen: async () => {
+    await inboxLoad();
+    inboxPop();
+  },
   ibok: () => {
     IB.N = [];
     inboxSave();
     inboxHead();
+    inboxPop();
   }
 });
