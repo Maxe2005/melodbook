@@ -1,4 +1,4 @@
-/* PS7 (5.62) : « Corriger ma chanson » dans les différences LRCLIB, calage qui entraîne les parties, source remplie
+/* PS7 (5.64) : « Corriger ma chanson » dans les différences LRCLIB, calage qui entraîne les parties, source remplie
    à la création via LRCLIB. Servir le dépôt sur 8765 puis `node tests/ps7-corriger-chanson.js`. LRCLIB simulé,
    paroles inventées. Trois tailles, captures dans CAP (/tmp/ps7). */
 const fs = require('fs');

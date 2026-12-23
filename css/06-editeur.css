@@ -1288,7 +1288,7 @@ html[data-lay='phone'] .erow2 .emodes button {
   cursor: pointer;
   padding: 2px 6px;
 }
-/* corriger sa chanson avec LRCLIB (5.62) */
+/* corriger sa chanson avec LRCLIB (5.64) */
 .lrfxt.on {
   border-color: var(--acc);
 }
