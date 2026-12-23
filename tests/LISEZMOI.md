@@ -15,6 +15,7 @@ Servir le dépôt sur le port 8765 (`python3 -m http.server 8765` à la racine),
 - `node tests/l4-separer-reunir.js` : L4 (5.43) : langue principale échangée, séparer (nouvelle famille, listes), réunir deux chansons (accords repris, l'autre supprimée, listes remplacées). Trois tailles, captures dans `CAP` (`/tmp/l4`).
 - `node tests/l5-listes-pdf.js` : L5 (5.44) : langue retenue par une liste (`lgl`, menu de l'entrée, « Retenir pour cette liste »), l'autre langue sous chaque ligne, voix secondaires de chaque langue, PDF (langue au choix, les deux, liste), chapitre d'aide. Trois tailles, captures dans `CAP` (`/tmp/l5`).
 - `node tests/ug1-recherche-ug.js` : menu ⋯ de la Recherche, entrées Ultimate Guitar (Android : app, message si elle ne s'ouvre pas, site ; ordinateur : site).
+- `node tests/im1-import-sites.js` : IM1 (5.47) : grilles copiées sur La Boîte à chansons et Chordie (textes inventés : « Intro : Am F C G », « (bis) », titre et artiste sur deux lignes, `{c: Verse 1}`, noms de parties sans deux-points) et sous-pages du guide Premiers pas (UG, BAC, Chordie). Captures dans `CAP` (`/tmp/im1`).
 - `node tests/es1-synchro.js` : synchro avec l'émulateur Firestore (perso, deux groupes de test, renvois
   perso, adaptation, listes par famille, paquets). Lancer d'abord l'émulateur, dans `tests/emulateur` :
   `firebase emulators:start --only firestore,auth --project demo-melod` (firebase-tools 15 avec Java 21,

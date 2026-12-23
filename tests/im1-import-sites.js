@@ -1,0 +1,142 @@
+/* IM1 (5.47) : import de grilles copiées sur La Boîte à chansons et Chordie, et sous-pages du guide « Premiers pas »
+   (Ultimate Guitar, La Boîte à chansons, Chordie). Servir le dépôt sur 8765 puis `node tests/im1-import-sites.js`.
+   Les textes sont inventés, dans la forme de ce que ces sites donnent (accords au-dessus des paroles, ChordPro) :
+   aucune parole protégée dans le dépôt. */
+const fs = require('fs');
+const { chromium, devices } = require('playwright');
+const BASE = 'http://localhost:8765/';
+const CAP = process.env.CAP || '/tmp/im1';
+fs.mkdirSync(CAP, { recursive: true });
+let bad = 0;
+const ok = (c, m) => {
+  console.log((c ? 'OK  ' : 'FAIL') + ' ' + m);
+  if (!c) bad++;
+};
+const BAC = `Le Phare du Matin - Anaïs Delva
+Capo 2
+
+Intro : Am F C G
+
+Couplet 1 :
+Am                F
+Je marche sur la plage au lever du jour
+C                    G
+Les vagues me murmurent un refrain d'amour
+
+Refrain :
+F        C
+Oh, phare du matin (bis)
+G              Am
+Guide-moi vers demain
+`;
+const BAC2 = `Le Phare du Matin
+Anaïs Delva
+
+Couplet 1 :
+Am                F
+Je marche sur la plage au lever du jour
+`;
+const CHO_C = `{title: Morning Lighthouse}
+{artist: Anaïs Delva}
+{capo: 2}
+
+{c: Verse 1}
+[Am]I walk along the [F]shore at dawn
+
+{soc}
+{c: Chorus}
+[F]Oh lighthouse of the [C]morning
+{eoc}
+`;
+const CHO_PLAIN = `Morning Lighthouse
+Anaïs Delva
+
+Verse 1
+Am            F
+I walk along the shore at dawn
+
+Chorus
+F               C
+Oh lighthouse of the morning
+`;
+const CHO_BRACKETS = `Morning Lighthouse
+Anaïs Delva
+
+Verse 1:
+[Am]I walk along the [F]shore at dawn
+
+Chorus:
+[F]Oh lighthouse of the [C]morning
+`;
+// une simple strophe de paroles ne doit jamais devenir « titre + artiste »
+const LYR = `Je marche sur la plage
+Au lever du jour
+
+Les vagues me murmurent
+Un refrain d'amour
+`;
+const SZ = { telephone: { ...devices['Pixel 7'] }, ordinateur: { viewport: { width: 1280, height: 800 } } };
+(async () => {
+  const b = await chromium.launch();
+  for (const [nom, opt] of Object.entries(SZ)) {
+    const ctx = await b.newContext(opt),
+      page = await ctx.newPage();
+    page.on('pageerror', e => ok(false, nom + ' erreur ' + e.message));
+    await page.goto(BASE + 'index.html');
+    await page.waitForFunction(() => typeof S !== 'undefined' && S.songs);
+    await page.waitForTimeout(500);
+    const parse = raw =>
+      page.evaluate(raw => {
+        const r = parseAny(raw);
+        return {
+          t: r.meta.title,
+          a: r.meta.artist,
+          capo: r.meta.capo,
+          parts: r.parts.map(p => ({ n: p.name, ty: p.type, lines: p.lines.map(l => ({ k: l.k, t: l.text.trim(), ch: l.ch.map(c => c.c).join(' '), rep: l.rep || 0 })) }))
+        };
+      }, raw);
+    if (nom === 'ordinateur') {
+      let r = await parse(BAC);
+      ok(r.t === 'Le Phare du Matin' && r.a === 'Anaïs Delva' && r.capo === 2, 'BAC : titre, artiste, capo');
+      ok(r.parts.map(p => p.n).join('|') === 'Intro|Couplet 1|Refrain', 'BAC : « Intro : Am F C G » devient la partie Intro (' + r.parts.map(p => p.n).join('|') + ')');
+      ok(r.parts[0].lines.length === 1 && r.parts[0].lines[0].k === 'bars', 'BAC : l\'intro est une ligne de mesures');
+      ok(r.parts[1].lines[0].ch === 'Am F' && r.parts[2].lines[0].rep === 2 && r.parts[2].lines[0].t === 'Oh, phare du matin', 'BAC : accords alignés, « (bis) » devient ×2');
+      r = await parse(BAC2);
+      ok(r.t === 'Le Phare du Matin' && r.a === 'Anaïs Delva' && r.parts.length === 1, 'BAC : titre et artiste sur deux lignes');
+      r = await parse(CHO_C);
+      ok(r.parts.map(p => p.n + '/' + p.ty).join('|') === 'Couplet 1/couplet|Refrain/refrain', 'Chordie : {c: Verse 1} et {soc}{c: Chorus} font deux parties (' + r.parts.map(p => p.n + '/' + p.ty).join('|') + ')');
+      ok(r.t === 'Morning Lighthouse' && r.capo === 2 && r.parts[1].lines[0].ch === 'F C', 'Chordie : titre, capo, accords entre crochets');
+      for (const [nm, raw] of [['sans accolades, accords au-dessus', CHO_PLAIN], ['accords entre crochets', CHO_BRACKETS]]) {
+        r = await parse(raw);
+        ok(r.t === 'Morning Lighthouse' && r.a === 'Anaïs Delva' && r.parts.length === 2 && r.parts[0].ty === 'couplet' && r.parts[1].ty === 'refrain' && r.parts[1].lines[0].ch === 'F C', 'Chordie (' + nm + ') : titre, artiste, parties, accords');
+      }
+      r = await parse(LYR);
+      ok(!r.t && !r.a, 'paroles seules : pas de titre pris dans la première strophe');
+    }
+    // guide : les trois pages sont des sous-pages de Premiers pas, hors de la liste, atteintes par des liens
+    await page.evaluate(() => aideGo('premiers-pas'));
+    await page.waitForTimeout(300);
+    const links = await page.$$eval('.aid a[href^="#aide/import-"]', l => l.map(x => x.getAttribute('href')));
+    ok(links.length === 3 && ['#aide/import-ug', '#aide/import-bac', '#aide/import-chordie'].every(x => links.includes(x)), nom + ' : Premiers pas renvoie aux trois sites (' + links.join(' ') + ')');
+    await page.screenshot({ path: `${CAP}/${nom}-premiers-pas.png` });
+    for (const id of ['import-ug', 'import-bac', 'import-chordie']) {
+      await page.evaluate(i => aideGo(i), id);
+      await page.waitForTimeout(250);
+      const h = await page.$eval('h1.aidh', e => e.textContent);
+      const back = await page.$$eval('.aid a[href="#aide/premiers-pas"]', l => l.length);
+      ok(/Importer depuis/.test(h) && back >= 1, `${nom} : page ${id} (« ${h} ») avec retour vers Premiers pas`);
+      if (id !== 'import-ug' || nom === 'telephone') await page.screenshot({ path: `${CAP}/${nom}-${id}.png` });
+    }
+    await page.evaluate(() => aideGo(''));
+    await page.waitForTimeout(250);
+    const rows = await page.$$eval('.aidlist .prow b', l => l.map(x => x.textContent));
+    ok(!rows.some(x => /Importer depuis/.test(x)) && rows.includes('Premiers pas'), nom + ' : les sous-pages ne sont pas dans la liste des chapitres');
+    await page.evaluate(() => { S.aide.q = 'chordie'; rAide(); });
+    const found = await page.$$eval('#aidres .prow b', l => l.map(x => x.textContent));
+    ok(found.some(x => /Chordie/.test(x)), nom + ' : la recherche du guide trouve la page Chordie');
+    await ctx.close();
+  }
+  await b.close();
+  console.log(bad ? bad + ' échec(s)' : 'tout passe');
+  process.exit(bad ? 1 : 0);
+})();
