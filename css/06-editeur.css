@@ -1113,3 +1113,15 @@ body.pdg * {
 #ltbar .ltb .sm {
   margin: 0 0 6px;
 }
+.lgpl {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lgpl .lnk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+}

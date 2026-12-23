@@ -657,7 +657,7 @@ Object.assign(A, {
   /* bouton + de l'onglet Recherche : Importer | Créer de zéro, et les favoris UG */
   addmenu: () =>
     modal(
-      `${mhead('Ajouter une chanson')}<div class="addt"><button class="addtile" data-a="addimp">${ic('download')}<b>Importer</b><small>Coller un texte Ultimate Guitar ou ChordPro, un lien Ultimate Guitar, ou ouvrir un fichier</small></button><button class="addtile" data-a="addnew">${ic('edit')}<b>Créer de zéro</b><small>Écrire une chanson pas à pas</small></button></div><button class="lnk addfav" data-a="addugfav">${ic('star')}Importer mes favoris Ultimate Guitar</button>`
+      `${mhead('Ajouter une chanson')}<div class="addt"><button class="addtile" data-a="addimp">${ic('download')}<b>Importer</b><small>Coller un texte Ultimate Guitar ou ChordPro, un lien Ultimate Guitar, ou ouvrir un fichier</small></button><button class="addtile" data-a="addnew">${ic('edit')}<b>Créer de zéro</b><small>Écrire une chanson pas à pas</small></button><button class="addtile" data-a="lrnew">${ic('search')}<b>Chercher les paroles</b><small>Sur LRCLIB : paroles et minutage ligne par ligne, sans accords</small></button></div><button class="lnk addfav" data-a="addugfav">${ic('star')}Importer mes favoris Ultimate Guitar</button>`
     ),
   addimp: () => {
     closeModal();

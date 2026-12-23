@@ -339,12 +339,24 @@ function lrPlan(d, lrcText, lfText) {
 
 /* ---------- fenêtre d'import ---------- */
 const lrDur = v => (v > 0 ? fmtT(Math.round(v)) : '');
-function lrOpen() {
-  if (!E || !E.draft) return;
-  if (E.mode === 'text' && !applyText()) return;
-  const d = E.draft,
-    q = lrDefQ(d.title, d.artist);
-  S.lr = { q, res: null, err: '' };
+/* trois usages (S.lr.mode) : 'edit' minutage d'une chanson dans l'éditeur, 'new' nouvelle chanson (paroles et
+   minutage, sans accords), 'lang' paroles d'une seconde langue (fenêtre « Ajouter une langue », js/39-langues.js) */
+function lrCtx(mode) {
+  if (mode === 'edit') return E && E.draft ? { title: E.draft.title, artist: E.draft.artist } : {};
+  if (mode === 'lang') {
+    const s = typeof LGA !== 'undefined' && LGA && S.songs.get(LGA.id);
+    return s ? { title: LGA.t || s.title, artist: LGA.ar || s.artist } : {};
+  }
+  return {};
+}
+function lrOpen(mode = 'edit', q0) {
+  if (mode === 'edit') {
+    if (!E || !E.draft) return;
+    if (E.mode === 'text' && !applyText()) return;
+  }
+  const c = lrCtx(mode),
+    q = q0 != null ? q0 : lrDefQ(c.title, c.artist);
+  S.lr = { mode, q, res: null, err: '' };
   lrModal();
   if (q) lrGo();
   else setTimeout(() => $('#lrq') && $('#lrq').focus(), 50);
@@ -360,15 +372,21 @@ function lrModal() {
     body = g.res
       .map((x, i) => {
         const syn = !!x.syncedLyrics,
+          can = syn || (g.mode !== 'edit' && !!x.plainLyrics),
           pills = syn
             ? `<span class="lrp on">Synchro par ligne</span>${x.hasWordSync ? '<span class="lrp on">Mot à mot</span>' : ''}`
             : '<span class="lrp">Paroles seules</span>';
-        return `<button class="lrr" data-a="lrpick" data-i="${i}"${syn ? '' : ' disabled aria-disabled="true"'}><span class="lrt"><b>${esc(x.trackName || '')}</b><span class="sm">${esc([x.artistName, x.albumName].filter(Boolean).join(' · '))}</span><span class="lrps">${pills}</span></span><em>${esc(lrDur(x.duration))}</em></button>`;
+        return `<button class="lrr" data-a="lrpick" data-i="${i}"${can ? '' : ' disabled aria-disabled="true"'}><span class="lrt"><b>${esc(x.trackName || '')}</b><span class="sm">${esc([x.artistName, x.albumName].filter(Boolean).join(' · '))}</span><span class="lrps">${pills}</span></span><em>${esc(lrDur(x.duration))}</em></button>`;
       })
       .join('');
-  modal(`${mhead('Importer le minutage', 'Paroles synchronisées de LRCLIB, base libre et collaborative')}
+  const T = {
+    edit: ['Importer le minutage', 'Choisis l’enregistrement le plus proche de ta vidéo (même durée si possible). Tes paroles et tes accords ne changent pas : seul le minutage de chaque ligne est ajouté.'],
+    new: ['Chercher les paroles', 'La chanson est créée avec ses paroles, découpées en parties, et leur minutage quand il existe. Tu ajoutes ensuite les accords et la vidéo.'],
+    lang: ['Paroles de la seconde langue', 'Les paroles remplissent le champ « Paroles » : tu vérifies ensuite l’association avec chaque ligne. Si la seconde langue a sa vidéo, son minutage est repris.']
+  }[g.mode || 'edit'];
+  modal(`${mhead(T[0], 'Paroles synchronisées de LRCLIB, base libre et collaborative', 'mclose', g.mode === 'lang' ? 'lrlangback' : '')}
   <div class="lrsr"><input type="search" id="lrq" value="${esc(g.q)}" placeholder="Titre et artiste" autocomplete="off" aria-label="Chanson à chercher"><button class="btn acc" data-a="lrgo">${ic('search')}Chercher</button></div>
-  <p class="sm" style="margin:6px 0 4px">Choisis l’enregistrement le plus proche de ta vidéo (même durée si possible). Tes paroles et tes accords ne changent pas : seul le minutage de chaque ligne est ajouté.</p>
+  <p class="sm" style="margin:6px 0 4px">${T[1]}</p>
   <div class="lrres">${body}</div>`);
 }
 async function lrGo() {
@@ -381,9 +399,9 @@ async function lrGo() {
   g.res = null;
   g.err = '';
   lrModal();
-  const d = E && E.draft;
+  const c = lrCtx(g.mode);
   try {
-    const res = await lrSearch(g.q, d && d.title, d && d.artist);
+    const res = await lrSearch(g.q, c.title, c.artist);
     // les enregistrements synchronisés d'abord
     g.res = res.map((x, i) => ({ x, i })).sort((a, b) => !!b.x.syncedLyrics - !!a.x.syncedLyrics || a.i - b.i).map(y => y.x);
   } catch (e) {
@@ -400,6 +418,8 @@ async function lrGo() {
 function lrPick(i) {
   const g = S.lr,
     x = g && g.res && g.res[i];
+  if (x && g.mode === 'new') return lrNew(x);
+  if (x && g.mode === 'lang') return lrLang(x);
   if (!x || !x.syncedLyrics || !E) return;
   g.pick = x;
   g.plan = lrPlan(E.draft, x.syncedLyrics, x.lyricsfile);
@@ -472,6 +492,92 @@ function lrFirst(d) {
   return best;
 }
 
+/* ---------- nouvelle chanson depuis LRCLIB (étape 4) ----------
+   Les strophes des paroles simples (séparées par une ligne vide) deviennent les parties ; une strophe qui revient
+   à l'identique est un refrain. Le minutage (et le mot à mot) est ensuite posé par le même rapprochement que
+   dans l'éditeur. La chanson s'ouvre dans l'éditeur, comme une chanson créée : rien n'est enregistré avant. */
+function lrStanzas(x) {
+  let st = String(x.plainLyrics || '')
+    .replace(/\r/g, '')
+    .split(/\n\s*\n/)
+    .map(b => b.split('\n').map(l => l.trim()).filter(Boolean))
+    .filter(b => b.length);
+  if (!st.length && x.syncedLyrics) st = [lrcParse(x.syncedLyrics).map(l => l.text)];
+  return st;
+}
+function lrSongText(x) {
+  const st = lrStanzas(x),
+    key = b => b.map(l => lrWords(l).join(' ')).join('|'),
+    seen = new Map();
+  for (const b of st) seen.set(key(b), (seen.get(key(b)) || 0) + 1);
+  let n = 0;
+  const o = [`{title: ${x.trackName || ''}}`, `{artist: ${x.artistName || ''}}`];
+  for (const b of st) {
+    o.push('', seen.get(key(b)) > 1 ? '## Refrain' : `## Couplet ${++n}`);
+    // « [ ] » devant chaque ligne : elle reste une ligne de paroles, même si elle ressemble à un en-tête ou à des accords
+    for (const l of b) o.push('[ ]' + l);
+  }
+  return o.join('\n') + '\n';
+}
+function lrNew(x) {
+  const s = normalizeSong(buildSong(parseAny(lrSongText(x))));
+  s.title = String(x.trackName || s.title || '').slice(0, 120);
+  s.artist = String(x.artistName || s.artist || '').slice(0, 120);
+  let st = null;
+  if (x.syncedLyrics) {
+    const P = lrPlan(s, x.syncedLyrics, x.lyricsfile);
+    for (const [l, v] of P.tm) {
+      const t = tmSan(v);
+      if (t) l.tm = t;
+      const w = t && wdSan(P.wd.get(l), l.text);
+      if (w) l.wd = w;
+    }
+    for (const [pi, t] of P.parts) s.parts[pi].t = Math.floor(t);
+    st = P.stats;
+  }
+  closeModal();
+  S.lr = null;
+  openEditor(s, true);
+  toast(st ? `Paroles et minutage importés : ${st.ok} ligne${st.ok > 1 ? 's' : ''} sur ${st.total}` : 'Paroles importées (sans minutage)');
+  setTimeout(() => typeof infoShow === 'function' && infoShow(), 300); // la vidéo, la tonalité…
+}
+
+/* ---------- seconde langue depuis LRCLIB (étape 4) ---------- */
+function lrLang(x) {
+  if (typeof LGA === 'undefined' || !LGA) return closeModal();
+  LGA.raw = lrStanzas(x)
+    .map(b => b.join('\n'))
+    .join('\n\n');
+  LGA.lr = x.syncedLyrics ? { lrc: x.syncedLyrics, lf: x.lyricsfile || null } : null;
+  if (!LGA.t && x.trackName) LGA.t = String(x.trackName).slice(0, 120);
+  S.lr = null;
+  lgAddPaste();
+  toast('Paroles reprises de LRCLIB : vérifie l’association');
+}
+/* après « Ajouter une langue » (lgok) : minutage de la seconde langue, si elle a sa propre vidéo.
+   Rend le nombre de lignes minutées. */
+function lrLangApply(d, lr) {
+  if (!lr || !d || !d.lg || !d.lg.yt) return 0;
+  const v = lgView(d, 'b', false),
+    P = lrPlan(v, lr.lrc, lr.lf),
+    by = new Map();
+  for (const [l, t] of P.tm) by.set(l.id, { t: tmSan(t), w: P.wd.get(l) });
+  let n = 0;
+  d.parts.forEach((p, pi) => {
+    for (const l of p.lines || []) {
+      const x = by.get(l.id);
+      if (!x || !x.t || !l.tw) continue;
+      l.tw.tm = x.t;
+      const w = wdSan(x.w, l.tw.t);
+      if (w) l.tw.wd = w;
+      else delete l.tw.wd;
+      n++;
+    }
+    if (P.parts.has(pi) && p.tb == null) p.tb = Math.floor(P.parts.get(pi));
+  });
+  return n;
+}
+
 /* ---------- calage sur la vidéo ---------- */
 /* ids : parties dont le minutage suit les lignes (remplies à l'import) ; null : toutes */
 function lrCalStart(ids, first, dur) {
@@ -518,6 +624,19 @@ const lrSec = v => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(Math.rou
 
 Object.assign(A, {
   lropen: () => lrOpen(),
+  lrnew: () => {
+    closeModal();
+    lrOpen('new', '');
+    setTimeout(() => $('#lrq') && $('#lrq').focus(), 60);
+  },
+  lrlang: () => {
+    if (typeof lgAddRead === 'function') lgAddRead();
+    lrOpen('lang');
+  },
+  lrlangback: () => {
+    S.lr = null;
+    lgAddPaste();
+  },
   lrgo: () => lrGo(),
   lrpick: b => lrPick(+b.dataset.i),
   lrback: () => {

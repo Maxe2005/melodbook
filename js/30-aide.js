@@ -76,7 +76,7 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
   {
     id: 'premiers-pas',
     titre: 'Premiers pas',
-    mots: 'ajouter importer coller lien ug app ug ultimate guitar créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
+    mots: 'ajouter importer coller lien ug app ug ultimate guitar lrclib paroles synchronisées chercher les paroles créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
     corps: `## Ajouter une chanson copiée sur un autre site
 1. Sur le site (ou l’app) de ton choix, ouvre la version qui te plaît et **copie tout le texte** de la grille, accords compris.
 2. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**. Pour un fichier .txt ou .cho reçu d’un ami, touche **Ouvrir un fichier**.
@@ -86,6 +86,8 @@ Le détail, site par site :
 - [Ultimate Guitar](#aide/import-ug), sur le site ou dans l’app.
 - [La Boîte à chansons](#aide/import-bac), pour la chanson française.
 - [Chordie](#aide/import-chordie), surtout pour l’anglais.
+
+**Paroles synchronisées (LRCLIB) :** le bouton **+** › **Chercher les paroles** trouve la chanson sur LRCLIB, une base libre de paroles minutées. La chanson est créée avec ses paroles découpées en parties (un passage qui revient devient le refrain) et le début de chaque ligne, sans accords : ajoute-les ensuite, puis la vidéo et **Caler** dans l’éditeur. Pour une chanson qui a déjà ses accords, c’est **Importer le minutage** dans l’éditeur (voir Modifier une chanson). Dans **Ajouter une langue**, **Chercher sur LRCLIB** remplit les paroles de la nouvelle langue ; si elle a sa propre vidéo, son minutage est repris.
 
 Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 

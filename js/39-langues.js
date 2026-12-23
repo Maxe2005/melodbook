@@ -645,7 +645,7 @@ function lgAddPaste() {
     <div class="g2"><div><label class="f" for="lga">Langue de la chanson</label><select id="lga">${lgOpts(LGA.a)}</select></div><div><label class="f" for="lgb">Nouvelle langue</label><select id="lgb">${lgOpts(LGA.b)}</select></div></div>
     <label class="f" for="lgt">Titre dans la nouvelle langue</label><input type="text" id="lgt" maxlength="120" value="${esc(LGA.t)}" placeholder="${esc(s.title || '')}">
     <div class="g2"><div><label class="f" for="lgr">Artiste (facultatif)</label><input type="text" id="lgr" maxlength="120" value="${esc(LGA.ar)}" placeholder="${esc(s.artist || '')}"></div><div><label class="f" for="lgy">Vidéo YouTube (facultatif)</label><input type="url" id="lgy" inputmode="url" value="${esc(LGA.yt)}" placeholder="Lien de la vidéo"></div></div>
-    <label class="f" for="lgp">Paroles</label><textarea id="lgp" rows="10" spellcheck="false" placeholder="Paroles seules, ou avec leurs accords (au-dessus des paroles ou entre crochets), avec ou sans [Couplet], [Refrain]…">${esc(LGA.raw)}</textarea>
+    <div class="lgpl"><label class="f" for="lgp">Paroles</label><button class="lnk" data-a="lrlang">${ic('search')}Chercher sur LRCLIB</button></div><textarea id="lgp" rows="10" spellcheck="false" placeholder="Paroles seules, ou avec leurs accords (au-dessus des paroles ou entre crochets), avec ou sans [Couplet], [Refrain]…">${esc(LGA.raw)}</textarea>
     <div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="lgmap">${ic('right')}Associer</button></div></div>`
   );
   if (!LGA.raw) setTimeout(() => $('#lgp') && $('#lgp').focus(), 0);
@@ -835,6 +835,9 @@ Object.assign(A, {
     closeModal();
     openEditor(s, false);
     if (!lgApply(E.draft)) return toast('Choisis deux langues différentes');
+    // paroles reprises de LRCLIB : minutage de la seconde langue avec sa vidéo (js/41-paroles-synchro.js)
+    const nt = LGA.lr ? lrLangApply(E.draft, LGA.lr) : 0;
+    if (nt) setTimeout(() => toast(`Minutage de la seconde langue repris : ${nt} ligne${nt > 1 ? 's' : ''}`), 1200);
     E.dirty = true;
     const join = LGA.join && S.songs.get(LGA.join),
       fam = famOf(s.id);
