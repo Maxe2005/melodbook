@@ -1288,6 +1288,57 @@ html[data-lay='phone'] .erow2 .emodes button {
   cursor: pointer;
   padding: 2px 6px;
 }
+/* corriger sa chanson avec LRCLIB (5.62) */
+.lrfxt.on {
+  border-color: var(--acc);
+}
+.lrfxbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--line, var(--s1));
+}
+.lrfxbar p {
+  margin: 0 0 6px;
+}
+.lrfxb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.lrdr.fx {
+  position: relative;
+  padding-left: 32px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.lrdr.fx::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--mute);
+  border-radius: 4px;
+}
+.lrdr.fx.sel {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+}
+.lrdr.fx.sel::before {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--bg);
+  background: var(--acc);
+  border-color: var(--acc);
+}
 /* recalage du minutage (js/41-paroles-synchro.js, 5.57) */
 .tmsh {
   margin: 4px 0 8px;
