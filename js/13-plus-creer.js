@@ -399,6 +399,40 @@ function swatchHL() {
     ''
   );
 }
+/* couleur du mode administration (5.38) : surlignage propre au mode (violet par défaut), réglage de l'appareil
+   (localStorage mb.admhl : id de HL_SET, ou « jaune » pour la couleur de l'app). Posée sur <body> tant que le mode est
+   actif : elle remplace --acc et --ch pour tout ce que le mode affiche, bandeau compris (css/40-admin.css). */
+const ADM_HLK = 'mb.admhl';
+function admHlGet() {
+  let v = '';
+  try {
+    v = localStorage.getItem(ADM_HLK) || '';
+  } catch (e) {}
+  return v === 'jaune' || HL_SET[v] ? v : 'violet';
+}
+function admAccApply() {
+  const st = document.body.style,
+    v = admHlGet(),
+    h = v === 'jaune' ? null : HL_SET[v];
+  if (!S.adm) {
+    st.removeProperty('--acc');
+    st.removeProperty('--ch');
+    return;
+  }
+  st.setProperty('--acc', h ? `light-dark(${h[1]}, ${h[2]})` : HL_DEF);
+  st.setProperty('--ch', h ? `light-dark(${h[3]}, ${h[4]})` : 'light-dark(#b35c00, #ffc94a)');
+}
+function swatchAdm() {
+  const cur = admHlGet(),
+    sw = id => (id === 'jaune' ? HL_DEF : `light-dark(${HL_SET[id][1]}, ${HL_SET[id][2]})`);
+  return swatchRow(
+    'Couleur du mode administration',
+    ['violet', ...Object.keys(HL_SET).filter(x => x !== 'violet'), 'jaune'].map(id => [id, id === 'jaune' ? 'Jaune' : HL_SET[id][0], sw(id)]),
+    cur,
+    'admhl',
+    ''
+  );
+}
 /* couleur d'origine du type ; une couleur du nuancier identique à celle-ci est la pastille D (pas de doublon) */
 const pcOrig = t => PT[t][1];
 const pcIsDef = (t, id) => {
@@ -465,6 +499,9 @@ function colorsHTML() {
       swatchHL(),
       'Boutons actifs, repères et accords. Chaque couleur a sa version claire et sombre. Suit ton compte.'
     ) +
+    (typeof isSuperUser === 'function' && isSuperUser()
+      ? prefBlock('Couleur du mode administration', swatchAdm(), 'Boutons actifs et bandeau du mode administration. Réglage de cet appareil, violet par défaut.')
+      : '') +
     prefBlock(
       'Couleur des parties',
       PC_TYPES.map(

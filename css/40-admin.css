@@ -92,8 +92,8 @@
 /* bandeau « Mode administration · Quitter » en haut de chaque onglet (specs 5.5, § 2.1) : violet, distinct de
    l'accent jaune, en clair comme en sombre */
 #admb {
-  --admbg: light-dark(#ece6ff, #2a2142);
-  --admink: light-dark(#4b2a9e, #cdbcff);
+  --admbg: color-mix(in srgb, var(--acc) 22%, var(--bg));
+  --admink: var(--ch);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -164,7 +164,7 @@ body.stage #admb {
 }
 /* onglets en mode administration : l'onglet allumé prend la couleur du bandeau */
 body.adm nav.tabs button.on .i {
-  color: light-dark(#4b2a9e, #cdbcff);
+  color: var(--ch);
 }
 /* Catalogue : sous-onglets et propositions */
 #v-adm .admsq .segm {
@@ -461,11 +461,22 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg);
-  cursor: pointer;
   container-type: inline-size;
 }
-.adm li.admc:active {
+.adm li.admc[data-a] {
+  cursor: pointer;
+}
+.adm li.admc[data-a]:active {
   background: var(--s2);
+}
+.adm li.admc .admw {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.adm .admlog li.admc {
+  align-items: flex-start;
 }
 .adm li.admc button.admw {
   padding: 0;
