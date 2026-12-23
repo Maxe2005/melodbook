@@ -209,7 +209,7 @@ const clickOk = async page => {
   await P.waitForTimeout(200);
   ok(await P.evaluate(() => /Aucune proposition en attente/.test($('#v-adm').textContent)), 'Catalogue › Propositions : aucune');
   await P.click('#admseg [data-k=songs]');
-  await P.click('#admb [data-a=admquit]');
+  await P.click('#nav .admsw');
 
   // ---------- Déplacer vers Officiel en masse, depuis une liste ----------
   await P.evaluate(lid => cpOpen({ list: S.lists.get(lid), dest: 'officiel', mode: 'move' }), lid);

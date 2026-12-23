@@ -746,7 +746,7 @@ Si la recherche affiche « Stockage indisponible », le navigateur bloque le sto
     corps: `Réservé à l’administrateur de Mélod’Book. Le mode administration change toute l’app : la barre d’onglets montre **Utilisateurs**, **Catalogue**, **Groupes** et **Journal** à la place de Recherche, Listes, Chanson et Plus.
 
 ## Entrer et sortir
-Le 5e onglet de la barre, tout à droite, s’appelle **Admin** en mode normal : touche-le pour entrer. En mode administration, le même onglet s’appelle **Normal** et ramène à Plus. Un bandeau violet en haut de chaque onglet rappelle le mode ; son bouton **Quitter** fait de même. Le retour de l’appareil depuis un onglet fait de même. Au prochain démarrage, l’app repart toujours en mode normal.
+Le 5e onglet de la barre, tout à droite, s’appelle **Admin** en mode normal : touche-le pour entrer. En mode administration, le même onglet s’appelle **Normal** et ramène à Plus. Un bandeau violet en haut de chaque onglet rappelle le mode. Le retour de l’appareil depuis un onglet fait de même. Au prochain démarrage, l’app repart toujours en mode normal.
 
 ## Utilisateurs
 Les demandes d’accès en tête (**Accepter**, **Refuser**), puis les comptes acceptés et refusés. La pastille « Demandes » passe sur cet onglet tant que le mode est ouvert.

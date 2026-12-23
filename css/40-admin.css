@@ -89,7 +89,7 @@
   border-top: 1px solid var(--line);
 }
 
-/* bandeau « Mode administration · Quitter » en haut de chaque onglet (specs 5.5, § 2.1) : violet, distinct de
+/* bandeau « Mode administration » en haut de chaque onglet (specs 5.5, § 2.1) : violet, distinct de
    l'accent jaune, en clair comme en sombre */
 #admb {
   --admbg: color-mix(in srgb, var(--acc) 22%, var(--bg));
@@ -145,10 +145,6 @@
 #admb .admbk {
   margin-left: -8px;
   padding-left: 4px;
-}
-#admb .admbq {
-  background: var(--bg);
-  color: var(--admink);
 }
 #admb .admbk + .admbt {
   font-weight: 500;

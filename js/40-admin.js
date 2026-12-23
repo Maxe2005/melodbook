@@ -3,7 +3,7 @@
    seulement pour le super admin : la protection est dans les règles Firestore (isSuper()), le mode n'est qu'une
    présentation. Plus › Passer en mode administration pose S.adm (jamais retenu : l'app repart toujours en mode
    normal) : la barre d'onglets (js/04-navigation.js) montre Utilisateurs, Catalogue, Groupes, Journal, et un bandeau
-   « Mode administration · Quitter » (#admb) coiffe chaque onglet. Utilisateurs, Groupes et Journal sont en ligne
+   « Mode administration » (#admb ; la sortie est l'onglet Normal, 5.67) coiffe chaque onglet. Utilisateurs, Groupes et Journal sont en ligne
    seulement : tout y est lu en direct, rien n'est gardé sur l'appareil. Le Catalogue est la recherche limitée à
    l'espace Officiel (sur l'appareil, donc aussi hors ligne) ; une chanson s'y ouvre dans la vue Chanson habituelle.
 
@@ -1896,7 +1896,7 @@ function admBar() {
     lb = lib ? (ADM.lib.list ? 'Listes' : ADM.lib.k === 'u' ? 'Utilisateurs' : 'Groupes') : '';
   b.classList.toggle('sub', back);
   // chanson visitée (specs 5.11, § 3) : retour à sa page, même défilement
-  b.innerHTML = `${pg ? `<button class="admbk" data-a="admpgback">${ic('back')}<span>${S.vis ? 'Sa chanson' : 'Chansons ' + esc(visDe(visOwner(ADM.lib)))}</span></button>` : vis ? `<button class="admbk" data-a="visback">${ic('back')}<span>Chansons ${esc(visDe(visOwner(S.vis.L)))}</span></button>` : back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : lib ? `<button class="admbk" data-a="admlibback">${ic('back')}${lb}</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span><button class="admbq" data-a="admquit">${ic('exit')}Quitter</button>`;
+  b.innerHTML = `${pg ? `<button class="admbk" data-a="admpgback">${ic('back')}<span>${S.vis ? 'Sa chanson' : 'Chansons ' + esc(visDe(visOwner(ADM.lib)))}</span></button>` : vis ? `<button class="admbk" data-a="visback">${ic('back')}<span>Chansons ${esc(visDe(visOwner(S.vis.L)))}</span></button>` : back ? `<button class="admbk" data-a="admback">${ic('back')}Catalogue</button>` : lib ? `<button class="admbk" data-a="admlibback">${ic('back')}${lb}</button>` : ''}<span class="admbt">${ic('lock')}<span>Mode administration</span></span>`;
 }
 Object.assign(A, {
   admtab: b => {
