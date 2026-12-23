@@ -927,7 +927,7 @@ async function admListLoad(L, id) {
       s._lk = r ? r.ref.s : 'officiel';
       for (const k of PERSO) delete s[k];
       delete s._ab;
-      if (s._lk === 'officiel') s._ab = { o: 'ol', cat: 1 }; // l'officielle elle-même : pastille et filtres d'origine
+      if (!r) s._ab = { o: 'ol', cat: 1 }; // l'officielle elle-même : pastille et filtres d'origine
       L.lk.set(s.id, s);
       x.items.push(s);
       seen.add(s.id);

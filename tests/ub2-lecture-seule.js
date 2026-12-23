@@ -407,7 +407,7 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   await waitFor(MX, () => S.vis && S.vis.id === 'e2');
   ok(/Perso d’Edith · dupliquée/.test(await MX.textContent('#songc .vtag')), 'étiquette d’une dupliquée');
   await MX.evaluate(() => A.fup({}));
-  await MX.click('#admb [data-a=admquit]');
+  await MX.click('#nav .admsw');
   ok(await waitFor(MX, () => S.view === 'more' && !S.vis && !S.adm), 'Quitter pendant une visite : visite oubliée');
   ok((await MX.evaluate(() => S.prefs.font)) === before.font, 'taille du texte rendue');
   ok(await enter(MX), 'mode administration (de nouveau)');
