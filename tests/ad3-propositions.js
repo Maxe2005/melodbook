@@ -411,13 +411,17 @@ const text = (page, id) =>
   );
   await T.evaluate(() => show('search'));
   await T.waitForTimeout(600);
-  ok(/acceptée dans Chorale/.test(await T.textContent('#ibc')), 'bandeau de la recherche');
+  ok(/[1-9]/.test(await T.textContent('#shbell .bdgn')), 'cloche : pastille du nombre de notifications');
+  await T.click('#shbell');
+  await T.waitForTimeout(200);
+  ok(/acceptée dans Chorale/.test(await T.textContent('#modal .ibpop')), 'fenêtre des notifications');
   await shot(T, 'telephone-boite-de-reception.png');
   await T.waitForTimeout(1500);
   ok((await docs('users/u_ed/inbox')).length === 0, 'notification effacée en ligne une fois vue');
-  await T.click('#ibc [data-a="ibok"]');
+  await T.click('#modal [data-a="ibok"]');
   await T.waitForTimeout(200);
-  ok(!(await T.evaluate(() => !!document.querySelector('#ibc .ibban'))), 'Fermer : le bandeau disparaît');
+  ok(!(await T.evaluate(() => !!document.querySelector('#modal .ibpop li'))), 'Tout effacer : la liste est vide');
+  await T.evaluate(() => closeModal());
 
   // ---------- acceptée en partie (Choisir des passages) ----------
   await T.evaluate(async () => {

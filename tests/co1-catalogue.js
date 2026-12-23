@@ -278,8 +278,9 @@ const text = (page, id) =>
   ok(await waitFor(P, () => propList('officiel').length === 3, null, 10000), 'Max voit les trois propositions');
   await P.evaluate(() => show('search'));
   await P.waitForTimeout(500);
-  ok(/3 propositions à examiner pour le catalogue/.test(await P.textContent('#ibc')), 'bandeau : « 3 propositions à examiner pour le catalogue »');
-  await P.click('#ibc [data-a="propgo"]');
+  await P.click('#shbell');
+  ok(/3 propositions à examiner pour le catalogue/.test(await P.textContent('#modal .ibpop')), 'cloche : « 3 propositions à examiner pour le catalogue »');
+  await P.click('#modal [data-a="propgo"]');
   // CO2b : le bandeau mène à Plus › Administration › Catalogue
   ok(
     await waitFor(P, () => $$('[data-a=propopen]').length === 3),
@@ -339,9 +340,9 @@ const text = (page, id) =>
   ok(await T.evaluate(() => S.songs.has('q1')), 'rien n’est fait sans l’admin : la version de Quartet reste');
   await T.evaluate(() => show('search'));
   await T.waitForTimeout(500);
-  ok(await T.evaluate(() => !!document.querySelector('#ibc [data-a="catrepl"]')), 'bandeau : « Retirer… »');
+  ok(await T.evaluate(() => !!document.querySelector('#modal [data-a="catrepl"]')), 'cloche : « Retirer… »');
   await shot(T, 'telephone-remplacer-bandeau.png');
-  await T.click('#ibc [data-a="catrepl"]');
+  await T.click('#modal [data-a="catrepl"]');
   await T.waitForTimeout(300);
   ok(/Retirer la version de Quartet \? Ses listes montreront la version officielle \(identique\)/.test(await T.textContent('#modal')), 'question « Retirer la version de Quartet ? Ses listes montreront la version officielle (identique) »');
   await shot(T, 'telephone-remplacer.png');

@@ -281,32 +281,18 @@ li.sel .o {
   height: 18px;
 }
 
-/* boîte de réception (specs 5.0, § 7.4 ; AD3) : bandeau discret */
-.ibban {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  background: var(--s1);
-  border-radius: 14px;
-  padding: 8px 6px 8px 12px;
-  margin: 10px 0 4px;
-  font-size: 14px;
-}
-.ibban ul {
-  flex: 1;
-  margin: 0;
+/* boîte de réception (specs 5.0, § 7.4 ; AD3) : fenêtre ouverte par la cloche */
+.ibpop ul {
+  margin: 0 0 12px;
   padding: 0;
   list-style: none;
+  font-size: 15px;
 }
-.ibban li + li {
-  margin-top: 4px;
+.ibpop li {
+  padding: 8px 0;
 }
-.ibban .ibi {
-  color: var(--acc);
-  padding-top: 2px;
-}
-.ibban .ib {
-  margin: -4px 0;
+.ibpop li + li {
+  border-top: 1px solid var(--line, rgb(128 128 128 / 0.25));
 }
 /* chanson en deux langues (js/39-langues.js) */
 .bdg.lg {
