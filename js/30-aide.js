@@ -76,7 +76,7 @@ Plus › À propos › **Partager l’app** envoie le lien. Ton ami a son propre
   {
     id: 'premiers-pas',
     titre: 'Premiers pas',
-    mots: 'ajouter importer coller lien ug app ug ultimate guitar créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
+    mots: 'ajouter importer coller lien ug app ug ultimate guitar lrclib paroles synchronisées chercher les paroles créer de zéro exemple favoris my tabs liensug fichier cho txt chordpro recevoir ami compléter',
     corps: `## Ajouter une chanson copiée sur un autre site
 1. Sur le site (ou l’app) de ton choix, ouvre la version qui te plaît et **copie tout le texte** de la grille, accords compris.
 2. Dans Mélod’Book : Recherche › le bouton **+** en haut à droite › **Importer**, puis **Coller**. Pour un fichier .txt ou .cho reçu d’un ami, touche **Ouvrir un fichier**.
@@ -86,6 +86,8 @@ Le détail, site par site :
 - [Ultimate Guitar](#aide/import-ug), sur le site ou dans l’app.
 - [La Boîte à chansons](#aide/import-bac), pour la chanson française.
 - [Chordie](#aide/import-chordie), surtout pour l’anglais.
+
+**Paroles synchronisées (LRCLIB) :** le bouton **+** › **Chercher les paroles** trouve la chanson sur LRCLIB, une base libre de paroles minutées. La chanson est créée avec ses paroles découpées en parties (un passage qui revient devient le refrain) et le début de chaque ligne, sans accords : ajoute-les ensuite, puis la vidéo et **Caler** dans l’éditeur. Pour une chanson qui a déjà ses accords, c’est **Importer le minutage** dans l’éditeur (voir Modifier une chanson). Dans **Ajouter une langue**, **Chercher sur LRCLIB** remplit les paroles de la nouvelle langue ; si elle a sa propre vidéo, son minutage est repris.
 
 Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
@@ -200,7 +202,7 @@ Chordie (chordie.com) a surtout des chansons en anglais.
   {
     id: 'lire',
     titre: 'Lire une chanson',
-    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler métronome tempo tap vidéo youtube minutage apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
+    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler métronome tempo tap vidéo youtube minutage suivre ligne surlignée appui long apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
     corps: `!!ecran
 
 ## Les outils
@@ -227,6 +229,8 @@ Une partie ou un groupe de lignes à jouer plusieurs fois porte des signes de re
 
 ## Vidéo
 Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie minutée a un bouton ▶ 0:42 qui démarre la vidéo à cet endroit. Sur tablette et ordinateur, la vidéo flotte : déplace-la par sa barre de titre et agrandis-la par son coin.
+
+**Paroles minutées ligne par ligne** (importées de LRCLIB ou prises à la main, voir Modifier une chanson) : pendant la vidéo, la ligne chantée est surlignée et la page défile toute seule pour la garder en vue, à la place du défilement à vitesse fixe. Le bouton **Suivre** de la vidéo arrête ou reprend ce défilement ; faire défiler toi-même le suspend quelques secondes. **Appui long sur une ligne** : la vidéo part de cette ligne. Quand LRCLIB a aussi le **mot à mot**, les mots de la ligne s’allument au fil du chant, le mot chanté souligné.
 
 ## Le menu ⋯
 - **Apprendre** : touche un accord pour voir ses notes au piano.
@@ -268,7 +272,7 @@ La vue par défaut : accords au-dessus des paroles, grilles, portées et transpo
   {
     id: 'modifier',
     titre: 'Modifier une chanson',
-    mots: 'éditeur modifier accords paroles texte chordpro choix d’accord volet d’accords épingler fermer basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo historique versions restaurer comparer annuler rétablir enregistrer',
+    mots: 'éditeur modifier accords paroles texte chordpro choix d’accord volet d’accords épingler fermer basse grille mesures cases groupe de lignes répété reprise modulation tonalité portée partition abc minutage minuter vidéo lrclib paroles synchronisées caler historique versions restaurer comparer annuler rétablir enregistrer',
     corps: `Dans la chanson : outils › **Modifier**. Rien n’est gardé tant que tu ne touches pas **Enregistrer**, et les flèches annulent ou rétablissent.
 
 Si tu fais partie d’un groupe, le bouton dit où tu enregistres (« Enregistrer dans Perso », « dans Chorale ») et sa flèche propose les autres espaces et **Dupliquer en nouvelle chanson…** : voir [Groupes](#aide/groupe).
@@ -296,6 +300,14 @@ Sur grand écran, le choix d’accord s’ouvre dans un **volet** au lieu d’un
 - Sur ordinateur, glisse une partie ou une ligne par son bouton ⋯ pour la déplacer.
 - **Déplacer les parties :** replie tout, puis glisse une partie par sa poignée ⋮⋮ (à la souris) ou après un appui long (au doigt) ; une ligne montre où elle va tomber. Dans le plan, ça marche aussi sans tout replier. **Annuler** revient en arrière ; Monter et Descendre restent dans le ⋯ de la partie.
 - **Couplets numérotés tout seuls :** « Couplet 1 », « Couplet 2 »… sont renumérotés dans l’ordre de la chanson quand tu ajoutes, supprimes, dupliques ou déplaces une partie. Un couplet renommé (« Couplet final », « Couplet 2 bis ») n’est plus touché et ne compte pas.
+
+## Minutage par ligne (LRCLIB)
+- **Importer le minutage** (en haut de l’éditeur, ou dans le volet Outils sur ordinateur) cherche la chanson sur LRCLIB, une base libre de paroles synchronisées. Choisis l’enregistrement le plus proche de ta vidéo : l’app retrouve chacune de tes lignes dans ses paroles et note quand elle commence. Tes paroles et tes accords ne changent pas.
+- Le résultat dit combien de lignes ont trouvé leur place et lesquelles sont restées sans minutage. Les parties sans minutage prennent le début de leur première ligne.
+- **Caler sur la vidéo :** LRCLIB suit l’enregistrement de l’album, ta vidéo peut commencer plus tôt ou plus tard. Lance la vidéo et touche **Maintenant** quand la ligne indiquée commence : tout le minutage se décale d’autant. « −0,5 s » et « +0,5 s » affinent, « Caler les lignes » y revient plus tard.
+- **Minuter les lignes à la main** (chanson absente de LRCLIB, ou live) : avec le lecteur ouvert, touche **Minuter les lignes**, lance la vidéo et touche **Ligne suivante** (ou \`Entrée\`) au début de chaque ligne. **Revenir** reprend la ligne d’avant, la vidéo repart juste avant ; **Passer** laisse une ligne sans minutage.
+- **Mot à mot :** si l’enregistrement choisi l’a (pastille « Mot à mot »), le début de chaque mot est importé aussi. Corriger une faute garde le mot à mot ; ajouter ou retirer un mot l’efface pour cette ligne.
+- Le début de chaque ligne s’affiche à droite de la ligne ; en mode Texte, il suit la ligne : \`[Am]Je marche sur la plage @0:17.84\`.
 
 ## Grilles
 Une ligne de type **Grille** est une suite de mesures, comme \`| Am | F G |\`. Touche une case pour choisir ses accords et leur durée. Une mesure chargée prend plus de place et ses accords rétrécissent un peu au-delà de 4 ; la grille passe à la ligne entre deux mesures, jamais au milieu (en lecture, sur scène et dans le PDF).
