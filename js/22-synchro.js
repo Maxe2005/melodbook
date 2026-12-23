@@ -412,6 +412,7 @@ function cloudUser(u) {
   CL.accU = null;
   CL.acc = '?';
   CL.user = u || null;
+  if (!!S.navSu !== isSuperUser() && typeof navBuild === 'function') navBuild(); // onglet Admin du super admin (js/04)
   if (!u) {
     if (CL.meta.on) {
       CL.meta.on = false;
