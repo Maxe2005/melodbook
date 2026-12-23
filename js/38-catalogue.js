@@ -83,6 +83,16 @@ function propCatOf(s) {
   if (sp === 'me' && s.up) return null; // adaptation perso d'une chanson de groupe : c'est au groupe de proposer
   return { s: sp, id: '' };
 }
+/* super admin : « Publier dans l'officiel » depuis ma version perso ou de groupe (js/40-admin.js, chargé à la demande) */
+const ownPubOk = s =>
+  !!s &&
+  !s._demo &&
+  !S.vis &&
+  isSuperUser() &&
+  CL.acc === 'ok' &&
+  LIBS.includes('officiel') &&
+  spCanWrite('officiel') &&
+  spaceOf(s) !== 'officiel';
 function catPropFromSong() {
   const s = cur(),
     q = propCatOf(s);
@@ -280,6 +290,7 @@ function catReplAsk(g, fam) {
       off = offOf(fam);
     if (sp !== 'me' && sp !== 'officiel' && off && clIsAdmin(sp) && propSame(s, off))
       h += snav('catrepl2', 'layers', 'Retirer la version du groupe', 'identique à l’officielle');
+    if (ownPubOk(s)) h += snav('ownpub', 'share', 'Publier dans l’officiel', off ? 'passages choisis' : 'chanson entière');
     return h;
   };
   const cr0 = clRefresh;
@@ -290,6 +301,7 @@ function catReplAsk(g, fam) {
 }
 Object.assign(A, {
   catprop: () => catPropFromSong(),
+  ownpub: () => adminLoad().then(() => admPubOwn(), () => toast('Mode administration indisponible : vérifie le réseau')),
   catnew: b => catNew(b.dataset.p),
   catrepl: b => {
     const x = (IB.N || []).find(y => y.id === b.dataset.i);

@@ -1754,7 +1754,7 @@ async function admPubMerge(oid, song, L, x, fam, au) {
 /* prévient l'auteur, écrit le journal */
 async function admPubDone(L, n, au, whole) {
   const t = n.title || 'Sans titre',
-    from = L.k === 'u' ? 'ta bibliothèque' : 'le groupe ' + L.title,
+    from = L.k === 'u' ? 'ta bibliothèque' : L.k === 'me' ? 'ta version perso' : 'le groupe ' + L.title,
     txt = whole
       ? `« ${t} » a été publiée au catalogue officiel depuis ${from}, avec toi comme contributeur. Ta version n’est pas modifiée.`
       : `Des passages de « ${t} » (${from}) ont été repris dans le catalogue officiel, avec toi comme contributeur. Ta version n’est pas modifiée.`;
@@ -1775,7 +1775,7 @@ async function admPubDone(L, n, au, whole) {
   await logAdd('pub', {
     fam: n.fam,
     n: t,
-    txt: `${whole ? 'Publiée' : 'Passages repris'} depuis ${L.k === 'u' ? 'la bibliothèque de ' + (au.email || L.title) : 'le groupe ' + L.title} · auteur ${au.n}${au.email ? ' (' + au.email + ')' : ''}`
+    txt: `${whole ? 'Publiée' : 'Passages repris'} depuis ${L.k === 'u' ? 'la bibliothèque de ' + (au.email || L.title) : L.k === 'me' ? 'la version perso' : 'le groupe ' + L.title} · auteur ${au.n}${au.email ? ' (' + au.email + ')' : ''}`
   });
   ADM.lg.st = 'load'; // le journal a une ligne de plus
   if (ADM.lib && ADM.lib.st === 'ok') admMark(ADM.lib); // pastille « Au catalogue »
@@ -1784,9 +1784,52 @@ async function admPubDone(L, n, au, whole) {
   if (S.vis && S.view === 'song') {
     rSong();
     rTools();
+  } else if (S.view === 'song') {
+    rSong();
+    rTools();
   } else rAdmin();
 }
 
+/* ---------- Publier dans l'officiel, depuis ma propre version (super admin) ----------
+   Menu de l'étiquette d'une version perso (ou de groupe) : chanson entière si la famille n'est pas au catalogue,
+   sinon passages choisis par l'écran de fusion. Même chemin que « Publier au catalogue » d'une bibliothèque visitée ;
+   l'auteur, c'est moi : personne n'est prévenu. */
+function admPubOwn() {
+  const s = cur();
+  if (!ownPubOk(s)) return;
+  closeModal();
+  const sp = spaceOf(s),
+    me = CL.user,
+    au = { uid: me.uid, email: String(me.email || '').toLowerCase(), n: myName() || String(me.email || 'moi').split('@')[0] },
+    fam = String(s.fam || famOf(s.id)),
+    L = { k: sp === 'me' ? 'me' : 'g', title: spName(sp), songs: [], st: '' },
+    x = { id: s.id, s: clone(strip(s)), by: au.email },
+    t = s.title || 'Sans titre',
+    off = offOf(fam);
+  if (!/^[\w-]+$/.test(fam)) return toast('Chanson illisible');
+  if (off) {
+    const a = clone(strip(off));
+    return mergeModal({
+      title: t,
+      h2: 'Publier dans l’officiel',
+      o: a,
+      a,
+      b: x.s,
+      all: true,
+      la: 'Officiel',
+      lb: sp === 'me' ? 'Ma version' : spName(sp),
+      ok: 'Publier ces choix',
+      intro: `« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de ta version. Ta version n’est pas modifiée.`,
+      done: song => admPubMerge(off.id, song, L, x, fam, au)
+    });
+  }
+  ask(
+    `Publier « ${t} » dans l’officiel ? Elle y entre telle quelle. Ta version n’est pas modifiée.`,
+    'Publier',
+    () => admPubNew(L, x, fam, au),
+    false
+  );
+}
 Object.assign(A, {
   admpub: b => admPub(b.dataset.id)
 });

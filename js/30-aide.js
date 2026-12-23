@@ -588,6 +588,8 @@ Dès que ton compte est accepté, le catalogue officiel arrive sur ton appareil,
 
 La réponse (acceptée, en partie, refusée avec un message) s’affiche dans la recherche.
 
+Si tu es l’administrateur, ce menu n’a pas « Proposer » : il donne **Publier dans l’officiel**. Une chanson que le catalogue n’a pas y entre telle quelle ; sinon un écran te fait choisir, passage par passage, ce que tu reprends de ta version. Ta version n’est pas modifiée.
+
 ## Les réponses et les invitations
 Les réponses arrivent dans un bandeau discret en haut de la recherche, même sans synchroniser ta bibliothèque perso : acceptée, acceptée en partie, refusée (avec le message). Acceptée en entier, ta version perso redevient celle du groupe, sauf si tu l’as modifiée depuis. Le bandeau dit aussi quand tu fais partie d’un nouveau groupe. Touche × pour le fermer.
 
