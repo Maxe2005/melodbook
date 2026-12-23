@@ -1096,7 +1096,6 @@ function setMode(m) {
   if (E.mode === 'timing' && m !== 'timing') {
     E.lrp = null;
     E.lrCal = E.lt = null;
-    if (E.vt && E.vtAuto) closeTimer(true);
   }
   E.mode = m;
   E.pk = null;
@@ -1125,10 +1124,8 @@ function setMode(m) {
     }
     edRestore(a);
   }
-  if (m === 'timing' && !E.vt && ytId(E.draft.yt)) {
-    E.vtAuto = true;
-    openTimer();
-  } else if (E.vt) vtLabel();
+  // la vidéo ne s'ouvre plus toute seule en mode Minutage : « Ouvrir la vidéo » (outils, bandeau du mode)
+  if (E.vt) vtLabel();
 }
 /* ---------- cible d'enregistrement (specs 5.0, § 6.1 ; AD1) ----------
    La cible est l'espace du contexte : la liste ouverte, sinon le sélecteur d'espace, sinon Perso (« Tout »,

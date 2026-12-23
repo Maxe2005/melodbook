@@ -364,12 +364,55 @@ function lrOpen(mode = 'edit', q0) {
 }
 /* durée de la vidéo de la chanson (lecteur de minutage), en secondes, ou 0 tant qu'elle n'est pas connue */
 function lrVidDur() {
-  if (!E || !ytId(E.draft.yt)) return 0;
+  const id = E && ytId(E.draft.yt);
+  if (!id) return 0;
+  if (E.vdurId !== id) (E.vdur = 0), (E.vdurId = id);
   try {
     const v = YTP && YTP.getDuration ? Math.round(YTP.getDuration() || 0) : 0;
     if (v > 0) E.vdur = v;
   } catch (e) {}
+  if (!E.vdur) lrDurProbe(id);
   return E.vdur || 0;
+}
+/* lecteur de minutage fermé : un lecteur caché, le temps de lire la durée de la vidéo */
+let lrProbe = null;
+async function lrDurProbe(id) {
+  if (lrProbe) return;
+  lrProbe = { id };
+  try {
+    await loadYT();
+    const box = document.createElement('div');
+    box.id = 'lrdurp';
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;left:-400px;top:0;width:200px;height:120px;opacity:0;pointer-events:none';
+    box.innerHTML = '<div id="lrdurpp"></div>';
+    document.body.appendChild(box);
+    const done = () => {
+      try {
+        lrProbe.p && lrProbe.p.destroy();
+      } catch (e) {}
+      box.remove();
+      setTimeout(() => (lrProbe = null), 3000);
+    };
+    lrProbe.p = new YT.Player('lrdurpp', {
+      videoId: id,
+      playerVars: { playsinline: 1, mute: 1 },
+      events: {
+        onReady: ev => {
+          try {
+            const v = Math.round(ev.target.getDuration() || 0);
+            if (v > 0 && E && ytId(E.draft.yt) === id) (E.vdur = v), (E.vdurId = id);
+          } catch (e) {}
+          done();
+        },
+        onError: done
+      }
+    });
+    // le faux lecteur des tests et un lecteur déjà prêt n'appellent pas toujours onReady
+    if (lrProbe.p.getDuration && lrProbe.p.getDuration() > 0 && E) (E.vdur = Math.round(lrProbe.p.getDuration())), (E.vdurId = id), done();
+  } catch (e) {
+    lrProbe = null;
+  }
 }
 /* résultats : synchronisés d'abord, puis du plus proche de la durée de la vidéo au plus lointain */
 function lrSort(res, vd) {
@@ -446,7 +489,7 @@ function lrModal() {
       : vd
         ? `<p class="lrvd">${ic('video')}Durée de ta vidéo : <b>${fmtT(vd)}</b></p>`
         : E && ytId(E.draft.yt)
-          ? `<p class="lrvd sm">${ic('video')}Durée de ta vidéo : en cours de lecture…</p>`
+          ? `<p class="lrvd sm">${ic('video')}Durée de ta vidéo : lecture en cours…</p>`
           : `<p class="lrvd sm">${ic('video')}Pas encore de vidéo : ajoute-la dans les infos de la chanson pour comparer les durées.</p>`;
   lrView(T[0], 'Paroles synchronisées de LRCLIB, base libre et collaborative', g.mode === 'lang' ? 'lrlangback' : '', `${dl}
   <div class="lrsr"><input type="search" id="lrq" value="${esc(g.q)}" placeholder="Titre et artiste" autocomplete="off" aria-label="Chanson à chercher"><button class="btn acc" data-a="lrgo">${ic('search')}Chercher</button></div>
@@ -946,7 +989,12 @@ addEventListener('keydown', e => {
 
 /* appui long sur une ligne minutée : la vidéo à cette ligne */
 let lsLP = null,
-  lsNoClick = 0;
+  lsNoClick = 0,
+  lsSelT = 0;
+const lsSelOff = () => {
+  clearTimeout(lsSelT);
+  lsSelT = setTimeout(() => !lsLP && document.body.classList.remove('lslp'), 700);
+};
 document.addEventListener(
   'pointerdown',
   e => {
@@ -957,12 +1005,18 @@ document.addEventListener(
       l = s && s.parts[+el.dataset.pi] && s.parts[+el.dataset.pi].lines[+el.dataset.li];
     if (!l || !l.tm || !ytId(s.yt)) return;
     clearTimeout(lsLP && lsLP.tm);
+    // pas de sélection du texte sous le doigt pendant l'appui (retirée au relâcher, js/41 lsCancel)
+    clearTimeout(lsSelT);
+    document.body.classList.add('lslp');
     lsLP = {
       x: e.clientX,
       y: e.clientY,
       tm: setTimeout(() => {
         lsLP = null;
         lsNoClick = Date.now();
+        try {
+          getSelection().removeAllRanges();
+        } catch (e) {}
         const now = RYT ? lsTime() : 0,
           ts = l.tm.filter(x => x != null),
           t = RYT ? ts.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a)) : ts[0];
@@ -976,11 +1030,16 @@ document.addEventListener(
   true
 );
 const lsCancel = e => {
+  if (e.type !== 'pointermove') lsSelOff();
   if (!lsLP) return;
   if (e.type === 'pointermove' && Math.hypot(e.clientX - lsLP.x, e.clientY - lsLP.y) < 10) return;
   clearTimeout(lsLP.tm);
   lsLP = null;
+  lsSelOff();
 };
+document.addEventListener('selectstart', e => {
+  if (lsLP || Date.now() - lsNoClick < 700) e.preventDefault();
+});
 for (const ev of ['pointermove', 'pointerup', 'pointercancel']) document.addEventListener(ev, lsCancel, true);
 // l'appui long ne doit ni ouvrir les outils ni montrer le menu du navigateur
 document.addEventListener(
@@ -1129,7 +1188,7 @@ document.addEventListener('keydown', e => {
    Quatrième mode de l'éditeur (E.mode = 'timing'), entre Paroles et Texte : tout le minutage au même endroit.
    - En tête : Importer (LRCLIB), Pas à pas (Ligne suivante au début de chaque ligne), Caler sur la vidéo,
      décaler tout de ±0,5 s, effacer le minutage des lignes.
-   - Le lecteur vidéo s'ouvre en entrant dans le mode (s'il y a une vidéo) et se ferme en le quittant.
+   - Le lecteur vidéo s'ouvre avec « Ouvrir la vidéo » (ou Caler, Pas à pas) et reste ouvert d'un mode à l'autre.
    - Chaque partie : son début (modifiable, Prendre, Écouter) ; chaque ligne de paroles : le début de chacun de ses
      passages (ligne ×2, partie ×2…), modifiable au clavier (« 1:02.35 »), Prendre et Écouter avec le lecteur ;
      la pastille « mots » signale le mot à mot.
@@ -1163,7 +1222,7 @@ function tmBarHTML(d) {
     yt
       ? ''
       : `<div class="banner"><span>Ajoute le lien YouTube dans les infos de la chanson pour minuter avec la vidéo.</span><button class="btn" data-a="infoopen">Infos</button></div>`
-  }<div class="lrrow"><button class="btn" data-a="lropen">${ic('download')}Importer (LRCLIB)</button>${yt ? `<button class="btn" data-a="ltopen">${ic('clock')}Pas à pas</button>` : ''}${yt && has ? `<button class="btn" data-a="lrcal">${ic('refresh')}Caler</button>` : ''}${has ? `<button class="btn" data-a="lrshift" data-d="-0.5" aria-label="Avancer tout le minutage d’une demi-seconde">−0,5 s</button><button class="btn" data-a="lrshift" data-d="0.5" aria-label="Retarder tout le minutage d’une demi-seconde">+0,5 s</button><button class="btn" data-a="tmclear">${ic('trash')}Effacer</button>` : ''}</div></div>`;
+  }<div class="lrrow">${yt && !E.vt ? `<button class="btn" data-a="edvt">${ic('video')}Ouvrir la vidéo</button>` : ''}<button class="btn" data-a="lropen">${ic('download')}Importer (LRCLIB)</button>${yt ? `<button class="btn" data-a="ltopen">${ic('clock')}Pas à pas</button>` : ''}${yt && has ? `<button class="btn" data-a="lrcal">${ic('refresh')}Caler</button>` : ''}${has ? `<button class="btn" data-a="lrshift" data-d="-0.5" aria-label="Avancer tout le minutage d’une demi-seconde">−0,5 s</button><button class="btn" data-a="lrshift" data-d="0.5" aria-label="Retarder tout le minutage d’une demi-seconde">+0,5 s</button><button class="btn" data-a="tmclear">${ic('trash')}Effacer</button>` : ''}</div></div>`;
 }
 function tmBodyHTML(d) {
   const cnt = tmCounts(d),

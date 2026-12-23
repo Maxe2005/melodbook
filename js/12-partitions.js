@@ -1076,9 +1076,7 @@ async function openTimer() {
     }, 100);
     return;
   }
-  // le lecteur s'ouvre tout seul en entrant dans le mode Minutage (E.vtAuto : il se referme en le quittant) ;
-  // ouvert depuis les outils de l'éditeur, il reste ouvert d'un mode à l'autre
-  E.vtAuto = E.mode === 'timing' && !!E.vtAuto;
+  // ouvert (outils de l'éditeur, bouton Vidéo du mode Minutage, Caler, Pas à pas), il reste ouvert d'un mode à l'autre
   E.vt = true;
   const v = $('#evid');
   v.hidden = false;
@@ -1120,7 +1118,7 @@ function closeTimer(silent) {
   vfFit();
   document.body.classList.remove('ev');
   if (E && E.vt) {
-    E.vt = E.vtAuto = false;
+    E.vt = false;
     if (!silent && S.view === 'edit') rEditBody();
   }
 }

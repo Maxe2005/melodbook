@@ -85,6 +85,9 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     // ---- mode Minutage ----
     await page.click('[data-a=emode][data-m=timing]');
     await page.waitForTimeout(400);
+    ok(await page.evaluate(() => !E.vt && !!$('#ebody .tmbar [data-a=edvt]')), `${nom} : la vidéo ne s’ouvre plus toute seule, bouton « Ouvrir la vidéo »`);
+    await page.click('#ebody .tmbar [data-a=edvt]');
+    await page.waitForTimeout(300);
     const t = await page.evaluate(() => {
       const bar = $('.erow2 .emodes'),
         on = $('.emodes .on'),
@@ -99,12 +102,12 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
         seen: r.left >= R.left - 1 && r.right <= R.right + 1
       };
     });
-    ok(t.mode === 'timing' && t.vt, `${nom} : le lecteur s’ouvre en entrant dans le mode`);
+    ok(t.mode === 'timing' && t.vt, `${nom} : « Ouvrir la vidéo » ouvre le lecteur`);
     ok(t.seen, `${nom} : le mode Minutage est entièrement visible dans la barre`);
     ok(t.parts.join(',') === '0:04,', `${nom} : début des parties (${t.parts.join(',')})`);
     // Couplet : ligne 1 (1 passage), ligne 2 ×2 (2 passages) ; Refrain ×2 : 2 passages
     ok(t.lines.join(' / ') === '0:05.50 / | / |', `${nom} : un champ par passage (${t.lines.join(' / ')})`);
-    ok(['lropen', 'ltopen', 'lrcal', 'lrshift', 'tmclear'].every(a => t.btns.includes(a)), `${nom} : outils réunis (${t.btns.join(', ')})`);
+    ok(!t.btns.includes('edvt') && ['lropen', 'ltopen', 'lrcal', 'lrshift', 'tmclear'].every(a => t.btns.includes(a)), `${nom} : outils réunis (${t.btns.join(', ')})`);
     if (nom === 'telephone') await page.screenshot({ path: `${CAP}/${nom}-minutage.png` });
 
     // saisie au clavier
@@ -158,7 +161,9 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     // ---- sortie du mode ----
     await page.click('[data-a=emode][data-m=chords]');
     await page.waitForTimeout(300);
-    ok(await page.evaluate(() => !E.vt && E.mode === 'chords'), `${nom} : le lecteur se ferme en quittant le mode`);
+    ok(await page.evaluate(() => E.vt && E.mode === 'chords'), `${nom} : le lecteur reste ouvert en quittant le mode`);
+    await page.click('[data-a=vtclose] >> visible=true');
+    await page.waitForTimeout(200);
 
     // ---- Ouvrir la vidéo (outils de l'éditeur, 5.55) : dans n'importe quel mode, reste ouverte ----
     if (await page.isVisible('#rail [data-a=edvt]')) await page.click('#rail [data-a=edvt]');

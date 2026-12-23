@@ -304,7 +304,7 @@ Sur grand écran, le choix d’accord s’ouvre dans un **volet** au lieu d’un
 - **Couplets numérotés tout seuls :** « Couplet 1 », « Couplet 2 »… sont renumérotés dans l’ordre de la chanson quand tu ajoutes, supprimes, dupliques ou déplaces une partie. Un couplet renommé (« Couplet final », « Couplet 2 bis ») n’est plus touché et ne compte pas.
 
 ## Minutage
-Le mode **Minutage** réunit tout le minutage. En y entrant, la vidéo s’ouvre en bas de l’écran (s’il n’y a pas encore de vidéo, un bandeau propose de l’ajouter dans les infos de la chanson).
+Le mode **Minutage** réunit tout le minutage. **Ouvrir la vidéo** (en tête du mode, ou dans les outils de l’éditeur) l’ouvre en bas de l’écran ; s’il n’y a pas encore de vidéo, un bandeau propose de l’ajouter dans les infos de la chanson.
 - Chaque partie montre son début, et chaque ligne de paroles le début de chacun de ses passages (une ligne ×2 ou une partie ×2 en ont deux). Écris un moment au clavier (\`1:02.35\`), ou mets la vidéo en pause et touche l’horloge à côté pour **prendre** le moment ; ▶ réécoute depuis ce moment.
 - **Importer (LRCLIB)** ouvre une page qui cherche la chanson sur LRCLIB, une base libre de paroles synchronisées. La page annonce la durée de ta vidéo et classe les enregistrements du plus proche au plus lointain (pastille « même durée que la vidéo ») : choisis le plus proche. L’app retrouve chacune de tes lignes dans ses paroles et note quand elle commence. Tes paroles et tes accords ne changent pas. Le retour de l’appareil ramène au minutage.
 - Le résultat dit combien de lignes ont trouvé leur place et lesquelles sont restées sans minutage. Les parties sans minutage prennent le début de leur première ligne.
@@ -334,7 +334,7 @@ Dans l’éditeur, touche le **×2** d’une ligne, d’un groupe ou d’une par
 ## La vidéo dans l’éditeur
 Outils de l’éditeur (⋯, ou **Vidéo** dans le volet sur ordinateur) › **Ouvrir la vidéo** : la vidéo de la chanson s’ouvre sous l’éditeur, dans n’importe quel mode, pour écouter en corrigeant les accords ou les paroles. Elle reste ouverte d’un mode à l’autre jusqu’à **Fermer la vidéo**.
 
-Le mode **Minutage** ouvre la vidéo tout seul : mets en pause au début d’une partie ou d’une ligne, puis touche l’horloge à côté. En lecture, chaque partie minutée a son bouton ▶.
+En mode **Minutage**, avec la vidéo ouverte : mets en pause au début d’une partie ou d’une ligne, puis touche l’horloge à côté. En lecture, chaque partie minutée a son bouton ▶.
 
 ## Infos de la chanson
 Touche le titre (le petit crayon l’indique), en lecture comme dans l’éditeur : la fenêtre **Infos de la chanson** permet de changer le titre, l’artiste, la tonalité, le tempo, la vidéo, la source, les voix et la note. Depuis la lecture, **Enregistrer** garde une version sans ouvrir l’éditeur.
