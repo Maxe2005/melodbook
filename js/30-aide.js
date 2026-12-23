@@ -99,7 +99,7 @@ Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour l
 Colle le lien d’une page Ultimate Guitar (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur Ultimate Guitar
-Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : dans l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’Ultimate Guitar ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans. Sous cette carte, **Chordie** ouvre directement sa recherche, et **La Boîte à chansons** copie ta recherche puis ouvre le site : colle-la dans son champ de recherche (le site n’a pas d’adresse de recherche). Le menu **⋯** propose les mêmes entrées.
+Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : sur l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’Ultimate Guitar ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans. Sous cette carte, **Chordie** ouvre directement sa recherche, et **La Boîte à chansons** copie ta recherche puis ouvre le site : colle-la dans son champ de recherche (le site n’a pas d’adresse de recherche). Le menu **⋯** propose les mêmes entrées, avec les noms des sites surlignés, et deux surlignages différents pour distinguer l’app et le site d’Ultimate Guitar : « Chercher sur l’app Ultimate Guitar », « Chercher sur le site Ultimate Guitar », « Chercher sur Chordie » et « Chercher sur La boîte à chanson ».
 
 ## Créer de zéro
 Le bouton **+** › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
@@ -154,9 +154,11 @@ La Boîte à chansons (boiteachansons.net) a surtout des chansons françaises, a
 
 ## Copier la chanson
 1. Sur le site, cherche la chanson (la carte de recherche de Mélod’Book copie ta recherche et ouvre le site : colle-la dans son champ) puis ouvre sa page.
-2. Dans la barre d’outils de la chanson, touche l’icône **Version TXT** : le site ouvre le texte de la chanson dans une nouvelle fenêtre, accords compris.
-3. Sélectionne tout ce texte et copie-le.
-4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
+2. **Crée-toi un compte gratuit** sur le site et connecte-toi. Sans compte, le site refuse la **Version TXT** : tu n’as que la vue normale, dont le copier-coller perd les accords.
+3. **Affiche la barre d’outils de la chanson.** Elle n’existe que dans la version ordinateur du site : sur un ordinateur, elle est là d’office ; sur téléphone ou tablette, ouvre le site dans ton navigateur et active **Version pour ordinateur** (ou « Site pour ordinateur ») dans son menu. Sans cela, la barre est invisible.
+4. Dans cette barre d’outils, touche l’icône **Version TXT** : le site ouvre le texte de la chanson dans une nouvelle fenêtre, accords compris.
+5. Sélectionne tout ce texte et copie-le.
+6. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
 
 ## Ce que Mélod’Book comprend
 - L’en-tête de la **Version TXT** : « Titres : » et « Artistes : » donnent le titre et l’artiste, « Paroles : » et « Musique : » vont dans les **notes** de la chanson, et le cadre de tirets et le pied de page (date, version) sont retirés.
