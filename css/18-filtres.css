@@ -354,6 +354,11 @@
 .ugcard .sm {
   margin-top: 8px;
 }
+.ugcard .ugmore {
+  margin: 12px 0 8px;
+  font-size: 14px;
+  color: var(--muted, inherit);
+}
 /* menu + : Importer | Créer de zéro */
 .addt {
   display: grid;
