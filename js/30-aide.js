@@ -152,8 +152,8 @@ La Boîte à chansons (boiteachansons.net) a surtout des chansons françaises, a
 
 ## Copier la chanson
 1. Sur le site, ouvre la page de la chanson.
-2. Si la page propose une version **texte (TXT)** ou imprimable, ouvre-la : les accords restent bien alignés sur les paroles.
-3. Sélectionne tout le texte, du titre à la dernière ligne, et copie-le.
+2. Dans la barre d’outils de la chanson, touche l’icône **Version TXT** : le site ouvre le texte de la chanson dans une nouvelle fenêtre, accords compris.
+3. Sélectionne tout ce texte et copie-le.
 4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
 
 ## Ce que Mélod’Book comprend
@@ -163,6 +163,7 @@ La Boîte à chansons (boiteachansons.net) a surtout des chansons françaises, a
 - Le **capo**, et les répétitions écrites « (bis) » ou « x2 » en fin de ligne, qui deviennent une répétition ×2.
 
 ## À vérifier après coller
+- Copie bien la **Version TXT** : sur la page normale, le site dessine les accords au-dessus des paroles sans les écrire dans le texte, et un simple copier-coller risque de ne garder que les paroles.
 - Si une ligne d’accords est décalée par rapport aux paroles, l’aperçu le montre : déplace l’accord dans l’éditeur.
 - Les accords doivent être écrits en lettres (Am, F, G7…). Si une grille les écrit en notes (Do, Ré, Mi…), l’app ne les reconnaît pas comme accords : choisis une autre version du site.
 
@@ -179,15 +180,17 @@ Chordie (chordie.com) a surtout des chansons en anglais.
 
 ## Copier la chanson
 1. Sur le site, ouvre la page de la chanson.
-2. Si la page propose l’affichage **Chopro**, choisis-le : les accords sont alors écrits dans le texte, comme « [Am]paroles », et ne se décalent jamais au collage.
-3. Sinon, prends l’affichage normal, avec les accords au-dessus des paroles.
-4. Sélectionne tout le texte de la chanson et copie-le.
-5. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
+2. Dans le menu **View** (vue), choisis **ChordPro source** : le texte s’affiche avec les accords écrits dans les paroles, comme « [Am]paroles », ce qui ne les décale jamais au collage.
+3. Touche **Copy source** (ou sélectionne tout le texte et copie-le).
+4. Dans Mélod’Book : **+** › **Importer** › **Coller**, puis vérifie l’aperçu.
 
 ## Ce que Mélod’Book comprend
 - Le format **ChordPro** : « {title: …} », « {artist: …} », « {capo: 2} », les parties « {soc} … {eoc} », et les commentaires « {c: Verse 1} » ou « {comment: Chorus} » qui deviennent des parties.
 - Les noms de parties « Verse 1 », « Chorus », « Bridge », « Intro » seuls sur leur ligne.
+- Les lignes de texte écrites en « {comment: …} », gardées comme remarques, et les lignes d’accords seuls (« [C#m]____ [G]____ »).
 - Le **titre** et l’**artiste** écrits sur deux lignes au début.
+
+> Les notes de l’auteur en tête de fichier (« PLEASE NOTE… ») sont gardées comme remarques : supprime-les dans l’éditeur si elles te gênent.
 
 > La qualité des grilles varie d’une chanson à l’autre : regarde l’aperçu avant d’enregistrer. Les paroles sont protégées par le droit d’auteur : garde la chanson pour ton usage.`
   },

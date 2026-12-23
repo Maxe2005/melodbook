@@ -68,6 +68,16 @@ Verse 1:
 Chorus:
 [F]Oh lighthouse of the [C]morning
 `;
+// vraie forme de la « ChordPro source » de Chordie : {t:} {st:}, notes en {comment:}, accords seuls « [C#m]____ »
+const CHO_REAL = `{t:Invented Song}
+{st:Some Artist}
+
+{comment: ----PLEASE NOTE----}
+
+[D]Invented words go [G]here and [D]there
+
+[C#m]____  [G]____  [C#m]____  [A]
+`;
 // une simple strophe de paroles ne doit jamais devenir « titre + artiste »
 const LYR = `Je marche sur la plage
 Au lever du jour
@@ -110,6 +120,9 @@ const SZ = { telephone: { ...devices['Pixel 7'] }, ordinateur: { viewport: { wid
         r = await parse(raw);
         ok(r.t === 'Morning Lighthouse' && r.a === 'Anaïs Delva' && r.parts.length === 2 && r.parts[0].ty === 'couplet' && r.parts[1].ty === 'refrain' && r.parts[1].lines[0].ch === 'F C', 'Chordie (' + nm + ') : titre, artiste, parties, accords');
       }
+      r = await parse(CHO_REAL);
+      ok(r.t === 'Invented Song' && r.a === 'Some Artist' && r.parts[0].lines.some(l => l.t === 'Invented words go here and there' && l.ch === 'D G D'), 'Chordie (ChordPro source réel) : {t:}, {st:}, paroles et accords');
+      ok(r.parts[0].lines.some(l => l.k === 'bars') && !r.parts[0].lines.some(l => /_/.test(l.t)), 'Chordie : « [C#m]____ » devient une ligne de mesures, sans soulignés');
       r = await parse(LYR);
       ok(!r.t && !r.a, 'paroles seules : pas de titre pris dans la première strophe');
     }

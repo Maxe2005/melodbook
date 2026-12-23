@@ -746,7 +746,8 @@ function fromChordPro(raw) {
       i = re.lastIndex;
     }
     text += L2.slice(i);
-    if (ch.length && !text.trim()) {
+    if (ch.length && !text.replace(/[_\s]/g, '')) {
+      // accords seuls (Chordie : « [C#m]____  [G]____ »)
       let t2 = '';
       ch = ch.map(c => {
         const p = t2.length;
