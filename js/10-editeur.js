@@ -229,9 +229,10 @@ function rEditBody() {
    Tout replier : dans le volet sur grand écran ; volet masqué, dans l'en-tête ;
    sinon (téléphone, tablette sans volet) en bas à gauche de la barre du plan (rDock), comme en lecture. */
 const edModesHTML = () =>
-  `<div class="segm">${[
+  `<div class="segm emodes">${[
     ['chords', 'Accords'],
     ['lyrics', 'Paroles'],
+    ['timing', 'Minutage'],
     ['text', 'Texte']
   ]
     .map(([m, l]) => `<button data-a="emode" data-m="${m}" class="${E.mode === m ? 'on' : ''}">${l}</button>`)
@@ -272,13 +273,7 @@ function rEditBody0() {
   b += lgEdBanner(); // lignes à revoir dans l'une ou l'autre langue (js/39-langues.js)
   if (E.fromCreate && E.mode === 'chords')
     b += `<div class="banner" style="background:var(--s1);color:var(--ink)"><span>Étape 3 : touche une lettre pour poser un accord sur la bonne syllabe. Pour un refrain qui revient, ⋯ de la partie → « Copier les accords d'une autre partie ».</span><button class="btn" data-a="nofc">OK</button></div>`;
-  if (E.mode !== 'text' && !edRailOn())
-    b += E.vt
-      ? E.lrCal || E.lt
-        ? ''
-        : `<div class="lrrow"><button class="btn" data-a="lropen">${ic('download')}Importer le minutage</button><button class="btn" data-a="ltopen">${ic('clock')}Minuter les lignes</button>${lrFirst(d) ? `<button class="btn" data-a="lrcal">${ic('refresh')}Caler</button>` : ''}</div>`
-      : `<div class="g2" style="margin:4px 0 8px"><button class="btn" data-a="vtopen">${ic('clock')}Minuter avec la vidéo</button><button class="btn" data-a="lropen">${ic('download')}Importer le minutage</button></div>`;
-  if (E.mode !== 'text') b += lrCalBanner() + ltBanner(); // calage du minutage par ligne sur la vidéo (js/41-paroles-synchro.js)
+  if (E.mode === 'timing' && !E.lrp) b += lrCalBanner(); // calage du minutage par ligne sur la vidéo (js/41-paroles-synchro.js)
   if (E.moving)
     b += `<div class="banner"><span>Touche le nouvel emplacement de l'accord.</span><button class="btn" data-a="mvcancel">Annuler</button></div>`;
   if (E.vmove)
@@ -308,6 +303,13 @@ Le soleil @0:31.20      → début de la ligne dans la vidéo
     edFlow();
     return;
   }
+  if (E.mode === 'timing') {
+    // mode Minutage (js/41-paroles-synchro.js)
+    $('#ebody').innerHTML = E.lrp ? lrPageHTML() : tmBodyHTML(d);
+    edFlow();
+    ltMark();
+    return;
+  }
   $('#ebody').innerHTML =
     d.parts.map((p, pi) => emodHTML(p, pi) + partEditHTML(p, pi)).join('') +
     `<div class="g2" style="margin-top:6px"><button class="big" data-a="addpart">${ic('plus')}Partie</button><button class="big" data-a="addstaff">${ic('music')}Partition</button></div>`;
@@ -327,8 +329,7 @@ function partEditHTML(p, pi) {
     .map(([k, [n]]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${n}</option>`)
     .join(
       ''
-    )}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Minutage vidéo (min:s)"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>${vxEdPartChip(p, pi)}
-  ${E.vt ? `<div class="takerow"><button class="btn acc takeb" data-a="vtake" data-pi="${pi}">${ic('clock')}Prendre <span>${fmtT(Math.floor(curT()))}</span></button>${p.t != null ? `<button class="btn" data-a="vseek" data-pi="${pi}">${ic('play', 1)}Écouter depuis ${fmtT(p.t)}</button>` : ''}</div>` : ''}
+    )}</select><input type="text" data-pf="name" data-pi="${pi}" value="${esc(p.name)}" aria-label="Nom de la partie"><button class="ib" data-a="pmenu" data-pi="${pi}" aria-label="Options de la partie">${ic('dots')}</button></div>${vxEdPartChip(p, pi)}
   ${FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? staffCardHTML(p, pi) : `<div class="epl">${grpLines(p.lines, (ln, li) => (E.mode === 'chords' ? lineChordEdit(ln, pi, li) : lineLyricEdit(ln, pi, li)), { ed: true, pi })}</div><div class="row" style="gap:4px"><button class="addl" data-a="addline" data-pi="${pi}">${ic('plus')}Ligne</button><button class="addl" data-a="addbars" data-pi="${pi}">${ic('plus')}Grille de mesures</button></div>`}</div>`;
 }
 function emodHTML(p, pi) {
@@ -401,7 +402,6 @@ const lmBtn = (pi, li) => {
   return (
     (l && l.rep > 1 && l.k !== 'bars' ? edRepB('l', pi, li, l.rep) : '') +
     vxEdLineChip(l, pi, li) +
-    lrChip(l) +
     `<button class="ib lm" data-a="lmenu" data-pi="${pi}" data-li="${li}" aria-label="Options de la ligne">${ic('dots')}</button>`
   );
 };
@@ -1092,6 +1092,11 @@ function setMode(m) {
     E.text0 = E.text = toChordPro(E.draft);
     E.dirty0 = E.dirty;
   }
+  // le lecteur de minutage vit dans le mode Minutage : il s'ouvre en y entrant et se ferme en le quittant
+  if (E.mode === 'timing' && m !== 'timing') {
+    E.lrp = null;
+    if (E.vt) closeTimer(true);
+  }
   E.mode = m;
   E.pk = null;
   E.moving = null;
@@ -1103,6 +1108,15 @@ function setMode(m) {
   mn.style.minHeight = '';
   const nx = $('#ebx.fh');
   if (nx && sl) nx.scrollLeft = sl;
+  // barre des modes défilante (téléphone) : le mode choisi reste entièrement visible
+  const mo = $('.erow2 .emodes'),
+    on = mo && mo.querySelector('.on');
+  if (on && mo.scrollWidth > mo.clientWidth) {
+    const r = on.getBoundingClientRect(),
+      R = mo.getBoundingClientRect();
+    if (r.right > R.right - 8) mo.scrollLeft += r.right - R.right + 16;
+    else if (r.left < R.left + 8) mo.scrollLeft -= R.left - r.left + 16;
+  }
   if (a) {
     if (a.text && m !== 'text') {
       a.li = null;
@@ -1110,6 +1124,7 @@ function setMode(m) {
     }
     edRestore(a);
   }
+  if (m === 'timing' && !E.vt && ytId(E.draft.yt)) openTimer();
 }
 /* ---------- cible d'enregistrement (specs 5.0, § 6.1 ; AD1) ----------
    La cible est l'espace du contexte : la liste ouverte, sinon le sélecteur d'espace, sinon Perso (« Tout »,

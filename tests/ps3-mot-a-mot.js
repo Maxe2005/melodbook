@@ -166,11 +166,13 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     }, SONG);
     await page.evaluate(() => openEditor(cur(), false));
     await page.waitForTimeout(300);
+    await page.click('[data-a=emode][data-m=timing]');
+    await page.waitForTimeout(300);
     await page.click('[data-a=lropen]');
-    await page.waitForSelector('#modal .lrr');
-    await page.click('#modal .lrr[data-i="0"]');
-    await page.waitForSelector('#modal .lrbig');
-    ok(/Mot à mot : 4 lignes/.test(await page.evaluate(() => $('#modal').textContent)), `${nom} : le résultat annonce le mot à mot`);
+    await page.waitForSelector('#ebody .lrr');
+    await page.click('#ebody .lrr[data-i="0"]');
+    await page.waitForSelector('#ebody .lrbig');
+    ok(/Mot à mot : 4 lignes/.test(await page.evaluate(() => $('#ebody').textContent)), `${nom} : le résultat annonce le mot à mot`);
     await page.click('[data-a=lrapply]');
     await page.waitForTimeout(300);
     await page.click('[data-a=lrcalend]');

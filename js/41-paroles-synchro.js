@@ -352,7 +352,8 @@ function lrCtx(mode) {
 function lrOpen(mode = 'edit', q0) {
   if (mode === 'edit') {
     if (!E || !E.draft) return;
-    if (E.mode === 'text' && !applyText()) return;
+    if (E.mode !== 'timing') setMode('timing');
+    if (E.mode !== 'timing') return; // texte invalide
   }
   const c = lrCtx(mode),
     q = q0 != null ? q0 : lrDefQ(c.title, c.artist);
@@ -361,9 +362,63 @@ function lrOpen(mode = 'edit', q0) {
   if (q) lrGo();
   else setTimeout(() => $('#lrq') && $('#lrq').focus(), 50);
 }
+/* durée de la vidéo de la chanson (lecteur de minutage), en secondes, ou 0 tant qu'elle n'est pas connue */
+function lrVidDur() {
+  if (!E || !ytId(E.draft.yt)) return 0;
+  try {
+    const v = YTP && YTP.getDuration ? Math.round(YTP.getDuration() || 0) : 0;
+    if (v > 0) E.vdur = v;
+  } catch (e) {}
+  return E.vdur || 0;
+}
+/* résultats : synchronisés d'abord, puis du plus proche de la durée de la vidéo au plus lointain */
+function lrSort(res, vd) {
+  return res
+    .map((x, i) => ({ x, i }))
+    .sort(
+      (a, b) =>
+        !!b.x.syncedLyrics - !!a.x.syncedLyrics ||
+        (vd ? Math.abs((a.x.duration || 0) - vd) - Math.abs((b.x.duration || 0) - vd) : 0) ||
+        a.i - b.i
+    )
+    .map(y => y.x);
+}
+const lrGap = (d, vd) => {
+  if (!vd || !d) return '';
+  const g = Math.round(d - vd);
+  return Math.abs(g) <= 2 ? '<span class="lrp ok">même durée que la vidéo</span>' : `<span class="lrp">${g > 0 ? '+' : '−'}${fmtT(Math.abs(g))} par rapport à la vidéo</span>`;
+};
+/* fenêtre ou page : dans l'éditeur, l'import est une page du mode Minutage (E.lrp) ; ailleurs, une fenêtre */
+function lrView(title, sub, back, body) {
+  if (S.lr && S.lr.mode === 'edit' && E) {
+    const was = !!E.lrp;
+    E.lrp = { title, sub, back, body };
+    rEditBody();
+    if (!was) window.scrollTo(0, 0);
+    return;
+  }
+  modal(`${mhead(title, sub, 'mclose', back)}${body}`);
+}
+function lrPageHTML() {
+  const p = E.lrp;
+  return `<div class="lrpage"><div class="lrph"><button class="ib" data-a="${p.back || 'lrclose'}" aria-label="Retour">${ic('back')}</button><div><h2>${p.title}</h2>${p.sub ? `<p class="sm">${p.sub}</p>` : ''}</div></div>${p.body}</div>`;
+}
+function lrClose() {
+  S.lr = null;
+  if (E && E.lrp) {
+    E.lrp = null;
+    rEditBody();
+  } else closeModal();
+}
+let lrDurT = 0;
 function lrModal() {
   const g = S.lr;
   let body;
+  const vd = g.mode === 'edit' ? lrVidDur() : 0;
+  // durée pas encore connue (lecteur en chargement) : on redemande un peu plus tard
+  clearTimeout(lrDurT);
+  if (g.mode === 'edit' && !vd && E && ytId(E.draft.yt) && (g.durTry = (g.durTry || 0) + 1) < 15)
+    lrDurT = setTimeout(() => S.lr === g && E && E.lrp && $('#lrq') && lrVidDur() && ((g.res = g.res && lrSort(g.res, lrVidDur())), lrModal()), 1000);
   if (g.err) body = `<p class="sm lrmsg">${esc(g.err)}</p>`;
   else if (!g.res) body = `<p class="sm lrmsg">${g.busy ? 'Recherche…' : ''}</p>`;
   else if (!g.res.length)
@@ -373,9 +428,10 @@ function lrModal() {
       .map((x, i) => {
         const syn = !!x.syncedLyrics,
           can = syn || (g.mode !== 'edit' && !!x.plainLyrics),
-          pills = syn
-            ? `<span class="lrp on">Synchro par ligne</span>${x.hasWordSync ? '<span class="lrp on">Mot à mot</span>' : ''}`
-            : '<span class="lrp">Paroles seules</span>';
+          pills =
+            (syn
+              ? `<span class="lrp on">Synchro par ligne</span>${x.hasWordSync ? '<span class="lrp on">Mot à mot</span>' : ''}`
+              : '<span class="lrp">Paroles seules</span>') + lrGap(x.duration, vd);
         return `<button class="lrr" data-a="lrpick" data-i="${i}"${can ? '' : ' disabled aria-disabled="true"'}><span class="lrt"><b>${esc(x.trackName || '')}</b><span class="sm">${esc([x.artistName, x.albumName].filter(Boolean).join(' · '))}</span><span class="lrps">${pills}</span></span><em>${esc(lrDur(x.duration))}</em></button>`;
       })
       .join('');
@@ -384,7 +440,15 @@ function lrModal() {
     new: ['Chercher les paroles', 'La chanson est créée avec ses paroles, découpées en parties, et leur minutage quand il existe. Tu ajoutes ensuite les accords et la vidéo.'],
     lang: ['Paroles de la seconde langue', 'Les paroles remplissent le champ « Paroles » : tu vérifies ensuite l’association avec chaque ligne. Si la seconde langue a sa vidéo, son minutage est repris.']
   }[g.mode || 'edit'];
-  modal(`${mhead(T[0], 'Paroles synchronisées de LRCLIB, base libre et collaborative', 'mclose', g.mode === 'lang' ? 'lrlangback' : '')}
+  const dl =
+    g.mode !== 'edit'
+      ? ''
+      : vd
+        ? `<p class="lrvd">${ic('video')}Durée de ta vidéo : <b>${fmtT(vd)}</b></p>`
+        : E && ytId(E.draft.yt)
+          ? `<p class="lrvd sm">${ic('video')}Durée de ta vidéo : en cours de lecture…</p>`
+          : `<p class="lrvd sm">${ic('video')}Pas encore de vidéo : ajoute-la dans les infos de la chanson pour comparer les durées.</p>`;
+  lrView(T[0], 'Paroles synchronisées de LRCLIB, base libre et collaborative', g.mode === 'lang' ? 'lrlangback' : '', `${dl}
   <div class="lrsr"><input type="search" id="lrq" value="${esc(g.q)}" placeholder="Titre et artiste" autocomplete="off" aria-label="Chanson à chercher"><button class="btn acc" data-a="lrgo">${ic('search')}Chercher</button></div>
   <p class="sm" style="margin:6px 0 4px">${T[1]}</p>
   <div class="lrres">${body}</div>`);
@@ -403,7 +467,7 @@ async function lrGo() {
   try {
     const res = await lrSearch(g.q, c.title, c.artist);
     // les enregistrements synchronisés d'abord
-    g.res = res.map((x, i) => ({ x, i })).sort((a, b) => !!b.x.syncedLyrics - !!a.x.syncedLyrics || a.i - b.i).map(y => y.x);
+    g.res = lrSort(res, g.mode === 'edit' ? lrVidDur() : 0);
   } catch (e) {
     g.err =
       e.message === 'offline'
@@ -413,7 +477,7 @@ async function lrGo() {
           : 'LRCLIB ne répond pas. Réessaie dans un moment.';
   }
   g.busy = false;
-  if (S.lr === g && !$('#modal').hidden && $('#lrq')) lrModal();
+  if (S.lr === g && $('#lrq')) lrModal();
 }
 function lrPick(i) {
   const g = S.lr,
@@ -446,9 +510,14 @@ function lrReport() {
     ${timed ? `<label class="mi"><input type="checkbox" id="lrover"> Remplacer le minutage déjà pris pour ${timed} partie${timed > 1 ? 's' : ''}</label>` : ''}
     ${had ? '<p class="sm">Le minutage par ligne déjà présent sera remplacé.</p>' : ''}`
     : '<p class="lrbig">Aucune ligne ne correspond.</p><p class="sm">Vérifie que c’est bien la même chanson, ou essaie un autre résultat.</p>';
-  modal(`${mhead('Minutage trouvé', esc([x.trackName, x.artistName].filter(Boolean).join(' · ')) + (x.duration ? ' · ' + lrDur(x.duration) : ''), 'mclose', 'lrback')}
-  ${body}
-  <div class="g2" style="margin-top:12px"><button class="big" data-a="lrback">Autre résultat</button><button class="big acc" data-a="lrapply"${st.ok ? '' : ' disabled'}>Appliquer</button></div>`);
+  const vd = lrVidDur();
+  lrView(
+    'Minutage trouvé',
+    esc([x.trackName, x.artistName].filter(Boolean).join(' · ')) + (x.duration ? ' · ' + lrDur(x.duration) : '') + (vd ? ` (vidéo : ${fmtT(vd)})` : ''),
+    'lrback',
+    `${body}
+  <div class="g2" style="margin-top:12px"><button class="big" data-a="lrback">Autre résultat</button><button class="big acc" data-a="lrapply"${st.ok ? '' : ' disabled'}>Appliquer</button></div>`
+  );
 }
 function lrApply() {
   const g = S.lr;
@@ -474,6 +543,7 @@ function lrApply() {
         ids.push(p.id);
       }
   }, false);
+  E.lrp = null;
   closeModal();
   const first = lrFirst(d);
   toast(`Minutage importé : ${P.stats.ok} ligne${P.stats.ok > 1 ? 's' : ''}`);
@@ -615,11 +685,6 @@ function lrShift(dt) {
     for (const p of d.parts) for (const l of p.lines || []) if (!l.tm) delete l.tm;
   });
 }
-/* pastille de l'éditeur : début de la ligne dans la vidéo */
-function lrChip(l) {
-  const t = l && l.k === 'l' && l.tm ? l.tm.find(x => x != null) : null;
-  return t == null ? '' : `<span class="ltm" title="Début de la ligne dans la vidéo">${fmtT(t)}</span>`;
-}
 const lrSec = v => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(Math.round(v * 10) / 10)).replace('.', ',') + ' s';
 
 Object.assign(A, {
@@ -640,9 +705,10 @@ Object.assign(A, {
   lrgo: () => lrGo(),
   lrpick: b => lrPick(+b.dataset.i),
   lrback: () => {
-    if (!S.lr) return closeModal();
+    if (!S.lr) return lrClose();
     lrModal();
   },
+  lrclose: () => lrClose(),
   lrapply: () => lrApply(),
   lrcal: () => lrCalStart(null),
   lrcalnow: () => {
@@ -965,8 +1031,7 @@ function ltStart() {
   if (!E.vt) openTimer();
   else rEditBody();
 }
-/* la barre de prise est dans la fenêtre du lecteur (#ltbar), toujours à portée de main ; rien dans l'éditeur */
-const ltBanner = () => '';
+/* la barre de prise est dans la fenêtre du lecteur (#ltbar), toujours à portée de main */
 function ltBarHTML() {
   if (!E || !E.lt || !E.vt) return '';
   const occ = ltOccs(),
@@ -974,7 +1039,7 @@ function ltBarHTML() {
   if (!o) return '';
   const l = E.draft.parts[o.pi].lines[o.li],
     has = l.tm && l.tm[o.k] != null;
-  return `<div class="ltb"><p class="sm"><b>Minuter les lignes</b> : touche <b>Ligne suivante</b> au début de chaque ligne. Prochaine (${E.lt.i + 1}/${occ.length}) : « ${esc(l.text.trim())} »${has ? ` (déjà à ${fmtTc(l.tm[o.k])})` : ''}</p><div class="lrcb"><button class="btn acc ltgo" data-a="lttake">Ligne suivante</button><button class="btn" data-a="ltback"${E.lt.i ? '' : ' disabled'}>Revenir</button><button class="btn" data-a="ltskip">Passer</button><button class="btn" data-a="ltend">Terminé</button></div></div>`;
+  return `<div class="ltb"><p class="sm"><b>Pas à pas</b> : touche <b>Ligne suivante</b> au début de chaque ligne. Prochaine (${E.lt.i + 1}/${occ.length}) : « ${esc(l.text.trim())} »${has ? ` (déjà à ${fmtTc(l.tm[o.k])})` : ''}</p><div class="lrcb"><button class="btn acc ltgo" data-a="lttake">Ligne suivante</button><button class="btn" data-a="ltback"${E.lt.i ? '' : ' disabled'}>Revenir</button><button class="btn" data-a="ltskip">Passer</button><button class="btn" data-a="ltend">Terminé</button></div></div>`;
 }
 /* la ligne à minuter, repérée dans l'éditeur */
 function ltMark() {
@@ -1058,4 +1123,117 @@ document.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
   e.preventDefault();
   ltTake();
+});
+
+/* ---------- Mode d'édition « Minutage » (5.54) ----------
+   Quatrième mode de l'éditeur (E.mode = 'timing'), entre Paroles et Texte : tout le minutage au même endroit.
+   - En tête : Importer (LRCLIB), Pas à pas (Ligne suivante au début de chaque ligne), Caler sur la vidéo,
+     décaler tout de ±0,5 s, effacer le minutage des lignes.
+   - Le lecteur vidéo s'ouvre en entrant dans le mode (s'il y a une vidéo) et se ferme en le quittant.
+   - Chaque partie : son début (modifiable, Prendre, Écouter) ; chaque ligne de paroles : le début de chacun de ses
+     passages (ligne ×2, partie ×2…), modifiable au clavier (« 1:02.35 »), Prendre et Écouter avec le lecteur ;
+     la pastille « mots » signale le mot à mot.
+   Les autres modes n'ont plus rien de minutage. */
+const tmMode = () => !!E && E.mode === 'timing';
+/* « 1:02.35 », « 62.35 », « 1:02 » → secondes ; '' → null ; sinon NaN */
+function tmParse(v) {
+  v = String(v || '')
+    .trim()
+    .replace(',', '.');
+  if (!v || v === '-') return null;
+  let m = v.match(/^(\d{1,3}):(\d{1,2}(?:\.\d{1,2})?)$/);
+  if (m && +m[2] < 60) return tmR(+m[1] * 60 + parseFloat(m[2]));
+  m = v.match(/^\d{1,4}(?:\.\d{1,2})?$/);
+  if (m) return tmR(parseFloat(v));
+  return NaN;
+}
+/* nombre de passages de chaque ligne (Map ligne → n), dans l'ordre de lecture */
+function tmCounts(d) {
+  const n = new Map();
+  for (const o of lrOccs(d)) {
+    const l = d.parts[o.pi].lines[o.li];
+    n.set(l, Math.max(n.get(l) || 0, o.k + 1));
+  }
+  return n;
+}
+function tmBarHTML(d) {
+  const yt = !!ytId(d.yt),
+    has = !!lrFirst(d);
+  return `<div class="tmbar">${
+    yt
+      ? ''
+      : `<div class="banner"><span>Ajoute le lien YouTube dans les infos de la chanson pour minuter avec la vidéo.</span><button class="btn" data-a="infoopen">Infos</button></div>`
+  }<div class="lrrow"><button class="btn" data-a="lropen">${ic('download')}Importer (LRCLIB)</button>${yt ? `<button class="btn" data-a="ltopen">${ic('clock')}Pas à pas</button>` : ''}${yt && has ? `<button class="btn" data-a="lrcal">${ic('refresh')}Caler</button>` : ''}${has ? `<button class="btn" data-a="lrshift" data-d="-0.5" aria-label="Avancer tout le minutage d’une demi-seconde">−0,5 s</button><button class="btn" data-a="lrshift" data-d="0.5" aria-label="Retarder tout le minutage d’une demi-seconde">+0,5 s</button><button class="btn" data-a="tmclear">${ic('trash')}Effacer</button>` : ''}</div></div>`;
+}
+function tmBodyHTML(d) {
+  const cnt = tmCounts(d),
+    vt = !!E.vt,
+    occ = (l, pi, li, k, t) =>
+      `<span class="tmg"><input type="text" class="tmi" data-pi="${pi}" data-li="${li}" data-k="${k}" value="${t == null ? '' : fmtTc(t)}" placeholder="–:––" inputmode="decimal" autocomplete="off" aria-label="Début${cnt.get(l) > 1 ? ' du passage ' + (k + 1) : ''} : ${esc(l.text.trim().slice(0, 40))}">${vt ? `<button class="ib" data-a="tmtake" data-pi="${pi}" data-li="${li}" data-k="${k}" title="Prendre le moment de la vidéo" aria-label="Prendre le moment de la vidéo">${ic('clock')}</button>${t != null ? `<button class="ib" data-a="tmplay" data-t="${t}" title="Écouter depuis ce moment" aria-label="Écouter depuis ${fmtTc(t)}">${ic('play', 1)}</button>` : ''}` : ''}</span>`;
+  const parts = d.parts
+    .map((p, pi) => {
+      const head = `<div class="tmph"><b>${esc(p.name)}</b>${p.rep > 1 ? `<span class="rep">×${p.rep}</span>` : ''}<span class="tmg"><input type="text" class="tc" data-pf="t" data-pi="${pi}" value="${fmtT(p.t)}" placeholder="0:00" aria-label="Début de la partie ${esc(p.name)}">${vt ? `<button class="ib" data-a="vtake" data-pi="${pi}" title="Prendre le moment de la vidéo" aria-label="Prendre le moment de la vidéo">${ic('clock')}</button>${p.t != null ? `<button class="ib" data-a="vseek" data-pi="${pi}" title="Écouter depuis ${fmtT(p.t)}" aria-label="Écouter depuis ${fmtT(p.t)}">${ic('play', 1)}</button>` : ''}` : ''}</span></div>`;
+      const rows = (p.lines || [])
+        .map((l, li) => {
+          if (!cnt.has(l)) return '';
+          const n = Math.max(cnt.get(l), l.tm ? l.tm.length : 0),
+            ins = Array.from({ length: n }, (_, k) => occ(l, pi, li, k, l.tm ? l.tm[k] : null)).join('');
+          return `<div class="el tmr" data-pi="${pi}" data-li="${li}"><span class="tmt">${esc(l.text.trim())}${wdSan(l.wd, l.text) ? '<span class="lrp on" title="Mot à mot">mots</span>' : ''}</span><span class="tmo">${ins}</span></div>`;
+        })
+        .join('');
+      return `<div class="ep tmp" data-pi="${pi}" style="--pc:${pcol(p)}">${head}${rows || (p.kind === 'staff' ? '' : '<p class="sm">Pas de paroles dans cette partie.</p>')}</div>`;
+    })
+    .join('');
+  return tmBarHTML(d) + parts;
+}
+/* saisie d'un début de passage */
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('tmi') || !tmMode()) return;
+  const l = lineOf(+t.dataset.pi, +t.dataset.li),
+    k = +t.dataset.k;
+  if (!l) return;
+  const v = tmParse(t.value);
+  if (Number.isNaN(v)) {
+    toast('Minutage : écris par ex. 1:02.35');
+    t.value = l.tm && l.tm[k] != null ? fmtTc(l.tm[k]) : '';
+    return;
+  }
+  const a = (l.tm || []).slice();
+  while (a.length <= k) a.push(null);
+  if (a[k] === v) return;
+  a[k] = v;
+  snap();
+  l.tm = tmSan(a) || undefined;
+  if (!l.tm) delete l.tm, delete l.wd;
+  t.value = v == null ? '' : fmtTc(v);
+});
+Object.assign(A, {
+  tmtake: b => {
+    if (!YTP || !YTP.getCurrentTime) return toast('Le lecteur se charge…');
+    const l = lineOf(+b.dataset.pi, +b.dataset.li),
+      k = +b.dataset.k;
+    if (!l) return;
+    const t = tmR(Math.max(0, curT() - LR_REACT));
+    mut(() => {
+      const a = (l.tm || []).slice();
+      while (a.length <= k) a.push(null);
+      a[k] = t;
+      l.tm = tmSan(a);
+    });
+    toast('Ligne : ' + fmtTc(t));
+  },
+  tmplay: b => {
+    if (!YTP || !YTP.seekTo) return toast('Le lecteur se charge…');
+    YTP.seekTo(Math.max(0, +b.dataset.t - 1), true);
+    YTP.playVideo();
+  },
+  tmclear: () =>
+    ask('Effacer le minutage de toutes les lignes ? Le début des parties est gardé.', 'Effacer', () => {
+      mut(() => {
+        for (const p of E.draft.parts) for (const l of p.lines || []) delete l.tm, delete l.wd;
+      });
+      E.lrCal = E.lt = null;
+      rEditBody();
+    })
 });

@@ -142,6 +142,13 @@ window.addEventListener('popstate', e => {
     history.pushState({ v: S.view }, '');
     return;
   }
+  // page « Importer le minutage » du mode Minutage : le retour revient au minutage (js/41-paroles-synchro.js)
+  if (S.view === 'edit' && E && E.lrp) {
+    if (S.lr && S.lr.pick && /Minutage trouvé/.test(E.lrp.title)) lrModal();
+    else lrClose();
+    history.pushState({ v: S.view }, '');
+    return;
+  }
   // éditeur en mode « Attribuer les voix » : retour quitte le mode (js/26-voix.js)
   if (S.view === 'edit' && E && E.vxa) {
     vxaClose();
