@@ -738,3 +738,27 @@ body.an .hint {
   line-height: 1.25;
   margin: 1px 0 4px;
 }
+
+/* ---------- paroles synchronisées : la ligne en cours suit la vidéo (js/41-paroles-synchro.js) ---------- */
+.ln {
+  transition: background-color 0.25s, box-shadow 0.25s;
+  border-radius: 6px;
+}
+.ln.lnow {
+  background: color-mix(in srgb, var(--acc) 22%, transparent);
+  box-shadow: -6px 0 0 color-mix(in srgb, var(--acc) 22%, transparent), 6px 0 0 color-mix(in srgb, var(--acc) 22%, transparent);
+}
+#vid .vb .lsf.on {
+  color: var(--ch);
+}
+.ln.lnow .kw {
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+.ln.lnow .kw.on {
+  opacity: 1;
+}
+.ln.lnow .kw.cur {
+  text-decoration: underline 2px var(--acc);
+  text-underline-offset: 3px;
+}

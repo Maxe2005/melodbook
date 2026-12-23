@@ -1,0 +1,1061 @@
+/* ---------- Paroles synchronisées : import du minutage depuis LRCLIB (étape 1) ----------
+   LRCLIB (https://lrclib.net) est une base libre de paroles synchronisées : sans compte ni clé, appelable
+   depuis le navigateur (Access-Control-Allow-Origin: *), environ 45 recherches par minute et par appareil.
+   On se présente avec l'en-tête Lrclib-Client, comme le demande sa documentation.
+
+   Dans l'éditeur, « Importer le minutage » :
+   1. cherche la chanson (titre et artiste, ou texte libre) et liste les enregistrements trouvés ;
+   2. rapproche les lignes synchronisées de LRCLIB (format LRC, champ syncedLyrics) des lignes de la chanson,
+      sans toucher ni aux paroles ni aux accords : les textes sont comparés mot à mot, dans l'ordre de lecture
+      (parties, groupes de lignes et lignes répétés dépliés) ;
+   3. enregistre le début de chaque passage de chaque ligne (ligne.tm, js/02-modele-import-texte.js) et remplit
+      le minutage des parties avec le début de leur première ligne ;
+   4. propose de caler le tout sur la vidéo : LRCLIB suit l'enregistrement de l'album, la vidéo peut commencer
+      plus tôt ou plus tard. « Maintenant » au début d'une ligne décale tout le minutage d'autant. */
+
+const LR_API = 'https://lrclib.net/api/';
+const LR_CLIENT = () => `MelodBook ${APPV} (https://github.com/Maxe2005/melodbook)`;
+const LR_MIN = 0.5; // ressemblance minimale entre deux lignes pour les rapprocher
+const LR_REACT = 0.2; // temps de réaction retiré quand on touche « Maintenant »
+
+/* ---------- LRCLIB ---------- */
+async function lrFetch(path, params) {
+  const u = LR_API + path + '?' + new URLSearchParams(params).toString();
+  let r;
+  try {
+    r = await fetch(u, { headers: { 'Lrclib-Client': LR_CLIENT() } });
+  } catch (e) {
+    throw new Error(navigator.onLine === false ? 'offline' : 'net');
+  }
+  if (r.status === 429) {
+    const e = new Error('busy');
+    e.wait = +r.headers.get('Retry-After') || 30;
+    throw e;
+  }
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error('http');
+  return r.json();
+}
+/* recherche : titre et artiste d'abord, puis texte libre ; 20 résultats au plus */
+async function lrSearch(q, title, artist) {
+  let res = [];
+  if (title && q === lrDefQ(title, artist))
+    res = await lrFetch('search', artist ? { track_name: title, artist_name: artist } : { track_name: title });
+  if (!res.length && q) res = await lrFetch('search', { q });
+  return (Array.isArray(res) ? res : []).filter(x => x && typeof x === 'object' && !x.instrumental);
+}
+const lrDefQ = (title, artist) => [title, artist].filter(Boolean).join(' ').trim();
+
+/* ---------- LRC ---------- */
+/* « [01:02.34] paroles » : [{ t, e, text }] dans l'ordre, e = début de la ligne suivante (lignes vides comprises) */
+function lrcParse(txt) {
+  const all = [];
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const tags = [];
+    let s = raw,
+      m;
+    while ((m = s.match(/^\s*\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/))) {
+      tags.push(+m[1] * 60 + parseFloat(m[2].replace(':', '.')));
+      s = s.slice(m[0].length);
+    }
+    if (!tags.length) continue;
+    const text = s.replace(/<\d+:\d+(?:\.\d+)?>/g, '').trim();
+    for (const t of tags) all.push({ t, text });
+  }
+  all.sort((a, b) => a.t - b.t);
+  all.forEach((x, i) => (x.e = i + 1 < all.length ? all[i + 1].t : x.t + 5));
+  return all.filter(x => lrWords(x.text).length);
+}
+
+/* ---------- Lyricsfile (YAML de LRCLIB : lignes et mots minutés) ----------
+   Seule la forme écrite par LRCLIB est lue : « lines: » puis des éléments « - text: … » avec start_ms, end_ms
+   et « words: », eux-mêmes des éléments « - text: … » avec start_ms. Le format est jeune et peut changer :
+   à la moindre surprise, on rend null et l'on se rabat sur le LRC. */
+function lfScalar(v) {
+  v = String(v).trim();
+  if (/^'.*'$/.test(v)) return v.slice(1, -1).replace(/''/g, "'");
+  if (/^".*"$/.test(v)) {
+    try {
+      return JSON.parse(v);
+    } catch (e) {
+      return v.slice(1, -1);
+    }
+  }
+  return v;
+}
+function lfParse(y) {
+  if (typeof y !== 'string' || !/^lines:\s*$/m.test(y)) return null;
+  const out = [];
+  let inLines = false,
+    ln = null,
+    wd = null,
+    lineInd = -1;
+  for (const raw of y.split(/\r?\n/)) {
+    if (!raw.trim() || /^\s*#/.test(raw)) continue;
+    const ind = raw.match(/^ */)[0].length;
+    if (ind === 0 && !/^- /.test(raw)) {
+      inLines = /^lines:\s*$/.test(raw);
+      continue;
+    }
+    if (!inLines) continue;
+    const m = raw.match(/^( *)(- )?([a-z_]+):\s*(.*)$/);
+    if (!m) continue;
+    const at = m[1].length + (m[2] ? 2 : 0),
+      key = m[3],
+      val = m[4];
+    if (m[2] && (lineInd < 0 || m[1].length === lineInd)) {
+      // nouvel élément de « lines »
+      lineInd = m[1].length;
+      ln = { text: '', s: null, e: null, w: [] };
+      out.push(ln);
+      wd = null;
+    } else if (m[2] && ln) {
+      wd = { text: '', s: null };
+      ln.w.push(wd);
+    }
+    if (!ln) continue;
+    const tgt = wd && at > lineInd + 2 ? wd : ln;
+    if (key === 'text') tgt.text = lfScalar(val);
+    else if (key === 'start_ms') tgt.s = +val;
+    else if (key === 'end_ms' && tgt === ln) ln.e = +val;
+    else if (key === 'words') wd = null;
+  }
+  if (!out.length || out.some(l => !(typeof l.s === 'number' && l.s >= 0))) return null;
+  out.sort((a, b) => a.s - b.s);
+  return out
+    .map((l, i) => ({
+      t: l.s / 1000,
+      e: l.e > l.s ? l.e / 1000 : i + 1 < out.length ? out[i + 1].s / 1000 : l.s / 1000 + 5,
+      text: String(l.text || '').trim(),
+      w: l.w.filter(x => typeof x.s === 'number' && x.s >= 0 && String(x.text).trim()).map(x => ({ t: x.s / 1000, text: String(x.text) }))
+    }))
+    .filter(x => lrWords(x.text).length);
+}
+
+/* ---------- rapprochement des lignes ---------- */
+const lrWords = s =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’'`]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+/* ressemblance de deux lignes (mots en commun, dans n'importe quel ordre) ; part : a n'est qu'un morceau de b */
+function lrSim(a, b) {
+  if (!a.length || !b.length) return { s: 0 };
+  const cnt = new Map();
+  for (const w of b) cnt.set(w, (cnt.get(w) || 0) + 1);
+  let c = 0;
+  for (const w of a) {
+    const n = cnt.get(w);
+    if (n) {
+      c++;
+      cnt.set(w, n - 1);
+    }
+  }
+  const dice = (2 * c) / (a.length + b.length),
+    inc = c / Math.min(a.length, b.length),
+    part = a.length < b.length && a.length >= 2 && inc >= 0.8;
+  return { s: Math.max(dice, Math.min(a.length, b.length) >= 3 || part ? inc * 0.9 : 0), part };
+}
+/* passages des lignes de paroles dans l'ordre de lecture : [{ pi, li, k (n° du passage de la ligne), r (tour de
+   la partie), w (mots) }]. Une partie ×2, un groupe de lignes ×3, une ligne ×2 sont dépliés. */
+function lrOccs(d) {
+  const out = [];
+  d.parts.forEach((p, pi) => {
+    if (p.kind === 'staff') return;
+    const L = p.lines || [],
+      seq = [],
+      lr = j => (L[j].rep > 1 ? L[j].rep : 1);
+    for (let li = 0; li < L.length; ) {
+      const l = L[li];
+      if (l.blk > 1 && l.brep > 1) {
+        const e = Math.min(L.length, li + l.blk);
+        for (let r = 0; r < l.brep; r++) for (let j = li; j < e; j++) for (let q = 0; q < lr(j); q++) seq.push(j);
+        li = e;
+      } else {
+        for (let q = 0; q < lr(li); q++) seq.push(li);
+        li++;
+      }
+    }
+    const cnt = new Map();
+    for (let r = 0; r < (p.rep > 1 ? p.rep : 1); r++)
+      for (const li of seq) {
+        const l = L[li];
+        if (l.k !== 'l' || !String(l.text || '').trim()) continue;
+        const w = lrWords(l.text);
+        if (!w.length) continue;
+        const k = cnt.get(li) || 0;
+        cnt.set(li, k + 1);
+        out.push({ pi, li, k, r, w, n: l.text.trim().length });
+      }
+  });
+  return out.slice(0, 3000);
+}
+/* meilleur rapprochement dans l'ordre (programmation dynamique) : chaque passage reçoit au plus une ligne de
+   LRCLIB ; plusieurs passages qui se suivent peuvent partager la même ligne quand ce sont ses morceaux (une ligne
+   de LRCLIB coupée en deux dans la chanson). Rend pour chaque passage l'indice de sa ligne LRCLIB, ou -1. */
+function lrAlign(occ, lrc) {
+  const n = occ.length,
+    m = lrc.length,
+    W = m + 1,
+    NEG = -1e9,
+    B = new Float64Array((n + 1) * W),
+    M = new Float64Array((n + 1) * W).fill(NEG),
+    mUp = new Uint8Array((n + 1) * W),
+    bFr = new Uint8Array((n + 1) * W),
+    lw = lrc.map(x => lrWords(x.text));
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      const k = i * W + j,
+        sm = lrSim(occ[i - 1].w, lw[j - 1]);
+      if (sm.s >= LR_MIN) {
+        const diag = B[k - W - 1],
+          up = sm.part && M[k - W] > NEG ? M[k - W] : NEG;
+        if (up > diag) {
+          M[k] = up + sm.s;
+          mUp[k] = 1;
+        } else M[k] = diag + sm.s;
+      }
+      let b = B[k - W],
+        f = 1;
+      if (B[k - 1] > b) (b = B[k - 1]), (f = 2);
+      if (M[k] > b) (b = M[k]), (f = 0);
+      B[k] = b;
+      bFr[k] = f;
+    }
+  }
+  const res = new Array(n).fill(-1);
+  let i = n,
+    j = m,
+    inM = false;
+  while (i > 0 && j > 0) {
+    const k = i * W + j;
+    if (inM) {
+      res[i - 1] = j - 1;
+      if (mUp[k]) i--;
+      else {
+        i--;
+        j--;
+        inM = false;
+      }
+      continue;
+    }
+    const f = bFr[k];
+    if (f === 0) inM = true;
+    else if (f === 1) i--;
+    else j--;
+  }
+  return res;
+}
+/* mots de la ligne (séparés par des espaces) retrouvés dans les mots minutés de LRCLIB, dans l'ordre :
+   { t0 : début du premier mot retrouvé, rel(t) : début de chaque mot depuis t (null : pas retrouvé) } */
+function lrWordTimes(text, words) {
+  const toks = String(text || '').match(/\S+/g) || [],
+    lw = words.map(w => lrWords(w.text).join('')),
+    abs = new Array(toks.length).fill(null);
+  let j = 0;
+  toks.forEach((tk, i) => {
+    const k = lrWords(tk).join('');
+    if (!k) return;
+    // le premier mot est cherché dans toute la ligne (une ligne coupée en deux), les suivants juste après
+    const lim = i === 0 || j === 0 ? lw.length : Math.min(lw.length, j + 4);
+    for (let q = j; q < lim; q++)
+      if (lw[q] === k || (k.length > 3 && (lw[q].startsWith(k) || k.startsWith(lw[q])) && lw[q].length > 2)) {
+        abs[i] = words[q].t;
+        j = q + 1;
+        return;
+      }
+  });
+  return {
+    t0: abs[0],
+    rel: t => (abs.some(x => x != null) ? abs.map(x => (x == null ? null : tmR(Math.max(0, Math.min(59, x - t))))) : null)
+  };
+}
+/* minutage proposé pour la chanson d : { tm: Map(ligne → tm), parts: Map(pi → début), stats } */
+function lrPlan(d, lrcText, lfText) {
+  const lf = lfText ? lfParse(lfText) : null,
+    lrc = lf && lf.length ? lf : lrcParse(lrcText),
+    occ = lrOccs(d),
+    a = lrAlign(occ, lrc),
+    tm = new Map(),
+    first = new Map(),
+    used = new Set(),
+    wd = new Map();
+  // passages qui partagent une ligne de LRCLIB : répartis selon la longueur du texte
+  for (let i = 0; i < occ.length; ) {
+    let e = i + 1;
+    if (a[i] >= 0) while (e < occ.length && a[e] === a[i]) e++;
+    if (a[i] < 0) {
+      i = e;
+      continue;
+    }
+    const L = lrc[a[i]],
+      dur = Math.max(0, Math.min(L.e, L.t + 15) - L.t),
+      tot = occ.slice(i, e).reduce((x, o) => x + o.n, 0) || 1;
+    let acc = 0;
+    used.add(a[i]);
+    for (let q = i; q < e; q++) {
+      const o = occ[q],
+        l = d.parts[o.pi].lines[o.li],
+        ww = L.w && L.w.length ? lrWordTimes(l.text, L.w) : null;
+      // avec le mot à mot, la ligne commence à son premier mot retrouvé ; sinon, au prorata du texte
+      let t = tmR(L.t + (dur * acc) / tot);
+      if (ww && ww.t0 != null) t = tmR(ww.t0);
+      if (ww && !wd.has(l) && ww.rel(t)) wd.set(l, ww.rel(t));
+      acc += o.n;
+      if (!tm.has(l)) tm.set(l, []);
+      tm.get(l)[o.k] = t;
+      if (o.r === 0 && (!first.has(o.pi) || t < first.get(o.pi))) first.set(o.pi, t);
+    }
+    i = e;
+  }
+  // lignes de paroles de la chanson (une fois chacune) et celles restées sans minutage
+  const lines = [],
+    seen = new Set();
+  for (const o of occ) {
+    const l = d.parts[o.pi].lines[o.li];
+    if (seen.has(l)) continue;
+    seen.add(l);
+    lines.push({ l, pi: o.pi, ok: tm.has(l) });
+  }
+  for (const [l, v] of tm) tm.set(l, Array.from(v, x => (x == null ? null : x)));
+  return {
+    tm,
+    wd,
+    parts: first,
+    lines,
+    stats: {
+      words: wd.size,
+      total: lines.length,
+      ok: lines.filter(x => x.ok).length,
+      lrc: lrc.length,
+      unused: lrc.length - used.size
+    }
+  };
+}
+
+/* ---------- fenêtre d'import ---------- */
+const lrDur = v => (v > 0 ? fmtT(Math.round(v)) : '');
+/* trois usages (S.lr.mode) : 'edit' minutage d'une chanson dans l'éditeur, 'new' nouvelle chanson (paroles et
+   minutage, sans accords), 'lang' paroles d'une seconde langue (fenêtre « Ajouter une langue », js/39-langues.js) */
+function lrCtx(mode) {
+  if (mode === 'edit') return E && E.draft ? { title: E.draft.title, artist: E.draft.artist } : {};
+  if (mode === 'lang') {
+    const s = typeof LGA !== 'undefined' && LGA && S.songs.get(LGA.id);
+    return s ? { title: LGA.t || s.title, artist: LGA.ar || s.artist } : {};
+  }
+  return {};
+}
+function lrOpen(mode = 'edit', q0) {
+  if (mode === 'edit') {
+    if (!E || !E.draft) return;
+    if (E.mode === 'text' && !applyText()) return;
+  }
+  const c = lrCtx(mode),
+    q = q0 != null ? q0 : lrDefQ(c.title, c.artist);
+  S.lr = { mode, q, res: null, err: '' };
+  lrModal();
+  if (q) lrGo();
+  else setTimeout(() => $('#lrq') && $('#lrq').focus(), 50);
+}
+function lrModal() {
+  const g = S.lr;
+  let body;
+  if (g.err) body = `<p class="sm lrmsg">${esc(g.err)}</p>`;
+  else if (!g.res) body = `<p class="sm lrmsg">${g.busy ? 'Recherche…' : ''}</p>`;
+  else if (!g.res.length)
+    body = `<p class="sm lrmsg">Rien trouvé. Essaie avec moins de mots, ou le titre seul.</p>`;
+  else
+    body = g.res
+      .map((x, i) => {
+        const syn = !!x.syncedLyrics,
+          can = syn || (g.mode !== 'edit' && !!x.plainLyrics),
+          pills = syn
+            ? `<span class="lrp on">Synchro par ligne</span>${x.hasWordSync ? '<span class="lrp on">Mot à mot</span>' : ''}`
+            : '<span class="lrp">Paroles seules</span>';
+        return `<button class="lrr" data-a="lrpick" data-i="${i}"${can ? '' : ' disabled aria-disabled="true"'}><span class="lrt"><b>${esc(x.trackName || '')}</b><span class="sm">${esc([x.artistName, x.albumName].filter(Boolean).join(' · '))}</span><span class="lrps">${pills}</span></span><em>${esc(lrDur(x.duration))}</em></button>`;
+      })
+      .join('');
+  const T = {
+    edit: ['Importer le minutage', 'Choisis l’enregistrement le plus proche de ta vidéo (même durée si possible). Tes paroles et tes accords ne changent pas : seul le minutage de chaque ligne est ajouté.'],
+    new: ['Chercher les paroles', 'La chanson est créée avec ses paroles, découpées en parties, et leur minutage quand il existe. Tu ajoutes ensuite les accords et la vidéo.'],
+    lang: ['Paroles de la seconde langue', 'Les paroles remplissent le champ « Paroles » : tu vérifies ensuite l’association avec chaque ligne. Si la seconde langue a sa vidéo, son minutage est repris.']
+  }[g.mode || 'edit'];
+  modal(`${mhead(T[0], 'Paroles synchronisées de LRCLIB, base libre et collaborative', 'mclose', g.mode === 'lang' ? 'lrlangback' : '')}
+  <div class="lrsr"><input type="search" id="lrq" value="${esc(g.q)}" placeholder="Titre et artiste" autocomplete="off" aria-label="Chanson à chercher"><button class="btn acc" data-a="lrgo">${ic('search')}Chercher</button></div>
+  <p class="sm" style="margin:6px 0 4px">${T[1]}</p>
+  <div class="lrres">${body}</div>`);
+}
+async function lrGo() {
+  const g = S.lr,
+    inp = $('#lrq');
+  if (!g) return;
+  if (inp) g.q = inp.value.trim();
+  if (!g.q) return;
+  g.busy = true;
+  g.res = null;
+  g.err = '';
+  lrModal();
+  const c = lrCtx(g.mode);
+  try {
+    const res = await lrSearch(g.q, c.title, c.artist);
+    // les enregistrements synchronisés d'abord
+    g.res = res.map((x, i) => ({ x, i })).sort((a, b) => !!b.x.syncedLyrics - !!a.x.syncedLyrics || a.i - b.i).map(y => y.x);
+  } catch (e) {
+    g.err =
+      e.message === 'offline'
+        ? 'Pas de connexion : la recherche a besoin d’internet.'
+        : e.message === 'busy'
+          ? `LRCLIB reçoit trop de recherches : réessaie dans ${e.wait} s.`
+          : 'LRCLIB ne répond pas. Réessaie dans un moment.';
+  }
+  g.busy = false;
+  if (S.lr === g && !$('#modal').hidden && $('#lrq')) lrModal();
+}
+function lrPick(i) {
+  const g = S.lr,
+    x = g && g.res && g.res[i];
+  if (x && g.mode === 'new') return lrNew(x);
+  if (x && g.mode === 'lang') return lrLang(x);
+  if (!x || !x.syncedLyrics || !E) return;
+  g.pick = x;
+  g.plan = lrPlan(E.draft, x.syncedLyrics, x.lyricsfile);
+  lrReport();
+}
+function lrReport() {
+  const g = S.lr,
+    P = g.plan,
+    x = g.pick,
+    d = E.draft,
+    st = P.stats,
+    had = d.parts.some(p => (p.lines || []).some(l => l.tm)),
+    timed = [...P.parts.keys()].filter(pi => d.parts[pi].t != null).length,
+    miss = P.lines.filter(y => !y.ok);
+  const list = miss.length
+    ? `<details class="lrmiss"><summary class="sm">${miss.length} ligne${miss.length > 1 ? 's' : ''} sans minutage</summary><ul>${miss
+        .slice(0, 30)
+        .map(y => `<li><span class="sm">${esc(d.parts[y.pi].name)}</span> ${esc(y.l.text.trim())}</li>`)
+        .join('')}${miss.length > 30 ? '<li class="sm">…</li>' : ''}</ul></details>`
+    : '';
+  const body = st.ok
+    ? `<p class="lrbig"><b>${st.ok} ligne${st.ok > 1 ? 's' : ''} sur ${st.total}</b> ${st.ok > 1 ? 'ont' : 'a'} trouvé ${st.ok > 1 ? 'leur' : 'sa'} place.</p>${st.words ? `<p class="sm">Mot à mot : ${st.words} ligne${st.words > 1 ? 's' : ''} (les mots se colorent au fil du chant en lecture).</p>` : ''}${list}${st.unused ? `<p class="sm">${st.unused} ligne${st.unused > 1 ? 's' : ''} de LRCLIB ne correspond${st.unused > 1 ? 'ent' : ''} à aucune ligne de ta chanson (un refrain non recopié, par exemple).</p>` : ''}
+    <label class="mi"><input type="checkbox" id="lrparts" checked> Remplir le minutage des parties avec leur première ligne</label>
+    ${timed ? `<label class="mi"><input type="checkbox" id="lrover"> Remplacer le minutage déjà pris pour ${timed} partie${timed > 1 ? 's' : ''}</label>` : ''}
+    ${had ? '<p class="sm">Le minutage par ligne déjà présent sera remplacé.</p>' : ''}`
+    : '<p class="lrbig">Aucune ligne ne correspond.</p><p class="sm">Vérifie que c’est bien la même chanson, ou essaie un autre résultat.</p>';
+  modal(`${mhead('Minutage trouvé', esc([x.trackName, x.artistName].filter(Boolean).join(' · ')) + (x.duration ? ' · ' + lrDur(x.duration) : ''), 'mclose', 'lrback')}
+  ${body}
+  <div class="g2" style="margin-top:12px"><button class="big" data-a="lrback">Autre résultat</button><button class="big acc" data-a="lrapply"${st.ok ? '' : ' disabled'}>Appliquer</button></div>`);
+}
+function lrApply() {
+  const g = S.lr;
+  if (!g || !g.plan || !E) return;
+  const P = g.plan,
+    d = E.draft,
+    fill = !$('#lrparts') || $('#lrparts').checked,
+    over = !!($('#lrover') && $('#lrover').checked),
+    ids = [];
+  mut(() => {
+    for (const p of d.parts) for (const l of p.lines || []) delete l.tm, delete l.wd;
+    for (const [l, v] of P.tm) {
+      const s = tmSan(v);
+      if (s) l.tm = s;
+      const w = s && wdSan(P.wd.get(l), l.text);
+      if (w) l.wd = w;
+    }
+    if (fill)
+      for (const [pi, t] of P.parts) {
+        const p = d.parts[pi];
+        if (p.t != null && !over) continue;
+        p.t = Math.floor(t);
+        ids.push(p.id);
+      }
+  }, false);
+  closeModal();
+  const first = lrFirst(d);
+  toast(`Minutage importé : ${P.stats.ok} ligne${P.stats.ok > 1 ? 's' : ''}`);
+  if (first && ytId(d.yt)) lrCalStart(ids, first, g.pick.duration);
+  else rEditBody();
+  S.lr = null;
+}
+/* première ligne minutée de la chanson : { l, t } */
+function lrFirst(d) {
+  let best = null;
+  for (const p of d.parts)
+    for (const l of p.lines || []) {
+      const t = (l.tm || []).find(x => x != null);
+      if (t != null && (!best || t < best.t)) best = { l, t };
+    }
+  return best;
+}
+
+/* ---------- nouvelle chanson depuis LRCLIB (étape 4) ----------
+   Les strophes des paroles simples (séparées par une ligne vide) deviennent les parties ; une strophe qui revient
+   à l'identique est un refrain. Le minutage (et le mot à mot) est ensuite posé par le même rapprochement que
+   dans l'éditeur. La chanson s'ouvre dans l'éditeur, comme une chanson créée : rien n'est enregistré avant. */
+function lrStanzas(x) {
+  let st = String(x.plainLyrics || '')
+    .replace(/\r/g, '')
+    .split(/\n\s*\n/)
+    .map(b => b.split('\n').map(l => l.trim()).filter(Boolean))
+    .filter(b => b.length);
+  if (!st.length && x.syncedLyrics) st = [lrcParse(x.syncedLyrics).map(l => l.text)];
+  return st;
+}
+function lrSongText(x) {
+  const st = lrStanzas(x),
+    key = b => b.map(l => lrWords(l).join(' ')).join('|'),
+    seen = new Map();
+  for (const b of st) seen.set(key(b), (seen.get(key(b)) || 0) + 1);
+  let n = 0;
+  const o = [`{title: ${x.trackName || ''}}`, `{artist: ${x.artistName || ''}}`];
+  for (const b of st) {
+    o.push('', seen.get(key(b)) > 1 ? '## Refrain' : `## Couplet ${++n}`);
+    // « [ ] » devant chaque ligne : elle reste une ligne de paroles, même si elle ressemble à un en-tête ou à des accords
+    for (const l of b) o.push('[ ]' + l);
+  }
+  return o.join('\n') + '\n';
+}
+function lrNew(x) {
+  const s = normalizeSong(buildSong(parseAny(lrSongText(x))));
+  s.title = String(x.trackName || s.title || '').slice(0, 120);
+  s.artist = String(x.artistName || s.artist || '').slice(0, 120);
+  let st = null;
+  if (x.syncedLyrics) {
+    const P = lrPlan(s, x.syncedLyrics, x.lyricsfile);
+    for (const [l, v] of P.tm) {
+      const t = tmSan(v);
+      if (t) l.tm = t;
+      const w = t && wdSan(P.wd.get(l), l.text);
+      if (w) l.wd = w;
+    }
+    for (const [pi, t] of P.parts) s.parts[pi].t = Math.floor(t);
+    st = P.stats;
+  }
+  closeModal();
+  S.lr = null;
+  openEditor(s, true);
+  toast(st ? `Paroles et minutage importés : ${st.ok} ligne${st.ok > 1 ? 's' : ''} sur ${st.total}` : 'Paroles importées (sans minutage)');
+  setTimeout(() => typeof infoShow === 'function' && infoShow(), 300); // la vidéo, la tonalité…
+}
+
+/* ---------- seconde langue depuis LRCLIB (étape 4) ---------- */
+function lrLang(x) {
+  if (typeof LGA === 'undefined' || !LGA) return closeModal();
+  LGA.raw = lrStanzas(x)
+    .map(b => b.join('\n'))
+    .join('\n\n');
+  LGA.lr = x.syncedLyrics ? { lrc: x.syncedLyrics, lf: x.lyricsfile || null } : null;
+  if (!LGA.t && x.trackName) LGA.t = String(x.trackName).slice(0, 120);
+  S.lr = null;
+  lgAddPaste();
+  toast('Paroles reprises de LRCLIB : vérifie l’association');
+}
+/* après « Ajouter une langue » (lgok) : minutage de la seconde langue, si elle a sa propre vidéo.
+   Rend le nombre de lignes minutées. */
+function lrLangApply(d, lr) {
+  if (!lr || !d || !d.lg || !d.lg.yt) return 0;
+  const v = lgView(d, 'b', false),
+    P = lrPlan(v, lr.lrc, lr.lf),
+    by = new Map();
+  for (const [l, t] of P.tm) by.set(l.id, { t: tmSan(t), w: P.wd.get(l) });
+  let n = 0;
+  d.parts.forEach((p, pi) => {
+    for (const l of p.lines || []) {
+      const x = by.get(l.id);
+      if (!x || !x.t || !l.tw) continue;
+      l.tw.tm = x.t;
+      const w = wdSan(x.w, l.tw.t);
+      if (w) l.tw.wd = w;
+      else delete l.tw.wd;
+      n++;
+    }
+    if (P.parts.has(pi) && p.tb == null) p.tb = Math.floor(P.parts.get(pi));
+  });
+  return n;
+}
+
+/* ---------- calage sur la vidéo ---------- */
+/* ids : parties dont le minutage suit les lignes (remplies à l'import) ; null : toutes */
+function lrCalStart(ids, first, dur) {
+  first = first || lrFirst(E.draft);
+  if (!first) return;
+  E.lrCal = { ids, lid: first.l.id, dur: dur || 0 };
+  if (!E.vt) openTimer();
+  else rEditBody();
+}
+function lrCalLine() {
+  const c = E && E.lrCal;
+  if (!c) return null;
+  for (const p of E.draft.parts) for (const l of p.lines || []) if (l.id === c.lid && l.tm) return l;
+  const f = lrFirst(E.draft);
+  if (f) c.lid = f.l.id;
+  return f ? f.l : null;
+}
+function lrCalBanner() {
+  const c = E && E.lrCal,
+    l = c && lrCalLine();
+  if (!l) return '';
+  const t = l.tm.find(x => x != null);
+  return `<div class="banner lrcal"><span>${ic('clock')}<span>Caler sur la vidéo : lance la vidéo et touche <b>Maintenant</b> quand commence « ${esc(l.text.trim())} » (${fmtTc(t)} pour l’instant).</span></span><div class="lrcb"><button class="btn acc" data-a="lrcalnow">Maintenant</button><button class="btn" data-a="lrcaltest">${ic('play', 1)}Écouter</button><button class="btn" data-a="lrshift" data-d="-0.5" aria-label="Avancer tout le minutage d’une demi-seconde">−0,5 s</button><button class="btn" data-a="lrshift" data-d="0.5" aria-label="Retarder tout le minutage d’une demi-seconde">+0,5 s</button><button class="btn" data-a="lrcalend">Terminé</button></div></div>`;
+}
+/* décale le minutage des lignes (et des parties de c.ids, ou de toutes) de dt secondes */
+function lrShift(dt) {
+  const c = E.lrCal,
+    d = E.draft;
+  mut(() => {
+    for (const p of d.parts) {
+      for (const l of p.lines || [])
+        if (l.tm) l.tm = tmSan(l.tm.map(x => (x == null ? null : Math.max(0, x + dt)))) || undefined;
+      if (p.t != null && (!c || !c.ids || c.ids.includes(p.id))) p.t = Math.max(0, Math.floor(p.t + dt + 0.5));
+    }
+    for (const p of d.parts) for (const l of p.lines || []) if (!l.tm) delete l.tm;
+  });
+}
+/* pastille de l'éditeur : début de la ligne dans la vidéo */
+function lrChip(l) {
+  const t = l && l.k === 'l' && l.tm ? l.tm.find(x => x != null) : null;
+  return t == null ? '' : `<span class="ltm" title="Début de la ligne dans la vidéo">${fmtT(t)}</span>`;
+}
+const lrSec = v => (v > 0 ? '+' : v < 0 ? '−' : '') + String(Math.abs(Math.round(v * 10) / 10)).replace('.', ',') + ' s';
+
+Object.assign(A, {
+  lropen: () => lrOpen(),
+  lrnew: () => {
+    closeModal();
+    lrOpen('new', '');
+    setTimeout(() => $('#lrq') && $('#lrq').focus(), 60);
+  },
+  lrlang: () => {
+    if (typeof lgAddRead === 'function') lgAddRead();
+    lrOpen('lang');
+  },
+  lrlangback: () => {
+    S.lr = null;
+    lgAddPaste();
+  },
+  lrgo: () => lrGo(),
+  lrpick: b => lrPick(+b.dataset.i),
+  lrback: () => {
+    if (!S.lr) return closeModal();
+    lrModal();
+  },
+  lrapply: () => lrApply(),
+  lrcal: () => lrCalStart(null),
+  lrcalnow: () => {
+    const l = lrCalLine();
+    if (!l) return;
+    if (!YTP || !YTP.getCurrentTime) return toast('Le lecteur se charge…');
+    const t = l.tm.find(x => x != null),
+      dt = tmR(Math.max(0, curT() - LR_REACT) - t);
+    if (Math.abs(dt) < 0.05) return toast('Le minutage tombait déjà juste');
+    lrShift(dt);
+    toast('Minutage décalé de ' + lrSec(dt));
+  },
+  lrcaltest: () => {
+    const l = lrCalLine();
+    if (!l || !YTP || !YTP.seekTo) return toast('Le lecteur se charge…');
+    YTP.seekTo(Math.max(0, l.tm.find(x => x != null) - 2), true);
+    YTP.playVideo();
+  },
+  lrshift: b => {
+    const dt = +b.dataset.d;
+    lrShift(dt);
+    toast('Minutage décalé de ' + lrSec(dt));
+  },
+  lrcalend: () => {
+    E.lrCal = null;
+    rEditBody();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'lrq') {
+    e.preventDefault();
+    lrGo();
+  }
+});
+
+/* ---------- Lecture : suivre la vidéo ligne par ligne (étape 2) ----------
+   Quand la chanson affichée a des lignes minutées, la vidéo de lecture (#vid, js/09-menus.js) utilise le lecteur
+   YouTube pilotable plutôt qu'une simple fenêtre : on sait alors où en est la vidéo. Toutes les 200 ms, la ligne en
+   cours est mise en valeur (.lnow) et, si « Suivre » est actif (S.prefs.lsFollow, actif par défaut), la page défile
+   pour la garder en vue (en vertical comme en horizontal ; pas sur scène, où l'on tourne les pages soi-même).
+   Faire défiler à la main suspend le suivi quelques secondes. Un appui long sur une ligne minutée lance la vidéo
+   à cette ligne (au passage le plus proche du moment en cours). */
+let RYT = null,
+  lsTimer = 0,
+  lsKey = '',
+  lsHold = 0,
+  lsIdxC = null;
+const LS_HOLD = 6000; // suivi suspendu après un défilement à la main
+const lsOn = () => S.prefs.lsFollow !== '0';
+/* la chanson (telle qu'affichée) a-t-elle des lignes minutées ? */
+function lsHas(s) {
+  return !!(s && s.parts && s.parts.some(p => (p.lines || []).some(l => l.k === 'l' && l.tm && l.tm.some(x => x != null))));
+}
+const lsFollowBtn = cls =>
+  cls
+    ? `<button class="ib lsf${lsOn() ? ' on' : ''}" data-a="lsfollow" aria-pressed="${lsOn()}" title="Suivre la vidéo ligne par ligne" aria-label="Suivre la vidéo ligne par ligne">${ic('scroll')}</button>`
+    : `<button class="lsf${lsOn() ? ' on' : ''}" data-a="lsfollow" aria-pressed="${lsOn()}" aria-label="Suivre la vidéo ligne par ligne">${ic(lsOn() ? 'check' : 'scroll')}Suivre</button>`;
+/* passages minutés de la chanson affichée, dans l'ordre du temps : [{ t, pi, li }] */
+function lsIdx() {
+  const s = lgView(cur());
+  if (!s) return [];
+  const k = s.id + '|' + s.updated + '|' + (s._lgb ? 'b' : 'a');
+  if (lsIdxC && lsIdxC.k === k) return lsIdxC.v;
+  const v = [];
+  s.parts.forEach((p, pi) =>
+    (p.lines || []).forEach((l, li) => {
+      if (l.k === 'l' && l.tm) for (const t of l.tm) if (t != null) v.push({ t, pi, li, wd: wdSan(l.wd, l.text), text: l.text });
+    })
+  );
+  v.sort((a, b) => a.t - b.t);
+  lsIdxC = { k, v };
+  return v;
+}
+/* passage en cours au temps t (ou null : avant la première ligne, ou longue pause instrumentale) */
+function lsAt(v, t) {
+  let lo = 0,
+    hi = v.length - 1,
+    r = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (v[m].t <= t + 0.15) (r = m), (lo = m + 1);
+    else hi = m - 1;
+  }
+  if (r < 0) return null;
+  const nx = v[r + 1];
+  if (t - v[r].t > 12 && (!nx || nx.t - v[r].t > 12)) return null;
+  return v[r];
+}
+function lsStart(id, t) {
+  lsStop();
+  loadYT()
+    .then(() => {
+      if (!S.vid || S.vid.id !== id || !$('#rytp')) return;
+      RYT = new YT.Player('rytp', {
+        videoId: id,
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: { start: t, autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+        events: { onError: () => toast('Cette vidéo refuse d’être lue hors de YouTube : ouvre-la dans YouTube') }
+      });
+      lsTimer = setInterval(lsTick, 100);
+    })
+    .catch(() => {
+      // YouTube injoignable : simple fenêtre, sans suivi
+      const el = $('#rytp');
+      if (el && S.vid && S.vid.id === id) el.outerHTML = vidFrame(id, t);
+    });
+}
+function lsStop() {
+  clearInterval(lsTimer);
+  lsTimer = 0;
+  try {
+    RYT && RYT.destroy();
+  } catch (e) {}
+  RYT = null;
+  lsKey = '';
+  $$('#songc .lnow').forEach(e => e.classList.remove('lnow'));
+}
+/* la vidéo demandée est déjà dans le lecteur pilotable : on s'y déplace */
+function lsSeek(sid, id, t) {
+  if (!RYT || !RYT.seekTo || !S.vid || S.vid.sid !== sid || S.vid.id !== id || $('#vid').hidden) return false;
+  RYT.seekTo(Math.max(0, t), true);
+  RYT.playVideo();
+  lsHold = 0;
+  return true;
+}
+const lsTime = () => {
+  try {
+    return RYT && RYT.getCurrentTime ? RYT.getCurrentTime() || 0 : 0;
+  } catch (e) {
+    return 0;
+  }
+};
+function lsTick() {
+  if (!RYT || S.view !== 'song' || !S.vid || S.vid.sid !== (cur() && cur().id)) return;
+  const v = lsIdx(),
+    t = lsTime(),
+    o = lsAt(v, t),
+    k = o ? o.pi + ':' + o.li : '',
+    el = o ? $(`#songc .sb .ln[data-pi="${o.pi}"][data-li="${o.li}"]`) : null;
+  for (const e of $$('#songc .lnow')) if (e !== el) e.classList.remove('lnow');
+  if (el && !el.classList.contains('lnow')) el.classList.add('lnow');
+  if (el && o.wd) lsWords(el, o, t);
+  const playing = RYT.getPlayerState && RYT.getPlayerState() === 1;
+  if (k === lsKey) return;
+  lsKey = k;
+  if (!el || !playing || !lsOn() || Date.now() < lsHold || S.stage) return;
+  if (S.scroll) {
+    stopScroll(); // le suivi remplace le défilement à vitesse fixe
+    if (typeof rTools === 'function') rTools();
+  }
+  lsShow(el);
+}
+/* mot à mot : les mots de la ligne en cours s'allument au fil du chant (.kw.on, le mot chanté : .kw.cur).
+   Les mots sont entourés une fois, à la première activation de la ligne (le texte des paroles, hors accords,
+   est exactement celui de la ligne : on le découpe aux mêmes endroits). */
+function lsWrap(el, text) {
+  if (el.dataset.kw) return el.dataset.kw === '1';
+  el.dataset.kw = '0';
+  if (el.classList.contains('vxl')) return false; // voix secondaires : pas de mot à mot
+  const nodes = [];
+  const walk = n => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) {
+        if (c.data !== '\u200b') nodes.push(c);
+      } else if (c.nodeType === 1 && !c.matches('b, .rps, .rpe, .lgsub, .lnn, .cmk, button, svg')) walk(c);
+    }
+  };
+  walk(el);
+  if (nodes.map(n => n.data).join('') !== text) return false;
+  const toks = [],
+    re = /\S+/g;
+  let m;
+  while ((m = re.exec(text))) toks.push([m.index, m.index + m[0].length]);
+  let off = 0;
+  for (const n of nodes) {
+    const s0 = off,
+      s1 = off + n.data.length,
+      frag = document.createDocumentFragment();
+    let p = s0;
+    toks.forEach(([a, b], i) => {
+      const x = Math.max(a, s0),
+        y = Math.min(b, s1);
+      if (x >= y) return;
+      if (x > p) frag.appendChild(document.createTextNode(text.slice(p, x)));
+      const sp = document.createElement('span');
+      sp.className = 'kw';
+      sp.dataset.w = i;
+      sp.textContent = text.slice(x, y);
+      frag.appendChild(sp);
+      p = y;
+    });
+    if (p < s1) frag.appendChild(document.createTextNode(text.slice(p, s1)));
+    n.replaceWith(frag);
+    off = s1;
+  }
+  el.dataset.kw = '1';
+  return true;
+}
+function lsWords(el, o, t) {
+  if (!lsWrap(el, o.text)) return;
+  let last = -1,
+    prev = 0;
+  const on = o.wd.map((d, i) => {
+    const s = d == null ? prev : o.t + d;
+    prev = s;
+    const ok = s <= t + 0.05;
+    if (ok) last = i;
+    return ok;
+  });
+  for (const sp of el.querySelectorAll('.kw')) {
+    const i = +sp.dataset.w;
+    sp.classList.toggle('on', !!on[i]);
+    sp.classList.toggle('cur', i === last);
+  }
+}
+/* garde la ligne en vue : vers le tiers haut de l'écran (sous la vidéo et la barre du haut) */
+function lsShow(el) {
+  const hz = typeof flowEl === 'function' && flowEl();
+  if (hz) {
+    const r = el.getBoundingClientRect(),
+      b = hz.getBoundingClientRect();
+    if (r.left < b.left || r.right > b.right) flowGoto(el, true);
+    return;
+  }
+  const top = ($('#stk') || { offsetHeight: 0 }).offsetHeight,
+    r = el.getBoundingClientRect(),
+    room = innerHeight - top,
+    want = top + room * 0.3;
+  if (r.top < top + 8 || r.bottom > top + room * 0.75) window.scrollBy({ top: r.top - want, behavior: 'smooth' });
+}
+for (const ev of ['wheel', 'touchmove']) addEventListener(ev, () => RYT && (lsHold = Date.now() + LS_HOLD), { passive: true });
+addEventListener('keydown', e => {
+  if (RYT && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key)) lsHold = Date.now() + LS_HOLD;
+});
+
+/* appui long sur une ligne minutée : la vidéo à cette ligne */
+let lsLP = null,
+  lsNoClick = 0;
+document.addEventListener(
+  'pointerdown',
+  e => {
+    if (S.view !== 'song' || S.annot || S.learn || e.button > 0) return;
+    const el = e.target.closest && e.target.closest('#songc .sb .ln[data-pi]');
+    if (!el) return;
+    const s = lgView(cur()),
+      l = s && s.parts[+el.dataset.pi] && s.parts[+el.dataset.pi].lines[+el.dataset.li];
+    if (!l || !l.tm || !ytId(s.yt)) return;
+    clearTimeout(lsLP && lsLP.tm);
+    lsLP = {
+      x: e.clientX,
+      y: e.clientY,
+      tm: setTimeout(() => {
+        lsLP = null;
+        lsNoClick = Date.now();
+        const now = RYT ? lsTime() : 0,
+          ts = l.tm.filter(x => x != null),
+          t = RYT ? ts.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a)) : ts[0];
+        if (navigator.vibrate) navigator.vibrate(15);
+        lsHold = 0;
+        lsKey = '';
+        if (!lsSeek(s.id, ytId(s.yt), Math.max(0, t - 0.3))) playAt(t);
+      }, 500)
+    };
+  },
+  true
+);
+const lsCancel = e => {
+  if (!lsLP) return;
+  if (e.type === 'pointermove' && Math.hypot(e.clientX - lsLP.x, e.clientY - lsLP.y) < 10) return;
+  clearTimeout(lsLP.tm);
+  lsLP = null;
+};
+for (const ev of ['pointermove', 'pointerup', 'pointercancel']) document.addEventListener(ev, lsCancel, true);
+// l'appui long ne doit ni ouvrir les outils ni montrer le menu du navigateur
+document.addEventListener(
+  'click',
+  e => {
+    if (Date.now() - lsNoClick < 700) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  },
+  true
+);
+document.addEventListener('contextmenu', e => {
+  if (Date.now() - lsNoClick < 700 || (lsLP && e.target.closest && e.target.closest('#songc .sb .ln'))) e.preventDefault();
+});
+
+Object.assign(A, {
+  lsfollow: () => {
+    S.prefs.lsFollow = lsOn() ? '0' : '1';
+    savePrefs();
+    lsHold = 0;
+    lsKey = '';
+    for (const b of $$('#vid .lsf')) {
+      b.classList.toggle('on', lsOn());
+      b.setAttribute('aria-pressed', lsOn());
+      if (!b.classList.contains('ib')) b.innerHTML = ic(lsOn() ? 'check' : 'scroll') + 'Suivre';
+    }
+    toast(lsOn() ? 'La page suit la vidéo' : 'La page ne suit plus la vidéo');
+  }
+});
+
+/* ---------- Éditeur : minuter les lignes à la main (étape 2) ----------
+   Pour une chanson absente de LRCLIB, ou un live : la vidéo joue, on touche « Ligne suivante » au début de chaque
+   ligne (Entrée au clavier). Les passages sont pris dans l'ordre de lecture (lrOccs : parties, groupes et lignes
+   répétés dépliés). Une partie sans minutage prend le début de sa première ligne. */
+const ltOccs = () => lrOccs(E.draft);
+function ltStart() {
+  if (!E) return;
+  const occ = ltOccs();
+  if (!occ.length) return toast('Aucune ligne de paroles à minuter');
+  let i = occ.findIndex(o => {
+    const l = E.draft.parts[o.pi].lines[o.li];
+    return !l.tm || l.tm[o.k] == null;
+  });
+  if (i < 0) i = 0;
+  E.lrCal = null;
+  E.lt = { i };
+  if (!E.vt) openTimer();
+  else rEditBody();
+}
+/* la barre de prise est dans la fenêtre du lecteur (#ltbar), toujours à portée de main ; rien dans l'éditeur */
+const ltBanner = () => '';
+function ltBarHTML() {
+  if (!E || !E.lt || !E.vt) return '';
+  const occ = ltOccs(),
+    o = occ[E.lt.i];
+  if (!o) return '';
+  const l = E.draft.parts[o.pi].lines[o.li],
+    has = l.tm && l.tm[o.k] != null;
+  return `<div class="ltb"><p class="sm"><b>Minuter les lignes</b> : touche <b>Ligne suivante</b> au début de chaque ligne. Prochaine (${E.lt.i + 1}/${occ.length}) : « ${esc(l.text.trim())} »${has ? ` (déjà à ${fmtTc(l.tm[o.k])})` : ''}</p><div class="lrcb"><button class="btn acc ltgo" data-a="lttake">Ligne suivante</button><button class="btn" data-a="ltback"${E.lt.i ? '' : ' disabled'}>Revenir</button><button class="btn" data-a="ltskip">Passer</button><button class="btn" data-a="ltend">Terminé</button></div></div>`;
+}
+/* la ligne à minuter, repérée dans l'éditeur */
+function ltMark() {
+  $$('#ebody .el.lcur').forEach(e => e.classList.remove('lcur'));
+  const bar = $('#ltbar'),
+    h = ltBarHTML();
+  if (bar && bar.innerHTML !== h) {
+    bar.innerHTML = h;
+    const ev = $('#evid .evh');
+    if (ev) ev.hidden = !!h;
+  }
+  if (!E || !E.lt || !E.vt) return;
+  const o = ltOccs()[E.lt.i],
+    el = o && $(`#ebody .el[data-pi="${o.pi}"][data-li="${o.li}"]`);
+  if (!el) return;
+  el.classList.add('lcur');
+  clearTimeout(ltMark.tm);
+  ltMark.tm = setTimeout(() => ltSee(el), 80); // après le recalage de l'éditeur (edAnchor)
+}
+function ltSee(el) {
+  if (!el.isConnected) return;
+  // entre la barre de l'éditeur et le lecteur (en bas sur téléphone)
+  const r = el.getBoundingClientRect(),
+    top = typeof edH === 'function' ? edH() : 0,
+    ev = $('#evid'),
+    bot = ev && !ev.classList.contains('vfl') ? ev.getBoundingClientRect().top : innerHeight;
+  if (r.top < top + 8 || r.bottom > bot - 8)
+    window.scrollBy({ top: r.top - top - Math.max(8, (bot - top) * 0.25), behavior: 'smooth' });
+}
+function ltTake() {
+  if (!E || !E.lt) return;
+  if (!YTP || !YTP.getCurrentTime) return toast('Le lecteur se charge…');
+  const occ = ltOccs(),
+    o = occ[E.lt.i];
+  if (!o) return;
+  const t = tmR(Math.max(0, curT() - LR_REACT)),
+    p = E.draft.parts[o.pi],
+    firstOfPart = o.r === 0 && !occ.some((x, j) => j < E.lt.i && x.pi === o.pi);
+  mut(() => {
+    const l = p.lines[o.li],
+      a = (l.tm || []).slice();
+    while (a.length < o.k) a.push(null);
+    a[o.k] = t;
+    l.tm = tmSan(a);
+    if (firstOfPart && p.t == null) p.t = Math.floor(t);
+    E.lt.i++;
+  });
+  if (E.lt.i >= occ.length) {
+    E.lt = null;
+    toast('Toutes les lignes sont minutées');
+    rEditBody();
+  }
+}
+Object.assign(A, {
+  ltopen: () => ltStart(),
+  lttake: () => ltTake(),
+  ltskip: () => {
+    if (!E || !E.lt) return;
+    E.lt.i++;
+    if (E.lt.i >= ltOccs().length) E.lt = null;
+    rEditBody();
+  },
+  ltback: () => {
+    if (!E || !E.lt || !E.lt.i) return;
+    E.lt.i--;
+    const o = ltOccs()[E.lt.i],
+      l = o && E.draft.parts[o.pi].lines[o.li],
+      t = l && l.tm && l.tm[o.k];
+    // la vidéo repart juste avant la ligne à reprendre
+    if (t != null && YTP && YTP.seekTo) YTP.seekTo(Math.max(0, tmR(t - 3)), true);
+    rEditBody();
+  },
+  ltend: () => {
+    if (!E) return;
+    E.lt = null;
+    rEditBody();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !E || !E.lt || !E.vt || S.view !== 'edit' || !$('#modal').hidden) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+  e.preventDefault();
+  ltTake();
+});

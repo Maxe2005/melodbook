@@ -171,6 +171,9 @@ function lgFixLine(l) {
   }
   l.tw = { t, p };
   if (Array.isArray(tw.vx) && tw.vx.length) l.tw.vx = tw.vx;
+  // minutage par ligne de la seconde langue, quand elle a sa propre vidéo (js/41-paroles-synchro.js)
+  if (tmSan(tw.tm) && t.trim()) l.tw.tm = tmSan(tw.tm);
+  if (wdSan(tw.wd, t)) l.tw.wd = wdSan(tw.wd, t); // mot à mot de la seconde langue (ou de la principale, éditeur échangé)
   if (rv) l.tw.rv = 1;
   if (tw.ra) l.tw.ra = 1;
 }
@@ -239,6 +242,13 @@ function lgView(s, side, sub = S.prefs.lgSub === '1') {
       const n = b ? lgLineB(l) : { ...l },
         o = b ? l.text : l.tw.t;
       if (sub && o && o.trim() && o !== n.text) n._ot = o;
+      // autre vidéo : son propre minutage par ligne
+      if (b && L.yt) {
+        if (l.tw.tm) n.tm = l.tw.tm;
+        else delete n.tm;
+        if (l.tw.wd) n.wd = l.tw.wd;
+        else delete n.wd;
+      } else if (b) delete n.wd; // même vidéo : minutage des lignes commun, mais pas les mots
       return n;
     };
   const v = { ...s, parts: s.parts.map(p => ({ ...p, lines: (p.lines || []).map(ln) })) };
@@ -282,7 +292,10 @@ function lgLineText(s, l, lbl) {
     if (t.length < c.p) t = t.padEnd(c.p, ' ');
     t = t.slice(0, c.p) + '[' + lbl(c.c) + ']' + t.slice(c.p);
   }
-  return ('~' + s.lg.b + (l.tw.rv ? '?' : '') + ' ' + t.replace(/\s+$/, '')).replace(/\s+$/, '');
+  return (
+    ('~' + s.lg.b + (l.tw.rv ? '?' : '') + ' ' + t.replace(/\s+$/, '')).replace(/\s+$/, '') +
+    (s.lg.yt && l.tw.t.trim() ? tmOut(l.tw.tm, wdSan(l.tw.wd, l.tw.t)) : '')
+  );
 }
 /* lit une ligne « [Am]paroles » : { text, ch } */
 function lgParseChords(L2) {
@@ -305,8 +318,17 @@ function lgParseChords(L2) {
 function lgTwinIn(l) {
   const m = l.match(/^~([a-z]{2,3})(\?)?(?:\s(.*))?$/);
   if (!m) return null;
-  const r = lgParseChords(m[3] || '');
-  return { t: r.text, p: r.ch.map(c => c.p), c: r.ch.map(c => c.c), x: 1, ...(m[2] ? { rv: 1 } : {}) };
+  const ts = tmStrip(m[3] || ''),
+    r = lgParseChords(ts.s);
+  return {
+    t: r.text,
+    p: r.ch.map(c => c.p),
+    c: r.ch.map(c => c.c),
+    x: 1,
+    ...(m[2] ? { rv: 1 } : {}),
+    ...(ts.tm ? { tm: ts.tm } : {}),
+    ...(ts.tm && ts.wd ? { wd: ts.wd } : {})
+  };
 }
 
 /* ---------- bascule de langue ---------- */
@@ -623,7 +645,7 @@ function lgAddPaste() {
     <div class="g2"><div><label class="f" for="lga">Langue de la chanson</label><select id="lga">${lgOpts(LGA.a)}</select></div><div><label class="f" for="lgb">Nouvelle langue</label><select id="lgb">${lgOpts(LGA.b)}</select></div></div>
     <label class="f" for="lgt">Titre dans la nouvelle langue</label><input type="text" id="lgt" maxlength="120" value="${esc(LGA.t)}" placeholder="${esc(s.title || '')}">
     <div class="g2"><div><label class="f" for="lgr">Artiste (facultatif)</label><input type="text" id="lgr" maxlength="120" value="${esc(LGA.ar)}" placeholder="${esc(s.artist || '')}"></div><div><label class="f" for="lgy">Vidéo YouTube (facultatif)</label><input type="url" id="lgy" inputmode="url" value="${esc(LGA.yt)}" placeholder="Lien de la vidéo"></div></div>
-    <label class="f" for="lgp">Paroles</label><textarea id="lgp" rows="10" spellcheck="false" placeholder="Paroles seules, ou avec leurs accords (au-dessus des paroles ou entre crochets), avec ou sans [Couplet], [Refrain]…">${esc(LGA.raw)}</textarea>
+    <div class="lgpl"><label class="f" for="lgp">Paroles</label><button class="lnk" data-a="lrlang">${ic('search')}Chercher sur LRCLIB</button></div><textarea id="lgp" rows="10" spellcheck="false" placeholder="Paroles seules, ou avec leurs accords (au-dessus des paroles ou entre crochets), avec ou sans [Couplet], [Refrain]…">${esc(LGA.raw)}</textarea>
     <div class="g2" style="margin-top:14px"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="lgmap">${ic('right')}Associer</button></div></div>`
   );
   if (!LGA.raw) setTimeout(() => $('#lgp') && $('#lgp').focus(), 0);
@@ -813,6 +835,9 @@ Object.assign(A, {
     closeModal();
     openEditor(s, false);
     if (!lgApply(E.draft)) return toast('Choisis deux langues différentes');
+    // paroles reprises de LRCLIB : minutage de la seconde langue avec sa vidéo (js/41-paroles-synchro.js)
+    const nt = LGA.lr ? lrLangApply(E.draft, LGA.lr) : 0;
+    if (nt) setTimeout(() => toast(`Minutage de la seconde langue repris : ${nt} ligne${nt > 1 ? 's' : ''}`), 1200);
     E.dirty = true;
     const join = LGA.join && S.songs.get(LGA.join),
       fam = famOf(s.id);
@@ -895,13 +920,23 @@ function lgSwap(d) {
     for (const l of p.lines || []) {
       if (!l.tw) continue;
       const b = l.tw,
-        a = { t: l.text, p: l.ch.map(c => c.p), vx: l.vx };
+        a = { t: l.text, p: l.ch.map(c => c.p), vx: l.vx, tm: l.tm, wd: l.wd };
       l.text = b.t;
+      // minutage par ligne : échangé seulement si chaque langue a sa vidéo (sinon le même pour les deux)
+      if (own) {
+        if (b.tm) l.tm = b.tm;
+        else delete l.tm;
+      }
+      // mot à mot : toujours échangé (il suit le texte)
+      if (b.wd) l.wd = b.wd;
+      else delete l.wd;
       l.ch = l.ch.map((c, i) => ({ p: b.p[i] ?? b.t.length, c: c.c }));
       if (b.vx) l.vx = b.vx;
       else delete l.vx;
       l.tw = { t: a.t, p: a.p };
       if (a.vx) l.tw.vx = a.vx;
+      if (own && a.tm) l.tw.tm = a.tm;
+      if (a.wd) l.tw.wd = a.wd;
       if (b.ra) l.tw.rv = 1;
       if (b.rv) l.tw.ra = 1;
     }
