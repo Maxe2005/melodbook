@@ -313,6 +313,12 @@ const goMore = async (page, k) => {
   await MX.click('[data-a=admlsub][data-k=lists]');
   await MX.click('[data-a=admlist][data-id=l1]');
   ok(await waitFor(MX, () => /Officielle du concert/.test($('#admlpk').textContent) && /Chanson de la chorale/.test($('#admlpk').textContent)), 'liste de groupe : la chanson officielle sans renvoi est résolue (5.68)');
+  ok(await MX.evaluate(() => /Officielle\b/.test($('#admlpk .adpo.of, #admlpk [class*=adpo]') ? [...$$('#admlpk .adpo')].map(e => e.textContent).join('|') : '') && ![...$$('#admlpk .adpo')].some(e => /Création du groupe/.test(e.textContent) && /Officielle du concert/.test(e.closest('li, .row, .srow') ? e.closest('li, .row, .srow').textContent : ''))), 'liste de groupe : la chanson officielle est étiquetée « Officielle » (5.69)');
+  await shot(MX, 'ordinateur-liste-officielle.png');
+  await MX.evaluate(() => visOpen(ADM.lib, 'o1__officiel'));
+  ok(await waitFor(MX, () => S.vis && /version officielle/.test($('#songc .vtag').textContent) && !/création/.test($('#songc .vtag').textContent)), 'ouverte depuis la liste : étiquette « version officielle » (5.69)');
+  await MX.click('#admb [data-a=visback]');
+  await waitFor(MX, () => S.view === 'adm');
   ok(await MX.evaluate(() => ADM.lib.lists[0].miss.length === 1), 'liste de groupe : seule la chanson vraiment disparue reste signalée');
   await MX.click('[data-a=admlibback]');
   await MX.click('[data-a=admlsub][data-k=songs]');

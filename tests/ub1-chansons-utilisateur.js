@@ -507,7 +507,7 @@ const rec = (o, u, by, su, more = {}) => ({ j: JSON.stringify(o), u, d: false, p
   ok(after.ids === before.ids, 'S.songs inchangé (' + after.n + ')');
   const idb = await MX.evaluate(async () => (await DB.all('songs')).some(s => ['e1', 'o1__me', 'q1__me'].includes(s.id)));
   ok(!idb, 'rien dans IndexedDB');
-  await MX.click('#admb [data-a=admquit]');
+  await MX.click('#nav .admsw');
   ok(await MX.evaluate(() => !ADM.libs.size && !Object.keys(ADM.src).length), 'Quitter oublie les chansons lues');
 
   /* ---------- captures : tablette sombre, ordinateur clair ---------- */

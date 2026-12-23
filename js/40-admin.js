@@ -544,6 +544,7 @@ function admMark(L) {
 /* pastille d'origine : [texte, couleur de l'étiquette de version (.vtagb me | of | gr)] */
 function admOrig(b) {
   const g = ADM.lib && ADM.lib.k === 'g';
+  if (b.o === 'ol') return ['Officielle', 'of'];
   if (b.o === 'of') return ['Modifiée · Officiel', 'of'];
   if (b.o === 'gr') return ['Modifiée · ' + admSpName(b.sp), 'gr'];
   if (b.o === 'me') return ['Modifiée · Perso', 'me'];
@@ -563,7 +564,7 @@ function admTags(s) {
   if (b.vid) x.push(admX('vid', 'Vidéo changée', ic('video')));
   if (b.inf) x.push(admX('inf', 'Infos changées : ' + b.inf.join(', ').toLowerCase(), ic('note')));
   if (b.nw) x.push(admX('nw', 'Source plus récente', '<span class="vdot"></span>'));
-  if (b.cat && b.o !== 'of') x.push(admX('cat', 'Au catalogue', ic('book')));
+  if (b.cat && b.o !== 'of' && b.o !== 'ol') x.push(admX('cat', 'Au catalogue', ic('book')));
   if (b.prop) x.push(admX('prop', 'Proposée au catalogue', ic('share')));
   return `<span class="adtags"><span class="adpo ${c}">${esc(t)}</span>${x.slice(0, 3).join('')}</span>`;
 }
@@ -576,13 +577,14 @@ const admAgo = t => {
 /* ligne sous le titre : artiste · modifiée il y a 3 jours (ou « liée à Officiel » dans une liste) */
 const admSub = s =>
   esc(s.artist || 'Artiste inconnu') +
-  (s._lk ? ' · liée à ' + esc(admSpName(s._lk)) : s.updated ? ' · modifiée ' + esc(admAgo(s.updated)) : '');
+  (s._lk ? (s._lk === 'officiel' && ADM.lib && ADM.lib.k === 'g' ? ' · version officielle' : ' · liée à ' + esc(admSpName(s._lk))) : s.updated ? ' · modifiée ' + esc(admAgo(s.updated)) : '');
 
 /* ---------- filtres (§ 2.4) ---------- */
 const adB = k => s => !!(s._ab && s._ab[k]);
 sfAdd(
   [
     ['aocr', 'Créations', 'Créations', 'Sans les créations', 'Origine'],
+    ['aool', 'Officielles', 'Officielles', 'Sans les officielles', 'Origine'],
     ['aoof', 'Modifiées d’Officiel', 'Modifiées d’Officiel', 'Sans les modifiées d’Officiel', 'Origine'],
     ['aogr', 'Modifiées d’un groupe', 'Modifiées d’un groupe', 'Sans les modifiées d’un groupe', 'Origine'],
     ['aodu', 'Dupliquées', 'Dupliquées', 'Sans les dupliquées', 'Origine'],
@@ -598,6 +600,7 @@ sfAdd(
   ],
   {
     aocr: s => !!s._ab && s._ab.o === 'cr',
+    aool: s => !!s._ab && s._ab.o === 'ol',
     aoof: s => !!s._ab && s._ab.o === 'of',
     aogr: s => !!s._ab && s._ab.o === 'gr',
     aodu: s => !!s._ab && s._ab.o === 'du',
@@ -612,7 +615,7 @@ sfAdd(
     arann: adB('ann')
   }
 );
-const ADM_F = ['aocr', 'aoof', 'aogr', 'aodu', 'aekey', 'aevid', 'aetxt', 'aenw', 'accat', 'acprop'],
+const ADM_F = ['aocr', 'aool', 'aoof', 'aogr', 'aodu', 'aekey', 'aevid', 'aetxt', 'aenw', 'accat', 'acprop'],
   ADM_FU = ['arfav', 'artr', 'arann'],
   ADM_FB = ['grid', 'video', 'key', 'src', 'staff', 'vx'];
 const admFilters = L => [...ADM_F, ...(L && L.k === 'u' ? ADM_FU : []), ...ADM_FB];
@@ -921,9 +924,10 @@ async function admListLoad(L, id) {
       src = r ? admSrcOf(r.ref) : admSrcOf({ s: 'officiel', id: f + '__officiel' });
     if (src && src.st === 'ok' && !seen.has(src.s.id)) {
       const s = { ...src.s };
-      if (r) s._lk = r.ref.s;
+      s._lk = r ? r.ref.s : 'officiel';
       for (const k of PERSO) delete s[k];
       delete s._ab;
+      if (!r) s._ab = { o: 'ol', cat: 1 }; // l'officielle elle-même : pastille et filtres d'origine
       L.lk.set(s.id, s);
       x.items.push(s);
       seen.add(s.id);
@@ -1059,6 +1063,7 @@ function visEnd() {
 /* ce qu'est la version affichée : création, dupliquée, version modifiée de …, liée à … */
 function visKind(s) {
   const V = S.vis;
+  if (V.lk === 'officiel' && V.L.k === 'g') return 'version officielle';
   if (V.lk) return 'liée à ' + admSpName(V.lk);
   if (s.up) return 'version modifiée ' + visDe(admSpName(s.up.s));
   return s.from ? 'dupliquée' : V.L.k === 'g' ? 'création du groupe' : 'création';
@@ -1366,7 +1371,7 @@ function visProvOpen() {
     fam = s.fam || famOf(V.id),
     row = (k, v) => `<div class="prow"><span class="pk">${k}</span><span class="pv">${v}</span></div>`,
     out = [row('Où elle est', esc(visWhere(L)))];
-  if (V.lk) out.push(row('Liée à', esc(admSpName(V.lk)) + ' · sans contenu propre'));
+  if (V.lk) out.push(row(V.lk === 'officiel' && V.L.k === 'g' ? 'Version' : 'Liée à', V.lk === 'officiel' && V.L.k === 'g' ? 'officielle · le groupe n’a pas de contenu propre' : esc(admSpName(V.lk)) + ' · sans contenu propre'));
   else out.push(s.up ? row('Version modifiée de', visProvLink(s.up, 'up')) : row('Source directe', 'aucune : première version'));
   if (s.from) out.push(row('Dupliquée de', visProvLink(s.from, 'from')));
   if (s.cp && s.cp.by) out.push(row('Dernière copie', `par ${esc(s.cp.by)}${s.cp.at ? ', ' + esc(dShort(s.cp.at)) : ''}`));
