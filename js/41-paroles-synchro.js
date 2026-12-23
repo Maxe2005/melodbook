@@ -516,6 +516,8 @@ function lrView(title, sub, back, body) {
     if (!was) window.scrollTo(0, 0);
     return;
   }
+  // seconde langue : page « Ajouter une langue » (js/39-langues.js), la flèche revient aux paroles collées
+  if (S.lr && S.lr.mode === 'lang' && typeof lgPage === 'function') return lgPage(title, sub, `<div class="lrpage">${body}</div>`, A.lrlangback, !!document.querySelector('#lrq'));
   modal(`${mhead(title, sub, 'mclose', back)}${body}`);
 }
 function lrPageHTML() {

@@ -166,12 +166,12 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.click('#lgjl [data-a=lgjoinpick]');
     await page.waitForTimeout(250);
     ok(
-      (await page.locator('#modal .lgmap').count()) === 1 &&
-        (await page.locator('#modal .lgrv').count()) === 0,
+      (await page.locator('#cmpbody .lgmap').count()) === 1 &&
+        (await page.locator('#cmpbody .lgrv').count()) === 0,
       `${nom} : association directe, accords repris sans rien à revoir`
     );
     await page.screenshot({ path: `${CAP}/${nom}-reunir-association.png` });
-    await page.click('#modal [data-a=lgok]');
+    await page.click('#cmpbody [data-a=lgok]');
     await page.waitForTimeout(700);
     const j = await page.evaluate(() => ({
       s: JSON.parse(JSON.stringify(S.songs.get('fr1'))),

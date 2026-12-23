@@ -119,19 +119,34 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.fill('#lgr', 'Idina Menzel');
     await page.fill('#lgp', EN);
     await page.screenshot({ path: `${CAP}/${nom}-coller.png` });
-    await page.click('#modal [data-a=lgmap]');
+    await page.click('#cmpbody [data-a=lgmap]');
+    // une page, pas une fenêtre : retour de l'appareil = paroles collées (texte gardé), puis fermeture
+    ok(await page.evaluate(() => $('#modal').hidden && !!$('#v-cmp') && !$('#v-cmp').hidden), `${nom} : « Ajouter une langue » est une page`);
+    await page.screenshot({ path: `${CAP}/${nom}-page-association.png` });
+    await page.goBack();
+    await page.waitForTimeout(250);
+    ok((await page.inputValue('#lgp')) === EN, `${nom} : retour de l'appareil : paroles collées gardées`);
+    await page.goBack();
+    await page.waitForTimeout(250);
+    ok(await page.evaluate(() => !S.cmp && $('#v-cmp').hidden && S.view === 'song'), `${nom} : retour suivant : page fermée, chanson`);
+    await page.evaluate(() => A.lgadd());
+    await page.waitForTimeout(150);
+    await page.fill('#lgt', 'Let It Go');
+    await page.fill('#lgr', 'Idina Menzel');
+    await page.fill('#lgp', EN);
+    await page.click('#cmpbody [data-a=lgmap]');
     await page.waitForTimeout(300);
     ok(
-      (await page.locator('#modal .lgsec.bad').count()) === 1,
+      (await page.locator('#cmpbody .lgsec.bad').count()) === 1,
       `${nom} : le couplet en orange (une ligne de trop)`
     );
-    ok((await page.locator('#modal .lgrow.ex').count()) === 1, `${nom} : une ligne « en trop »`);
-    ok((await page.locator('#modal .lgrv').count()) >= 3, `${nom} : accords « à revoir »`);
+    ok((await page.locator('#cmpbody .lgrow.ex').count()) === 1, `${nom} : une ligne « en trop »`);
+    ok((await page.locator('#cmpbody .lgrv').count()) >= 3, `${nom} : accords « à revoir »`);
     await page.screenshot({ path: `${CAP}/${nom}-associer.png`, fullPage: false });
     // joindre « Not a footprint » et « to be seen »
-    await page.click('#modal [data-a=lgjoin][data-pi="0"][data-i="1"]');
+    await page.click('#cmpbody [data-a=lgjoin][data-pi="0"][data-i="1"]');
     await page.waitForTimeout(200);
-    ok((await page.locator('#modal .lgsec.bad').count()) === 0, `${nom} : après Joindre, plus d'orange`);
+    ok((await page.locator('#cmpbody .lgsec.bad').count()) === 0, `${nom} : après Joindre, plus d'orange`);
     ok(
       (await page.inputValue('.lgin[data-pi="0"][data-i="1"]')) === 'Not a footprint to be seen',
       `${nom} : lignes jointes`
@@ -142,20 +157,20 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
       e.focus();
       e.setSelectionRange(15, 15);
     });
-    await page.click('#modal [data-a=lgcut][data-pi="0"][data-i="1"]');
+    await page.click('#cmpbody [data-a=lgcut][data-pi="0"][data-i="1"]');
     await page.waitForTimeout(200);
     ok(
       (await page.inputValue('.lgin[data-pi="0"][data-i="2"]')) === 'to be seen',
       `${nom} : coupée au curseur`
     );
-    await page.click('#modal [data-a=lgjoin][data-pi="0"][data-i="1"]');
+    await page.click('#cmpbody [data-a=lgjoin][data-pi="0"][data-i="1"]');
     // déplacer la première ligne du refrain vers le couplet, puis la rendre
-    await page.click('#modal [data-a=lgup][data-pi="1"]');
+    await page.click('#cmpbody [data-a=lgup][data-pi="1"]');
     await page.waitForTimeout(150);
-    ok((await page.locator('#modal .lgsec.bad').count()) === 2, `${nom} : ligne montée dans le couplet`);
-    await page.click('#modal [data-a=lgdn][data-pi="0"]');
+    ok((await page.locator('#cmpbody .lgsec.bad').count()) === 2, `${nom} : ligne montée dans le couplet`);
+    await page.click('#cmpbody [data-a=lgdn][data-pi="0"]');
     await page.waitForTimeout(150);
-    ok((await page.locator('#modal .lgsec.bad').count()) === 0, `${nom} : et redescendue`);
+    ok((await page.locator('#cmpbody .lgsec.bad').count()) === 0, `${nom} : et redescendue`);
     // corriger une ligne à la main : l'aperçu suit
     await page.fill('.lgin[data-pi="1"][data-i="0"]', 'Let it go, let it go!');
     await page.waitForTimeout(100);
@@ -163,7 +178,7 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
       (await page.textContent('.lgpv[data-pi="1"][data-i="0"]')).includes('go!'),
       `${nom} : l'aperçu suit la saisie`
     );
-    await page.click('#modal [data-a=lgok]');
+    await page.click('#cmpbody [data-a=lgok]');
     await page.waitForTimeout(600);
     const s = await page.evaluate(() => {
       const s = S.songs.get('lg2');
@@ -205,10 +220,10 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.waitForTimeout(200);
     await page.evaluate(() => A.lgadd());
     await page.fill('#lgp', UG);
-    await page.click('#modal [data-a=lgmap]');
+    await page.click('#cmpbody [data-a=lgmap]');
     await page.waitForTimeout(200);
-    ok((await page.locator('#modal .lgrv').count()) === 0, `${nom} : UG transposé, aucun accord à revoir`);
-    await page.click('#modal [data-a=lgok]');
+    ok((await page.locator('#cmpbody .lgrv').count()) === 0, `${nom} : UG transposé, aucun accord à revoir`);
+    await page.click('#cmpbody [data-a=lgok]');
     await page.waitForTimeout(500);
     ok(
       (await page.evaluate(() => lgTodo(S.songs.get('lg3')))) === 0,
