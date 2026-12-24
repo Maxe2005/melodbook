@@ -1217,6 +1217,14 @@ function edSaved(s, msg) {
     t.id = s.id;
   }
   E = null;
+  // enregistrée identique à la version d'un groupe ou de l'officielle : pas de doublon, Perso la suit (5.73)
+  if (dupTarget(s))
+    return dupFollow(s).then(t => {
+      if (!t) return openSong(s.id, ctx), clSendNow(s.id);
+      toast('Modifications enregistrées · ' + dupTxt(t));
+      if (ctx) ctx.pick[famOf(s.id)] = t.id;
+      openSong(t.id, ctx);
+    });
   openSong(s.id, ctx);
   clSendNow(s.id);
 }
