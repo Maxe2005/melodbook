@@ -559,6 +559,10 @@ html[data-lay='phone'] #modal {
 html[data-lay='phone'] #modal .card {
   max-height: min(86vh, calc(var(--vvh, 100vh) - 20px));
 }
+/* les fenêtres d'accord (taille choisie : --pkh) gardent leur hauteur, bornée à la zone visible (5.70) */
+html[data-lay='phone'] #modal .card.pkcard {
+  max-height: min(var(--pkh, 50vh), calc(var(--vvh, 100vh) - 20px));
+}
 .spmode:empty {
   display: none;
 }
