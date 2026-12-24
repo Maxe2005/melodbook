@@ -114,6 +114,11 @@ function searchPicker() {
     save: savePrefs,
     onQ: q => (S.q = q),
     space: true, // sélecteur d'espace (js/31-filtres.js)
+    // tri et idées de chansons à jouer (js/42-jeu.js)
+    sortBtn: true,
+    sort: () => plSortOf(),
+    actions: P => plActions(P),
+    tags: s => (n => (n ? `<span class="a1 plnote">${esc(n)}</span>` : ''))(plNote(s)),
     keep: s => {
       return spaceKeep(s) && (S.artist === null || akey(s.artist || '') === S.artist);
     },

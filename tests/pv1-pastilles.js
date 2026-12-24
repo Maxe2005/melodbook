@@ -56,18 +56,18 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.click('[data-a=pastopen]');
     await page.waitForTimeout(300);
     ok((await view()) === 'mset:pastilles', `${nom} : la page s'ouvre (${await view()})`);
-    ok((await vis('.prow.past')) === 12, `${nom} : 12 lignes, une par pastille`);
+    ok((await vis('.prow.past')) === 13, `${nom} : 13 lignes, une par pastille`);
     ok((await page.textContent('#v-mset .btn.back')).trim() === 'Apparence', `${nom} : bouton retour « Apparence »`);
     await page.screenshot({ path: `${CAP}/${nom}-page.png`, fullPage: true });
     for (const k of ['vid', 'ton', 'ver', 'src', 'gri']) await page.click(`[data-a=pastsw][data-k=${k}]`);
     ok((await page.evaluate(() => S.prefs.pastOff)) === 'vid,ton,ver,src,gri', `${nom} : réglage ${await page.evaluate(() => S.prefs.pastOff)}`);
-    ok((await vis('.sw.on')) === 7, `${nom} : 7 interrupteurs restent actifs à l'écran`);
+    ok((await vis('.sw.on')) === 8, `${nom} : 8 interrupteurs restent actifs à l'écran`);
     await page.screenshot({ path: `${CAP}/${nom}-page-masquees.png` });
     // bouton de l'app
     await page.click('#v-mset .btn.back');
     await page.waitForTimeout(300);
     ok((await view()) === 'mset:appar', `${nom} : bouton retour → Apparence (${await view()})`);
-    ok((await page.textContent('#v-mset')).includes('7 sur 12') || (await page.textContent('#v-mset')).includes('affichées'), `${nom} : résumé dans Apparence`);
+    ok((await page.textContent('#v-mset')).includes('8 sur 13') || (await page.textContent('#v-mset')).includes('affichées'), `${nom} : résumé dans Apparence`);
     // retour de l'appareil
     await page.click('[data-a=pastopen]');
     await page.waitForTimeout(250);

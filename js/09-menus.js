@@ -16,7 +16,7 @@ function songMenu(pt) {
     sing = isSinger(),
     moved = !sing && ((s.shift || 0) !== 0 || !!s.fl !== !!s.fl0);
   (pt ? h => modalAt(h, pt.x, pt.y, pt.top) : modal)(`${mhead(esc(lgTitle(s)), esc(lgArtist(s)))}
-  <p class="msec">Travailler le morceau</p>${tiles([!sing && tile('learn', 'music', 'Apprendre'), !sing && tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('fsopen', 'search', 'Rechercher'), tile('versions', 'clock', 'Versions')])}
+  <p class="msec">Travailler le morceau</p>${tiles([!sing && tile('learn', 'music', 'Apprendre'), !sing && tile('anopen', 'search', 'Analyser'), tile('annot', 'note', 'Annoter'), tile('fsopen', 'search', 'Rechercher'), tile('versions', 'clock', 'Versions'), tile('tgopen', 'tag', 'Tags')])}
   <p class="msec">Partager et gérer</p>${tiles([tile('pdf', 'file', 'PDF'), tile('sharesong', 'share', 'Envoyer'), tile('dupsong', 'copy', 'Dupliquer'), ...lgMenuTiles(s, sing), tile('delsong', 'trash', 'Supprimer', '', 'dan'), ...cpTiles(s), ...grpMenuTiles(s)])}
   <div class="mrows">${snav('stage', 'stage', 'Mode scène', 'plein écran, pédale')}${moved ? snav('reset', 'refresh', 'Revenir à la tonalité d’origine', esc(s.key || '')) : ''}</div>`);
 }
@@ -211,6 +211,7 @@ function step(t) {
 }
 function startScroll() {
   S.scroll = true;
+  plScroll(); // journal de jeu : le défilement lancé compte comme une partie (js/42-jeu.js)
   last = 0;
   accu = 0;
   raf = requestAnimationFrame(step);

@@ -217,6 +217,7 @@ const MORE_SECS = [
   ['pastilles', 'Pastilles de la recherche', 'eye', 1], // sous-page d'Apparence (specs 5.13), hors de la liste de Plus
   ['polices', 'Polices', 'eye', 1], // sous-pages d'Apparence, hors de la liste de Plus
   ['couleurs', 'Couleurs', 'eye', 1],
+  ['tags', 'Mes tags', 'tag', 1], // sous-page de Bibliothèque (js/43-tags.js)
   ['dispo', 'Disposition', 'layout'],
   ['lecture', 'Lecture et scène', 'play'],
   ['sons', 'Sons', 'sound'],
@@ -720,7 +721,7 @@ async function rMoreSec() {
       `<div class="card2"><p class="sm">La synchronisation en ligne n’est pas configurée dans cette version de l’app : tes données restent sur ${DEVICE}.</p></div>`;
   } else if (k === 'biblio') {
     const hl = S.hist.filter(x => S.songs.has(x.id));
-    h = `<div class="card2"><h2><button class="hlink" data-a="gohist">Historique de consultation ${ic('right')}</button></h2>${hl.length ? `<ul class="hl">${histRows(hl.slice(0, 3))}</ul>${hl.length > 3 ? `<button class="btn" style="margin-top:8px" data-a="gohist">Tout l'historique (${hl.length})</button>` : ''}` : '<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
+    h = `<div class="card2 plist"><button class="prow" data-a="tgpage"><span class="pt"><b>Mes tags</b><small>${esc(tgPageSub())}</small></span>${ic('right')}</button></div><div class="card2"><h2><button class="hlink" data-a="gohist">Historique de consultation ${ic('right')}</button></h2>${hl.length ? `<ul class="hl">${histRows(hl.slice(0, 3))}</ul>${hl.length > 3 ? `<button class="btn" style="margin-top:8px" data-a="gohist">Tout l'historique (${hl.length})</button>` : ''}` : '<p class="sm">Les chansons que tu ouvres apparaîtront ici.</p>'}</div>
   <details class="card2 fold"><summary><h2>Importer mes favoris Ultimate Guitar</h2>${ic('down')}</summary><ol class="steps" style="margin:4px 0 10px">
    <li>Copie le code ci-dessous et crée un favori Chrome nommé <b>liensug</b> dont l'adresse est ce code.</li>
    <li>Sur ultimate-guitar.com, connecté, ouvre « My tabs », choisis « All » et fais défiler jusqu'en bas.</li>
@@ -764,6 +765,8 @@ async function rMoreSec() {
    <div class="card2 plist"><button class="prow" data-a="appsub" data-k="polices"><span class="pt"><b>Polices</b><small>${esc(fontsSub())}</small></span>${ic('right')}</button>
    <button class="prow" data-a="appsub" data-k="couleurs"><span class="pt"><b>Couleurs</b><small>${esc(colorsSub())}</small></span>${ic('right')}</button>
    <button class="prow" data-a="pastopen"><span class="pt"><b>Pastilles de la recherche</b><small>${esc(pastSub())}</small></span>${ic('right')}</button></div>`;
+  } else if (k === 'tags') {
+    h = tgPageHTML();
   } else if (k === 'polices') {
     h = fontsHTML();
   } else if (k === 'couleurs') {
@@ -957,7 +960,7 @@ async function rMoreSec() {
   ${plusFootHTML()}`;
   }
   $('#v-mset').innerHTML =
-    `<button class="btn back" data-a="goback">${ic('back')}${k === 'pastilles' ? (S.pastFrom === 'search' ? 'Recherche' : 'Apparence') : k === 'polices' || k === 'couleurs' ? 'Apparence' : 'Plus'}</button><h1>${sec[1]}</h1>${h}`;
+    `<button class="btn back" data-a="goback">${ic('back')}${k === 'pastilles' ? (S.pastFrom === 'search' ? 'Recherche' : 'Apparence') : k === 'polices' || k === 'couleurs' ? 'Apparence' : k === 'tags' ? TG_BACK[S.tgFrom] || 'Retour' : 'Plus'}</button><h1>${sec[1]}</h1>${h}`;
   if (k === 'appar' || k === 'couleurs') swatFade();
   if (k === 'sauve') {
     // rendu après l’attente : on remet la position gardée (specs 4.3, 1), une seule fois

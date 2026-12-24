@@ -1602,6 +1602,12 @@ const pastAll = () =>
       'La chanson existe en deux langues, avec les mêmes accords : sa pastille donne les deux langues.'
     ],
     [
+      'tag',
+      'Mes tags',
+      '<span class="tgp" style="--tgc:#e0822b">en cours</span>',
+      'Tes tags perso posés sur la chanson, visibles par toi seul.'
+    ],
+    [
       'lck',
       'Verrouillée',
       '<span class="tag lk" style="margin:0">' + ic('lock') + '</span>',
@@ -1842,6 +1848,8 @@ function normalizeSong(s) {
       ...(T(s.voice, 40).trim() ? { voice: T(s.voice, 40).trim() } : {}),
       ...(sanAnn(s.ann).length ? { ann: sanAnn(s.ann) } : {}),
       ...(lgOk(s.lgv) ? { lgv: s.lgv } : {}),
+      ...(typeof plSan === 'function' && plSan(s.pl) ? { pl: plSan(s.pl) } : {}), // journal de jeu (js/42-jeu.js)
+      ...(typeof tgSan === 'function' && tgSan(s.tg) ? { tg: tgSan(s.tg) } : {}), // tags perso (js/43-tags.js)
       // chanson en deux langues (js/39-langues.js) : jumelles des lignes remises en forme par lgFix, plus bas
       ...(lgSan(s.lg) ? { lg: lgSan(s.lg) } : {}),
       ...(v => (v.length ? { voices: v } : {}))(vxSanVoices(out.voices))

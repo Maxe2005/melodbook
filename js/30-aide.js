@@ -99,7 +99,7 @@ Le champ **Source** garde d’où vient la grille (lien, site, livre…). Un lie
 Colle le lien d’une page Ultimate Guitar (dans la grille, ou dans le champ **Source**) : le titre et l’artiste sont déduits du lien, sans connexion, s’ils sont vides, et tu peux les corriger ; il reste à coller la grille. Plusieurs liens d’un coup créent autant de chansons **à compléter** : retrouve-les avec le filtre « Grille à compléter » de la recherche (bouton **Filtres**, l’entonnoir à droite du champ), et la page de chaque chanson t’aide à coller sa grille.
 
 ## Chercher sur Ultimate Guitar
-Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier ou déplacer plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : sur l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’Ultimate Guitar ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans. Sous cette carte, **Chordie** ouvre directement sa recherche, et **La Boîte à chansons** copie ta recherche puis ouvre le site : colle-la dans son champ de recherche (le site n’a pas d’adresse de recherche). Le menu **⋯** propose les mêmes entrées, avec les noms des sites surlignés, et deux surlignages différents pour distinguer l’app et le site d’Ultimate Guitar : « Chercher sur l’app Ultimate Guitar », « Chercher sur le site Ultimate Guitar », « Chercher sur Chordie » et « Chercher sur La boîte à chanson ».
+Le bouton **⋯** en haut de la recherche (entre le titre et le **+**) ouvre **Copier plusieurs chansons…** (s’il y a un autre espace où écrire) et **Chercher sur Ultimate Guitar** (sur Android : sur l’app ou sur le site). Dès que tu tapes une recherche, une carte « Chercher sur Ultimate Guitar » apparaît toujours en fin de liste, quel que soit le nombre de résultats : **Chercher sur le site** cherche ce que tu as tapé sur le site d’Ultimate Guitar ; sur Android, **Ouvrir l’app Ultimate Guitar** ouvre l’app et copie ta recherche pour que tu la colles dedans. Sous cette carte, **Chordie** ouvre directement sa recherche, et **La Boîte à chansons** copie ta recherche puis ouvre le site : colle-la dans son champ de recherche (le site n’a pas d’adresse de recherche). Le menu **⋯** propose les mêmes entrées, avec les noms des sites surlignés, et deux surlignages différents pour distinguer l’app et le site d’Ultimate Guitar : « Chercher sur l’app Ultimate Guitar », « Chercher sur le site Ultimate Guitar », « Chercher sur Chordie » et « Chercher sur La boîte à chanson ».
 
 ## Créer de zéro
 Le bouton **+** › **Créer de zéro** te guide en trois étapes : les infos, les paroles (une ligne vide entre deux parties), puis les accords, posés sur la bonne syllabe.
@@ -246,7 +246,14 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 ## Favoris et onglets
 - L’étoile des outils met la chanson en favori : retrouve-la avec le filtre Favoris de la recherche.
 - Dans Recherche › Artistes, l’étoile à droite du champ ne garde que tes artistes favoris (étoile pleine = actif). Ajoute un artiste avec l’étoile de sa page ou de sa ligne.
-- Une chanson ouverte remplace l’onglet en cours. L’épingle **garde de côté** une chanson : son onglet reste en haut de la page pendant que tu en ouvres d’autres.`
+- Une chanson ouverte remplace l’onglet en cours. L’épingle **garde de côté** une chanson : son onglet reste en haut de la page pendant que tu en ouvres d’autres.
+
+## Mes tags
+Des étiquettes à toi (« en cours », « couplet à revoir », « paroles non complètes »…), que personne d’autre ne voit, même sur une chanson d’un groupe ou du catalogue. Elles suivent toutes les versions de la chanson et tous tes appareils.
+- Menu ⋯ de la chanson › **Tags** : coche des tags, ou tape un nom et touche **Créer**. Les tags s’affichent sous le titre ; les toucher rouvre la fenêtre.
+- Plusieurs chansons d’un coup : menu ⋯ de la recherche › **Tags sur plusieurs chansons**, ou menu ⋯ d’une liste › **Tags sur ses chansons** (ses chansons sont déjà cochées). Choisis le tag, **Ajouter** ou **Retirer**, coche les chansons.
+- Bouton **Filtres** de la recherche, section **Mes tags** : **Avec un tag** / **Sans tag**, puis touche un ou plusieurs tags ; avec plusieurs, choisis **Au moins un** ou **Tous**.
+- Plus › Bibliothèque › **Mes tags** : créer, renommer, changer la couleur ou l’ordre, fusionner deux tags, supprimer. Une **famille** (facultative) regroupe des tags : la choisir dans les filtres revient à choisir tous ses tags.`
   },
   {
     id: 'vues',
