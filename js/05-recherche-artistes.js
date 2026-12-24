@@ -114,6 +114,11 @@ function searchPicker() {
     save: savePrefs,
     onQ: q => (S.q = q),
     space: true, // sélecteur d'espace (js/31-filtres.js)
+    // tri et idées de chansons à jouer (js/42-jeu.js)
+    sortBtn: true,
+    sort: () => plSortOf(),
+    actions: P => plActions(P),
+    tags: s => (n => (n ? `<span class="a1 plnote">${esc(n)}</span>` : ''))(plNote(s)),
     keep: s => {
       return spaceKeep(s) && (S.artist === null || akey(s.artist || '') === S.artist);
     },
@@ -189,30 +194,31 @@ function rArtists() {
   fb.setAttribute('aria-pressed', fo);
   fb.classList.toggle('on', fo);
   const idx = [...AI.values()]
-      .filter(e => !fo || favSet.has(e.k))
-      .map(e => ({ e, k: Q ? rankFields(Q, srWords(e.name), '', '') : { r: 0, sub: 0 } }))
-      .filter(x => !Q || x.k.r)
-      .sort(
-        (a, b) =>
-          a.k.r - b.k.r ||
-          a.k.sub - b.k.sub ||
-          a.e.name.localeCompare(b.e.name, 'fr', { sensitivity: 'base' })
-      )
-      .map(x => x.e);
+    .filter(e => !fo || favSet.has(e.k))
+    .map(e => ({ e, k: Q ? rankFields(Q, srWords(e.name), '', '') : { r: 0, sub: 0 } }))
+    .filter(x => !Q || x.k.r)
+    .sort(
+      (a, b) =>
+        a.k.r - b.k.r || a.k.sub - b.k.sub || a.e.name.localeCompare(b.e.name, 'fr', { sensitivity: 'base' })
+    )
+    .map(x => x.e);
   const none = [...S.songs.values()].filter(s => !(s.artist || '').trim()).length;
   const recA = (S.prefs.recArt || []).filter(k => AI.has(k)).slice(0, 6),
     chip = k => {
       const e = AI.get(k);
       return `<button data-a="artopen" data-k="${esc(k)}"><span>${esc(e.name)}</span><small>${plural(e.count, 'chanson')}</small></button>`;
     };
-  $('.sphead', r).innerHTML = Q || fo
-    ? ''
-    : (recA.length
+  $('.sphead', r).innerHTML =
+    Q || fo
+      ? ''
+      : recA.length
         ? `<p class="sm" style="margin-top:8px">Récemment consultés</p><div class="recent">${recA.map(chip).join('')}</div>`
-        : '');
+        : '';
   sbMeasure();
   $('.spcount', r).textContent =
-    (fo ? `${idx.length} ${idx.length > 1 ? 'artistes favoris' : 'artiste favori'}` : plural(idx.length, 'artiste')) + (Q ? (idx.length > 1 ? ' trouvés' : ' trouvé') : '');
+    (fo
+      ? `${idx.length} ${idx.length > 1 ? 'artistes favoris' : 'artiste favori'}`
+      : plural(idx.length, 'artiste')) + (Q ? (idx.length > 1 ? ' trouvés' : ' trouvé') : '');
   $('.spres', r).innerHTML =
     idx
       .map(e => {
@@ -222,7 +228,8 @@ function rArtists() {
       .join('') +
       (none && !Q && !fo
         ? `<li><button class="o" data-a="artopen" data-k=""><span class="t1" style="color:var(--mute)">Sans artiste</span><span class="a1">${plural(none, 'chanson')}</span></button></li>`
-        : '') || (fo && !favSet.size
-        ? '<li class="empty" style="display:block;border:0"><p>Aucun artiste favori pour l’instant. Ouvre la page d’un artiste et touche l’étoile pour l’ajouter.</p></li>'
-        : '<li class="empty" style="display:block;border:0"><p>Aucun artiste ne correspond.</p></li>');
+        : '') ||
+    (fo && !favSet.size
+      ? '<li class="empty" style="display:block;border:0"><p>Aucun artiste favori pour l’instant. Ouvre la page d’un artiste et touche l’étoile pour l’ajouter.</p></li>'
+      : '<li class="empty" style="display:block;border:0"><p>Aucun artiste ne correspond.</p></li>');
 }

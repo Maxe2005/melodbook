@@ -1,0 +1,53 @@
+/* journal de jeu et idées de chansons à jouer (js/42-jeu.js) */
+/* nombre de résultats, puis le tri en cours, Remélanger et Une au hasard sur la même ligne */
+.spcl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.spcl .spcount {
+  margin-right: auto;
+}
+.spact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 10px;
+}
+.spact:empty {
+  display: none;
+}
+.spact .lnk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  font-size: 14px;
+  text-decoration: none;
+  font-weight: 600;
+}
+.spact .lnk .i {
+  width: 18px;
+  height: 18px;
+}
+.spact .plso {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--acc) 16%, var(--bg));
+}
+.spk.none .spact {
+  display: none;
+}
+.plnote {
+  font-size: 13px;
+}
+.plhelp {
+  margin: 12px 2px 0;
+}
+/* popup de tri : l'option choisie est surlignée en entier (comme le tri du mode administration) */
+#modal .tile.on[data-a='plsortk'] {
+  background: var(--acc);
+  color: var(--onacc);
+}

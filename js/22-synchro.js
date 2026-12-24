@@ -43,7 +43,7 @@ const SUPER_UID = 'GeDNGiXphddxGP0eaERwTyDByKn2';
 const isSuperUser = () => !!(CL.user && CL.user.uid === SUPER_UID);
 /* couche personnelle d'une chanson (jamais envoyée dans un groupe) */
 /* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
-const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd', 'lgv']; // lgv : langue affichée (js/39-langues.js)
+const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd', 'lgv', 'pl']; // lgv : langue affichée (js/39-langues.js) ; pl : journal de jeu (js/42-jeu.js)
 /* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
 const PERSO_UP = PERSO.filter(f => f !== 'opened');
 /* espaces synchronisés : « me », puis les groupes connus (clSetGroups) */
@@ -523,7 +523,8 @@ function clAccSet(st) {
       // accès retiré : comme une exclusion de tous les groupes (copie proposée puis ménage, js/36-vie-groupe.js) ;
       // les chansons perso de l'appareil restent
       if (was === 'ok') {
-        if (st === 'no') for (const g of grpLibs()) if (!VG.lost.has(g)) vgLose(g, 'acc', VG.nm[g] || spName(g));
+        if (st === 'no')
+          for (const g of grpLibs()) if (!VG.lost.has(g)) vgLose(g, 'acc', VG.nm[g] || spName(g));
         // le catalogue quitte l'appareil ; les renvois perso vers lui deviennent des adaptations (js/38-catalogue.js)
         if (st === 'no' && typeof offPurge === 'function') offPurge();
         CL.meta.gl = [];
@@ -662,7 +663,8 @@ function clDiscover() {
           const g = CL.grps.get(d.id);
           if (g && g.st === 'in') g.data = x;
           // invitation (specs 5.0, § 7.4) : un groupe d'un autre propriétaire apparu depuis la dernière découverte
-          if (CL.meta.dsc && !old.includes(d.id) && x.owner !== me) inv.push({ g: d.id, name: String(x.name || '').slice(0, 60) });
+          if (CL.meta.dsc && !old.includes(d.id) && x.owner !== me)
+            inv.push({ g: d.id, name: String(x.name || '').slice(0, 60) });
         }
         if (inv.length && typeof inboxInvites === 'function') inboxInvites(inv); // js/35-propositions.js
         // groupes quittés, exclu, supprimés, revenus (js/36-vie-groupe.js, VG1) : seulement sur une réponse du serveur
@@ -916,7 +918,8 @@ function clQueue(lb, k, ids) {
   return CL.chain;
 }
 const clAll = () => {
-  for (const lb of LIBS) for (const k of ['s', 'l']) if (CL.ready[lb] && CL.ready[lb][k]) clQueue(lb, k, null);
+  for (const lb of LIBS)
+    for (const k of ['s', 'l']) if (CL.ready[lb] && CL.ready[lb][k]) clQueue(lb, k, null);
   return CL.chain;
 };
 /* après une modification locale : on compare tout, un peu plus tard (les saisies s'enchaînent) */
@@ -1008,6 +1011,8 @@ function clPersoOf(x) {
   if (x.spd) o.spd = x.spd;
   if (x.lgv) o.lgv = x.lgv;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
+  const pl = plSan(x.pl);
+  if (pl) o.pl = pl;
   const out = {};
   for (const key of Object.keys(o).sort()) out[key] = o[key];
   return out;
@@ -1035,6 +1040,10 @@ function clPersoApply(x, p) {
   else delete x.lgv;
   if (ann.length) x.ann = ann;
   else delete x.ann;
+  // journal de jeu : réuni avec celui de la famille quand la couche est gardée (persoTake, persoSet)
+  const pl = plSan(p.pl);
+  if (pl) x.pl = pl;
+  else delete x.pl;
 }
 /* ---------- couche perso par famille (specs 5.0, § 2.4) ----------
    S.perso : famille → { fav, shift, voice, ann, gcapo, spd, opened }. C'est la référence : chaque chanson
@@ -1060,7 +1069,7 @@ function persoPull(x) {
   x.fav = !!p.fav;
   x.shift = p.shift || 0;
   x.opened = p.opened || 0;
-  for (const f of ['voice', 'ann', 'gcapo', 'spd', 'lgv'])
+  for (const f of ['voice', 'ann', 'gcapo', 'spd', 'lgv', 'pl'])
     if (p[f] !== undefined) x[f] = clone(p[f]);
     else delete x[f];
   x.fl = autoFl({ ...x, fl: false });
@@ -1075,12 +1084,20 @@ const persoSave = () => {
 function persoTake(x) {
   if (!x || x._demo || x._vis || typeof x.id !== 'string') return;
   const fam = x.fam || famOf(x.id),
-    p = persoPick(x);
-  if (jeq(p, S.perso.get(fam) || {})) return;
+    p = persoPick(x),
+    old = S.perso.get(fam) || {};
+  // journal de jeu : celui de la chanson réuni avec celui de la famille (rien ne se perd, js/42-jeu.js)
+  const pl = plMerge(p.pl, old.pl);
+  if (pl) p.pl = pl;
+  if (jeq(p, old)) return;
   if (Object.keys(p).length) S.perso.set(fam, p);
   else S.perso.delete(fam);
   persoSave();
-  for (const y of S.songs.values()) if (y.id !== x.id && (y.fam || famOf(y.id)) === fam) persoPull(y);
+  for (const y of S.songs.values())
+    if ((y.fam || famOf(y.id)) === fam && (y.id !== x.id || !jeq(plSan(y.pl), pl))) {
+      persoPull(y);
+      IX.delete(y.id);
+    }
 }
 /* une chanson vient d'être supprimée : la couche part avec la dernière version de la famille */
 function persoDrop(id) {
@@ -1442,6 +1459,7 @@ async function clRecRef(lb, id, L, r, b) {
       tp = ref.perso || {},
       out = {};
     for (const f of PERSO_UP) out[f] = bp && !jeq(mp[f], bp[f]) ? mp[f] : tp[f];
+    out.pl = plMerge(mp.pl, tp.pl) || undefined; // journal de jeu : toujours réuni
     await persoSet(id, out);
   }
   await base();
@@ -1457,7 +1475,9 @@ async function persoSet(fam, p) {
   clPersoApply(x, p);
   const keep = persoOf(fam);
   if (keep && keep.opened) x.opened = keep.opened;
-  const np = persoPick(x);
+  const np = persoPick(x),
+    pl = plMerge(np.pl, keep && keep.pl);
+  if (pl) np.pl = pl;
   if (jeq(np, keep || {})) return;
   if (Object.keys(np).length) S.perso.set(fam, np);
   else S.perso.delete(fam);
@@ -1664,10 +1684,21 @@ function clPush(lb, k, id, L) {
         // renvoi envoyé (ou retiré) : S.refs le retient, pour les prochaines comparaisons
         if (k === 's' && (ref || data.d) && (ref || S.refs.has(refKey(lb, id)))) {
           if (data.d) S.refs.delete(refKey(lb, id));
-          else S.refs.set(refKey(lb, id), { sp: lb, fam: id, ref: L._ref, u: data.u, ...(lb === 'me' ? { f: 1 } : {}) });
+          else
+            S.refs.set(refKey(lb, id), {
+              sp: lb,
+              fam: id,
+              ref: L._ref,
+              u: data.u,
+              ...(lb === 'me' ? { f: 1 } : {})
+            });
           refsSave();
         }
-        if (ref || (L2 && L2._ref) ? !L2 || clJSON(lb, k, L2) !== data.j : (L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id])
+        if (
+          ref || (L2 && L2._ref)
+            ? !L2 || clJSON(lb, k, L2) !== data.j
+            : (L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id]
+        )
           clSoon();
       },
       e => {
@@ -1922,7 +1953,15 @@ async function pkBuild(entries) {
    force : pour les essais). L'appareil doit être à jour : écoutes prêtes, rien en cours d'envoi. */
 async function clPackCheck(lb, force) {
   const now = Date.now();
-  if (!CL.user || !CL.ready[lb] || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
+  if (
+    !CL.user ||
+    !CL.ready[lb] ||
+    !CL.ready[lb].s ||
+    !CL.ready[lb].l ||
+    CL.fly.size ||
+    CL.st === 'err' ||
+    !navigator.onLine
+  )
     return;
   if (!spCanWrite(lb)) return; // un Lecteur ne refait pas les paquets du groupe (les règles le refusent)
   const chg = (CL.meta.pkn && +CL.meta.pkn[lb]) || 0;
@@ -2054,7 +2093,10 @@ function clApplied(k, ids) {
     );
   }
   if (v === 'edit') edExtRefresh();
-  if (['search', 'lists', 'more', 'mset', 'history'].includes(v) || (v === 'adm' && typeof ADM !== 'undefined' && ADM.sec === 'cat'))
+  if (
+    ['search', 'lists', 'more', 'mset', 'history'].includes(v) ||
+    (v === 'adm' && typeof ADM !== 'undefined' && ADM.sec === 'cat')
+  )
     render();
   else if (v === 'list') {
     if (!S.curList || !S.lists.has(S.curList)) show('lists');
@@ -2123,9 +2165,10 @@ function acctClean(o) {
     if (Object.keys(pc).length) out.pc = pc;
   }
   if (Array.isArray(o.favArt)) {
-    const L = [
-      ...new Set(o.favArt.filter(x => typeof x === 'string' && /^[a-z0-9]{1,100}$/.test(x)))
-    ].slice(0, ACCT_FAV_MAX);
+    const L = [...new Set(o.favArt.filter(x => typeof x === 'string' && /^[a-z0-9]{1,100}$/.test(x)))].slice(
+      0,
+      ACCT_FAV_MAX
+    );
     if (L.length) out.favArt = L;
   }
   return out;
@@ -2294,7 +2337,11 @@ function cfBanner(s) {
 /* historique partagé d'une chanson (20 dernières versions envoyées), pour la fenêtre Versions */
 // historique du catalogue : super admin seulement (§ 10.1)
 const onlineVersionsOn = s =>
-  !!(CL.user && CL.fs && (spaceOf(s) === 'me' || (grpIn(spaceOf(s)) && (spaceOf(s) !== 'officiel' || isSuperUser()))));
+  !!(
+    CL.user &&
+    CL.fs &&
+    (spaceOf(s) === 'me' || (grpIn(spaceOf(s)) && (spaceOf(s) !== 'officiel' || isSuperUser())))
+  );
 async function onlineVersions(s) {
   if (!onlineVersionsOn(s)) return null;
   const lb = libOf(s);

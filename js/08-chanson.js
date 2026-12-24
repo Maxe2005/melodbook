@@ -231,8 +231,10 @@ function openSong(id, ctx) {
   metStop();
   if (S.vid && S.vid.sid !== id) closeVideo();
   const s = S.songs.get(id);
+  const o0 = +s.opened || 0;
   s.opened = Date.now();
   DB.put('songs', strip(clone(s))).catch(() => {});
+  plStart(id, o0); // journal de jeu : jouée après une minute à l'écran (js/42-jeu.js)
   // une entrée par famille : la dernière version ouverte (elle départage les groupes, § 5.2)
   S.hist = [{ id, at: Date.now() }, ...S.hist.filter(h => h.id !== id && famOf(h.id) !== famOf(id))].slice(0, 100);
   saveMeta('history', S.hist);
