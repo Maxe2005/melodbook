@@ -973,9 +973,10 @@ function startNote(s, pi) {
   } else if (p.n0) m = p.n0;
   return m == null ? null : clamp(m + (s.shift || 0), 21, 108);
 }
-function n0Btn(s, pi) {
+function n0Btn(s, pi, pill) {
   const m = startNote(s, pi);
   if (m == null) return '';
+  if (pill) return `<button class="tcb n0b n0pill" data-a="n0play" data-pi="${pi}" aria-label="Jouer la note de départ : ${esc(frNote(m, !!s.fl))}" title="Note de départ"><b>${esc(frNote(m, !!s.fl))}</b></button>`;
   return `<button class="tcb n0b" data-a="n0play" data-pi="${pi}" aria-label="Jouer la note de départ : ${esc(frNote(m, !!s.fl))}">${ic('music')}Note de départ <b>${esc(frNote(m, !!s.fl))}</b></button>`;
 }
 /* « Mi3 », « Fa♯2 », « Si♭3 » (Do3 = do central) ⇄ MIDI */

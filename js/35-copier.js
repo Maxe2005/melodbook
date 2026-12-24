@@ -240,6 +240,8 @@ function cpOpen(o) {
     q: ''
   };
   if (CP.mode === 'move' && CP.dest === 'me') CP.mode = 'copy';
+  // depuis une liste : ses chansons sont présélectionnées (cpChrome retire celles qu'on ne peut pas cocher)
+  if (CP.list) for (const id of CP.list.songIds) { const v = listSong(CP.list, id); if (v) CP.sel.add(v.id); }
   closeModal();
   cpRender();
 }
@@ -253,7 +255,7 @@ function cpRender() {
         ? `<div class="segm cpm" role="group" aria-label="Copier ou déplacer"><button data-a="cpmode" data-m="copy" class="${CP.mode === 'copy' ? 'on' : ''}" aria-pressed="${CP.mode === 'copy'}">Copier</button><button data-a="cpmode" data-m="move" class="${CP.mode === 'move' ? 'on' : ''}" aria-pressed="${CP.mode === 'move'}">Déplacer depuis Perso</button></div>`
         : '';
   modal(
-    `${mhead((CP.mode === 'move' ? 'Déplacer vers ' : 'Copier vers ') + esc(dn), CP.list ? 'Chansons de « ' + esc(CP.list.name) + ' »' : '')}<p class="msec" style="margin-top:0">Destination</p>${chips}${seg}<div id="cpk" class="gsres gspk"></div><button class="big w acc" style="margin-top:12px" id="cpnext" data-a="cpgo" disabled></button>`
+    `${mhead((CP.mode === 'move' ? 'Déplacer vers ' : 'Copier vers ') + esc(dn), CP.list ? 'Chansons de « ' + esc(CP.list.name) + ' »' : '')}<p class="msec" style="margin-top:0">Destination</p>${chips}${seg}<details class="cpsel" id="cpsel"><summary id="cpselsum"></summary><ul id="cpsellist"></ul></details><div id="cpk" class="gsres gspk"></div><button class="big w acc" style="margin-top:12px" id="cpnext" data-a="cpgo" disabled></button>`
   );
   $('#modal .card').classList.add('gscard', 'colcard');
   const mv = CP.mode === 'move';
@@ -292,6 +294,16 @@ function cpChrome() {
   const n = CP.sel.size,
     c = $('#cpcnt');
   if (c) c.textContent = n ? plural(n, 'chanson') + ' cochée' + (n > 1 ? 's' : '') : '';
+  const sd = $('#cpsel');
+  if (sd) {
+    sd.hidden = !n;
+    $('#cpselsum').textContent = n ? plural(n, 'chanson') + ' sélectionnée' + (n > 1 ? 's' : '') : '';
+    $('#cpsellist').innerHTML = [...CP.sel]
+      .map(id => S.songs.get(id))
+      .filter(Boolean)
+      .map(x => `<li><b>${esc(lgTitle(x) || 'Sans titre')}</b> <span class="sm">${esc(lgArtist(x) || '')}</span></li>`)
+      .join('');
+  }
   const b = $('#cpnext');
   b.disabled = !n;
   b.textContent = n
