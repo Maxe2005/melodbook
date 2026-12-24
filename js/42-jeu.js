@@ -80,6 +80,18 @@ function plMerge(a, b) {
   }
   return plSan(out);
 }
+/* le journal de la chanson x a-t-il des parties absentes du document en ligne j (texte JSON) ? */
+function plAhead(x, j) {
+  const mine = plSan(x && x.pl);
+  if (!mine) return false;
+  let tp = null;
+  try {
+    tp = plSan((JSON.parse(j).perso || {}).pl);
+  } catch (e) {
+    return false;
+  }
+  return !jeq(plMerge(mine, tp), tp);
+}
 /* chiffres d'une chanson : n fois jouée, last dernière fois (0 si jamais), days jours de jeu récents */
 function plStats(s) {
   const pl = s && s.pl;
@@ -170,9 +182,21 @@ function plPlayed(id) {
     e = pl[PL_DEV] || (old ? { n: 1, t: old, d: [plDay(old)] } : { n: 0, t: 0, d: [] });
   pl[PL_DEV] = { n: e.n + 1, t: now, d: [plDay(now), ...e.d] };
   s.pl = plSan(pl);
-  // comme la date d'ouverture : sans changer la date de modification de la chanson ; la couche perso de la famille
-  // suit et part en ligne (DB.put, js/22-synchro.js)
-  DB.put('songs', strip(clone(s))).catch(() => {});
+  // La couche perso de la famille suit (DB.put → persoTake, js/22-synchro.js). Elle part en ligne :
+  //   - avec le renvoi perso de la famille (chanson d'un groupe ou de l'officiel), qui compare la couche ;
+  //   - avec la version perso elle-même (création, adaptation) : la synchro perso compare la date de modification,
+  //     qui avance donc comme pour un favori (sans entrée dans l'historique : le contenu ne change pas). De l'autre
+  //     côté, les deux journaux sont réunis (persoTake, clApplyMerge).
+  const fam = s.fam || famOf(s.id),
+    mine = [...S.songs.values()].filter(
+      y => (y.fam || famOf(y.id)) === fam && spaceOf(y) === 'me' && !y._ref && !y._demo
+    );
+  if (!mine.includes(s)) DB.put('songs', strip(clone(s))).catch(() => {});
+  for (const y of mine) {
+    y.pl = clone(s.pl);
+    y.updated = now;
+    DB.put('songs', strip(clone(y))).catch(() => {});
+  }
   if (S.view === 'search') rSearch();
 }
 

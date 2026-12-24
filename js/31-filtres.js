@@ -88,7 +88,7 @@ function rankFields(q, T, A, L) {
 function searchRank(q, s, inF = SR_ALL, M) {
   const x = srIx(s, M);
   return rankFields(q, inF.t ? x.wt : '', inF.a ? x.wa : '', inF.l ? x.wl : '');
-} /* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
+}/* texte normalisé (mots séparés par une espace) et position de chaque caractère dans le texte d'origine */
 function srMap(text) {
   let s = '',
     sp = true;
@@ -164,9 +164,7 @@ function srExcerpt(q, s) {
   const texts = [];
   // chanson en deux langues : la langue affichée d'abord, puis l'autre (js/39-langues.js)
   for (const p of lgView(s).parts || []) for (const l of p.lines || []) texts.push(l.text || '');
-  if (s.lg)
-    for (const p of lgView(s, lgSide(s) === 'b' ? 'a' : 'b').parts || [])
-      for (const l of p.lines || []) texts.push(l.text || '');
+  if (s.lg) for (const p of lgView(s, lgSide(s) === 'b' ? 'a' : 'b').parts || []) for (const l of p.lines || []) texts.push(l.text || '');
   return srExcerptLines(q, texts);
 }
 
@@ -265,7 +263,7 @@ const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
      bibliothèque (ni favori, ni verrou, ni « deux versions à départager ») ;
    - sort() : ordre sans recherche, 'title' (par défaut), 'artist', 'recent' (modifiées récemment), 'none'
      (celui de src), ou un tri du journal de jeu : 'pref', 'forgot', 'never', 'rand' (js/42-jeu.js) ;
-   - sortBtn : bouton Trier à côté de Filtres (js/42-jeu.js) ; actions(P) : HTML à droite du nombre de résultats ;
+   - sortBtn : bouton Trier à côté de Filtres (js/42-jeu.js) ; actions(P) : HTML à droite du nombre de résultats
      (une note du journal de jeu passe par tags(s)) ;
    - sub(s) : HTML de la ligne sous le titre (artiste par défaut) ; tags(s) : HTML d'une ligne de pastilles en plus ;
    - state : {sf, open} où retenir les filtres et l'ouverture du panneau ; save() : après un changement ;
@@ -361,7 +359,8 @@ function spCompute(P) {
       if ((!nb || (nb === 1 && bad === i)) && ok(x.f, i, sfNext(st[i]))) cnt[chips[i]]++;
   }
   // titre et artiste dans la langue affichée (chansons en deux langues, js/39-langues.js)
-  const cmp = (a, b) => SR_COLL(lgTitle(a.s), lgTitle(b.s)) || SR_COLL(lgArtist(a.s), lgArtist(b.s)),
+  const cmp = (a, b) =>
+      SR_COLL(lgTitle(a.s), lgTitle(b.s)) || SR_COLL(lgArtist(a.s), lgArtist(b.s)),
     so = (o.sort && o.sort()) || 'title',
     by =
       so === 'artist'
@@ -438,16 +437,15 @@ function spUpdate(P) {
     pn.innerHTML = open
       ? `${grp
           .map(
-            G =>
-              `<p class="spl">${esc(G.g)}</p><div class="tris">${G.c
-                .map(([x, l, w, wo]) => {
-                  const v = sf[x],
-                    nx = sfNext(v),
-                    now = v > 0 ? 'avec' : v < 0 ? 'sans' : 'indifférent',
-                    then = nx > 0 ? w : nx < 0 ? wo : 'indifférent';
-                  return `<button class="tri${v > 0 ? ' on' : v < 0 ? ' no' : ''}" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)} : ${now}. Toucher pour ${esc(then.toLowerCase())}, ${plural(cnt[x], 'chanson')}" title="Toucher : ${esc(then)} (${plural(cnt[x], 'chanson')})"><span>${esc(l)}</span><small>${cnt[x]}</small></button>`;
-                })
-                .join('')}</div>`
+            G => `<p class="spl">${esc(G.g)}</p><div class="tris">${G.c
+          .map(([x, l, w, wo]) => {
+            const v = sf[x],
+              nx = sfNext(v),
+              now = v > 0 ? 'avec' : v < 0 ? 'sans' : 'indifférent',
+              then = nx > 0 ? w : nx < 0 ? wo : 'indifférent';
+            return `<button class="tri${v > 0 ? ' on' : v < 0 ? ' no' : ''}" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)} : ${now}. Toucher pour ${esc(then.toLowerCase())}, ${plural(cnt[x], 'chanson')}" title="Toucher : ${esc(then)} (${plural(cnt[x], 'chanson')})"><span>${esc(l)}</span><small>${cnt[x]}</small></button>`;
+          })
+          .join('')}</div>`
           )
           .join('')}<p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
           const on = !!sf.in[x],
@@ -461,10 +459,8 @@ function spUpdate(P) {
   // liste
   $('.spcount', r).textContent =
     plural(rows.length, 'chanson') + (q ? (rows.length > 1 ? ' trouvées' : ' trouvée') : '');
-  {
-    const ac = $('.spact', r);
-    if (ac) ac.innerHTML = (o.actions && o.actions(P)) || '';
-  }
+  const spa = $('.spact', r);
+  if (spa) spa.innerHTML = (o.actions && o.actions(P)) || '';
   const check = o.mode === 'check',
     row = x => {
       const s = x.s,
@@ -654,37 +650,13 @@ Object.assign(A, {
   shmenu: () => {
     const q = S.q.trim(),
       t = [];
-<<<<<<< HEAD
-    if (S.songs.size && cpDests().length > 1)
-      t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
-=======
     // Règle : les 4 liens de recherche externe restent groupés sur la première ligne (grille de 4 colonnes).
     // Tout nouveau bouton de ce menu s'ajoute À LA FIN, après « Copier ou déplacer ».
->>>>>>> origin/main
     const site = n => `Chercher sur <mark class="hsite">${n}</mark>`;
     if (isAndroid) {
-      t.push(
-        tile(
-          'shug',
-          'ext',
-          `Chercher sur <mark class="happ">l’app</mark> <mark class="hsite">Ultimate Guitar</mark>`
-        )
-      );
-      t.push(
-        tile(
-          'shugweb',
-          'search',
-          `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`
-        )
-      );
-    } else
-      t.push(
-        tile(
-          'shugweb',
-          'search',
-          `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`
-        )
-      );
+      t.push(tile('shug', 'ext', `Chercher sur <mark class="happ">l’app</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+      t.push(tile('shugweb', 'search', `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`));
+    } else t.push(tile('shugweb', 'search', `Chercher sur <mark class="hweb">le site</mark> <mark class="hsite">Ultimate Guitar</mark>`));
     t.push(tile('shchordie', 'search', site('Chordie')));
     t.push(tile('shbac', 'ext', site('La boîte à chanson')));
     t.push(tile('pastopen', 'eye', 'Pastilles de la recherche'));
@@ -769,10 +741,7 @@ function sbMeasure() {
   sbDock();
   if (!sbOn()) return;
   const b = document.querySelector('.view:not([hidden]) > .sbq, .view:not([hidden]) .spbar');
-  document.documentElement.style.setProperty(
-    '--sbh',
-    (b ? Math.ceil(b.getBoundingClientRect().height) : 0) + 'px'
-  );
+  document.documentElement.style.setProperty('--sbh', (b ? Math.ceil(b.getBoundingClientRect().height) : 0) + 'px');
 }
 /* le clavier virtuel réduit visualViewport : le bloc ancré (et les fenêtres) montent avec lui, l'onglet du bas se cache.
    --kb sert aussi aux fenêtres quand la barre est en haut (téléphone). */
@@ -798,16 +767,11 @@ function sbKeyboard() {
 /* un champ de saisie d'une fenêtre reste visible quand le clavier s'ouvre (5.60) */
 function modalFieldIntoView() {
   const a = document.activeElement;
-  if (!a || !a.closest || !a.matches('input,textarea,select') || !a.closest('#modal:not([hidden]) .card'))
-    return;
+  if (!a || !a.closest || !a.matches('input,textarea,select') || !a.closest('#modal:not([hidden]) .card')) return;
   clearTimeout(modalFieldIntoView.t);
   modalFieldIntoView.t = setTimeout(() => a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120);
 }
-document.addEventListener(
-  'focusin',
-  e =>
-    e.target && e.target.matches && e.target.matches('input,textarea') && setTimeout(modalFieldIntoView, 350)
-);
+document.addEventListener('focusin', e => e.target && e.target.matches && e.target.matches('input,textarea') && setTimeout(modalFieldIntoView, 350));
 if (window.visualViewport) {
   visualViewport.addEventListener('resize', sbKeyboard);
   visualViewport.addEventListener('scroll', sbKeyboard);

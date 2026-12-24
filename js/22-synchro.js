@@ -524,8 +524,7 @@ function clAccSet(st) {
       // accès retiré : comme une exclusion de tous les groupes (copie proposée puis ménage, js/36-vie-groupe.js) ;
       // les chansons perso de l'appareil restent
       if (was === 'ok') {
-        if (st === 'no')
-          for (const g of grpLibs()) if (!VG.lost.has(g)) vgLose(g, 'acc', VG.nm[g] || spName(g));
+        if (st === 'no') for (const g of grpLibs()) if (!VG.lost.has(g)) vgLose(g, 'acc', VG.nm[g] || spName(g));
         // le catalogue quitte l'appareil ; les renvois perso vers lui deviennent des adaptations (js/38-catalogue.js)
         if (st === 'no' && typeof offPurge === 'function') offPurge();
         CL.meta.gl = [];
@@ -664,8 +663,7 @@ function clDiscover() {
           const g = CL.grps.get(d.id);
           if (g && g.st === 'in') g.data = x;
           // invitation (specs 5.0, § 7.4) : un groupe d'un autre propriétaire apparu depuis la dernière découverte
-          if (CL.meta.dsc && !old.includes(d.id) && x.owner !== me)
-            inv.push({ g: d.id, name: String(x.name || '').slice(0, 60) });
+          if (CL.meta.dsc && !old.includes(d.id) && x.owner !== me) inv.push({ g: d.id, name: String(x.name || '').slice(0, 60) });
         }
         if (inv.length && typeof inboxInvites === 'function') inboxInvites(inv); // js/35-propositions.js
         // groupes quittés, exclu, supprimés, revenus (js/36-vie-groupe.js, VG1) : seulement sur une réponse du serveur
@@ -919,8 +917,7 @@ function clQueue(lb, k, ids) {
   return CL.chain;
 }
 const clAll = () => {
-  for (const lb of LIBS)
-    for (const k of ['s', 'l']) if (CL.ready[lb] && CL.ready[lb][k]) clQueue(lb, k, null);
+  for (const lb of LIBS) for (const k of ['s', 'l']) if (CL.ready[lb] && CL.ready[lb][k]) clQueue(lb, k, null);
   return CL.chain;
 };
 /* après une modification locale : on compare tout, un peu plus tard (les saisies s'enchaînent) */
@@ -1342,6 +1339,13 @@ async function clRec(lb, k, ids) {
     }
     const ls = L ? +L.updated || 1 : 0,
       rs = r.d ? 0 : r.u;
+    if (ls === rs && k === 's' && lb === 'me' && L && !r.d && plAhead(L, r.j)) {
+      // même version, mais des parties jouées ici manquent en ligne (journal de jeu, js/42-jeu.js) : on renvoie
+      L.updated = Math.max(Date.now(), rs + 1);
+      await DB.put('songs', strip(clone(L)));
+      clPush(lb, k, id, L);
+      continue;
+    }
     if (ls === rs) {
       B[id] = ls;
       clBaseSet(lb, k, id, r.d ? null : r.j);
@@ -1538,6 +1542,15 @@ async function clApplyMerge(lb, id, r, L, song) {
   const s = normalizeSong({ ...song, id, sp: L.sp });
   if (!s) return;
   clPersoApply(s, clPersoOf(L));
+  // journal de jeu : les parties des deux côtés (js/42-jeu.js)
+  if (lb === 'me') {
+    let tp = null;
+    try {
+      tp = (JSON.parse(r.j).perso || {}).pl;
+    } catch (e) {}
+    const pl = plMerge(s.pl, tp);
+    if (pl) s.pl = pl;
+  }
   if (lb !== 'me') clLockSet(s, r);
   await addVersion(L);
   CL.meta.b[lb].s[id] = r.u;
@@ -1685,21 +1698,10 @@ function clPush(lb, k, id, L) {
         // renvoi envoyé (ou retiré) : S.refs le retient, pour les prochaines comparaisons
         if (k === 's' && (ref || data.d) && (ref || S.refs.has(refKey(lb, id)))) {
           if (data.d) S.refs.delete(refKey(lb, id));
-          else
-            S.refs.set(refKey(lb, id), {
-              sp: lb,
-              fam: id,
-              ref: L._ref,
-              u: data.u,
-              ...(lb === 'me' ? { f: 1 } : {})
-            });
+          else S.refs.set(refKey(lb, id), { sp: lb, fam: id, ref: L._ref, u: data.u, ...(lb === 'me' ? { f: 1 } : {}) });
           refsSave();
         }
-        if (
-          ref || (L2 && L2._ref)
-            ? !L2 || clJSON(lb, k, L2) !== data.j
-            : (L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id]
-        )
+        if (ref || (L2 && L2._ref) ? !L2 || clJSON(lb, k, L2) !== data.j : (L2 ? +L2.updated : 0) !== CL.meta.b[lb][k][id])
           clSoon();
       },
       e => {
@@ -1954,15 +1956,7 @@ async function pkBuild(entries) {
    force : pour les essais). L'appareil doit être à jour : écoutes prêtes, rien en cours d'envoi. */
 async function clPackCheck(lb, force) {
   const now = Date.now();
-  if (
-    !CL.user ||
-    !CL.ready[lb] ||
-    !CL.ready[lb].s ||
-    !CL.ready[lb].l ||
-    CL.fly.size ||
-    CL.st === 'err' ||
-    !navigator.onLine
-  )
+  if (!CL.user || !CL.ready[lb] || !CL.ready[lb].s || !CL.ready[lb].l || CL.fly.size || CL.st === 'err' || !navigator.onLine)
     return;
   if (!spCanWrite(lb)) return; // un Lecteur ne refait pas les paquets du groupe (les règles le refusent)
   const chg = (CL.meta.pkn && +CL.meta.pkn[lb]) || 0;
@@ -2094,10 +2088,7 @@ function clApplied(k, ids) {
     );
   }
   if (v === 'edit') edExtRefresh();
-  if (
-    ['search', 'lists', 'more', 'mset', 'history'].includes(v) ||
-    (v === 'adm' && typeof ADM !== 'undefined' && ADM.sec === 'cat')
-  )
+  if (['search', 'lists', 'more', 'mset', 'history'].includes(v) || (v === 'adm' && typeof ADM !== 'undefined' && ADM.sec === 'cat'))
     render();
   else if (v === 'list') {
     if (!S.curList || !S.lists.has(S.curList)) show('lists');
@@ -2166,10 +2157,9 @@ function acctClean(o) {
     if (Object.keys(pc).length) out.pc = pc;
   }
   if (Array.isArray(o.favArt)) {
-    const L = [...new Set(o.favArt.filter(x => typeof x === 'string' && /^[a-z0-9]{1,100}$/.test(x)))].slice(
-      0,
-      ACCT_FAV_MAX
-    );
+    const L = [
+      ...new Set(o.favArt.filter(x => typeof x === 'string' && /^[a-z0-9]{1,100}$/.test(x)))
+    ].slice(0, ACCT_FAV_MAX);
     if (L.length) out.favArt = L;
   }
   return out;
@@ -2338,11 +2328,7 @@ function cfBanner(s) {
 /* historique partagé d'une chanson (20 dernières versions envoyées), pour la fenêtre Versions */
 // historique du catalogue : super admin seulement (§ 10.1)
 const onlineVersionsOn = s =>
-  !!(
-    CL.user &&
-    CL.fs &&
-    (spaceOf(s) === 'me' || (grpIn(spaceOf(s)) && (spaceOf(s) !== 'officiel' || isSuperUser())))
-  );
+  !!(CL.user && CL.fs && (spaceOf(s) === 'me' || (grpIn(spaceOf(s)) && (spaceOf(s) !== 'officiel' || isSuperUser()))));
 async function onlineVersions(s) {
   if (!onlineVersionsOn(s)) return null;
   const lb = libOf(s);
