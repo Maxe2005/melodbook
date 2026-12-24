@@ -457,7 +457,7 @@ Les autres réglages (thème, affichage, taille du texte…) restent propres à 
 ## Plusieurs appareils
 Connecte-toi avec le même compte : chaque modification part en ligne et arrive sur tes autres appareils. Tes chansons restent aussi sur chaque appareil et l’app marche toujours sans réseau : hors ligne, tes modifications partent au retour du réseau.
 
-Sur un nouvel appareil, ta bibliothèque arrive d’un bloc : l’app lit des paquets qui regroupent tes chansons, puis seulement ce qui a changé depuis. Ils sont refaits tout seuls par un appareil connecté : une fois par jour, dès que plus de 50 chansons ont changé, et juste après une copie ou un déplacement de plusieurs chansons.
+Sur un nouvel appareil, ta bibliothèque arrive d’un bloc : l’app lit des paquets qui regroupent tes chansons, puis seulement ce qui a changé depuis. Ils sont refaits tout seuls par un appareil connecté : une fois par jour, dès que plus de 50 chansons ont changé, et juste après une copie de plusieurs chansons.
 
 ## Chanson modifiée à deux endroits
 Si une chanson a changé ici et ailleurs, l’app fusionne les deux comme git, ligne par ligne. Si les mêmes lignes ont changé des deux côtés, la chanson est marquée « deux versions à départager » : ouvre-la et choisis pour chaque passage (voir [Dépannage](#aide/depannage)).
@@ -556,10 +556,13 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 - **Lecteur** dans le groupe : tes changements vont dans Perso, et l’éditeur te le dit.
 - **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
 
-## Copier, suivre, déplacer
-- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une version modifiée à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Deux versions identiques dans deux espaces n’apportent rien : copiée depuis Perso, ta version perso suit la copie (comme avec Déplacer) ; copiée vers Perso, la chanson y est suivie, et gardée si elle disparaît de son espace. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
+## Copier, suivre
+- **Copier vers…** (menu ⋯ de la chanson, ou **Copier plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une version modifiée à toi dans cet espace, avec sa provenance. Deux versions identiques dans deux espaces n’apportent rien :
+  - copiée **depuis Perso**, ta version perso est retirée (elle reste dans l’historique) et suit la copie : listes, favoris et annotations restent. Tu peux en copier des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement ;
+  - copiée **depuis un groupe ou l’officiel** vers un autre groupe, l’original reste en place ;
+  - copiée **vers Perso**, la chanson y est suivie, sans copie, et gardée si elle disparaît de son espace.
+  Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
 - **Suivre une chanson** : mets-la en favori, transpose-la ou annote-la. Elle reste liée à sa version (d’un groupe ou officielle), sans copie : elle avance toute seule, apparaît dans Perso et l’étiquette dit « Perso · liée à Officiel ». Pour la modifier, enregistre : ta version naît à ce moment-là. Un groupe, lui, ne suit pas de chanson : une chanson officielle mise dans une de ses listes avance déjà avec le catalogue.
-- **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson liée. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
 - **Revenir à la version de Chorale** (étiquette de version) : ta version modifiée est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ta version modifiée est différente.
 - **Provenance** (étiquette de version, ou Infos de la chanson) : source directe et version de départ, dernière copie, contributeurs et source de la grille (Ultimate Guitar, autre site, note), avec **Ouvrir** pour chaque source accessible.
 
