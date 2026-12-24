@@ -215,9 +215,7 @@ const clickOk = async page => {
   await P.evaluate(lid => cpOpen({ list: S.lists.get(lid), dest: 'officiel', mode: 'move' }), lid);
   await P.waitForTimeout(400);
   ok(/Déplacer vers Officiel/.test(await P.textContent('#modal')), 'fenêtre « Déplacer vers Officiel » ouverte depuis la liste');
-  await P.click('#modal [data-a=cpall]');
-  await P.waitForTimeout(200);
-  ok(/Déplacer 2 chansons vers Officiel/.test(await P.textContent('#cpnext')), 'les deux chansons de la liste cochées');
+  ok(/Déplacer 2 chansons vers Officiel/.test(await P.textContent('#cpnext')), 'les deux chansons de la liste présélectionnées (5.71)');
   await shot(P, 'ordinateur-deplacer-vers-officiel.png');
   await P.click('#cpnext');
   await P.waitForTimeout(300);
