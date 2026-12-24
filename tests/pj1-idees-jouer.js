@@ -1,7 +1,7 @@
 /* PJ1 (5.75) : journal de jeu et idées de chansons à jouer. Servir le dépôt sur 8765 puis `node tests/pj1-idees-jouer.js`.
    Journal (plSan, plMerge sans perte entre appareils, couche perso de la famille, normalizeSong, envoi en ligne),
    partie comptée après une minute ou au défilement (une fois par ouverture), tris Préférées / Oubliées / Jamais
-   jouées / Aléatoire (stable, Remélanger, jouées cette semaine en fin), pastilles « Ce que je joue », Une au hasard.
+   jouées / Aléatoire (stable, Remélanger, jouées cette semaine en fin), pastilles « Ce que je joue », pas de bouton « Une au hasard » (retiré en 5.78).
    Trois tailles, captures dans CAP (/tmp/pj1). */
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -131,11 +131,9 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
       await page.locator('#spk .sppanel .spl', { hasText: 'Ce que je joue' }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: CAP + '/telephone-filtres.png' });
     }
-    // une au hasard : parmi les résultats
-    await page.click('#spk [data-a="plrand"]');
+    ok(!(await page.locator('#spk [data-a="plrand"]').count()), `${nom} : pas de bouton « Une au hasard »`);
+    await page.evaluate(() => openSong(byT('La Javanaise').id));
     await page.waitForTimeout(200);
-    const cur = await page.evaluate(() => S.view + ':' + S.songs.get(S.cur).title);
-    ok(/^song:(Bruxelles|Emmenez-moi|La Javanaise)$/.test(cur), `${nom} : Une au hasard ouvre ${cur}`);
     // partie comptée : défilement (une seule fois), puis une minute
     const c = await page.evaluate(() => {
       const id = S.cur,

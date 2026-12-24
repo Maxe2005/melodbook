@@ -12,7 +12,7 @@
    (sans rien écrire) ; à sa première vraie partie, cette fois-là entre dans le journal.
 
    Recherche : tri (A→Z, Artiste, Préférées, Oubliées, Jamais jouées, Aléatoire) et pastilles Préférées,
-   Oubliées, Jamais jouées (js/31-filtres.js), bouton « Une au hasard ». */
+   Oubliées, Jamais jouées (js/31-filtres.js). Le bouton « Une au hasard » (5.75) est retiré en 5.78. */
 ICONS.dice =
   'M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8.5 8.5v.01M15.5 8.5v.01M12 12v.01M8.5 15.5v.01M15.5 15.5v.01';
 ICONS.sort = 'M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5';
@@ -252,7 +252,7 @@ function plNote(s) {
   if (!n) return 'Jamais jouée';
   return `Jouée ${n} fois, ${plAgo(last)}`;
 }
-/* bouton Trier et ligne d'actions sous le champ (Remélanger, Une au hasard) */
+/* bouton Trier et ligne d'actions sous le champ (tri en cours, Remélanger) */
 function plSortBtn(k) {
   const so = plSortOf(),
     l = PL_SORTS.find(x => x[0] === so)[1];
@@ -262,7 +262,7 @@ function plActions(P) {
   if (P.rows.length < 2) return '';
   const so = plSortOf(),
     q = P.q.trim();
-  return `${so !== 'title' && !q ? `<span class="sm plso">${esc(PL_SORTS.find(x => x[0] === so)[1])}</span>` : ''}${so === 'rand' && !q ? `<button class="lnk" data-a="plshuf">${ic('refresh')}Remélanger</button>` : ''}<button class="lnk" data-a="plrand">${ic('dice')}Une au hasard</button>`;
+  return `${so !== 'title' && !q ? `<span class="sm plso">${esc(PL_SORTS.find(x => x[0] === so)[1])}</span>` : ''}${so === 'rand' && !q ? `<button class="lnk" data-a="plshuf">${ic('refresh')}Remélanger</button>` : ''}`;
 }
 
 Object.assign(A, {
@@ -294,14 +294,5 @@ Object.assign(A, {
     if (SP) SP.limit = SP.o.limit || 200;
     rSearch();
     window.scrollTo(0, 0);
-  },
-  /* ouvre une chanson tirée au sort parmi les résultats affichés (pas une jouée cette semaine, s'il en reste) */
-  plrand: () => {
-    const rows = (SP && SP.rows) || [];
-    if (!rows.length) return;
-    const wk = Date.now() - 7 * DAY_MS,
-      fresh = rows.filter(x => plStats(x.s).last <= wk && x.s.id !== S.cur),
-      pool = fresh.length ? fresh : rows;
-    openSong(pool[Math.floor(Math.random() * pool.length)].s.id);
   }
 });

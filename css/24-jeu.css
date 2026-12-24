@@ -1,5 +1,5 @@
 /* journal de jeu et idées de chansons à jouer (js/42-jeu.js) */
-/* nombre de résultats, puis le tri en cours, Remélanger et Une au hasard sur la même ligne */
+/* nombre de résultats, puis le tri en cours, et Remélanger sur la même ligne */
 .spcl {
   display: flex;
   flex-wrap: wrap;
