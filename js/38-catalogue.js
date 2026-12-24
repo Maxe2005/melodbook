@@ -219,6 +219,28 @@ async function catFollowDo(o, off) {
   if (S.cur === off.id && S.view === 'song') openSong(off.id);
   else render();
 }
+/* publiée au catalogue par le super admin depuis ma bibliothèque (notification k: 'cat', 5.73) : ma version perso, si
+   elle est identique à l'officielle, la suit (dupFollow, js/35-copier.js) ; officielle pas encore sur l'appareil :
+   suivi en attente (CAT.fol, upd 0 : seulement si le contenu est identique). txt : le texte de la notification. */
+async function catPubTake(x, txt) {
+  const fam = typeof x.fam === 'string' ? x.fam : '',
+    oid = typeof x.id === 'string' ? x.id : '',
+    a = fam && S.songs.get(fam + '__me'),
+    base = txt.replace(/\s*Ta version n’est pas modifiée\.\s*$/, ''),
+    keep = base + ' Ta version n’est pas modifiée.';
+  if (x.g !== 'officiel' || !a || !oid) return keep;
+  const off = S.songs.get(oid);
+  if (!off) {
+    await catFolLoad();
+    CAT.fol[fam] = { id: oid, o: a.id, upd: 0 };
+    catFolSave();
+    return base + ' Si ta version perso est identique, elle suivra la version officielle dès son arrivée sur cet appareil.';
+  }
+  const t = await dupFollow(a);
+  if (!t) return keep;
+  dupShow(t);
+  return base + ' T' + dupTxt(t).slice(1) + '.';
+}
 /* suivis en attente : l'officielle est-elle arrivée ? (à chaque clRefresh) */
 async function catFolCheck() {
   await catFolLoad();
@@ -234,7 +256,7 @@ async function catFolCheck() {
     if (!off || spaceOf(off) !== 'officiel') continue;
     delete CAT.fol[fam];
     ch = true;
-    if (+o.updated === +f.upd || propSame(o, off)) await catFollowDo(o, off);
+    if ((f.upd && +o.updated === +f.upd) || propSame(o, off)) await catFollowDo(o, off);
   }
   if (ch) catFolSave();
 }

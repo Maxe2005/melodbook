@@ -1713,7 +1713,7 @@ async function admPub(id) {
       la: 'Catalogue',
       lb: au.n,
       ok: 'Publier ces choix',
-      intro: `« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de la version de ${au.n}. Sa version n’est pas modifiée.`,
+      intro: `« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de la version de ${au.n}. ${L.k === 'u' ? 'Si sa version perso devient identique à l’officielle, elle la suivra ; sinon elle n’est pas modifiée.' : 'Sa version n’est pas modifiée.'}`,
       done: song => admPubMerge(off.id, song, L, x, fam, au)
     });
   }
@@ -1726,7 +1726,7 @@ async function admPub(id) {
   } catch (e) {}
   const cree = !(Array.isArray(x.s.ctb) && x.s.ctb.some(y => y.k === 'cree' && y.n !== au.n));
   ask(
-    `Publier « ${t} » au catalogue ? Elle y entre telle quelle, avec ${au.n} comme ${cree ? 'créateur' : 'contributeur'}. Sa version n’est pas modifiée${au.uid ? ` ; ${au.n} est prévenu` : ''}.`,
+    `Publier « ${t} » au catalogue ? Elle y entre telle quelle, avec ${au.n} comme ${cree ? 'créateur' : 'contributeur'}. ${L.k === 'u' ? 'Sa version perso suivra ensuite l’officielle, sans doublon' : 'Sa version n’est pas modifiée'}${au.uid ? ` ; ${au.n} est prévenu` : ''}.`,
     'Publier',
     () => admPubNew(L, x, fam, au),
     false
@@ -1763,8 +1763,8 @@ async function admPubDone(L, n, au, whole) {
   const t = n.title || 'Sans titre',
     from = L.k === 'u' ? 'ta bibliothèque' : L.k === 'me' ? 'ta version perso' : 'le groupe ' + L.title,
     txt = whole
-      ? `« ${t} » a été publiée au catalogue officiel depuis ${from}, avec toi comme contributeur. Ta version n’est pas modifiée.`
-      : `Des passages de « ${t} » (${from}) ont été repris dans le catalogue officiel, avec toi comme contributeur. Ta version n’est pas modifiée.`;
+      ? `« ${t} » a été publiée au catalogue officiel depuis ${from}, avec toi comme contributeur.`
+      : `Des passages de « ${t} » (${from}) ont été repris dans le catalogue officiel, avec toi comme contributeur.`; // la suite : catPubTake, chez l'auteur
   let sent = false;
   if (au.uid && au.uid !== (CL.user && CL.user.uid)) {
     const d = { k: 'cat', g: 'officiel', fam: n.fam, id: n.id, by: gpMe(), txt: txt.slice(0, 2000), u: Date.now() },
@@ -1795,6 +1795,20 @@ async function admPubDone(L, n, au, whole) {
     rSong();
     rTools();
   } else rAdmin();
+  if (L.own) await admPubOwnAfter(L, n);
+}
+/* publiée depuis ma propre version : pas deux versions identiques (5.73). Ma version perso identique suit l'officielle ;
+   une version de groupe identique ne peut rien suivre (5.24) : on propose de la retirer (catReplAsk). */
+async function admPubOwnAfter(L, n) {
+  const s = S.songs.get(L.own);
+  if (!s || (s.fam || famOf(s.id)) !== n.fam) return;
+  if (spaceOf(s) === 'me') {
+    const t = await dupFollow(s);
+    if (!t) return;
+    toast(`« ${n.title || 'Sans titre'} » publiée dans l’officiel · ${dupTxt(t)}`);
+    return dupShow(t);
+  }
+  if (propSame(s, n) && clIsAdmin(spaceOf(s))) catReplAsk(spaceOf(s), n.fam);
 }
 
 /* ---------- Publier dans l'officiel, depuis ma propre version (super admin) ----------
@@ -1809,7 +1823,7 @@ function admPubOwn() {
     me = CL.user,
     au = { uid: me.uid, email: String(me.email || '').toLowerCase(), n: myName() || String(me.email || 'moi').split('@')[0] },
     fam = String(s.fam || famOf(s.id)),
-    L = { k: sp === 'me' ? 'me' : 'g', title: spName(sp), songs: [], st: '' },
+    L = { k: sp === 'me' ? 'me' : 'g', title: spName(sp), songs: [], st: '', own: s.id },
     x = { id: s.id, s: clone(strip(s)), by: au.email },
     t = s.title || 'Sans titre',
     off = offOf(fam);
@@ -1826,12 +1840,20 @@ function admPubOwn() {
       la: 'Officiel',
       lb: sp === 'me' ? 'Ma version' : spName(sp),
       ok: 'Publier ces choix',
-      intro: `« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de ta version. Ta version n’est pas modifiée.`,
+      intro: `« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de ta version. ${
+        sp === 'me'
+          ? 'Si les deux versions deviennent identiques, ta version perso suit l’officielle ; sinon elle reste telle quelle.'
+          : 'La version du groupe n’est pas modifiée.'
+      }`,
       done: song => admPubMerge(off.id, song, L, x, fam, au)
     });
   }
   ask(
-    `Publier « ${t} » dans l’officiel ? Elle y entre telle quelle. Ta version n’est pas modifiée.`,
+    `Publier « ${t} » dans l’officiel ? Elle y entre telle quelle. ${
+      sp === 'me'
+        ? 'Ta version perso suit ensuite la version officielle, pour ne pas garder deux versions identiques.'
+        : 'Tu pourras ensuite retirer la version du groupe : ses listes montreront l’officielle.'
+    }`,
     'Publier',
     () => admPubNew(L, x, fam, au),
     false

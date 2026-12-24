@@ -243,6 +243,14 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   await shot(T, 'telephone-copier-vers.png');
   await T.click('#cpnext');
   await T.waitForTimeout(900);
+  ok(
+    await T.evaluate(() => !S.songs.has('g1__me') && (S.refs.get(refKey('me', 'g1')) || { ref: {} }).ref.id === 'g1'),
+    '5.73 : Copier vers Perso ne crée pas de doublon, la chanson est suivie dans Perso'
+  );
+  // la suite part d'une copie perso faite avant la 5.73 (même fabrication que l'ancienne copie)
+  await T.evaluate(async () => {
+    await saveSong(cpMake(S.songs.get('g1'), 'me', false));
+  });
   const c1 = await T.evaluate(() => {
     const s = S.songs.get('g1__me');
     return s && { up: s.up, cp: s.cp, sp: s.sp, fam: s.fam, lock: s.lock, ctb: s.ctb };
@@ -333,11 +341,9 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
 
   // ---------- Provenance ----------
   await T.evaluate(async () => {
-    await A.cpone && 0;
-    cpOpen({ pre: 'g2', dest: 'me' });
+    await saveSong(cpMake(S.songs.get('g2'), 'me', false)); // adaptation perso (Copier vers Perso ne copie plus, 5.73)
   });
-  await T.evaluate(() => A.cpgo());
-  await T.waitForTimeout(700);
+  await T.waitForTimeout(300);
   await T.evaluate(() => {
     S.prefs.spc = 'me';
     openSong('g2__me');

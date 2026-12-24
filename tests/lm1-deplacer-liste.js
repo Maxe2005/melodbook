@@ -242,7 +242,7 @@ const listsBy = (page, name) => page.evaluate(n => [...S.lists.values()].filter(
   const L1 = ls[0].id;
   ok(await T.evaluate(L1 => S.curList === L1 && S.view === 'list', L1), 'la liste déplacée reste ouverte');
   ok(await has(T, 'p1__grpa'), 'la chanson perso est copiée dans Chorale');
-  ok(await has(T, 'p1'), 'la version perso reste');
+  ok(!(await has(T, 'p1')) && (await T.evaluate(() => (S.refs.get(refKey('me', 'p1')) || { ref: {} }).ref.id === 'p1__grpa')), '5.73 : la version perso, identique, suit la copie de Chorale');
   ok(await T.evaluate(L1 => listSong(S.lists.get(L1), 'p1').id === 'p1__grpa' && listSong(S.lists.get(L1), 'o1').id === 'o1__officiel', L1), 'la liste montre la copie de Chorale et l’officielle');
   await shot(T, 'telephone-liste-dans-groupe.png');
   await settle(T);

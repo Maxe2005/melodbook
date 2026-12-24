@@ -140,6 +140,70 @@ async function cpRemoveKeep(s) {
   await DB.del('songs', s.id);
 }
 
+/* ---------- pas de version perso en double (5.73) ----------
+   Une version perso identique (propSame) à la version d'un groupe ou de l'officiel de la même famille n'apporte rien :
+   elle est retirée (gardée dans l'historique de l'appareil) et Perso suit cette version (renvoi voulu, comme « Déplacer »).
+   Cible : la version dont elle est partie (up) si elle est identique, sinon l'officielle, sinon celle d'un groupe.
+   Appelée après chaque chemin qui pourrait en laisser une : publier dans l'officiel, copier depuis Perso, déplacer une
+   liste ou y ajouter une chanson, enregistrer, récupérer des éléments, publication par le super admin (notification). */
+function dupTarget(s) {
+  if (!s || s._demo || s._vis || spaceOf(s) !== 'me') return null;
+  if (typeof E !== 'undefined' && E && E.orig && E.orig.id === s.id) return null; // éditeur ouvert dessus
+  const fam = s.fam || famOf(s.id),
+    vs = famVers(fam).filter(v => spaceOf(v) !== 'me' && refOkFor('me', spaceOf(v)) && propSame(s, v));
+  if (!vs.length) return null;
+  return (s.up && vs.find(v => v.id === s.up.id)) || vs.find(v => spaceOf(v) === 'officiel') || vs[0];
+}
+/* la version perso s devient suivie si elle est identique à une autre version : la version suivie, sinon null */
+async function dupFollow(s) {
+  const t = dupTarget(s);
+  if (!t) return null;
+  await cpRemoveKeep(s);
+  refSet('me', s.fam || famOf(s.id), { s: spaceOf(t), id: t.id });
+  cpRetab(s.id, t.id);
+  clSoon();
+  return t;
+}
+/* phrase du toast : « ta version perso, identique, suit maintenant celle de … » */
+const dupTxt = t => `ta version perso, identique, suit maintenant ${spaceOf(t) === 'officiel' ? 'la version officielle' : 'celle de ' + spName(spaceOf(t))}`;
+/* après dupFollow sur la chanson ouverte : la vue montre la version suivie */
+function dupShow(t) {
+  if (S.view === 'song' && S.cur === t.id) openSong(t.id, S.listCtx);
+  else render();
+}
+
+/* doublons déjà là : une fois toutes les écoutes prêtes (clOpenDone), propose de faire suivre les versions perso
+   identiques. « Garder » est retenu (meta › dupkeep : id → updated) tant que la version perso ne change pas. */
+const DUP = { keep: null, L: null, n: 0 };
+async function dupCheck() {
+  // fenêtre ouverte, éditeur, copie en cours, mode administration : on repasse plus tard (6 fois au plus)
+  if (!$('#modal').hidden || CPJ || S.cpjob || S.vis || S.adm || (typeof E !== 'undefined' && E)) {
+    if (++DUP.n < 6) setTimeout(dupCheck, 10000);
+    return;
+  }
+  if (!DUP.keep) {
+    let o = null;
+    try {
+      o = await DB.get('meta', 'dupkeep');
+    } catch (e) {}
+    DUP.keep = o && typeof o === 'object' ? o : {};
+  }
+  const L = [];
+  for (const s of S.songs.values())
+    if (spaceOf(s) === 'me' && !s._demo && +DUP.keep[s.id] !== +s.updated && dupTarget(s)) L.push(s.id);
+  if (!L.length) return;
+  DUP.L = L;
+  const one = L.length === 1 ? S.songs.get(L[0]) : null,
+    t = one && dupTarget(one);
+  modal(
+    `<h2>Versions identiques</h2><p class="mq">${
+      one
+        ? `Ta version perso de « ${esc(one.title || 'Sans titre')} » est identique à ${spaceOf(t) === 'officiel' ? 'la version officielle' : 'celle de ' + esc(spName(spaceOf(t)))}. La retirer pour suivre cette version ?`
+        : `${L.length} de tes versions perso sont identiques à une version de groupe ou officielle. Les retirer pour suivre ces versions ?`
+    }</p><p class="sm">${L.length > 1 ? 'Elles restent' : 'Elle reste'} dans l’historique des versions ; tes listes, favoris et annotations restent.</p><div class="g2"><button class="big" data-a="dupkeep">Garder ${L.length > 1 ? 'mes versions' : 'ma version'}</button><button class="big acc" data-a="dupgo">Suivre</button></div>`
+  );
+}
+
 /* ---------- fenêtre Copier / Déplacer vers… ---------- */
 let CP = null;
 /* destinations : les espaces où j'écris */
@@ -245,7 +309,15 @@ async function cpOne(j, id) {
   if (!s) return;
   const fam = s.fam || famOf(s.id),
     have = tgtHas(fam, j.dest),
-    move = j.mode === 'move';
+    // copier depuis Perso : la version perso resterait identique à la copie, elle la suit (comme Déplacer, 5.73)
+    move = j.mode === 'move' || (spaceOf(s) === 'me' && j.dest !== 'me');
+  // copier vers Perso : une copie identique n'apporterait rien, Perso suit la version (gardée si elle disparaît)
+  if (j.dest === 'me' && !have) {
+    if (spaceOf(s) === 'me' || !refOkFor('me', spaceOf(s))) return;
+    refSet('me', fam, { s: spaceOf(s), id: s.id });
+    j.fol = (j.fol || 0) + 1;
+    return;
+  }
   let n;
   if (have) {
     // reprise : la copie a été faite mais pas encore le renvoi
@@ -260,6 +332,7 @@ async function cpOne(j, id) {
     await cpRemoveKeep(s);
     refSet('me', fam, { s: j.dest, id: n.id });
     cpRetab(s.id, n.id);
+    if (j.mode !== 'move') j.fol = (j.fol || 0) + 1;
   }
 }
 function cpProgress(j) {
@@ -303,14 +376,19 @@ async function cpRun(j) {
     toast(`Interrompu à ${j.done} sur ${N} : la reprise te sera proposée`);
   } else {
     await DB.del('meta', 'cpjob').catch(() => {});
-    const e = j.err || 0;
+    const e = j.err || 0,
+      k = N - e,
+      f = j.fol || 0;
     toast(
-      `${plural(N - e, 'chanson')} ${j.mode === 'move' ? 'déplacée' + (N - e > 1 ? 's' : '') : 'copiée' + (N - e > 1 ? 's' : '')} vers ${spName(j.dest)}` +
+      (j.dest === 'me'
+        ? `${plural(k, 'chanson')} suivie${k > 1 ? 's' : ''} dans Perso (sans copie en double)`
+        : `${plural(k, 'chanson')} ${j.mode === 'move' ? 'déplacée' + (k > 1 ? 's' : '') : 'copiée' + (k > 1 ? 's' : '')} vers ${spName(j.dest)}` +
+          (f && j.mode !== 'move' ? ` · ${f > 1 ? f + ' versions perso suivent' : 'ta version perso suit'} maintenant la copie` : '')) +
         (e ? ` · ${plural(e, 'erreur')}` : '')
     );
     clAll();
     // écriture en masse : les paquets de démarrage des espaces touchés sont refaits tout de suite (OL1)
-    if (N > 1) pkAfter([j.dest, ...(j.mode === 'move' ? ['me'] : [])]);
+    if (N > 1) pkAfter([...new Set([j.dest, ...(j.mode === 'move' || f ? ['me'] : [])])]);
   }
   S.listCtx = S.listCtx && S.lists.has(S.listCtx.id) ? S.listCtx : null;
   render();
@@ -424,12 +502,14 @@ function listAddOrCopy(l, s, done) {
     await saveSong(cpMake(s, l.sp, false));
     if (!l.songIds.includes(fam)) l.songIds = [...l.songIds, fam];
     saveList(l);
+    const t = await dupFollow(s); // ma version perso, identique à la copie, la suit (5.73)
     clSoon();
-    toast(`« ${s.title || 'Chanson'} » copiée dans ${spName(l.sp)} et ajoutée à la liste`);
+    toast(`« ${s.title || 'Chanson'} » copiée dans ${spName(l.sp)} et ajoutée à la liste` + (t ? ' · ' + dupTxt(t) : ''));
+    if (t) dupShow(t);
     done && done();
   };
   modal(
-    `<p class="mq">« ${esc(s.title || 'Sans titre')} » n’est pas dans ${esc(spName(l.sp))}. La copier dans le groupe pour l’ajouter à la liste « ${esc(l.name)} » ?</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="mok">Copier et ajouter</button></div>`
+    `<p class="mq">« ${esc(s.title || 'Sans titre')} » n’est pas dans ${esc(spName(l.sp))}. La copier dans le groupe pour l’ajouter à la liste « ${esc(l.name)} » ?${spaceOf(s) === 'me' ? ' Ta version perso suivra la copie du groupe.' : ''}</p><div class="g2"><button class="big" data-a="mclose">Annuler</button><button class="big acc" data-a="mok">Copier et ajouter</button></div>`
   );
   return true;
 }
@@ -474,7 +554,8 @@ function lmvRender() {
   if (from !== 'me') pts.push(`Elle disparaît de ${esc(spName(from))} pour ses membres.`);
   if (miss.length)
     pts.push(
-      `${miss.length > 1 ? plural(miss.length, 'chanson') + ' ne sont' : '« ' + esc(miss[0].title || 'Sans titre') + ' » n’est'} pas dans ${esc(spName(dest))} : ${miss.length > 1 ? 'elles y seront copiées' : 'elle y sera copiée'}, comme quand tu ajoutes une chanson à une liste du groupe.`
+      `${miss.length > 1 ? plural(miss.length, 'chanson') + ' ne sont' : '« ' + esc(miss[0].title || 'Sans titre') + ' » n’est'} pas dans ${esc(spName(dest))} : ${miss.length > 1 ? 'elles y seront copiées' : 'elle y sera copiée'}, comme quand tu ajoutes une chanson à une liste du groupe.` +
+        (miss.some(s => spaceOf(s) === 'me') ? ' Tes versions perso suivront ces copies, sans doublon.' : '')
     );
   else if (dest === 'me' && (l.songIds || []).length)
     pts.push(`Les chansons de ${esc(spName(from))} restent dans le groupe : ta liste les montre tant que tu en fais partie.`);
@@ -489,10 +570,12 @@ async function lmvRun() {
   if (!l || !spCanWrite(spaceOf(l)) || !spCanWrite(dest) || dest === spaceOf(l)) return closeModal();
   const miss = lmvMissing(l, dest);
   closeModal();
-  let err = 0;
+  let err = 0,
+    fol = 0;
   for (const s of miss)
     try {
       await saveSong(cpMake(s, dest, false));
+      if (await dupFollow(s)) fol++; // ma version perso, identique à la copie, la suit (5.73)
     } catch (e) {
       console.error(e);
       err++;
@@ -504,11 +587,12 @@ async function lmvRun() {
   if (S.curList === l.id) S.curList = n.id;
   if (S.listCtx && S.listCtx.id === l.id) S.listCtx = { ...S.listCtx, id: n.id };
   clAll();
-  if (miss.length > 1) pkAfter([dest]); // écriture en masse (OL1), comme cpRun
+  if (miss.length > 1) pkAfter(fol ? [dest, 'me'] : [dest]); // écriture en masse (OL1), comme cpRun
   const c = miss.length - err;
   toast(
     `Liste « ${l.name} » déplacée vers ${spName(dest)}` +
       (c ? ` · ${plural(c, 'chanson')} copiée${c > 1 ? 's' : ''}` : '') +
+      (fol ? ` · ${fol > 1 ? fol + ' versions perso suivent' : 'ta version perso suit'} maintenant la copie` : '') +
       (err ? ` · ${plural(err, 'erreur')}` : '')
   );
   render();
@@ -516,6 +600,28 @@ async function lmvRun() {
 
 /* ---------- actions ---------- */
 Object.assign(A, {
+  dupkeep: () => {
+    const L = DUP.L || [];
+    DUP.L = null;
+    for (const id of L) {
+      const s = S.songs.get(id);
+      if (s) DUP.keep[id] = +s.updated || 0;
+    }
+    saveMeta('dupkeep', DUP.keep);
+    closeModal();
+  },
+  dupgo: async () => {
+    const L = DUP.L || [],
+      c0 = S.cur;
+    DUP.L = null;
+    closeModal();
+    let n = 0;
+    for (const id of L) if (await dupFollow(S.songs.get(id))) n++;
+    if (!n) return;
+    toast(n > 1 ? `${n} versions perso suivent maintenant leur version identique` : 'Ta version perso suit maintenant la version identique');
+    if (S.view === 'song' && S.cur !== c0) openSong(S.cur, S.listCtx);
+    else render();
+  },
   cpone: () => {
     const s = cur();
     closeModal();
@@ -574,6 +680,14 @@ Object.assign(A, {
     const ids = [...CP.sel].filter(id => cpCan(S.songs.get(id))),
       j = { mode: CP.mode, dest: CP.dest, ids, done: 0, t0: Date.now() };
     if (!ids.length) return;
+    // copie depuis Perso : les versions perso suivent leur copie (pas de doublon, 5.73), on le dit avant
+    const np = j.mode === 'copy' && j.dest !== 'me' ? ids.filter(id => spaceOf(S.songs.get(id)) === 'me').length : 0;
+    if (np) {
+      S.mfn = () => cpRun(j);
+      return modal(
+        `<p class="mq">Copier ${plural(ids.length, 'chanson')} vers ${esc(spName(j.dest))} ? ${np > 1 ? `Tes ${np} versions perso deviennent des chansons suivies` : 'Ta version perso devient une chanson suivie'} : pour éviter deux versions identiques, ${np > 1 ? 'elles montrent' : 'elle montre'} la copie de ${esc(spName(j.dest))}, et tes listes, favoris et annotations restent. Les anciennes versions restent dans l’historique.</p><div class="g2"><button class="big" data-a="cpback">Retour</button><button class="big acc" data-a="mok">Copier</button></div>`
+      );
+    }
     if (j.mode === 'move' && ids.length) {
       S.mfn = () => cpRun(j);
       return modal(
