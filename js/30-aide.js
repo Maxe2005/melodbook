@@ -89,7 +89,7 @@ Le détail, site par site :
 
 **Paroles synchronisées (LRCLIB) :** le bouton **+** › **Chercher les paroles** trouve la chanson sur LRCLIB, une base libre de paroles minutées. La chanson est créée avec ses paroles découpées en parties (un passage qui revient devient le refrain) et le début de chaque ligne, sans accords : ajoute-les ensuite, puis la vidéo et **Caler** dans l’éditeur. Pour une chanson qui a déjà ses accords, c’est le mode **Minutage** de l’éditeur, bouton **Importer (LRCLIB)** (voir Modifier une chanson). Dans **Ajouter une langue**, **Chercher sur LRCLIB** remplit les paroles de la nouvelle langue ; si elle a sa propre vidéo, son minutage est repris.
 
-Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
+Le champ **Source** garde d’où vient la grille (lien, site, livre…). Un lien Ultimate Guitar, Chordie ou La Boîte à chansons est reconnu tout seul : la source se règle d’elle-même et la chanson reçoit la pastille du site (UG, CH ou BàC). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
 > Mélod’Book ne va jamais lire ces sites à ta place : tu copies, il range. Les grilles et les paroles restent la propriété de leurs auteurs : garde-les pour ton usage.
 

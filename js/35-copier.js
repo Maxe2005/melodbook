@@ -463,7 +463,7 @@ function provSrcHTML(s) {
     try {
       host = new URL(url).hostname.replace(/^www\./, '');
     } catch (e) {}
-    const name = st === 'ug' || /ultimate-guitar\.com/i.test(url) ? 'Ultimate Guitar' : host || 'Source';
+    const name = SRC_LBL[srcSiteOf(url)] || (st === 'ug' ? SRC_LBL.ug : host || 'Source');
     return `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a> · grille d’origine`;
   }
   if (st === 'orig') return '';
