@@ -45,7 +45,7 @@ const A = {
   },
   lopts: () => {
     modal(
-      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${cpDests().length > 1 && (S.lists.get(S.curList) || {}).songIds.length ? `<button class="mi" data-a="cplist">${ic('copy')}Copier ou déplacer ses chansons…</button>` : ''}${lmvCan(S.lists.get(S.curList)) ? `<button class="mi" data-a="lmvopen">${ic('right')}Déplacer vers un autre espace…</button>` : ''}${((S.lists.get(S.curList) || {}).songIds || []).some(id => listSong(S.lists.get(S.curList), id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
+      `<h2>${esc((S.lists.get(S.curList) || {}).name || '')}</h2><button class="mi" data-a="lren">${ic('edit')}Renommer la liste</button>${cpDests().length > 1 && (S.lists.get(S.curList) || {}).songIds.length ? `<button class="mi" data-a="cplist">${ic('copy')}Copier ou déplacer ses chansons…</button>` : ''}${(S.lists.get(S.curList) || {}).songIds.length ? `<button class="mi" data-a="tglist">${ic('tag')}Tags sur ses chansons…</button>` : ''}${lmvCan(S.lists.get(S.curList)) ? `<button class="mi" data-a="lmvopen">${ic('right')}Déplacer vers un autre espace…</button>` : ''}${((S.lists.get(S.curList) || {}).songIds || []).some(id => listSong(S.lists.get(S.curList), id)) ? `<button class="mi" data-a="lpdf">${ic('file')}Exporter en PDF</button>` : ''}<button class="mi dan" data-a="ldel">${ic('trash')}Supprimer la liste</button><button class="big w" style="margin-top:12px" data-a="mclose">Fermer</button>`
     );
   },
   ltog: () => {

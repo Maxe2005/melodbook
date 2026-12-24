@@ -186,7 +186,9 @@ const SF_CHIPS = [
   // journal de jeu (js/42-jeu.js)
   ['pref', 'Préférées', 'Préférées', 'Sans les préférées', 'Ce que je joue'],
   ['forgot', 'Oubliées', 'Oubliées', 'Sans les oubliées', 'Ce que je joue'],
-  ['never', 'Jamais jouées', 'Jamais jouées', 'Déjà jouées', 'Ce que je joue']
+  ['never', 'Jamais jouées', 'Jamais jouées', 'Déjà jouées', 'Ce que je joue'],
+  // tags perso (js/43-tags.js) : la pastille n'apparaît qu'avec au moins un tag, suivie du choix des tags
+  ['tag', 'Avec un tag', 'Avec un tag', 'Sans tag', 'Mes tags']
 ];
 const SF_KEYS = SF_CHIPS.map(c => c[0]);
 const SF_DEF = SF_KEYS.slice();
@@ -203,10 +205,11 @@ const SF_HAS = {
   lng: s => !!s.lg,
   pref: s => plPref(s),
   forgot: s => plForgot(s),
-  never: s => plNever(s)
+  never: s => plNever(s),
+  tag: s => tgOf(s).length > 0
 };
-/* pastilles qui changent sans que la chanson change (journal de jeu, temps qui passe) : jamais gardées dans l'index */
-const SF_LIVE = ['pref', 'forgot', 'never'];
+/* pastilles qui changent sans que la chanson change (journal de jeu, temps qui passe, tags perso) : jamais gardées dans l'index */
+const SF_LIVE = ['pref', 'forgot', 'never', 'tag'];
 function sfAdd(chips, has) {
   for (const c of chips)
     if (!SF_KEYS.includes(c[0])) {
@@ -240,6 +243,8 @@ const SF_IN = [
 function sfFix(sf, keys = SF_DEF) {
   sf = sf && typeof sf === 'object' ? sf : {};
   for (const k of keys) if (![1, -1].includes(sf[k])) sf[k] = 0;
+  if (!Array.isArray(sf.tg)) sf.tg = []; // choix de tags et de familles (js/43-tags.js)
+  sf.tgm = sf.tgm === 1 ? 1 : 0;
   delete sf.lib; // filtre Bibliothèque (4.x) : remplacé par le sélecteur d'espace (specs 5.0, § 5.1)
   const i = sf.in && typeof sf.in === 'object' ? sf.in : {};
   sf.in = { t: i.t !== 0 ? 1 : 0, a: i.a !== 0 ? 1 : 0, l: i.l !== 0 ? 1 : 0 };
@@ -294,13 +299,16 @@ function songPicker(o) {
   return P;
 }
 const spSf = P => P.o.state.sf;
-const spChips = P => (P.o.filters || SF_DEF).filter(k => SF_HAS[k]);
+// la pastille des tags : seulement avec au moins un tag, et pour les chansons de la bibliothèque
+const spChips = P => (P.o.filters || SF_DEF).filter(k => SF_HAS[k] && (k !== 'tag' || (!P.o.ext && tgAny())));
+const spTagOn = P => spChips(P).includes('tag');
 const spSrc = P => (P.o.src ? P.o.src() : S.songs.values());
 /* nombre de filtres actifs (« Filtres · N ») */
 function spActive(P) {
   const sf = spSf(P);
   let n = spChips(P).filter(k => sf[k]).length;
   if (SF_IN.some(([k]) => !sf.in[k])) n++;
+  if (spTagOn(P)) n += tgSelFix(sf).length;
   return n + ((P.o.extra && P.o.extra()) || 0);
 }
 /* dessine tout le composant (le champ de recherche n'est dessiné qu'une fois, pour garder le focus) */
@@ -323,7 +331,14 @@ function spCompute(P) {
     Q = q ? srParse(q) : null,
     chips = spChips(P),
     ci = chips.map(k => SF_KEYS.indexOf(k)),
-    base = [];
+    base = [],
+    // tags perso choisis (js/43-tags.js) : une condition de plus, comptée à part pour chaque tag et famille
+    tgOn = spTagOn(P),
+    tsel = tgOn ? tgSelFix(sf) : [],
+    tsets = tgSelSets(tsel),
+    tkeys = tgOn ? [...tgList().map(([id]) => 't:' + id), ...tgFamList().map(([id]) => 'f:' + id)] : [],
+    tkset = tgSelSets(tkeys),
+    tcnt = {};
   if (o.begin) o.begin(P);
   if (Q && !Q.w.length) return { rows: [], cnt: {} };
   let i0 = 0;
@@ -338,7 +353,8 @@ function spCompute(P) {
     const fl = srFlags(s, o.ix);
     let f = 0;
     for (let i = 0; i < ci.length; i++) if (fl & (1 << ci[i])) f |= 1 << i;
-    base.push({ s, f, r: rk ? rk.r : 0, sub: rk ? rk.sub : 0, p: !!(rk && rk.p), i: i0 });
+    const tg = tgOn ? tgOf(s) : null;
+    base.push({ s, f, r: rk ? rk.r : 0, sub: rk ? rk.sub : 0, p: !!(rk && rk.p), i: i0, tg, tp: !tgOn || tgPass(tg, tsets, sf.tgm) });
   }
   const st = chips.map(k => sf[k]),
     ok = (f, i, v) => !v || !!(f & (1 << i)) === (v === 1),
@@ -353,7 +369,9 @@ function spCompute(P) {
         bad = i;
         nb++;
       }
-    if (!nb) rows.push(x);
+    if (!nb && x.tp) rows.push(x);
+    if (!nb && x.tg && x.tg.length) tkeys.forEach((key, j) => x.tg.some(t => tkset[j].has(t)) && (tcnt[key] = (tcnt[key] || 0) + 1));
+    if (!x.tp) continue;
     // nombre pour l'état que prendrait la pastille au prochain toucher
     for (let i = 0; i < chips.length; i++)
       if ((!nb || (nb === 1 && bad === i)) && ok(x.f, i, sfNext(st[i]))) cnt[chips[i]]++;
@@ -373,7 +391,7 @@ function spCompute(P) {
               ? plComparator(so, cmp)
               : cmp;
   rows.sort(Q ? (a, b) => a.r - b.r || a.sub - b.sub || cmp(a, b) : by);
-  return { rows, cnt };
+  return { rows, cnt, tcnt };
 }
 function spUpdate(P) {
   const o = P.o,
@@ -382,7 +400,7 @@ function spUpdate(P) {
   const sf = spSf(P),
     k = esc(o.key),
     q = P.q.trim(),
-    { rows, cnt } = spCompute(P),
+    { rows, cnt, tcnt } = spCompute(P),
     chips = spChips(P),
     nAct = spActive(P),
     open = !!o.state.open;
@@ -411,6 +429,7 @@ function spUpdate(P) {
           ps.push(
             `<button class="pill${sf[c[0]] < 0 ? ' no' : ''}" data-a="sprm" data-pk="${k}" data-k="${c[0]}" aria-label="Retirer le filtre ${esc(sf[c[0]] > 0 ? c[2] : c[3])}">${esc(sf[c[0]] > 0 ? c[2] : c[3])}${ic('x')}</button>`
           );
+      if (spTagOn(P)) ps.push(tgActivePills(P, sf));
       if (SF_IN.some(([x]) => !sf.in[x]))
         ps.push(
           `<button class="pill" data-a="sprm" data-pk="${k}" data-k="in" aria-label="Chercher partout">Dans : ${esc(
@@ -445,7 +464,7 @@ function spUpdate(P) {
               then = nx > 0 ? w : nx < 0 ? wo : 'indifférent';
             return `<button class="tri${v > 0 ? ' on' : v < 0 ? ' no' : ''}" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)} : ${now}. Toucher pour ${esc(then.toLowerCase())}, ${plural(cnt[x], 'chanson')}" title="Toucher : ${esc(then)} (${plural(cnt[x], 'chanson')})"><span>${esc(l)}</span><small>${cnt[x]}</small></button>`;
           })
-          .join('')}</div>`
+          .join('')}</div>${G.c.some(c => c[0] === 'tag') ? tgPanelHTML(P, sf, tcnt) : ''}`
           )
           .join('')}<p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
           const on = !!sf.in[x],
@@ -468,7 +487,7 @@ function spUpdate(P) {
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '',
         hid = o.key === 'search' ? pastHid : () => false; // pastilles masquées (Plus › Apparence)
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(lgTitle(s) || 'Sans titre')}${x.p && !hid('par') ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${!hid('gri') && isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${(k => (k && !hid(k) ? (k === 'txt' ? '<span class="tag tx">texte seul</span>' : '<span class="tag ac">accords seuls</span>') : ''))(hid('txt') && hid('acc') ? '' : songKind(s))}${o.ext || hid('lck') ? '' : grpTag(s)}${o.space && !hid('esp') ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${!o.ext && !hid('cfl') && CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${o.sub ? o.sub(s) : esc(lgArtist(s) || 'Artiste inconnu')}</span>${(o.tags && o.tags(s)) || ''}${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space, hid)}</button>${o.after ? o.after(s) : ''}${check || o.ext ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(lgTitle(s) || 'Sans titre')}${x.p && !hid('par') ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${!hid('gri') && isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${(k => (k && !hid(k) ? (k === 'txt' ? '<span class="tag tx">texte seul</span>' : '<span class="tag ac">accords seuls</span>') : ''))(hid('txt') && hid('acc') ? '' : songKind(s))}${o.ext || hid('lck') ? '' : grpTag(s)}${o.space && !hid('esp') ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${!o.ext && !hid('cfl') && CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${o.sub ? o.sub(s) : esc(lgArtist(s) || 'Artiste inconnu')}</span>${(o.tags && o.tags(s)) || ''}${o.ext || hid('tag') ? '' : tgRowHTML(s)}${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space, hid)}</button>${o.after ? o.after(s) : ''}${check || o.ext ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;
@@ -612,6 +631,7 @@ Object.assign(A, {
     const sf = spSf(P);
     for (const k of spChips(P)) sf[k] = 0;
     sf.in = { t: 1, a: 1, l: 1 };
+    sf.tg = [];
     if (P.o.onClear) P.o.onClear();
     spSave(P);
   },
@@ -661,6 +681,8 @@ Object.assign(A, {
     t.push(tile('shbac', 'ext', site('La boîte à chanson')));
     t.push(tile('pastopen', 'eye', 'Pastilles de la recherche'));
     if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
+    // nouveaux boutons : à la fin (les liens de recherche externe restent groupés en tête)
+    if (S.songs.size) t.push(tile('tgbulk', 'tag', 'Tags sur plusieurs chansons…'));
     modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);
   },
   // l'entrée portait data-ugapp, mais le gestionnaire de clics s'arrête à data-a : sans action « shug », rien ne se passait

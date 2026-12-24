@@ -246,7 +246,14 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 ## Favoris et onglets
 - L’étoile des outils met la chanson en favori : retrouve-la avec le filtre Favoris de la recherche.
 - Dans Recherche › Artistes, l’étoile à droite du champ ne garde que tes artistes favoris (étoile pleine = actif). Ajoute un artiste avec l’étoile de sa page ou de sa ligne.
-- Une chanson ouverte remplace l’onglet en cours. L’épingle **garde de côté** une chanson : son onglet reste en haut de la page pendant que tu en ouvres d’autres.`
+- Une chanson ouverte remplace l’onglet en cours. L’épingle **garde de côté** une chanson : son onglet reste en haut de la page pendant que tu en ouvres d’autres.
+
+## Mes tags
+Des étiquettes à toi (« en cours », « couplet à revoir », « paroles non complètes »…), que personne d’autre ne voit, même sur une chanson d’un groupe ou du catalogue. Elles suivent toutes les versions de la chanson et tous tes appareils.
+- Menu ⋯ de la chanson › **Tags** : coche des tags, ou tape un nom et touche **Créer**. Les tags s’affichent sous le titre ; les toucher rouvre la fenêtre.
+- Plusieurs chansons d’un coup : menu ⋯ de la recherche › **Tags sur plusieurs chansons**, ou menu ⋯ d’une liste › **Tags sur ses chansons** (ses chansons sont déjà cochées). Choisis le tag, **Ajouter** ou **Retirer**, coche les chansons.
+- Bouton **Filtres** de la recherche, section **Mes tags** : **Avec un tag** / **Sans tag**, puis touche un ou plusieurs tags ; avec plusieurs, choisis **Au moins un** ou **Tous**.
+- Plus › Bibliothèque › **Mes tags** : créer, renommer, changer la couleur ou l’ordre, fusionner deux tags, supprimer. Une **famille** (facultative) regroupe des tags : la choisir dans les filtres revient à choisir tous ses tags.`
   },
   {
     id: 'vues',
