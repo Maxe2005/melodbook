@@ -182,7 +182,11 @@ const SF_CHIPS = [
   ['src', 'Source', 'Avec source', 'Sans source'],
   ['staff', 'Partition', 'Avec partition', 'Sans partition'],
   ['vx', 'Voix', 'Multi-voix', 'Sans voix'],
-  ['lng', 'Deux langues', 'Deux langues', 'Une seule langue']
+  ['lng', 'Deux langues', 'Deux langues', 'Une seule langue'],
+  // journal de jeu (js/42-jeu.js)
+  ['pref', 'Préférées', 'Préférées', 'Sans les préférées', 'Ce que je joue'],
+  ['forgot', 'Oubliées', 'Oubliées', 'Sans les oubliées', 'Ce que je joue'],
+  ['never', 'Jamais jouées', 'Jamais jouées', 'Déjà jouées', 'Ce que je joue']
 ];
 const SF_KEYS = SF_CHIPS.map(c => c[0]);
 const SF_DEF = SF_KEYS.slice();
@@ -196,8 +200,13 @@ const SF_HAS = {
   src: s => !!srcTypeOf(s),
   staff: s => (s.parts || []).some(p => p.kind === 'staff' && !staffEmpty(p)),
   vx: s => !!(s.voices && s.voices.length),
-  lng: s => !!s.lg
+  lng: s => !!s.lg,
+  pref: s => plPref(s),
+  forgot: s => plForgot(s),
+  never: s => plNever(s)
 };
+/* pastilles qui changent sans que la chanson change (journal de jeu, temps qui passe) : jamais gardées dans l'index */
+const SF_LIVE = ['pref', 'forgot', 'never'];
 function sfAdd(chips, has) {
   for (const c of chips)
     if (!SF_KEYS.includes(c[0])) {
@@ -212,10 +221,15 @@ function srFlags(s, M) {
   if (x.fl === undefined) {
     x.fl = 0;
     SF_KEYS.forEach((k, i) => {
-      if (SF_HAS[k](s)) x.fl |= 1 << i;
+      if (!SF_LIVE.includes(k) && SF_HAS[k](s)) x.fl |= 1 << i;
     });
   }
-  return x.fl;
+  let fl = x.fl;
+  for (const k of SF_LIVE) {
+    const i = SF_KEYS.indexOf(k);
+    if (i >= 0 && SF_HAS[k](s)) fl |= 1 << i;
+  }
+  return fl;
 }
 const SF_IN = [
   ['t', 'Titre'],
@@ -247,8 +261,10 @@ const sfNext = v => (v === 0 ? 1 : v === 1 ? -1 : 0);
    - src() : chansons parmi lesquelles chercher (S.songs par défaut) ; ix : index de recherche à part (Map) pour
      ces chansons (leurs identifiants peuvent exister aussi dans la bibliothèque) ; ext : chansons hors de la
      bibliothèque (ni favori, ni verrou, ni « deux versions à départager ») ;
-   - sort() : ordre sans recherche, 'title' (par défaut), 'artist', 'recent' (modifiées récemment) ou 'none'
-     (celui de src) ;
+   - sort() : ordre sans recherche, 'title' (par défaut), 'artist', 'recent' (modifiées récemment), 'none'
+     (celui de src), ou un tri du journal de jeu : 'pref', 'forgot', 'never', 'rand' (js/42-jeu.js) ;
+   - sortBtn : bouton Trier à côté de Filtres (js/42-jeu.js) ; actions(P) : HTML à droite du nombre de résultats
+     (une note du journal de jeu passe par tags(s)) ;
    - sub(s) : HTML de la ligne sous le titre (artiste par défaut) ; tags(s) : HTML d'une ligne de pastilles en plus ;
    - state : {sf, open} où retenir les filtres et l'ouverture du panneau ; save() : après un changement ;
    - q : recherche de départ ; onQ(q) : à chaque frappe ; inputId, placeholder, label ;
@@ -294,7 +310,7 @@ function spRender(P) {
   if (!r) return;
   if (!r.querySelector(':scope > .spk') || r.querySelector(':scope > .spk').dataset.pk !== o.key) {
     sbUndock();
-    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="spbar"><div class="spmode"></div><div class="spspace"></div><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button></div><div class="sppills"></div><div class="sppanel"></div></div><div class="sphead"></div><p class="sm spcount"></p><ul class="res spres"></ul><div class="spmore"></div></div>`;
+    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="spbar"><div class="spmode"></div><div class="spspace"></div><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button>${o.sortBtn ? '<span class="spsbw"></span>' : ''}</div><div class="sppills"></div><div class="sppanel"></div></div><div class="sphead"></div><div class="spcl"><p class="sm spcount"></p><div class="spact"></div></div><ul class="res spres"></ul><div class="spmore"></div></div>`;
     $('input', r).value = P.q;
   }
   spUpdate(P);
@@ -353,7 +369,9 @@ function spCompute(P) {
           ? (a, b) => (+b.s.updated || 0) - (+a.s.updated || 0) || cmp(a, b)
           : so === 'none'
             ? (a, b) => a.i - b.i
-            : cmp;
+            : ['pref', 'forgot', 'never', 'rand'].includes(so)
+              ? plComparator(so, cmp)
+              : cmp;
   rows.sort(Q ? (a, b) => a.r - b.r || a.sub - b.sub || cmp(a, b) : by);
   return { rows, cnt };
 }
@@ -379,6 +397,9 @@ function spUpdate(P) {
   fb.classList.toggle('on', open || nAct > 0);
   fb.setAttribute('aria-expanded', open);
   $('.sphead', r).innerHTML = (o.head && o.head(P)) || '';
+  const sbw = $('.spsbw', r);
+  if (sbw) sbw.outerHTML = plSortBtn(o.key);
+  else if (o.sortBtn && $('.spsb', r)) $('.spsb', r).outerHTML = plSortBtn(o.key);
   const sps = $('.spspace', r);
   if (sps) sps.innerHTML = o.space ? spaceBarHTML() : '';
   // pastilles des filtres actifs, panneau replié
@@ -438,6 +459,8 @@ function spUpdate(P) {
   // liste
   $('.spcount', r).textContent =
     plural(rows.length, 'chanson') + (q ? (rows.length > 1 ? ' trouvées' : ' trouvée') : '');
+  const spa = $('.spact', r);
+  if (spa) spa.innerHTML = (o.actions && o.actions(P)) || '';
   const check = o.mode === 'check',
     row = x => {
       const s = x.s,

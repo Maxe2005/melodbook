@@ -43,7 +43,7 @@ const SUPER_UID = 'GeDNGiXphddxGP0eaERwTyDByKn2';
 const isSuperUser = () => !!(CL.user && CL.user.uid === SUPER_UID);
 /* couche personnelle d'une chanson (jamais envoyée dans un groupe) */
 /* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
-const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd', 'lgv']; // lgv : langue affichée (js/39-langues.js)
+const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd', 'lgv', 'pl']; // lgv : langue affichée (js/39-langues.js) ; pl : journal de jeu (js/42-jeu.js)
 /* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
 const PERSO_UP = PERSO.filter(f => f !== 'opened');
 /* espaces synchronisés : « me », puis les groupes connus (clSetGroups) */
@@ -1009,6 +1009,8 @@ function clPersoOf(x) {
   if (x.spd) o.spd = x.spd;
   if (x.lgv) o.lgv = x.lgv;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
+  const pl = plSan(x.pl);
+  if (pl) o.pl = pl;
   const out = {};
   for (const key of Object.keys(o).sort()) out[key] = o[key];
   return out;
@@ -1036,6 +1038,10 @@ function clPersoApply(x, p) {
   else delete x.lgv;
   if (ann.length) x.ann = ann;
   else delete x.ann;
+  // journal de jeu : réuni avec celui de la famille quand la couche est gardée (persoTake, persoSet)
+  const pl = plSan(p.pl);
+  if (pl) x.pl = pl;
+  else delete x.pl;
 }
 /* ---------- couche perso par famille (specs 5.0, § 2.4) ----------
    S.perso : famille → { fav, shift, voice, ann, gcapo, spd, opened }. C'est la référence : chaque chanson
@@ -1061,7 +1067,7 @@ function persoPull(x) {
   x.fav = !!p.fav;
   x.shift = p.shift || 0;
   x.opened = p.opened || 0;
-  for (const f of ['voice', 'ann', 'gcapo', 'spd', 'lgv'])
+  for (const f of ['voice', 'ann', 'gcapo', 'spd', 'lgv', 'pl'])
     if (p[f] !== undefined) x[f] = clone(p[f]);
     else delete x[f];
   x.fl = autoFl({ ...x, fl: false });
@@ -1076,12 +1082,20 @@ const persoSave = () => {
 function persoTake(x) {
   if (!x || x._demo || x._vis || typeof x.id !== 'string') return;
   const fam = x.fam || famOf(x.id),
-    p = persoPick(x);
-  if (jeq(p, S.perso.get(fam) || {})) return;
+    p = persoPick(x),
+    old = S.perso.get(fam) || {};
+  // journal de jeu : celui de la chanson réuni avec celui de la famille (rien ne se perd, js/42-jeu.js)
+  const pl = plMerge(p.pl, old.pl);
+  if (pl) p.pl = pl;
+  if (jeq(p, old)) return;
   if (Object.keys(p).length) S.perso.set(fam, p);
   else S.perso.delete(fam);
   persoSave();
-  for (const y of S.songs.values()) if (y.id !== x.id && (y.fam || famOf(y.id)) === fam) persoPull(y);
+  for (const y of S.songs.values())
+    if ((y.fam || famOf(y.id)) === fam && (y.id !== x.id || !jeq(plSan(y.pl), pl))) {
+      persoPull(y);
+      IX.delete(y.id);
+    }
 }
 /* une chanson vient d'être supprimée : la couche part avec la dernière version de la famille */
 function persoDrop(id) {
@@ -1325,6 +1339,13 @@ async function clRec(lb, k, ids) {
     }
     const ls = L ? +L.updated || 1 : 0,
       rs = r.d ? 0 : r.u;
+    if (ls === rs && k === 's' && lb === 'me' && L && !r.d && plAhead(L, r.j)) {
+      // même version, mais des parties jouées ici manquent en ligne (journal de jeu, js/42-jeu.js) : on renvoie
+      L.updated = Math.max(Date.now(), rs + 1);
+      await DB.put('songs', strip(clone(L)));
+      clPush(lb, k, id, L);
+      continue;
+    }
     if (ls === rs) {
       B[id] = ls;
       clBaseSet(lb, k, id, r.d ? null : r.j);
@@ -1443,6 +1464,7 @@ async function clRecRef(lb, id, L, r, b) {
       tp = ref.perso || {},
       out = {};
     for (const f of PERSO_UP) out[f] = bp && !jeq(mp[f], bp[f]) ? mp[f] : tp[f];
+    out.pl = plMerge(mp.pl, tp.pl) || undefined; // journal de jeu : toujours réuni
     await persoSet(id, out);
   }
   await base();
@@ -1458,7 +1480,9 @@ async function persoSet(fam, p) {
   clPersoApply(x, p);
   const keep = persoOf(fam);
   if (keep && keep.opened) x.opened = keep.opened;
-  const np = persoPick(x);
+  const np = persoPick(x),
+    pl = plMerge(np.pl, keep && keep.pl);
+  if (pl) np.pl = pl;
   if (jeq(np, keep || {})) return;
   if (Object.keys(np).length) S.perso.set(fam, np);
   else S.perso.delete(fam);
@@ -1518,6 +1542,15 @@ async function clApplyMerge(lb, id, r, L, song) {
   const s = normalizeSong({ ...song, id, sp: L.sp });
   if (!s) return;
   clPersoApply(s, clPersoOf(L));
+  // journal de jeu : les parties des deux côtés (js/42-jeu.js)
+  if (lb === 'me') {
+    let tp = null;
+    try {
+      tp = (JSON.parse(r.j).perso || {}).pl;
+    } catch (e) {}
+    const pl = plMerge(s.pl, tp);
+    if (pl) s.pl = pl;
+  }
   if (lb !== 'me') clLockSet(s, r);
   await addVersion(L);
   CL.meta.b[lb].s[id] = r.u;

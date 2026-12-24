@@ -211,6 +211,7 @@ function step(t) {
 }
 function startScroll() {
   S.scroll = true;
+  plScroll(); // journal de jeu : le défilement lancé compte comme une partie (js/42-jeu.js)
   last = 0;
   accu = 0;
   raf = requestAnimationFrame(step);
