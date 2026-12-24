@@ -2,7 +2,7 @@
    Quartet ; Lucie, sans groupe) : Plus › Administration › Catalogue (propositions, chansons, versions en ligne,
    restauration journalisée, contributeurs, provenance), Déplacer vers Officiel en masse depuis une liste (ctb = Max
    « cree », sans lien vers le perso, la version perso devient suivie, liste et favori gardés), Copier vers Officiel
-   (le perso reste distinct), Publier au catalogue depuis la bibliothèque de Lucie (chanson entière, puis passages
+   (5.73 : le perso suit la copie), Publier au catalogue depuis la bibliothèque de Lucie (chanson entière, puis passages
    choisis d'une chanson déjà au catalogue) et depuis le groupe Quartet (auteur Edith) : auteur ajouté à ctb,
    notifié (inbox k: 'cat'), sa version intacte, journal « pub ». Mêmes prérequis que tests/co1-catalogue.js.
    Captures dans CAP (/tmp/co2b). */
@@ -241,7 +241,9 @@ const clickOk = async page => {
   await P.waitForTimeout(400);
   ok(/Copier 1 chanson vers Officiel/.test(await P.textContent('#cpnext')), 'Copier vers Officiel');
   await P.click('#cpnext');
-  ok(await waitFor(P, () => S.songs.has('m3__officiel') && S.songs.has('m3')), 'copiée : le perso reste distinct');
+  ok(await waitFor(P, () => /Ta version perso devient une chanson suivie/.test($('#modal').textContent)), '5.73 : la fenêtre prévient que la version perso suivra la copie');
+  await P.click('#modal [data-a="mok"]');
+  ok(await waitFor(P, () => S.songs.has('m3__officiel') && !S.songs.has('m3') && (S.refs.get(refKey('me', 'm3')) || { ref: {} }).ref.id === 'm3__officiel'), '5.73 : copiée, la version perso (identique) suit l’officielle');
   await settle(P);
   const om3 = await onlineSong('groups/officiel/songs/m3__officiel');
   ok(om3 && !om3.up && om3.ctb.some(c => c.n === 'Max' && c.k === 'cree') && !om3.ctb.some(c => c.k === 'adapte'), 'copie officielle : originale, ctb = Max « cree »');

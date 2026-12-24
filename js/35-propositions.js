@@ -112,6 +112,12 @@ async function adPull(id) {
       for (const f of PERSO) if (c0[f] !== undefined) n[f] = clone(c0[f]);
       await addVersion(c0);
       await saveSong(n);
+      // tout repris : l'adaptation perso est identique à sa source, elle la suit (pas de doublon, 5.73)
+      const t = await dupFollow(n);
+      if (t) {
+        toast('Tout est repris : ' + dupTxt(t));
+        return dupShow(t);
+      }
       clSendNow(n.id);
       toast('Nouvelle version de ton adaptation enregistrée');
       if (S.view === 'song' && S.cur === n.id) rSong();
@@ -583,6 +589,7 @@ async function inboxTake(id, x) {
   if (!txt) txt = k === 'invit' ? 'Tu fais maintenant partie d’un groupe.' : 'Nouvelle notification.';
   if (k === 'prop-ok') txt += await propFollow(x);
   else if (k === 'cat-grp' && typeof catGrpTxt === 'function') txt += catGrpTxt(x); // js/38-catalogue.js
+  else if (k === 'cat' && typeof catPubTake === 'function') txt = await catPubTake(x, txt); // js/38-catalogue.js
   else if (k === 'prop-part' && typeof x.fam === 'string' && S.songs.has(x.fam + '__me'))
     txt += ' Ta version perso reste ; la nouvelle version du groupe y est signalée.';
   if (

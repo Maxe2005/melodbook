@@ -151,6 +151,7 @@ function clOpenDone() {
   CL.ops.open = CL.ops.r;
   CL.ops.ob = { ...CL.ops.by };
   stoOpened();
+  if (typeof dupCheck === 'function') setTimeout(dupCheck, 2000); // versions perso en double (js/35-copier.js)
 }
 /* toutes les écoutes ont répondu : « me », et chaque groupe dont on est membre (état connu pour les autres) */
 function clAllReady() {

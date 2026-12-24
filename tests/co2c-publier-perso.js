@@ -131,7 +131,8 @@ const clickOk = async page => {
 
 /* CO2c (5.66) : « Publier dans l'officiel » depuis ma version perso (super admin Max), vraies règles :
    chanson absente du catalogue (entière, ctb Max cree + publie, version perso intacte) puis chanson déjà au
-   catalogue (choix des passages, ancienne version gardée en historique, version perso intacte), journal « pub »,
+   catalogue (choix des passages, ancienne version gardée en historique), journal « pub ». 5.73 : ma version perso
+   identique à l'officielle la suit (pas de doublon) ; passages en partie repris : elle reste,
    personne n'est prévenu (l'auteur, c'est moi), entrée absente pour un compte normal. Mêmes prérequis que co2b. */
 (async () => {
   await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-melod/databases/(default)/documents', { method: 'DELETE' });
@@ -154,6 +155,10 @@ const clickOk = async page => {
     const f = c.firestore();
     for (const k of Object.keys(USERS)) await setDoc(doc(f, 'access', USERS[k].uid), { ok: true, email: USERS[k].email, u: 1 });
     await setDoc(doc(f, 'groups/officiel/songs/o1'), sdoc('o1', 'Officielle un', ['o un a', 'o un b'], 'max@test.fr', { ctb: [{ n: 'Max', k: 'cree' }] }));
+    const two = (a, b) => JSON.stringify({ id: 'o2', title: 'Officielle deux', artist: 'Artiste', fam: 'o2', ctb: [{ n: 'Max', k: 'cree' }], parts: [
+      { id: 'p1', name: 'Couplet', type: 'couplet', lines: [{ id: 'l1', k: 'l', text: a, ch: [] }] },
+      { id: 'p2', name: 'Refrain', type: 'refrain', lines: [{ id: 'l2', k: 'l', text: b, ch: [] }] }] });
+    await setDoc(doc(f, 'groups/officiel/songs/o2'), { j: two('o deux a', 'o deux b'), u: U0, d: false, p: 0, by: 'max@test.fr', su: new Date() });
   });
   const raw = async p => {
     let o = null;
@@ -185,6 +190,9 @@ const clickOk = async page => {
       normalizeSong({ id, fam: id.split('__')[0], sp: 'me', title, artist: 'Max', parts: [{ id: 'p1', name: 'Couplet', type: 'couplet', lines: t.map((x, i) => ({ id: 'l' + i, k: 'l', text: x, ch: [] })) }], ...extra });
     await saveSong(mk('m1', 'Perso un', ['m un a', 'm un b']));
     await saveSong(mk('o1__me', 'Officielle un', ['o un a', 'o un b version Max'], { up: { s: 'officiel', id: 'o1', u: 1 } }));
+    await saveSong(normalizeSong({ id: 'o2__me', fam: 'o2', sp: 'me', title: 'Officielle deux', artist: 'Artiste', up: { s: 'officiel', id: 'o2', u: 1 }, parts: [
+      { id: 'p1', name: 'Couplet', type: 'couplet', lines: [{ id: 'l1', k: 'l', text: 'o deux a Max', ch: [] }] },
+      { id: 'p2', name: 'Refrain', type: 'refrain', lines: [{ id: 'l2', k: 'l', text: 'o deux b Max', ch: [] }] }] }));
   });
   await settle(P);
   const persoBefore = await P.evaluate(() => ({ m1: JSON.stringify(strip(S.songs.get('m1'))), o: JSON.stringify(strip(S.songs.get('o1__me'))) }));
@@ -213,7 +221,13 @@ const clickOk = async page => {
   ok((await docs('users/' + USERS.max.uid + '/inbox')).length === 0, 'personne n’est prévenu (l’auteur, c’est moi)');
   let lg = await docs('log');
   ok(lg.filter(x => x.k === 'pub' && x.fam === 'm1' && /la version perso/.test(x.txt)).length === 1, 'journal : une publication « pub »');
-  ok(await P.evaluate(() => JSON.stringify(strip(S.songs.get('m1'))) ) === persoBefore.m1 || (await P.evaluate(() => spaceOf(S.songs.get('m1')) === 'me' && S.songs.get('m1').parts[0].lines.map(l => l.text).join('|') === 'm un a|m un b')), 'ma version perso n’a pas changé');
+  ok(await waitFor(P, () => !S.songs.has('m1') && S.songs.has('m1__officiel')), '5.73 : ma version perso, identique, est retirée');
+  ok(await P.evaluate(() => { const r = S.refs.get(refKey('me', 'm1')); return !!r && r.ref.id === 'm1__officiel' && S.cur === 'm1__officiel'; }), '5.73 : Perso suit la version officielle (renvoi), la vue la montre');
+  ok(await P.evaluate(async () => (await DB.versionsOf('m1')).length > 0), '5.73 : ma version reste dans l’historique de l’appareil');
+  await settle(P, 5000);
+  const m1on = await raw('users/' + USERS.max.uid + '/songs/m1');
+  if (process.env.DBG) console.log('m1 en ligne', JSON.stringify(m1on));
+  ok(m1on && !m1on.d && /"ref"/.test(m1on.j) && /m1__officiel/.test(m1on.j), '5.73 : en ligne, la copie perso de m1 est devenue un renvoi');
 
   // ---------- famille déjà au catalogue : passages choisis ----------
   ok(/passages choisis/.test(await menu('o1__me')), 'menu : passages choisis (famille déjà au catalogue)');
@@ -232,7 +246,61 @@ const clickOk = async page => {
   lg = await docs('log');
   if (process.env.DBG) console.log(JSON.stringify(lg));
   ok(lg.filter(x => x.k === 'pub').length === 2 && lg.some(x => x.fam === 'o1' && /Publiée depuis la version perso/.test(x.txt)), 'journal : o1 publiée depuis la version perso (tout repris)');
-  ok(await P.evaluate(() => spaceOf(S.songs.get('o1__me')) === 'me' && S.songs.get('o1__me').parts[0].lines.map(l => l.text).join('|') === 'o un a|o un b version Max'), 'ma version perso de o1 n’a pas changé');
+  ok(await waitFor(P, () => !S.songs.has('o1__me') && (S.refs.get(refKey('me', 'o1')) || {ref: {}}).ref.id === 'o1'), '5.73 : tout repris, ma version perso de o1 suit l’officielle');
+
+  // ---------- 5.73 : passages en partie repris, les versions diffèrent encore : ma version perso reste ----------
+  ok(/passages choisis/.test(await menu('o2__me')), 'o2 : passages choisis');
+  await P.click('#modal [data-a="ownpub"]');
+  ok(await waitFor(P, () => !!$('[data-a="mgall"]'), null, 10000), 'o2 : écran de choix');
+  await P.click('[data-a="mgall"][data-v="a"]');
+  await P.waitForTimeout(300);
+  await P.click('[data-a="mgpick"][data-v="b"]');
+  await P.waitForTimeout(300);
+  await P.click('[data-a="mgok"]');
+  await settle(P, 6000);
+  const o2 = await onlineSong('groups/officiel/songs/o2');
+  ok(o2 && o2.parts.map(p => p.lines[0].text).join('|') === 'o deux a Max|o deux b', 'o2 : un seul passage repris');
+  ok(await P.evaluate(() => spaceOf(S.songs.get('o2__me')) === 'me' && S.songs.get('o2__me').parts.map(p => p.lines[0].text).join('|') === 'o deux a Max|o deux b Max' && !S.refs.has(refKey('me', 'o2'))), '5.73 : o2 diffère encore, ma version perso reste');
+
+  // ---------- 5.73 : doublons déjà là (fenêtre « Versions identiques ») et enregistrement identique ----------
+  await P.evaluate(async () => {
+    await saveSong(cpMake(S.songs.get('o1'), 'me', false)); // copie perso identique, faite avant la 5.73
+    show('search');
+    DUP.n = 0;
+    await dupCheck();
+  });
+  ok(await waitFor(P, () => /Versions identiques/.test($('#modal').textContent) && /identique à la version officielle/.test($('#modal').textContent)), 'fenêtre « Versions identiques » pour une copie perso identique');
+  await shot(P, 'telephone-versions-identiques.png');
+  await P.click('#modal [data-a="dupgo"]');
+  ok(await waitFor(P, () => !S.songs.has('o1__me') && (S.refs.get(refKey('me', 'o1')) || { ref: {} }).ref.id === 'o1'), 'Suivre : la copie perso est remplacée par un renvoi');
+  await P.evaluate(async () => {
+    await saveSong(cpMake(S.songs.get('o1'), 'me', false));
+    await dupCheck();
+  });
+  await P.waitForTimeout(300);
+  await P.click('#modal [data-a="dupkeep"]');
+  await P.evaluate(async () => {
+    await dupCheck();
+  });
+  await P.waitForTimeout(300);
+  ok(await P.evaluate(() => S.songs.has('o1__me') && $('#modal').hidden), 'Garder : la copie reste et la question n’est pas reposée');
+  // adaptation perso remise à l'identique dans l'éditeur : elle suit de nouveau l'officielle
+  await P.evaluate(async () => {
+    const s = clone(strip(S.songs.get('o1__me')));
+    s.parts[0].lines[0].text = 'changée';
+    await saveSong(normalizeSong(s));
+    show('song');
+    openSong('o1__me');
+  });
+  await P.waitForTimeout(400);
+  await P.evaluate(async () => {
+    openEditor(S.songs.get('o1__me'));
+    if (E.mode === 'text') E.mode = 'chords';
+    E.draft.parts[0].lines[0].text = S.songs.get('o1').parts[0].lines[0].text;
+    E.dirty = true;
+    await saveEditor();
+  });
+  ok(await waitFor(P, () => !S.songs.has('o1__me') && S.cur === 'o1' && (S.refs.get(refKey('me', 'o1')) || { ref: {} }).ref.id === 'o1'), 'enregistrée identique à l’officielle : ma version perso la suit');
 
   // ---------- compte normal : pas d'entrée ----------
   const L = await device(b, 'lu', 'tel');

@@ -472,7 +472,7 @@ function spUpdate(P) {
         on = check && o.sel && o.sel.has(s.id),
         exc = q && x.p ? srExcerpt(q, s) : '',
         hid = o.key === 'search' ? pastHid : () => false; // pastilles masquées (Plus › Apparence)
-      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(lgTitle(s) || 'Sans titre')}${x.p && !hid('par') ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${!hid('gri') && isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${(k => (k && !hid(k) ? (k === 'txt' ? '<span class="tag tx">texte seul</span>' : '<span class="tag ac">accords seuls</span>') : ''))(hid('txt') && hid('acc') ? '' : songKind(s))}${o.ext || hid('lck') ? '' : grpTag(s)}${o.space && !hid('esp') ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${!o.ext && !hid('cfl') && CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${o.sub ? o.sub(s) : esc(lgArtist(s) || 'Artiste inconnu') + (s.shift ? ' · transposée' : '')}</span>${(o.tags && o.tags(s)) || ''}${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space, hid)}</button>${o.after ? o.after(s) : ''}${check || o.ext ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
+      return `<li${check ? ` class="sel${can ? (on ? ' on' : '') : ' off'}"` : ''}><button class="o" data-a="${check ? 'spsel' : 'spgo'}" data-pk="${k}" data-id="${esc(s.id)}"${check ? ` role="checkbox" aria-checked="${!!on}"${can ? '' : ' aria-disabled="true"'}` : ''}>${check ? `<span class="gsck">${on ? ic('check') : ''}</span>` : ''}<span class="txt"><span class="t1">${esc(lgTitle(s) || 'Sans titre')}${x.p && !hid('par') ? `<span class="tag ly">${ic('search')}dans les paroles</span>` : ''}${!hid('gri') && isEmptySong(s) ? '<span class="tag gc">grille à compléter</span>' : ''}${(k => (k && !hid(k) ? (k === 'txt' ? '<span class="tag tx">texte seul</span>' : '<span class="tag ac">accords seuls</span>') : ''))(hid('txt') && hid('acc') ? '' : songKind(s))}${o.ext || hid('lck') ? '' : grpTag(s)}${o.space && !hid('esp') ? (spaceCur() === 'all' && spaceOf(s) !== 'me' ? `<span class="tag ps">${esc(spName(spaceOf(s)))}</span>` : '') : ''}${!o.ext && !hid('cfl') && CL.cfl.has(libOf(s) + s.id) ? '<span class="tag cf">deux versions à départager</span>' : ''}</span><span class="a1">${o.sub ? o.sub(s) : esc(lgArtist(s) || 'Artiste inconnu')}</span>${(o.tags && o.tags(s)) || ''}${exc ? `<span class="exc">${exc}</span>` : ''}</span>${badgesHTML(s, !!o.space, hid)}</button>${o.after ? o.after(s) : ''}${check || o.ext ? '' : `<button class="ib ${s.fav ? 'on' : ''}" data-a="favrow" data-id="${esc(s.id)}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button>`}</li>`;
     };
   let h = '',
     shown = 0;
@@ -654,8 +654,13 @@ Object.assign(A, {
   shmenu: () => {
     const q = S.q.trim(),
       t = [];
+<<<<<<< HEAD
     if (S.songs.size && cpDests().length > 1)
       t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
+=======
+    // Règle : les 4 liens de recherche externe restent groupés sur la première ligne (grille de 4 colonnes).
+    // Tout nouveau bouton de ce menu s'ajoute À LA FIN, après « Copier ou déplacer ».
+>>>>>>> origin/main
     const site = n => `Chercher sur <mark class="hsite">${n}</mark>`;
     if (isAndroid) {
       t.push(
@@ -683,6 +688,7 @@ Object.assign(A, {
     t.push(tile('shchordie', 'search', site('Chordie')));
     t.push(tile('shbac', 'ext', site('La boîte à chanson')));
     t.push(tile('pastopen', 'eye', 'Pastilles de la recherche'));
+    if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
     modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);
   },
   // l'entrée portait data-ugapp, mais le gestionnaire de clics s'arrête à data-a : sans action « shug », rien ne se passait

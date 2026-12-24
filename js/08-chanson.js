@@ -408,7 +408,7 @@ function rSong() {
   if (s.fav) h += `<span class="pill acc">${ic('star', 1)}Favori</span>`;
   {
     const st = srcTypeOf(s),
-      lb = st === 'ug' ? 'Ultimate Guitar' : st === 'orig' ? 'Création originale' : s.srcNote ? s.srcNote : 'Source';
+      lb = SRC_SITES.some(e => e[0] === st) ? SRC_LBL[st] : st === 'orig' ? 'Création originale' : s.srcNote ? s.srcNote : 'Source';
     if (/^https:\/\//.test(s.src || ''))
       h += `<a class="pill" href="${esc(s.src)}" target="_blank" rel="noopener">${ic('ext')}${esc(lb)}</a>`;
     else if (st) h += `<span class="pill">${esc(lb)}</span>`;
