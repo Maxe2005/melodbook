@@ -176,6 +176,8 @@ function cpOpen(o) {
     q: ''
   };
   if (CP.mode === 'move' && CP.dest === 'me') CP.mode = 'copy';
+  // depuis une liste : ses chansons sont présélectionnées (cpChrome retire celles qu'on ne peut pas cocher)
+  if (CP.list) for (const id of CP.list.songIds) { const v = listSong(CP.list, id); if (v) CP.sel.add(v.id); }
   closeModal();
   cpRender();
 }
