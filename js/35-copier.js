@@ -3,7 +3,9 @@
      « colcard » avec la destination en tête, puis les chansons à cocher (songPicker, mode check). Une copie crée
      fam__dest avec up (la version copiée) et cp ; si la destination a déjà la famille, la ligne le dit et propose
      « Voir les différences ».
-   - Déplacer vers… (depuis Perso seulement, § 6.4) : copie, puis la version perso devient un renvoi (S.refs, f = voulu).
+   - Depuis la 5.77, plus de mode « Déplacer » : copier depuis Perso fait déjà la même chose (copie, puis la version
+     perso devient un renvoi, S.refs, f = voulu ; pas de doublon, 5.73). Un travail « move » interrompu avant la 5.77
+     se reprend tel quel.
      Il tient des centaines de chansons : lots de 20, barre de progression, travail gardé dans meta › cpjob
      (reprise proposée au démarrage si l'appareil a été fermé en route) ; la synchro ne part qu'à la fin (clAll).
    - Suivre : un renvoi perso (vers un groupe ou l'officiel) naît d'un réglage de lecture (couche perso), de
@@ -204,7 +206,7 @@ async function dupCheck() {
   );
 }
 
-/* ---------- fenêtre Copier / Déplacer vers… ---------- */
+/* ---------- fenêtre Copier vers… ---------- */
 let CP = null;
 /* destinations : les espaces où j'écris */
 const cpDests = () => wSpaces();
@@ -221,7 +223,7 @@ function cpCan(s) {
   if (!s || !CP) return false;
   const fam = s.fam || famOf(s.id);
   if (tgtHas(fam, CP.dest)) return false;
-  return CP.mode === 'move' ? spaceOf(s) === 'me' : spaceOf(s) !== CP.dest;
+  return spaceOf(s) !== CP.dest;
 }
 function cpOpen(o) {
   o = o || {};
@@ -232,14 +234,13 @@ function cpOpen(o) {
   if (!dest) return toast('Tu n’as pas d’autre espace où écrire');
   CP = {
     dest: o.dest && D.includes(o.dest) && o.dest !== from ? o.dest : dest,
-    mode: o.mode === 'move' ? 'move' : 'copy',
+    mode: 'copy',
     sel: new Set(pre ? [pre.id] : []),
     pre: pre ? pre.id : '',
     list: o.list || null,
     pk: { sf: null, open: false },
     q: ''
   };
-  if (CP.mode === 'move' && CP.dest === 'me') CP.mode = 'copy';
   // depuis une liste : ses chansons sont présélectionnées (cpChrome retire celles qu'on ne peut pas cocher)
   if (CP.list) for (const id of CP.list.songIds) { const v = listSong(CP.list, id); if (v) CP.sel.add(v.id); }
   closeModal();
@@ -250,15 +251,16 @@ function cpRender() {
   const D = cpDests(),
     dn = spName(CP.dest),
     chips = `<div class="spsp cpd" role="group" aria-label="Destination">${D.map(x => `<button class="${x === CP.dest ? 'on' : ''}" data-a="cpdest" data-k="${esc(x)}" aria-pressed="${x === CP.dest}">${esc(spName(x))}</button>`).join('')}</div>`,
-    seg =
-      CP.dest !== 'me'
-        ? `<div class="segm cpm" role="group" aria-label="Copier ou déplacer"><button data-a="cpmode" data-m="copy" class="${CP.mode === 'copy' ? 'on' : ''}" aria-pressed="${CP.mode === 'copy'}">Copier</button><button data-a="cpmode" data-m="move" class="${CP.mode === 'move' ? 'on' : ''}" aria-pressed="${CP.mode === 'move'}">Déplacer depuis Perso</button></div>`
-        : '';
+    // ce que fait la copie, pour éviter deux versions identiques (5.73, 5.77)
+    seg = `<p class="sm cpnote">${
+      CP.dest === 'me'
+        ? 'Pas de copie en double : la chanson est suivie dans Perso, et gardée si elle disparaît de son espace.'
+        : `Tes chansons perso copiées suivront leur copie dans ${esc(dn)} : pas de doublon, et tes listes, favoris et annotations restent.`
+    }</p>`;
   modal(
-    `${mhead((CP.mode === 'move' ? 'Déplacer vers ' : 'Copier vers ') + esc(dn), CP.list ? 'Chansons de « ' + esc(CP.list.name) + ' »' : '')}<p class="msec" style="margin-top:0">Destination</p>${chips}${seg}<details class="cpsel" id="cpsel"><summary id="cpselsum"></summary><ul id="cpsellist"></ul></details><div id="cpk" class="gsres gspk"></div><button class="big w acc" style="margin-top:12px" id="cpnext" data-a="cpgo" disabled></button>`
+    `${mhead('Copier vers ' + esc(dn), CP.list ? 'Chansons de « ' + esc(CP.list.name) + ' »' : '')}<p class="msec" style="margin-top:0">Destination</p>${chips}${seg}<details class="cpsel" id="cpsel"><summary id="cpselsum"></summary><ul id="cpsellist"></ul></details><div id="cpk" class="gsres gspk"></div><button class="big w acc" style="margin-top:12px" id="cpnext" data-a="cpgo" disabled></button>`
   );
   $('#modal .card').classList.add('gscard', 'colcard');
-  const mv = CP.mode === 'move';
   CP.P = songPicker({
     key: 'cp',
     root: $('#cpk'),
@@ -267,7 +269,7 @@ function cpRender() {
     label: 'Chercher une chanson',
     state: CP.pk,
     sel: CP.sel,
-    sections: [{ label: mv ? 'À déplacer' : 'À copier' }, { label: mv ? 'Pas dans Perso, ou déjà dans ' + dn : 'Déjà dans ' + dn, fold: !CP.pre || cpCan(S.songs.get(CP.pre)) }],
+    sections: [{ label: 'À copier' }, { label: 'Déjà dans ' + dn, fold: !CP.pre || cpCan(S.songs.get(CP.pre)) }],
     keep: cpKeep,
     pre: s => (cpCan(s) ? 0 : 1),
     sendable: cpCan,
@@ -307,10 +309,8 @@ function cpChrome() {
   const b = $('#cpnext');
   b.disabled = !n;
   b.textContent = n
-    ? `${CP.mode === 'move' ? 'Déplacer' : 'Copier'} ${plural(n, 'chanson')} vers ${spName(CP.dest)}`
-    : CP.mode === 'move'
-      ? 'Coche les chansons à déplacer'
-      : 'Coche les chansons à copier';
+    ? `Copier ${plural(n, 'chanson')} vers ${spName(CP.dest)}`
+    : 'Coche les chansons à copier';
 }
 /* ---------- exécution par lots, avec reprise ---------- */
 let CPJ = null;
@@ -656,12 +656,6 @@ Object.assign(A, {
   cpdest: b => {
     if (!CP) return;
     CP.dest = b.dataset.k;
-    if (CP.dest === 'me') CP.mode = 'copy';
-    cpRender();
-  },
-  cpmode: b => {
-    if (!CP) return;
-    CP.mode = b.dataset.m === 'move' ? 'move' : 'copy';
     cpRender();
   },
   cpall: () => {
@@ -693,17 +687,11 @@ Object.assign(A, {
       j = { mode: CP.mode, dest: CP.dest, ids, done: 0, t0: Date.now() };
     if (!ids.length) return;
     // copie depuis Perso : les versions perso suivent leur copie (pas de doublon, 5.73), on le dit avant
-    const np = j.mode === 'copy' && j.dest !== 'me' ? ids.filter(id => spaceOf(S.songs.get(id)) === 'me').length : 0;
+    const np = j.dest !== 'me' ? ids.filter(id => spaceOf(S.songs.get(id)) === 'me').length : 0;
     if (np) {
       S.mfn = () => cpRun(j);
       return modal(
         `<p class="mq">Copier ${plural(ids.length, 'chanson')} vers ${esc(spName(j.dest))} ? ${np > 1 ? `Tes ${np} versions perso deviennent des chansons suivies` : 'Ta version perso devient une chanson suivie'} : pour éviter deux versions identiques, ${np > 1 ? 'elles montrent' : 'elle montre'} la copie de ${esc(spName(j.dest))}, et tes listes, favoris et annotations restent. Les anciennes versions restent dans l’historique.</p><div class="g2"><button class="big" data-a="cpback">Retour</button><button class="big acc" data-a="mok">Copier</button></div>`
-      );
-    }
-    if (j.mode === 'move' && ids.length) {
-      S.mfn = () => cpRun(j);
-      return modal(
-        `<p class="mq">Déplacer ${plural(ids.length, 'chanson')} vers ${esc(spName(j.dest))} ? Tes versions perso deviennent des chansons suivies : elles montrent la version de ${esc(spName(j.dest))}, et tes listes, favoris et annotations restent. Les anciennes versions restent dans l’historique.</p><div class="g2"><button class="big" data-a="cpback">Retour</button><button class="big acc" data-a="mok">Déplacer</button></div>`
       );
     }
     cpRun(j);

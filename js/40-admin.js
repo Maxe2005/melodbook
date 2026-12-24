@@ -1982,7 +1982,7 @@ function admPicker() {
     empty: () =>
       [...S.songs.values()].some(s => spaceOf(s) === 'officiel' && !s._demo)
         ? ''
-        : '<li class="empty" style="display:block;border:0"><p class="b1">Le catalogue est vide sur cet appareil</p><p>Remplis-le depuis la recherche, en mode normal : sélection multiple › Déplacer vers Officiel.</p></li>'
+        : '<li class="empty" style="display:block;border:0"><p class="b1">Le catalogue est vide sur cet appareil</p><p>Remplis-le depuis la recherche, en mode normal : menu ⋯ › Copier plusieurs chansons… vers Officiel (tes versions perso suivent alors l’officielle).</p></li>'
   });
   return ADM_P;
 }

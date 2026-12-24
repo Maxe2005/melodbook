@@ -380,18 +380,20 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
   await T.waitForTimeout(500);
   await T.evaluate(() => A.shmenu());
   await T.waitForTimeout(300);
-  ok(await T.evaluate(() => !!document.querySelector('#modal [data-a="cpbulk"]')), 'recherche : « Copier ou déplacer plusieurs chansons… » dans le menu ⋯ (RE1)');
+  ok(await T.evaluate(() => !!document.querySelector('#modal [data-a="cpbulk"]')), 'recherche : « Copier plusieurs chansons… » dans le menu ⋯ (RE1)');
   await T.evaluate(() => closeModal());
   await shot(T, 'telephone-recherche-copier.png');
   await T.evaluate(() => A.cpbulk());
   await T.waitForTimeout(400);
   await T.evaluate(() => {
     CP.dest = 'grpa';
-    CP.mode = 'move';
     cpRender();
   });
   await T.waitForTimeout(400);
-  ok(await T.evaluate(() => !!document.querySelector('#modal .cpm') && /Déplacer vers Chorale/.test(document.querySelector('#modal h2').textContent)), 'mode Déplacer proposé (depuis Perso)');
+  ok(
+    await T.evaluate(() => !document.querySelector('#modal .cpm, #modal [data-a="cpmode"]') && /Copier vers Chorale/.test(document.querySelector('#modal h2').textContent) && /suivront leur copie/.test(document.querySelector('#modal .cpnote').textContent)),
+    '5.77 : plus de mode Déplacer, une phrase dit que les chansons perso suivront leur copie'
+  );
   await T.evaluate(() => A.cpall());
   await T.waitForTimeout(400);
   // « Tout sélectionner » ne coche que ce qui est affiché ; on coche les 300 par la sélection
@@ -401,11 +403,11 @@ const has = (page, id) => page.evaluate(id => S.songs.has(id), id);
     CP.P.update();
     cpChrome();
   });
-  ok(/Déplacer 300 chansons vers Chorale/.test(await T.textContent('#cpnext')), 'bouton « Déplacer 300 chansons vers Chorale »');
+  ok(/Copier 300 chansons vers Chorale/.test(await T.textContent('#cpnext')), 'bouton « Copier 300 chansons vers Chorale »');
   await shot(T, 'telephone-deplacer.png');
   await T.evaluate(() => A.cpgo());
   await T.waitForTimeout(300);
-  ok(await T.evaluate(() => /Déplacer 300 chansons/.test(document.querySelector('#modal').textContent)), 'confirmation du déplacement');
+  ok(await T.evaluate(() => /Copier 300 chansons/.test(document.querySelector('#modal').textContent) && /versions perso deviennent des chansons suivies/.test(document.querySelector('#modal').textContent)), 'confirmation : les versions perso suivront leur copie');
   // lancé puis interrompu après un lot
   await T.evaluate(() => {
     A.mok();

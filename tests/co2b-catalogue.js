@@ -1,6 +1,6 @@
 /* CO2b (specs 5.0, § 10.2 à 10.4) avec les vraies règles, trois comptes (Max, super admin ; Edith, propriétaire de
    Quartet ; Lucie, sans groupe) : Plus › Administration › Catalogue (propositions, chansons, versions en ligne,
-   restauration journalisée, contributeurs, provenance), Déplacer vers Officiel en masse depuis une liste (ctb = Max
+   restauration journalisée, contributeurs, provenance), Copier vers Officiel en masse depuis une liste (5.77, ex-Déplacer ; ctb = Max
    « cree », sans lien vers le perso, la version perso devient suivie, liste et favori gardés), Copier vers Officiel
    (5.73 : le perso suit la copie), Publier au catalogue depuis la bibliothèque de Lucie (chanson entière, puis passages
    choisis d'une chanson déjà au catalogue) et depuis le groupe Quartet (auteur Edith) : auteur ajouté à ctb,
@@ -211,11 +211,11 @@ const clickOk = async page => {
   await P.click('#admseg [data-k=songs]');
   await P.click('#nav .admsw');
 
-  // ---------- Déplacer vers Officiel en masse, depuis une liste ----------
-  await P.evaluate(lid => cpOpen({ list: S.lists.get(lid), dest: 'officiel', mode: 'move' }), lid);
+  // ---------- Copier vers Officiel en masse depuis une liste : les versions perso suivent (5.77, plus de Déplacer) ----------
+  await P.evaluate(lid => cpOpen({ list: S.lists.get(lid), dest: 'officiel' }), lid);
   await P.waitForTimeout(400);
-  ok(/Déplacer vers Officiel/.test(await P.textContent('#modal')), 'fenêtre « Déplacer vers Officiel » ouverte depuis la liste');
-  ok(/Déplacer 2 chansons vers Officiel/.test(await P.textContent('#cpnext')), 'les deux chansons de la liste présélectionnées (5.71)');
+  ok(/Copier vers Officiel/.test(await P.textContent('#modal')) && !(await P.$('#modal [data-a="cpmode"]')), 'fenêtre « Copier vers Officiel » ouverte depuis la liste, sans mode Déplacer');
+  ok(/Copier 2 chansons vers Officiel/.test(await P.textContent('#cpnext')), 'les deux chansons de la liste présélectionnées (5.71)');
   await shot(P, 'ordinateur-deplacer-vers-officiel.png');
   await P.click('#cpnext');
   await P.waitForTimeout(300);

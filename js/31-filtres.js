@@ -671,7 +671,7 @@ Object.assign(A, {
     const q = S.q.trim(),
       t = [];
     // Règle : les 4 liens de recherche externe restent groupés sur la première ligne (grille de 4 colonnes).
-    // Tout nouveau bouton de ce menu s'ajoute À LA FIN, après « Copier ou déplacer ».
+    // Tout nouveau bouton de ce menu s'ajoute À LA FIN, après « Copier plusieurs chansons ».
     const site = n => `Chercher sur <mark class="hsite">${n}</mark>`;
     if (isAndroid) {
       t.push(tile('shug', 'ext', `Chercher sur <mark class="happ">l’app</mark> <mark class="hsite">Ultimate Guitar</mark>`));
@@ -680,7 +680,7 @@ Object.assign(A, {
     t.push(tile('shchordie', 'search', site('Chordie')));
     t.push(tile('shbac', 'ext', site('La boîte à chanson')));
     t.push(tile('pastopen', 'eye', 'Pastilles de la recherche'));
-    if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier ou déplacer plusieurs chansons…'));
+    if (S.songs.size && cpDests().length > 1) t.push(tile('cpbulk', 'copy', 'Copier plusieurs chansons…'));
     // nouveaux boutons : à la fin (les liens de recherche externe restent groupés en tête)
     if (S.songs.size) t.push(tile('tgbulk', 'tag', 'Tags sur plusieurs chansons…'));
     modal(`${mhead('Plus d’actions', q ? 'Recherche : « ' + esc(q) + ' »' : '')}${tiles(t)}`);

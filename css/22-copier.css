@@ -2,8 +2,9 @@
 .cpd {
   margin-bottom: 8px;
 }
-.cpm {
+.cpnote {
   margin: 0 0 8px;
+  color: var(--mute);
 }
 .cpprog {
   text-align: center;
