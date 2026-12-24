@@ -41,6 +41,9 @@ html[data-view='chant'] #songc .vxl .u > b {
   align-items: center;
 }
 /* note de départ, dans l'en-tête de chaque partie */
+.tcb.n0b.n0pill b {
+  margin-left: 0;
+}
 .tcb.n0b b {
   font-weight: 700;
   margin-left: 0.3em;
