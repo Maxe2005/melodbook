@@ -43,7 +43,7 @@ const SUPER_UID = 'GeDNGiXphddxGP0eaERwTyDByKn2';
 const isSuperUser = () => !!(CL.user && CL.user.uid === SUPER_UID);
 /* couche personnelle d'une chanson (jamais envoyée dans un groupe) */
 /* ♯/♭ n'en fait plus partie (K1) : il se calcule sur chaque appareil (autoFl) */
-const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd', 'lgv']; // lgv : langue affichée (js/39-langues.js)
+const PERSO = ['fav', 'opened', 'shift', 'voice', 'ann', 'gcapo', 'spd', 'lgv', 'tg']; // lgv : langue affichée (js/39-langues.js) ; tg : tags perso (js/43-tags.js)
 /* ce qui en part en ligne : la date d'ouverture reste sur l'appareil (4.05, Q15) */
 const PERSO_UP = PERSO.filter(f => f !== 'opened');
 /* espaces synchronisés : « me », puis les groupes connus (clSetGroups) */
@@ -66,7 +66,7 @@ const inLib = (x, lb, k) =>
 /* réglages attachés au compte (ils suivent l'utilisateur sur ses appareils, jamais envoyés dans un groupe) :
    vue et voix par défaut, couleur de surlignage (hl), couleur par type de partie (pc), artistes favoris
    (favArt). Voir « réglages du compte » plus bas. */
-const ACCT = ['view', 'voice', 'pastOff', 'hl', 'pc', 'favArt', 'lgPref'];
+const ACCT = ['view', 'voice', 'pastOff', 'hl', 'pc', 'favArt', 'lgPref', 'tgDef', 'tgFam']; // tgDef, tgFam : tags perso (js/43-tags.js)
 /* structures indexées par espace : { me: …, gid: … } */
 const byLib = f => Object.fromEntries(LIBS.map(lb => [lb, f(lb)]));
 const newRS = () => byLib(() => ({ s: new Map(), l: new Map() }));
@@ -1008,6 +1008,8 @@ function clPersoOf(x) {
   if (x.spd) o.spd = x.spd;
   if (x.lgv) o.lgv = x.lgv;
   if (Array.isArray(x.ann) && x.ann.length) o.ann = x.ann;
+  const tg = tgSan(x.tg);
+  if (tg) o.tg = tg;
   const out = {};
   for (const key of Object.keys(o).sort()) out[key] = o[key];
   return out;
@@ -1035,6 +1037,9 @@ function clPersoApply(x, p) {
   else delete x.lgv;
   if (ann.length) x.ann = ann;
   else delete x.ann;
+  const tg = tgSan(p.tg); // tags perso (js/43-tags.js)
+  if (tg) x.tg = tg;
+  else delete x.tg;
 }
 /* ---------- couche perso par famille (specs 5.0, § 2.4) ----------
    S.perso : famille → { fav, shift, voice, ann, gcapo, spd, opened }. C'est la référence : chaque chanson
@@ -1049,6 +1054,7 @@ function persoPick(x) {
   if (!o.shift) delete o.shift;
   if (!o.opened) delete o.opened;
   if (Array.isArray(o.ann) && !o.ann.length) delete o.ann;
+  if (Array.isArray(o.tg) && !o.tg.length) delete o.tg;
   return o;
 }
 /* couche vide : rien à envoyer en ligne (la date d'ouverture reste sur l'appareil) */
@@ -1060,7 +1066,7 @@ function persoPull(x) {
   x.fav = !!p.fav;
   x.shift = p.shift || 0;
   x.opened = p.opened || 0;
-  for (const f of ['voice', 'ann', 'gcapo', 'spd', 'lgv'])
+  for (const f of ['voice', 'ann', 'gcapo', 'spd', 'lgv', 'tg'])
     if (p[f] !== undefined) x[f] = clone(p[f]);
     else delete x[f];
   x.fl = autoFl({ ...x, fl: false });
@@ -2128,6 +2134,41 @@ function acctClean(o) {
     ].slice(0, ACCT_FAV_MAX);
     if (L.length) out.favArt = L;
   }
+  // tags perso (js/43-tags.js) : { id: { n, c?, f?, o } } et familles { id: { n, o } }, clés triées
+  for (const [k, max, tag] of [
+    ['tgDef', 150, 1],
+    ['tgFam', 30, 0]
+  ]) {
+    const M = o[k];
+    if (!M || typeof M !== 'object' || Array.isArray(M)) continue;
+    const r = {};
+    for (const id of Object.keys(M).sort()) {
+      const d = M[id];
+      if (!/^[a-z0-9]{1,12}$/.test(id) || !d || typeof d !== 'object') continue;
+      const n = typeof d.n === 'string' ? d.n.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+      if (!n) continue;
+      const e = { n };
+      if (tag && acctCol(d.c, ACCT_PAL.pc)) e.c = d.c;
+      if (tag && typeof d.f === 'string' && /^[a-z0-9]{1,12}$/.test(d.f)) e.f = d.f;
+      e.o = Number.isFinite(+d.o) ? Math.round(+d.o) : 0;
+      r[id] = e;
+      if (Object.keys(r).length >= max) break;
+    }
+    if (Object.keys(r).length) out[k] = r;
+  }
+  return out;
+}
+/* fusion à trois d'un réglage { id: valeur } (tags perso) : élément par élément, ce qui a changé ici depuis la
+   base l'emporte (une suppression comprise) ; sans base, union (la valeur en ligne l'emporte) */
+function acctMergeMap(mine, base, their, fresh) {
+  mine = mine || {};
+  their = their || {};
+  if (!base) return fresh ? Object.assign({}, mine, their) : mine;
+  const out = {};
+  for (const id of new Set([...Object.keys(mine), ...Object.keys(base), ...Object.keys(their)])) {
+    const v = !jeq(mine[id], base[id]) ? mine[id] : their[id];
+    if (v !== undefined) out[id] = v;
+  }
   return out;
 }
 const acctJSON = () => JSON.stringify(Object.assign({ v: 2 }, acctClean(S.prefs)));
@@ -2167,6 +2208,10 @@ function acctMerge(mine, base, their, fresh) {
     for (const x of fm) if (!fb.includes(x) && !fav.includes(x)) fav.push(x);
   } else fav = fresh ? [...new Set([...ft, ...fm])] : fm.slice();
   if (fav.length) out.favArt = fav.slice(0, ACCT_FAV_MAX);
+  for (const k of ['tgDef', 'tgFam']) {
+    const m = acctMergeMap(mine[k], base && (base[k] || {}), their[k], fresh);
+    if (Object.keys(m).length) out[k] = m;
+  }
   return out;
 }
 const acctDoc = () => CL.fs.collection('users').doc(CL.user.uid).collection('prefs').doc('compte');

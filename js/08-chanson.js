@@ -404,6 +404,7 @@ function rSong() {
   if (yt)
     h += `<button class="pill acc" data-a="play" data-t="${ytStart(sv.yt)}">${ic('video')}Vidéo</button>`;
   if (s.fav) h += `<span class="pill acc">${ic('star', 1)}Favori</span>`;
+  h += tgHeadHTML(s); // tags perso (js/43-tags.js)
   {
     const st = srcTypeOf(s),
       lb = st === 'ug' ? 'Ultimate Guitar' : st === 'orig' ? 'Création originale' : s.srcNote ? s.srcNote : 'Source';

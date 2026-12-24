@@ -406,3 +406,10 @@ Fiche de référence pour reprendre le travail dans une nouvelle conversation. �
 - **Pas encore :** comparateur avec pastille de langue et réglage « Langue » (les lignes `~en` s'y montrent en texte brut).
 - **Tests :** `tests/l1-deux-langues.js` ; `tests/es2-regles.js` (bloc « deux langues »).
 
+
+## Tags perso (5.76, `js/43-tags.js`, `css/25-tags.css`)
+
+- **Données :** définitions dans les réglages du compte (`ACCT`) : `S.prefs.tgDef = { id: { n, c (id de PC_SET), f (famille), o } }`, `S.prefs.tgFam = { id: { n, o } }` ; `acctClean` les contrôle (150 tags, 30 familles), `acctMergeMap` les fusionne élément par élément. Tags d'une chanson : `s.tg = [id…]` dans la couche perso de la famille (`PERSO`, `clPersoOf`, `clPersoApply`, `persoPull`) : jamais envoyés dans un groupe ni au catalogue, mêmes tags sur toutes les versions. `tgOf(s)` ignore les tags disparus.
+- **Recherche (`js/31-filtres.js`) :** pastille `tag` (groupe « Mes tags », dans `SF_LIVE` : jamais gardée dans l'index), visible seulement avec au moins un tag et hors `o.ext` ; `sf.tg = ['t:id' | 'f:id']`, `sf.tgm` (0 au moins un, 1 tous) : `tgPass` dans `spCompute`, comptes `tcnt`, `tgPanelHTML`, `tgActivePills`. Pastilles sur chaque ligne (`tgRowHTML`, masquables : pastille `tag` de `pastAll`).
+- **Écrans :** fenêtre Tags d'une chanson (`tgSongOpen`, menu ⋯ › Tags ou pastilles de l'en-tête), Tags sur plusieurs chansons (`tgBulkOpen`, menu ⋯ de la recherche, menu d'une liste), Plus › Bibliothèque › Mes tags (`MORE_SECS` `tags`, `tgPageHTML`, fenêtres `tgEditOpen` / `tgFamEditOpen`). Guide : Lire une chanson › Mes tags.
+- **Test :** `tests/tg1-tags.js`.
