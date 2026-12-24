@@ -186,12 +186,14 @@ function infoGridHTML(d) {
    <div class="s2"><label class="f" for="fsrc">Source</label><select id="fsrc" data-f="srcType">${[
      ['', 'Non renseignée'],
      ['ug', 'Ultimate Guitar'],
+     ['ch', 'Chordie'],
+     ['bac', 'La Boîte à chansons'],
      ['orig', 'Création originale'],
      ['ext', 'Autre source (lien ou mention)']
    ]
      .map(([k, l]) => `<option value="${k}" ${srcTypeOf(d) === k ? 'selected' : ''}>${l}</option>`)
      .join('')}</select>
-    <input type="url" id="fsrcu" data-f="src" value="${esc(d.src || '')}" placeholder="Lien (facultatif)" inputmode="url" style="margin-top:6px" ${['ug', 'ext'].includes(srcTypeOf(d)) ? '' : 'hidden'}>
+    <input type="url" id="fsrcu" data-f="src" value="${esc(d.src || '')}" placeholder="Lien (facultatif)" inputmode="url" style="margin-top:6px" ${SRC_URL_TYPES.includes(srcTypeOf(d)) ? '' : 'hidden'}>
     <input type="text" id="fsrcn" data-f="srcNote" value="${esc(d.srcNote || '')}" placeholder="Mention : livre, site, professeur…" style="margin-top:6px" ${srcTypeOf(d) === 'ext' ? '' : 'hidden'}></div>
    ${vxEdMetaHTML(d)}
    <div class="s2"><label class="f" for="fn">Note générale</label><textarea id="fn" data-f="notes" rows="2">${esc(d.notes)}</textarea></div></div>`;
@@ -1217,6 +1219,14 @@ function edSaved(s, msg) {
     t.id = s.id;
   }
   E = null;
+  // enregistrée identique à la version d'un groupe ou de l'officielle : pas de doublon, Perso la suit (5.73)
+  if (dupTarget(s))
+    return dupFollow(s).then(t => {
+      if (!t) return openSong(s.id, ctx), clSendNow(s.id);
+      toast('Modifications enregistrées · ' + dupTxt(t));
+      if (ctx) ctx.pick[famOf(s.id)] = t.id;
+      openSong(t.id, ctx);
+    });
   openSong(s.id, ctx);
   clSendNow(s.id);
 }

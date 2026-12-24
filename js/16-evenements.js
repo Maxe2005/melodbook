@@ -235,8 +235,17 @@ document.addEventListener('input', e => {
     if (f === 'capo') v = clamp(v, 0, 12);
     E.draft[f] = v;
     if (f === 'title') $('#ett').textContent = v || 'Nouvelle chanson';
+    if (f === 'src') {
+      // détection automatique : un lien Ultimate Guitar, Chordie ou La Boîte à chansons choisit la source
+      const k = srcSiteOf(v);
+      if (k && E.draft.srcType !== k) {
+        E.draft.srcType = k;
+        $('#fsrc').value = k;
+        $('#fsrcn').hidden = true;
+      }
+    }
     if (f === 'srcType') {
-      $('#fsrcu').hidden = !['ug', 'ext'].includes(v);
+      $('#fsrcu').hidden = !SRC_URL_TYPES.includes(v);
       $('#fsrcn').hidden = v !== 'ext';
     }
     return;

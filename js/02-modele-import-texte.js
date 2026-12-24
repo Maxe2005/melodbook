@@ -1507,9 +1507,26 @@ function ugFromUrl(u) {
   const known = typeof artistIndex === 'function' ? artistIndex().get(akey(artist)) : null;
   return { title, artist: known ? known.name : artist, knownArtist: !!known, kind, url: String(u).trim() };
 }
-const srcTypeOf = s =>
-  s.srcType || (/ultimate-guitar\.com/i.test(s.src || '') ? 'ug' : s.src || s.srcNote ? 'ext' : '');
-const SRC_LBL = { ug: 'Ultimate Guitar', orig: 'Création originale', ext: 'Autre source' };
+/* Sites reconnus à leur adresse : clé de source, nom, pastille, expression de l'adresse */
+const SRC_SITES = [
+  ['ug', 'Ultimate Guitar', 'UG', /(^|\/\/|\.)ultimate-guitar\.com/i],
+  ['ch', 'Chordie', 'CH', /^https?:\/\/([a-z0-9-]+\.)*chordie\.com(\/|$|[?#])/i],
+  ['bac', 'La Boîte à chansons', 'BàC', /^https?:\/\/([a-z0-9-]+\.)*boiteachansons\.net(\/|$|[?#])/i]
+];
+const srcSiteOf = u => {
+  const x = String(u || '').trim(),
+    k = SRC_SITES.find(e => e[3].test(x));
+  return k ? k[0] : '';
+};
+const srcTypeOf = s => s.srcType || srcSiteOf(s.src) || (s.src || s.srcNote ? 'ext' : '');
+const SRC_LBL = {
+  ug: 'Ultimate Guitar',
+  ch: 'Chordie',
+  bac: 'La Boîte à chansons',
+  orig: 'Création originale',
+  ext: 'Autre source'
+};
+const SRC_URL_TYPES = ['ug', 'ch', 'bac', 'ext'];
 const missing = s => ({
   grid: isEmptySong(s),
   video: !ytId(s.yt),
@@ -1633,8 +1650,8 @@ function badgesHTML(s, vers, hid) {
   const st = h('src') ? '' : srcTypeOf(s);
   if (st)
     b.push(
-      st === 'ug'
-        ? `<span class="bdg s" title="Source : Ultimate Guitar">UG</span>`
+      SRC_SITES.some(e => e[0] === st)
+        ? `<span class="bdg s" title="Source : ${SRC_LBL[st]}" aria-label="Source : ${SRC_LBL[st]}">${SRC_SITES.find(e => e[0] === st)[2]}</span>`
         : st === 'orig'
           ? `<span class="bdg s" title="Création originale" aria-label="Création originale">${ic('edit')}</span>`
           : `<span class="bdg s" title="Autre source" aria-label="Autre source">${ic('ext')}</span>`
@@ -1673,7 +1690,12 @@ function parseAny(raw) {
   if (links) raw = ugChordLinks(raw);
   const r = looksChordPro(raw) ? fromChordPro(raw) : fromPlain(raw, links);
   chordOnlyToBars(r.parts);
-  const link = r.meta.src || (String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i) || [''])[0];
+  const link =
+    r.meta.src ||
+    (String(raw).match(/https?:\/\/\S*ultimate-guitar\.com\/\S+/i) || [''])[0] ||
+    (String(raw).match(/https?:\/\/(?:[a-z0-9-]+\.)*(?:chordie\.com|boiteachansons\.net)\/[^\s"'<>]*/i) || [''])[0];
+  if (link && !r.meta.src && srcSiteOf(link) && srcSiteOf(link) !== 'ug' && /^https:/.test(link))
+    r.meta.src = link.replace(/[).,;]+$/, '');
   const ug = ugFromUrl(link);
   if (ug) {
     r.ug = ug;
@@ -1835,7 +1857,7 @@ function normalizeSong(s) {
     clean.fl = autoFl({ ...clean, fl: false });
     out = clean;
   }
-  out.srcType = ['ug', 'orig', 'ext'].includes(out.srcType)
+  out.srcType = ['ug', 'ch', 'bac', 'orig', 'ext'].includes(out.srcType)
     ? out.srcType
     : srcTypeOf({ ...out, srcType: '' });
   out.srcNote = String(out.srcNote || '').slice(0, 120);

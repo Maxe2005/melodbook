@@ -89,7 +89,7 @@ Le détail, site par site :
 
 **Paroles synchronisées (LRCLIB) :** le bouton **+** › **Chercher les paroles** trouve la chanson sur LRCLIB, une base libre de paroles minutées. La chanson est créée avec ses paroles découpées en parties (un passage qui revient devient le refrain) et le début de chaque ligne, sans accords : ajoute-les ensuite, puis la vidéo et **Caler** dans l’éditeur. Pour une chanson qui a déjà ses accords, c’est le mode **Minutage** de l’éditeur, bouton **Importer (LRCLIB)** (voir Modifier une chanson). Dans **Ajouter une langue**, **Chercher sur LRCLIB** remplit les paroles de la nouvelle langue ; si elle a sa propre vidéo, son minutage est repris.
 
-Le champ **Source** garde d’où vient la grille (lien, site, livre…). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
+Le champ **Source** garde d’où vient la grille (lien, site, livre…). Un lien Ultimate Guitar, Chordie ou La Boîte à chansons est reconnu tout seul : la source se règle d’elle-même et la chanson reçoit la pastille du site (UG, CH ou BàC). Pour la vidéo, touche **Chercher sur YouTube** : copie le lien de la bonne vidéo et colle-le dans le champ **Vidéo YouTube**.
 
 > Mélod’Book ne va jamais lire ces sites à ta place : tu copies, il range. Les grilles et les paroles restent la propriété de leurs auteurs : garde-les pour ton usage.
 
@@ -564,7 +564,7 @@ Le bouton de l’éditeur dit où tu enregistres : « Enregistrer dans Chorale �
 - **Chanson verrouillée** par un admin : le bouton reste fermé, la flèche propose Perso.
 
 ## Copier, suivre, déplacer
-- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une version modifiée à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
+- **Copier vers…** (menu ⋯ de la chanson, ou **Copier ou déplacer plusieurs chansons…** dans le menu ⋯ de la recherche et celui d’une liste) : choisis d’abord la destination, puis coche les chansons. La copie est une version modifiée à toi dans cet espace, avec sa provenance ; la source ne change pas et rien ne les lie ensuite. Deux versions identiques dans deux espaces n’apportent rien : copiée depuis Perso, ta version perso suit la copie (comme avec Déplacer) ; copiée vers Perso, la chanson y est suivie, et gardée si elle disparaît de son espace. Une chanson déjà présente dans la destination est grisée (« déjà dans Chorale »), avec **Voir les différences**.
 - **Suivre une chanson** : mets-la en favori, transpose-la ou annote-la. Elle reste liée à sa version (d’un groupe ou officielle), sans copie : elle avance toute seule, apparaît dans Perso et l’étiquette dit « Perso · liée à Officiel ». Pour la modifier, enregistre : ta version naît à ce moment-là. Un groupe, lui, ne suit pas de chanson : une chanson officielle mise dans une de ses listes avance déjà avec le catalogue.
 - **Déplacer** (depuis Perso seulement, bouton « Déplacer depuis Perso » de la fenêtre de copie) : la chanson est copiée dans la destination, puis ta version perso devient une chanson liée. Pas de doublon ; listes, favoris et annotations restent. Tu peux en déplacer des centaines d’un coup : une barre montre l’avancement, et si l’appareil se ferme en route, l’app propose de reprendre au prochain lancement.
 - **Revenir à la version de Chorale** (étiquette de version) : ta version modifiée est retirée (elle reste dans l’historique) et tu suis de nouveau la source. Une confirmation n’est demandée que si ta version modifiée est différente.
@@ -595,7 +595,7 @@ Dès que ton compte est accepté, le catalogue officiel arrive sur ton appareil,
 
 La réponse (acceptée, en partie, refusée avec un message) s’affiche dans la recherche.
 
-Si tu es l’administrateur, ce menu n’a pas « Proposer » : il donne **Publier dans l’officiel**. Une chanson que le catalogue n’a pas y entre telle quelle ; sinon un écran te fait choisir, passage par passage, ce que tu reprends de ta version. Ta version n’est pas modifiée.
+Si tu es l’administrateur, ce menu n’a pas « Proposer » : il donne **Publier dans l’officiel**. Une chanson que le catalogue n’a pas y entre telle quelle ; sinon un écran te fait choisir, passage par passage, ce que tu reprends de ta version. Ta version perso, si elle est identique à l’officielle, la suit ensuite ; sinon elle reste telle quelle. Depuis une version de groupe identique, l’app propose de retirer la version du groupe.
 
 ## Les réponses et les invitations
 Les réponses arrivent dans un bandeau discret en haut de la recherche, même sans synchroniser ta bibliothèque perso : acceptée, acceptée en partie, refusée (avec le message). Acceptée en entier, ta version perso redevient celle du groupe, sauf si tu l’as modifiée depuis. Le bandeau dit aussi quand tu fais partie d’un nouveau groupe. Touche × pour le fermer.
