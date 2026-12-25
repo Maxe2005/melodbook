@@ -224,7 +224,7 @@ Une partie ou un groupe de lignes à jouer plusieurs fois porte des signes de re
 
 Pendant **Défiler**, la page remonte d’elle-même au début de la reprise quand sa fin arrive en haut de l’écran, et le bandeau compte le passage ; au dernier passage, elle continue. Dans Plus › Lecture et scène, tu peux choisir **Ignorer**, ou faire remonter la page quand la fin de la reprise arrive au milieu ou en bas de l’écran. Pendant la vidéo, le bandeau compte aussi le passage que tu entends.
 
-Le bouton **Déplier les reprises** des outils écrit chaque passage en entier (Refrain 1/2, Refrain 2/2…), sans signes ni retour en arrière : pratique pour défiler sans à-coups. Le même bouton les replie.
+Le bouton **Déplier**, à côté de la tonalité dans les outils, écrit chaque passage en entier (Refrain 1/2, Refrain 2/2…), sans signes ni retour en arrière : pratique pour défiler sans à-coups. Le même bouton les replie.
 
 !!reprise
 

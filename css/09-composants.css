@@ -471,6 +471,32 @@ nav.tabs button.on .i {
 .rpub {
   margin-top: 8px;
 }
+/* à côté de la tonalité (5.82) */
+.tkrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px;
+  gap: 8px;
+}
+.tkrow .seg {
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+}
+.rpub.rps2 {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--s2);
+  color: var(--ink);
+  font: 600 12px var(--sans);
+}
+.rpub.rps2 svg {
+  width: 20px;
+  height: 20px;
+}
 .rpub.on {
   border-color: var(--ch);
   background: color-mix(in srgb, var(--ch) 12%, transparent);
