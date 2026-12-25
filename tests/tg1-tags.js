@@ -113,11 +113,13 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.click('#v-search [data-a=sptri][data-k=tag]');
     await page.waitForTimeout(200);
     ok((await titles()) === 'Alpha,Bravo', `${nom} : Avec un tag (${await titles()})`);
-    await page.click('#v-search [data-a=sptri][data-k=tag]');
+    // 5.84 : le bouton ⇄ de la pastille active passe à « Sans tag », toucher la pastille la retire
+    await page.click('#v-search [data-a=spinv][data-k=tag]');
     await page.waitForTimeout(200);
     ok((await titles()) === 'Charlie,Delta,Echo', `${nom} : Sans tag (${await titles()})`);
     await page.click('#v-search [data-a=sptri][data-k=tag]');
     await page.waitForTimeout(200);
+    ok((await titles()).split(',').length === 5, `${nom} : pastille Sans tag retirée`);
     // familles : « À travailler » contient « couplet à revoir »
     await page.evaluate(() => {
       const f = tgFamCreate('À travailler');
@@ -128,13 +130,26 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     });
     await page.waitForTimeout(300);
     const fk = await page.evaluate(() => 'f:' + Object.keys(S.prefs.tgFam)[0]);
-    await page.click(`#v-search [data-a=sptg][data-k="${fk}"]`);
+    // fenêtre Choisir des tags (5.84)
+    await page.click('#v-search [data-a=tgcopen]');
+    await page.waitForTimeout(200);
+    ok(!!(await page.$('#tgcq')), `${nom} : fenêtre Choisir des tags`);
+    await page.click(`#modal [data-a=tgcpick][data-k="${fk}"]`);
     await page.waitForTimeout(200);
     ok((await titles()) === 'Alpha,Echo', `${nom} : famille À travailler (${await titles()})`);
+    ok((await page.$$('#modal .tgcr.imp')).length === 2, `${nom} : tags de la famille cochés d'office`);
     const ek = await page.evaluate(() => 't:' + tgFind('en cours'));
-    await page.click(`#v-search [data-a=sptg][data-k="${ek}"]`);
+    await page.fill('#tgcq', 'cours');
+    await page.waitForTimeout(100);
+    ok((await page.$$('#modal .tgcr')).length === 1, `${nom} : recherche dans la fenêtre`);
+    await page.click(`#modal [data-a=tgcpick][data-k="${ek}"]`);
     await page.waitForTimeout(200);
     ok((await titles()) === 'Alpha,Bravo,Echo', `${nom} : famille ou en cours (${await titles()})`);
+    ok((await page.textContent('#tgcok')).includes('3 chansons'), `${nom} : bouton Voir 3 chansons`);
+    if (nom === 'telephone') await page.screenshot({ path: `${CAP}/${nom}-choisir-tags.png` });
+    await page.click('#tgcok');
+    await page.waitForTimeout(200);
+    ok((await page.$$('#v-search .sppanel .tgchosen [data-a=sptgrm]')).length === 2, `${nom} : tags choisis en pastilles dans le panneau`);
     await page.click('#v-search [data-a=sptgm][data-m="1"]');
     await page.waitForTimeout(200);
     ok((await titles()) === 'Alpha', `${nom} : famille et en cours, Tous (${await titles()})`);

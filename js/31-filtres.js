@@ -172,23 +172,25 @@ function srExcerpt(q, s) {
 /* [clé, nom de la pastille, avec, sans, groupe du panneau ?] ; SF_HAS[clé](s) : la chanson a-t-elle la propriété ?
    SF_DEF : les pastilles proposées par défaut ; sfAdd ajoute des pastilles qu'un songPicker demande par son option
    filters (mode administration, specs 5.11, § 2.4), jamais montrées ailleurs. */
+const SF_CONT = 'Contenu de la chanson'; // groupe replié par défaut (5.84), ouverture retenue sur l'appareil (prefs.sfc)
 const SF_CHIPS = [
+  // l'essentiel, en haut du panneau (journal de jeu : js/42-jeu.js)
   ['fav', 'Favoris', 'Favoris', 'Sans les favoris'],
+  ['pref', 'Préférées', 'Préférées', 'Sans les préférées'],
+  ['forgot', 'Oubliées', 'Oubliées', 'Sans les oubliées'],
+  ['never', 'Jamais jouées', 'Jamais jouées', 'Déjà jouées'],
   ['grid', 'Grille à compléter', 'Grille à compléter', 'Grille remplie'],
-  ['txt', 'Texte seul', 'Texte seul', 'Sans texte seul'],
-  ['acc', 'Accords seuls', 'Accords seuls', 'Sans accords seuls'],
-  ['video', 'Vidéo', 'Avec vidéo', 'Sans vidéo'],
-  ['key', 'Tonalité', 'Avec tonalité', 'Sans tonalité'],
-  ['src', 'Source', 'Avec source', 'Sans source'],
-  ['staff', 'Partition', 'Avec partition', 'Sans partition'],
-  ['vx', 'Voix', 'Multi-voix', 'Sans voix'],
-  ['lng', 'Deux langues', 'Deux langues', 'Une seule langue'],
-  // journal de jeu (js/42-jeu.js)
-  ['pref', 'Préférées', 'Préférées', 'Sans les préférées', 'Ce que je joue'],
-  ['forgot', 'Oubliées', 'Oubliées', 'Sans les oubliées', 'Ce que je joue'],
-  ['never', 'Jamais jouées', 'Jamais jouées', 'Déjà jouées', 'Ce que je joue'],
-  // tags perso (js/43-tags.js) : la pastille n'apparaît qu'avec au moins un tag, suivie du choix des tags
-  ['tag', 'Avec un tag', 'Avec un tag', 'Sans tag', 'Mes tags']
+  // tags perso (js/43-tags.js) : la pastille n'apparaît qu'avec au moins un tag, suivie du bouton Choisir des tags
+  ['tag', 'Avec un tag', 'Avec un tag', 'Sans tag', 'Mes tags'],
+  // contenu de la chanson : section repliable
+  ['txt', 'Texte seul', 'Texte seul', 'Sans texte seul', SF_CONT],
+  ['acc', 'Accords seuls', 'Accords seuls', 'Sans accords seuls', SF_CONT],
+  ['video', 'Vidéo', 'Avec vidéo', 'Sans vidéo', SF_CONT],
+  ['key', 'Tonalité', 'Avec tonalité', 'Sans tonalité', SF_CONT],
+  ['src', 'Source', 'Avec source', 'Sans source', SF_CONT],
+  ['staff', 'Partition', 'Avec partition', 'Sans partition', SF_CONT],
+  ['vx', 'Voix', 'Multi-voix', 'Sans voix', SF_CONT],
+  ['lng', 'Deux langues', 'Deux langues', 'Une seule langue', SF_CONT]
 ];
 const SF_KEYS = SF_CHIPS.map(c => c[0]);
 const SF_DEF = SF_KEYS.slice();
@@ -318,7 +320,7 @@ function spRender(P) {
   if (!r) return;
   if (!r.querySelector(':scope > .spk') || r.querySelector(':scope > .spk').dataset.pk !== o.key) {
     sbUndock();
-    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="spbar"><div class="spmode"></div><div class="spspace"></div><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button>${o.sortBtn ? '<span class="spsbw"></span>' : ''}</div><div class="sppills"></div><div class="sppanel"></div></div><div class="sphead"></div><div class="spcl"><p class="sm spcount"></p><div class="spact"></div></div><ul class="res spres"></ul><div class="spmore"></div></div>`;
+    r.innerHTML = `<div class="spk" data-pk="${esc(o.key)}"><div class="spbar"><div class="spmode"></div><div class="spspace"></div><div class="sprow"><div class="srch">${ic('search')}<input type="search"${o.inputId ? ` id="${esc(o.inputId)}"` : ''} data-sp="${esc(o.key)}" placeholder="${esc(o.placeholder || 'Titre, artiste ou paroles')}" autocomplete="off" aria-label="${esc(o.label || 'Rechercher')}"><button class="spdans" data-a="spdans" data-pk="${esc(o.key)}"></button></div><button class="btn spfb" data-a="spopen" data-pk="${esc(o.key)}"></button></div><div class="sppills"></div><div class="sppanel"></div></div><div class="sphead"></div><div class="spcl"><p class="sm spcount"></p><div class="spact"></div>${o.sortBtn ? '<span class="spsbw"></span>' : ''}</div><ul class="res spres"></ul><div class="spmore"></div></div>`;
     $('input', r).value = P.q;
   }
   spUpdate(P);
@@ -340,7 +342,7 @@ function spCompute(P) {
     tkset = tgSelSets(tkeys),
     tcnt = {};
   if (o.begin) o.begin(P);
-  if (Q && !Q.w.length) return { rows: [], cnt: {} };
+  if (Q && !Q.w.length) return { rows: [], cnt: {}, cno: {}, tot: {}, tcnt: {} };
   let i0 = 0;
   for (const s of spSrc(P)) {
     i0++;
@@ -359,8 +361,10 @@ function spCompute(P) {
   const st = chips.map(k => sf[k]),
     ok = (f, i, v) => !v || !!(f & (1 << i)) === (v === 1),
     rows = [],
-    cnt = {};
-  chips.forEach(k => (cnt[k] = 0));
+    cnt = {},
+    cno = {},
+    tot = {};
+  chips.forEach(k => (cnt[k] = cno[k] = tot[k] = 0));
   for (const x of base) {
     let bad = -1,
       nb = 0;
@@ -371,10 +375,15 @@ function spCompute(P) {
       }
     if (!nb && x.tp) rows.push(x);
     if (!nb && x.tg && x.tg.length) tkeys.forEach((key, j) => x.tg.some(t => tkset[j].has(t)) && (tcnt[key] = (tcnt[key] || 0) + 1));
+    // tot : chansons qui ont la propriété, sans compter les autres filtres (une pastille à 0 est cachée)
+    for (let i = 0; i < chips.length; i++) if (x.f & (1 << i)) tot[chips[i]]++;
     if (!x.tp) continue;
-    // nombre pour l'état que prendrait la pastille au prochain toucher
+    // cnt : chansons avec la propriété, cno : sans, les autres filtres en place
     for (let i = 0; i < chips.length; i++)
-      if ((!nb || (nb === 1 && bad === i)) && ok(x.f, i, sfNext(st[i]))) cnt[chips[i]]++;
+      if (!nb || (nb === 1 && bad === i)) {
+        if (x.f & (1 << i)) cnt[chips[i]]++;
+        else cno[chips[i]]++;
+      }
   }
   // titre et artiste dans la langue affichée (chansons en deux langues, js/39-langues.js)
   const cmp = (a, b) =>
@@ -391,7 +400,48 @@ function spCompute(P) {
               ? plComparator(so, cmp)
               : cmp;
   rows.sort(Q ? (a, b) => a.r - b.r || a.sub - b.sub || cmp(a, b) : by);
-  return { rows, cnt, tcnt };
+  return { rows, cnt, cno, tot, tcnt };
+}
+/* panneau de filtres (5.84) : l'essentiel en haut, Mes tags (Avec un tag, Choisir des tags), puis « Contenu de la
+   chanson » repliable. Une pastille qu'aucune chanson n'a (recherche tapée comprise, sans compter les autres
+   filtres) est cachée, sauf si elle est active, et nommée dans une ligne en bas. Toucher une pastille l'active (« avec ») ou la retire ; active, elle porte un
+   bouton ⇄ qui passe de « avec » à « sans ». */
+function spTriHTML(k, c, v, n1, n0) {
+  const [x, l, w, wo] = c;
+  if (!v)
+    return `<button class="tri" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)}, ${plural(n1, 'chanson')}. Toucher pour filtrer : ${esc(w.toLowerCase())}" title="${esc(w)} (${plural(n1, 'chanson')})"><span>${esc(l)}</span><small>${n1}</small></button>`;
+  const now = v > 0 ? w : wo,
+    inv = v > 0 ? wo : w,
+    nNow = v > 0 ? n1 : n0,
+    nInv = v > 0 ? n0 : n1;
+  return `<span class="tri trx${v > 0 ? ' on' : ' no'}"><button data-a="sptri" data-pk="${k}" data-k="${x}" aria-pressed="true" aria-label="Filtre actif : ${esc(now.toLowerCase())}, ${plural(nNow, 'chanson')}. Toucher pour le retirer" title="Retirer le filtre"><span>${esc(l)}</span><small>${nNow}</small></button><button class="trinv" data-a="spinv" data-pk="${k}" data-k="${x}" aria-label="Inverser : ${esc(inv.toLowerCase())}, ${plural(nInv, 'chanson')}" title="Inverser : ${esc(inv)} (${plural(nInv, 'chanson')})">${ic('swap')}</button></span>`;
+}
+function spPanelHTML(P, sf, chips, cnt, cno, tot, nAct) {
+  const o = P.o,
+    k = esc(o.key),
+    hid = [],
+    grp = [];
+  for (const c of chips.map(x => SF_CHIPS.find(y => y[0] === x))) {
+    const g = c[4] || o.base || 'Afficher';
+    if (!grp.length || grp[grp.length - 1].g !== g) grp.push({ g, c: [] });
+    grp[grp.length - 1].c.push(c);
+  }
+  let h = '';
+  for (const G of grp) {
+    const vis = G.c.filter(c => sf[c[0]] || tot[c[0]] > 0);
+    G.c.forEach(c => !vis.includes(c) && c[0] !== 'tag' && hid.push(c[1]));
+    const tags = G.c.some(c => c[0] === 'tag'),
+      tris = vis.map(c => spTriHTML(k, c, sf[c[0]], cnt[c[0]], cno[c[0]])).join('');
+    if (G.g === SF_CONT) {
+      if (!vis.length) continue;
+      const open = !!S.prefs.sfc,
+        na = G.c.filter(c => sf[c[0]]).length;
+      h += `<button class="spcf" data-a="spcfold" aria-expanded="${open}">${ic(open ? 'down' : 'right')}<span>${esc(G.g)}</span><small>${na ? plural(na, 'actif') : plural(vis.length, 'filtre')}</small></button>${open ? `<div class="tris">${tris}</div>` : ''}`;
+    } else if (tags) h += `<p class="spl">${esc(G.g)}</p>${tgPanelHTML(P, sf, tris)}`;
+    else if (tris) h += `<p class="spl">${esc(G.g)}</p><div class="tris">${tris}</div>`;
+  }
+  if (hid.length) h += `<p class="sm sphid">Cachés, car aucune chanson ne les a : ${esc(hid.join(', '))}.</p>`;
+  return h + (nAct ? `<button class="lnk spclr" data-a="spclr" data-pk="${k}">Tout effacer</button>` : '');
 }
 function spUpdate(P) {
   const o = P.o,
@@ -400,7 +450,7 @@ function spUpdate(P) {
   const sf = spSf(P),
     k = esc(o.key),
     q = P.q.trim(),
-    { rows, cnt, tcnt } = spCompute(P),
+    { rows, cnt, cno, tot, tcnt } = spCompute(P),
     chips = spChips(P),
     nAct = spActive(P),
     open = !!o.state.open;
@@ -430,50 +480,25 @@ function spUpdate(P) {
             `<button class="pill${sf[c[0]] < 0 ? ' no' : ''}" data-a="sprm" data-pk="${k}" data-k="${c[0]}" aria-label="Retirer le filtre ${esc(sf[c[0]] > 0 ? c[2] : c[3])}">${esc(sf[c[0]] > 0 ? c[2] : c[3])}${ic('x')}</button>`
           );
       if (spTagOn(P)) ps.push(tgActivePills(P, sf));
-      if (SF_IN.some(([x]) => !sf.in[x]))
-        ps.push(
-          `<button class="pill" data-a="sprm" data-pk="${k}" data-k="in" aria-label="Chercher partout">Dans : ${esc(
-            SF_IN.filter(([x]) => sf.in[x])
-              .map(x => x[1])
-              .join(', ')
-          )}${ic('x')}</button>`
-        );
     }
     const ex = (o.pills && o.pills()) || '';
     $('.sppills', r).innerHTML = ps.length || ex ? `<div class="pills">${ex}${ps.join('')}</div>` : '';
+  }
+  // « Chercher dans » : étiquette dans le champ (5.84)
+  {
+    const d = $('.spdans', r),
+      on = SF_IN.filter(([x]) => sf.in[x]),
+      all = on.length === SF_IN.length,
+      t = all ? 'Partout' : on.map(x => x[1]).join(', ');
+    d.innerHTML = esc(t) + ic('down');
+    d.classList.toggle('on', !all);
+    d.setAttribute('aria-label', 'Chercher dans : ' + (all ? 'titre, artiste et paroles' : t.toLowerCase()));
   }
   // panneau
   {
     const pn = $('.sppanel', r);
     pn.hidden = !open;
-    // pastilles par groupe (c[4]), dans l'ordre de opts.filters
-    const grp = [];
-    for (const c of chips.map(x => SF_CHIPS.find(y => y[0] === x))) {
-      const g = c[4] || o.base || 'Afficher';
-      if (!grp.length || grp[grp.length - 1].g !== g) grp.push({ g, c: [] });
-      grp[grp.length - 1].c.push(c);
-    }
-    pn.innerHTML = open
-      ? `${grp
-          .map(
-            G => `<p class="spl">${esc(G.g)}</p><div class="tris">${G.c
-          .map(([x, l, w, wo]) => {
-            const v = sf[x],
-              nx = sfNext(v),
-              now = v > 0 ? 'avec' : v < 0 ? 'sans' : 'indifférent',
-              then = nx > 0 ? w : nx < 0 ? wo : 'indifférent';
-            return `<button class="tri${v > 0 ? ' on' : v < 0 ? ' no' : ''}" data-a="sptri" data-pk="${k}" data-k="${x}" aria-label="${esc(l)} : ${now}. Toucher pour ${esc(then.toLowerCase())}, ${plural(cnt[x], 'chanson')}" title="Toucher : ${esc(then)} (${plural(cnt[x], 'chanson')})"><span>${esc(l)}</span><small>${cnt[x]}</small></button>`;
-          })
-          .join('')}</div>${G.c.some(c => c[0] === 'tag') ? tgPanelHTML(P, sf, tcnt) : ''}`
-          )
-          .join('')}<p class="spl">Chercher dans</p><div class="spin">${SF_IN.map(([x, l]) => {
-          const on = !!sf.in[x],
-            last = on && SF_IN.filter(([y]) => sf.in[y]).length === 1;
-          return `<button class="spck${on ? ' on' : ''}" data-a="spin" data-pk="${k}" data-k="${x}" role="checkbox" aria-checked="${on}"${last ? ' aria-disabled="true" title="Il faut chercher dans au moins un champ"' : ''}><span class="gsck">${on ? ic('check') : ''}</span>${l}</button>`;
-        }).join(
-          ''
-        )}</div>${nAct ? `<button class="lnk spclr" data-a="spclr" data-pk="${k}">Tout effacer</button>` : ''}`
-      : '';
+    pn.innerHTML = open ? spPanelHTML(P, sf, chips, cnt, cno, tot, nAct) : '';
   }
   // liste
   $('.spcount', r).textContent =
@@ -585,6 +610,21 @@ document.addEventListener('input', e => {
   P.update();
 });
 const spOf = b => PICKERS[b.dataset.pk];
+function spDansMenu(P, b) {
+  const sf = spSf(P),
+    k = esc(P.o.key),
+    h = `${mhead('Chercher dans')}<div class="spdm">${SF_IN.map(([x, l]) => {
+      const on = !!sf.in[x],
+        last = on && SF_IN.filter(([y]) => sf.in[y]).length === 1;
+      return `<button class="spck${on ? ' on' : ''}" data-a="spin" data-pk="${k}" data-k="${x}" role="checkbox" aria-checked="${on}"${last ? ' aria-disabled="true" title="Il faut chercher dans au moins un champ"' : ''}><span class="gsck">${on ? ic('check') : ''}</span>${l}</button>`;
+    }).join('')}</div>`;
+  if (!b) {
+    $('#modal .spdm').outerHTML = h.slice(h.indexOf('<div class="spdm">'));
+    return;
+  }
+  const r = b.getBoundingClientRect();
+  modalAt(h, r.left, r.bottom + 6, r.top);
+}
 const spSave = P => {
   if (P.o.save) P.o.save();
   P.limit = P.o.limit || 200;
@@ -597,12 +637,31 @@ Object.assign(A, {
     P.o.state.open = !P.o.state.open;
     spSave(P);
   },
+  // toucher une pastille : l'active (« avec ») ou la retire ; ⇄ passe de « avec » à « sans » (5.84)
   sptri: b => {
     const P = spOf(b);
     if (!P) return;
     const sf = spSf(P);
-    sf[b.dataset.k] = sfNext(sf[b.dataset.k]);
+    sf[b.dataset.k] = sf[b.dataset.k] ? 0 : 1;
     spSave(P);
+  },
+  spinv: b => {
+    const P = spOf(b);
+    if (!P) return;
+    const sf = spSf(P);
+    sf[b.dataset.k] = sf[b.dataset.k] > 0 ? -1 : 1;
+    spSave(P);
+  },
+  spcfold: b => {
+    S.prefs.sfc = S.prefs.sfc ? 0 : 1;
+    savePrefs();
+    for (const P of Object.values(PICKERS)) if (P.o.root && P.o.root.isConnected && P.o.state.open) P.update();
+  },
+  // « Chercher dans » : menu ouvert depuis l'étiquette du champ
+  spdans: b => {
+    const P = spOf(b);
+    if (!P) return;
+    spDansMenu(P, b);
   },
   spin: b => {
     const P = spOf(b);
@@ -615,6 +674,7 @@ Object.assign(A, {
     }
     i[k] = i[k] ? 0 : 1;
     spSave(P);
+    if ($('#modal .spdm')) spDansMenu(P);
   },
   sprm: b => {
     const P = spOf(b);
