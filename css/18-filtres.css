@@ -677,13 +677,21 @@ html[data-lay='phone'] body.sb #v-addsongs {
   padding-bottom: calc(var(--sbh, 60px) + 16px);
 }
 /* panneau de filtres allégé (5.84) */
+.spk .sprow {
+  gap: 6px;
+}
 /* « Chercher dans » : étiquette à droite dans le champ de recherche */
 .sprow .srch input {
-  padding-right: 96px;
+  padding-left: 38px;
+  padding-right: 80px; /* recalculé d'après la largeur de l'étiquette (spUpdate) */
+  text-overflow: ellipsis;
+}
+.sprow .srch > .i {
+  left: 12px;
 }
 .sprow .srch .spdans {
   position: absolute;
-  right: 7px;
+  right: 5px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -691,7 +699,7 @@ html[data-lay='phone'] body.sb #v-addsongs {
   gap: 2px;
   max-width: 50%;
   min-height: 30px;
-  padding: 0 6px 0 10px;
+  padding: 0 4px 0 8px;
   border: 1px solid var(--line);
   border-radius: 99px;
   background: var(--bg);
@@ -706,8 +714,8 @@ html[data-lay='phone'] body.sb #v-addsongs {
 .srch .spdans .i {
   position: static;
   transform: none;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   flex: none;
   color: var(--mute);
 }
@@ -793,4 +801,20 @@ html[data-lay='phone'] body.sb #v-addsongs {
 }
 .spk.none .spcl .spsb {
   display: none;
+}
+/* champ vide : le bouton d'effacement (invisible) ne réserve pas de place, le texte d'aide tient en entier (5.86) */
+.sprow .srch input:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
+}
+/* petits téléphones (360 px) : le texte du champ tient en entier à côté de l'étiquette (5.86) */
+@media (max-width: 379px) {
+  .sprow .srch input {
+    padding-left: 32px;
+  }
+  .sprow .srch > .i {
+    left: 10px;
+  }
+  .sprow .srch input::placeholder {
+    font-size: 14px;
+  }
 }

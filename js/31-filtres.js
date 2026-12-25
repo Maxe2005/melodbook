@@ -493,6 +493,9 @@ function spUpdate(P) {
     d.innerHTML = esc(t) + ic('down');
     d.classList.toggle('on', !all);
     d.setAttribute('aria-label', 'Chercher dans : ' + (all ? 'titre, artiste et paroles' : t.toLowerCase()));
+    // le texte du champ s'arrête juste avant l'étiquette (5.86)
+    const iw = d.offsetWidth;
+    if (iw) d.previousElementSibling.style.paddingRight = iw + 9 + 'px';
   }
   // panneau
   {
