@@ -1685,10 +1685,19 @@ function nextTodo(ex) {
         String(a.title).localeCompare(String(b.title), 'fr')
     )[0];
 }
+/* Les « * » collés aux accords des sites (Am*, Cm**) ne sont pas gardés à l'importation. */
+function stripChordStars(parts) {
+  const fix = c => {
+    if (c && typeof c.c === 'string' && /\*+$/.test(c.c) && CH.test(c.c)) c.c = c.c.replace(/\*+$/, '');
+  };
+  for (const p of parts || []) for (const l of p.lines || []) (l.ch || []).forEach(fix), (l.cells || []).forEach(fix);
+  return parts;
+}
 function parseAny(raw) {
   const links = /\]\(chord:/.test(String(raw || ''));
   if (links) raw = ugChordLinks(raw);
   const r = looksChordPro(raw) ? fromChordPro(raw) : fromPlain(raw, links);
+  stripChordStars(r.parts);
   chordOnlyToBars(r.parts);
   const link =
     r.meta.src ||
