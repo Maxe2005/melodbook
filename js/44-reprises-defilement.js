@@ -30,10 +30,13 @@ function hasReps(s) {
     )
   );
 }
-/* bouton des Outils : Déplier / Replier les reprises (seulement si la chanson en a) */
-function rpUnfoldBtn(s) {
+/* bouton des Outils : Déplier / Replier les reprises (seulement si la chanson en a) ; court : à côté de la tonalité
+   (5.82), sinon toute la largeur (vue Chanteur, sans tonalité) */
+function rpUnfoldBtn(s, short) {
   if (!hasReps(s)) return '';
   const on = rpUnf();
+  if (short)
+    return `<button class="rpub rps2${on ? ' on' : ''}" data-a="rpunfold" aria-pressed="${on}" title="${on ? 'Replier les reprises' : 'Déplier les reprises'}" aria-label="${on ? 'Reprises dépliées' : 'Déplier les reprises'}">${ic('vflow')}<small>${on ? 'Dépliées' : 'Déplier'}</small></button>`;
   return `<button class="big w rpub${on ? ' on' : ''}" data-a="rpunfold" aria-pressed="${on}">${ic('vflow')}${on ? 'Reprises dépliées' : 'Déplier les reprises'}</button>`;
 }
 
