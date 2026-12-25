@@ -296,9 +296,10 @@ function prefStep(k, label, val) {
   return `<div class="pstep"><button class="ib" data-a="pstep" data-k="${k}" data-d="-1" aria-label="${label} : moins">${ic('minus')}</button><span>${val}</span><button class="ib" data-a="pstep" data-k="${k}" data-d="1" aria-label="${label} : plus">${ic('plus')}</button></div>`;
 }
 const PSTEP = { font: [12, 30], speed: [1, 10] };
-/* réglages du défilement et des reprises (5.81) : Plus › Lecture et scène et fenêtre « Réglages de la scène » (5.85) */
-function rpScrollBlocks(P) {
-  return `   ${prefBlock(
+/* réglages du défilement et des reprises (5.81) : Plus › Lecture et scène et fenêtre « Réglages de la scène » (5.85) ;
+   s : chanson de la scène, « Chanson minutée » seulement si elle a un minutage */
+function rpScrollBlocks(P, s) {
+  return `   ${s && !lsHas(lgView(s)) ? '' : prefBlock(
      'Chanson minutée',
      prefSegm(
        'scMode',

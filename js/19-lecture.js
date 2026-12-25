@@ -743,7 +743,7 @@ function stageSetHTML(s) {
   <div class="card2 psets">${stageNavBlocks(P)}</div>
   <h3>Défilement automatique</h3>
   ${speedCtrlHTML(s)}
-  <div class="card2 psets">${rpScrollBlocks(P)}</div>
+  <div class="card2 psets">${rpScrollBlocks(P, s)}</div>
   <h3>Métronome</h3>
   <div class="seg x4"><button data-a="bdown" aria-label="Tempo plus lent">${ic('minus')}</button><button class="mid" data-a="met">${MET.on ? ic('pause') + 'Arrêter' : ic('play', 1) + 'Lancer'}<small>♩ ${s.bpm || '—'} BPM</small></button><button data-a="bup" aria-label="Tempo plus rapide">${ic('plus')}</button><button class="tapb" data-a="taptempo">Tap</button></div>
   <div class="card2 psets">${prefBlock('Mesure', `<div class="segm">${[2, 3, 4, 6].map(n => `<button data-a="metsig" data-v="${n}" class="${sig === n ? 'on' : ''}">${n}/4</button>`).join('')}</div>`)}

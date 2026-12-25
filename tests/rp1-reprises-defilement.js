@@ -239,6 +239,13 @@ const fakeYT = () => {
     await page.waitForTimeout(300);
     const sg = await page.evaluate(() => ['scMode', 'rpScroll', 'rpAt', 'rpUnfold'].filter(k => $(`#modal .stgm [data-a=pref][data-k="${k}"]`)).length);
     ok(sg === 4, `${nom} : réglages de la scène : les 4 réglages du défilement (${sg})`);
+    // chanson sans minutage : pas de « Chanson minutée »
+    const sg0 = await page.evaluate(() => {
+      const s = clone(cur());
+      s.parts.forEach(p => (p.lines || []).forEach(l => delete l.tm));
+      return !/data-k="scMode"/.test(stageSetHTML(s)) && /data-k="rpAt"/.test(stageSetHTML(s));
+    });
+    ok(sg0, `${nom} : réglages de la scène : chanson sans minutage, pas de « Chanson minutée »`);
     await page.click('#modal .stgm [data-a=pref][data-k="rpAt"][data-v="m"]');
     await page.waitForTimeout(200);
     const sg2 = await page.evaluate(() => ({ v: S.prefs.rpAt, on: !!$('#modal .stgm [data-k="rpAt"][data-v="m"].on') }));
