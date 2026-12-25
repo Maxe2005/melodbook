@@ -902,6 +902,7 @@ function lmenu(pi, li) {
     tile('lmv', 'up', 'Monter', 'data-w="-1"'),
     tile('lmv', 'down', 'Descendre', 'data-w="1"'),
     li > 0 ? tile('lsplit', 'sci', 'Nouvelle partie ici') : '',
+    ln.k === 'bars' && li > 0 && p.lines[li - 1].k === 'bars' ? tile('lmerge', 'back', 'Fusionner avec la précédente') : '',
     ln.ch.length ? tile('lclr', 'erase', 'Effacer les accords') : '',
     ln.k === 'l' ? tile('vxadd', 'plus', 'Ligne de voix') : ''
   ])}

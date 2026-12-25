@@ -1351,6 +1351,21 @@ const A = {
     mut(() => E.draft.parts[pi].lines.splice(li + w, 0, newLine('')));
     if (E.mode === 'lyrics') focusLine(pi, li + w, 0);
   },
+  /* inverse de « Passer à la ligne » : les accords de la ligne de grille s'ajoutent à la fin de la ligne de grille précédente */
+  lmerge: () => {
+    const { pi, li } = S.lm,
+      ls = E.draft.parts[pi].lines,
+      ln = ls[li],
+      pr = ls[li - 1];
+    if (!ln || ln.k !== 'bars' || !pr || pr.k !== 'bars') return;
+    closeModal();
+    mut(() => {
+      pr.cells = (pr.cells || []).concat(ln.cells || []);
+      if (ln.note) pr.note = pr.note ? pr.note + '\n' + ln.note : ln.note;
+      ls.splice(li, 1);
+    });
+    toast('Lignes fusionnées (annulable avec ↶)');
+  },
   ldup: () => {
     const { pi, li } = S.lm;
     closeModal();
