@@ -1496,7 +1496,7 @@ function chordIvs(q) {
     if (/aug|\+|#5/.test(q)) fifth = 8;
     if (/b5/.test(q)) fifth = 6;
     const core = q.replace(/add\d+/g, '').replace(/6\/9/, '');
-    if (/maj|M7|M9|Δ/.test(core) && /7|9|11|13|Δ/.test(core)) sev = 11;
+    if (/maj|Maj|MAJ|M7|M9|Δ/.test(core) && /7|9|11|13|Δ/.test(core)) sev = 11;
     else if (/(7|9|11|13)/.test(core)) sev = 10;
   }
   if (/sus2/.test(q)) third = 2;
