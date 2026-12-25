@@ -1,4 +1,4 @@
-/* ---------- reprises et défilement (5.80) ----------
+/* ---------- reprises et défilement (5.81) ----------
    Les reprises (partie ×N, groupe de lignes ×N, ligne ×N, avec signes ‖: :‖ et bandeau « Reprendre ») pendant
    la lecture :
    1. Défiler à vitesse fixe rejoue les reprises (S.prefs.rpScroll, 'replay' par défaut, ou 'ignore') : quand la fin

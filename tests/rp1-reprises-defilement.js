@@ -1,4 +1,4 @@
-/* RP1 (5.80) : reprises et défilement. Servir le dépôt sur 8765 puis `node tests/rp1-reprises-defilement.js`.
+/* RP1 (5.81) : reprises et défilement. Servir le dépôt sur 8765 puis `node tests/rp1-reprises-defilement.js`.
    - Défiler à vitesse fixe : retour au début d'une partie ×2 quand son bandeau atteint la hauteur de lecture, compteur
      2/2, suite au dernier passage ; réglage Ignorer ; bandeau masqué (repère invisible).
    - Reprises dépliées (bouton des Outils) : partie, groupe et ligne ×N écrits N fois, data-k, 1/2 et 2/2, plus de
