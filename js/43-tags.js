@@ -157,21 +157,6 @@ async function tgMerge(a, b) {
   tgSaveDefs();
   return n;
 }
-/* monter ou descendre un tag (dans sa famille) ou une famille */
-function tgMove(kind, id, dir) {
-  const fam = kind === 'f',
-    L = fam ? tgFamList() : tgList(tgFamOf(tgDefs()[id]) || ''),
-    i = L.findIndex(x => x[0] === id),
-    j = i + dir;
-  if (i < 0 || j < 0 || j >= L.length) return;
-  [L[i], L[j]] = [L[j], L[i]];
-  const M = fam ? { ...tgFams() } : { ...tgDefs() };
-  L.forEach(([k], n) => (M[k] = { ...M[k], o: n + 1 }));
-  if (fam) S.prefs.tgFam = M;
-  else S.prefs.tgDef = M;
-  tgSaveDefs();
-}
-
 /* ---------- filtre de la recherche (js/31-filtres.js) ---------- */
 /* sélection de tags et de familles encore valide */
 function tgSelFix(sf) {
@@ -269,7 +254,7 @@ let TGB = null;
 function tgBulkOpen(o) {
   o = o || {};
   const first = tgList()[0];
-  TGB = { tag: first ? first[0] : null, mode: 'add', sel: new Set(), list: o.list || null, pk: { sf: null, open: false }, q: '' };
+  TGB = { tag: o.tag && tgDefs()[o.tag] ? o.tag : first ? first[0] : null, mode: 'add', sel: new Set(), list: o.list || null, pk: { sf: null, open: false }, q: '' };
   if (TGB.list) for (const fam of TGB.list.songIds) {
     const v = listSong(TGB.list, fam);
     if (v) TGB.sel.add(v.id);
@@ -358,24 +343,83 @@ async function tgBulkRun() {
   render();
 }
 
-/* ---------- Plus › Bibliothèque › Mes tags ---------- */
-function tgPageHTML() {
-  const fams = tgFamList(),
-    row = ([id, d]) => {
-      const n = tgCount(id);
-      return `<button class="prow tgrowp" data-a="tgedit" data-k="${esc(id)}"><span class="pt">${tgPill(id)}<small>${n ? plural(n, 'chanson') : 'aucune chanson'}</small></span>${ic('edit')}</button>`;
-    };
-  let h = `<p class="sm">Tes tags ne sont visibles que par toi, même sur les chansons d’un groupe ou du catalogue. Pose-les depuis une chanson (menu ⋯ › Tags) ou sur plusieurs chansons à la fois (menu ⋯ de la recherche ou d’une liste), puis retrouve-les avec le bouton Filtres de la recherche.</p>
-  <div class="card2 tgadd"><div class="row"><input type="text" id="tgpn" placeholder="Nouveau tag" maxlength="40" autocomplete="off" aria-label="Nom du nouveau tag"><button class="btn acc" data-a="tgpnew">${ic('plus')}Créer le tag</button></div><div class="row"><input type="text" id="tgpf" placeholder="Nouvelle famille" maxlength="40" autocomplete="off" aria-label="Nom de la nouvelle famille"><button class="btn" data-a="tgpfam">${ic('plus')}Créer la famille</button></div><p class="sm">Une famille regroupe des tags (par exemple « À travailler » pour « couplet à revoir » et « paroles non complètes ») : la choisir dans les filtres revient à choisir tous ses tags.</p></div>`;
-  for (const [fid, f] of fams) {
-    const L = tgList(fid);
-    h += `<div class="card2 plist tgfam"><div class="tgfh"><h2>${ic('tag')}${esc(f.n)}</h2><button class="ib" data-a="tgfedit" data-k="${esc(fid)}" aria-label="Modifier la famille ${esc(f.n)}">${ic('edit')}</button></div>${L.length ? L.map(row).join('') : '<p class="sm">Aucun tag dans cette famille : ouvre un tag pour l’y ranger.</p>'}</div>`;
-  }
-  const loose = tgList('');
-  if (loose.length || !fams.length)
-    h += `<div class="card2 plist tgfam">${fams.length ? '<div class="tgfh"><h2>Sans famille</h2></div>' : ''}${loose.length ? loose.map(row).join('') : tgEmpty('Crée ton premier tag avec le champ ci-dessus.')}</div>`;
-  return h;
+/* ---------- Plus › Bibliothèque › Mes tags (refonte 5.83) ----------
+   Champ « Chercher ou créer un tag » qui filtre la page en direct (Entrée : ouvre le tag tapé, ou le crée), bouton
+   « + Famille » à côté. Chaque famille est une carte repliable (état gardé sur l'appareil, sb.tgfold), « Sans famille »
+   en dernier. Poignée ⠿ : glisser un tag change son ordre ou sa famille (lâché sur une autre carte, même repliée) ;
+   glisser une famille change l'ordre des familles. Toucher un tag ouvre sa page (sous-page « tag », tgTagRender). */
+let TGP_Q = '',
+  TGP_NEW = null;
+const TG_LOOSE = '_'; // carte « Sans famille »
+const TG_FOLD = new Set(
+  (() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('sb.tgfold') || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) {
+      return [];
+    }
+  })()
+);
+function tgFoldSave() {
+  try {
+    localStorage.setItem('sb.tgfold', JSON.stringify([...TG_FOLD].slice(-60)));
+  } catch (e) {}
 }
+/* chansons (familles) de chaque tag, en un seul passage */
+function tgCounts() {
+  const C = {};
+  for (const s of S.songs.values()) {
+    if (s._demo || !Array.isArray(s.tg)) continue;
+    const fam = s.fam || famOf(s.id);
+    for (const id of s.tg) (C[id] = C[id] || new Set()).add(fam);
+  }
+  return C;
+}
+const tgGrip = `<span class="tggrip" aria-hidden="true" title="Glisser pour changer l’ordre">${ic('grip')}</span>`;
+function tgPageHTML() {
+  return `<div class="tgtop"><div class="srch">${ic('search')}<input type="search" id="tgpq" value="${esc(TGP_Q)}" placeholder="Chercher ou créer un tag" maxlength="40" autocomplete="off" aria-label="Chercher ou créer un tag"></div></div><div id="tgpl">${tgPageList()}</div><p class="sm tgfoot">Visibles par toi seul, même sur les chansons d’un groupe ou du catalogue. Pose-les depuis une chanson (menu ⋯ › Tags) ou sur plusieurs chansons à la fois (menu ⋯ de la recherche ou d’une liste).</p>`;
+}
+function tgPageList() {
+  const q = tgNorm(TGP_Q),
+    nq = norm(q),
+    fams = tgFamList(),
+    C = tgCounts(),
+    hit = ([, d]) => !nq || norm(d.n).includes(nq),
+    nb = id => (C[id] ? C[id].size : 0),
+    row = ([id]) => {
+      const n = nb(id);
+      return `<div class="tgr${id === TGP_NEW ? ' tgnewly' : ''}" data-k="${esc(id)}">${nq ? '' : tgGrip}<button class="tgro" data-a="tgopenp" data-k="${esc(id)}">${tgPill(id)}<small>${n ? plural(n, 'chanson') : 'aucune chanson'}</small>${ic('right')}</button></div>`;
+    },
+    card = (fk, name, all, L) => {
+      const fam = fk !== TG_LOOSE,
+        open = !!nq || !TG_FOLD.has(fk),
+        songs = new Set();
+      for (const [id] of all) if (C[id]) C[id].forEach(x => songs.add(x));
+      const sub = (all.length ? plural(all.length, 'tag') : 'aucun tag') + (songs.size ? ' · ' + plural(songs.size, 'chanson') : ''),
+        dots = open ? '' : `<span class="tgdots">${all.slice(0, 10).map(([, d]) => `<i style="--tgc:${tgHex(d.c)}"></i>`).join('')}</span>`,
+        head = fams.length
+          ? `<div class="tgfh">${fam && !nq ? tgGrip : ''}<button class="tgft" data-a="tgfold" data-f="${esc(fk)}" aria-expanded="${open}"${nq ? ' disabled' : ''}>${ic(open ? 'down' : 'right')}<span class="tgfn"><b>${esc(name)}</b><small>${sub}</small></span>${dots}</button>${fam ? `<button class="ib" data-a="tgfedit" data-k="${esc(fk)}" aria-label="Options de la famille ${esc(name)}">${ic('dots')}</button>` : ''}</div>`
+          : '';
+      return `<div class="card2 tgfam${open ? '' : ' fold'}" data-f="${esc(fk)}">${head}${open ? `<div class="tgfl">${L.length ? L.map(row).join('') : `<p class="sm tgdz">${fam ? 'Glisse un tag ici (poignée ⠿) pour le ranger dans cette famille.' : 'Tous tes tags sont rangés dans une famille.'}</p>`}</div>` : ''}</div>`;
+    };
+  if (!tgAny() && !fams.length)
+    return (q ? `<button class="btn tgnew" data-a="tgpnew">${ic('plus')}Créer le tag « ${esc(q)} »</button>` : '') + tgEmpty('Tape un nom dans le champ ci-dessus, puis Entrée.') + tgFamAdd(nq);
+  let h = q && !tgFind(q) ? `<button class="btn tgnew" data-a="tgpnew">${ic('plus')}Créer le tag « ${esc(q)} »</button>` : '';
+  for (const [fid, f] of fams) {
+    const all = tgList(fid),
+      L = all.filter(hit);
+    if (nq && !L.length) continue;
+    h += card(fid, f.n, all, L);
+  }
+  const loose = tgList(''),
+    Ll = loose.filter(hit);
+  if (Ll.length || (!nq && fams.length)) h += card(TG_LOOSE, 'Sans famille', loose, Ll);
+  if (nq && !h.includes('tgfam')) h += '<p class="sm tgempty">Aucun tag ne correspond.</p>';
+  return h + tgFamAdd(nq);
+}
+/* « + Nouvelle famille », sous les cartes (caché pendant une recherche) */
+const tgFamAdd = nq => (nq ? '' : `<button class="tgfadd" data-a="tgpfam">${ic('plus')}Nouvelle famille</button>`);
 const tgPageSub = () => {
   const n = Object.keys(tgDefs()).length,
     f = tgFamList().length;
@@ -383,9 +427,226 @@ const tgPageSub = () => {
 };
 const TG_BACK = { biblio: 'Bibliothèque', search: 'Recherche', song: 'Chanson', list: 'Liste' };
 function tgRefresh() {
-  if (S.view === 'mset' && S.moreSec === 'tags') render();
+  if (S.view === 'mset' && (S.moreSec === 'tags' || S.moreSec === 'tag')) render();
 }
-/* fenêtre d'un tag : nom, couleur, famille, ordre, fusion, suppression */
+/* redessine seulement la liste (le champ garde le focus) */
+function tgPageListUpd() {
+  const el = $('#tgpl');
+  if (el) el.innerHTML = tgPageList();
+}
+
+/* ---------- glisser-déposer des tags et des familles ---------- */
+let TGD = null;
+function tgdMove() {
+  const g = TGD;
+  g.it.style.transform = `translateY(${g.y - g.y0 + window.scrollY - g.s0}px)`;
+  $$('#tgpl .tgdrop').forEach(x => x.classList.remove('tgdrop'));
+  let best = null,
+    bd = Infinity;
+  const near = (el, t) => {
+    const r = el.getBoundingClientRect(),
+      d = Math.max(r.top - g.y, 0, g.y - r.bottom);
+    if (d < bd) {
+      bd = d;
+      best = { el, r, t };
+    }
+  };
+  if (g.kind === 'f') $$('#tgpl > .tgfam').forEach(el => el !== g.it && el.dataset.f !== TG_LOOSE && near(el, 'f'));
+  else
+    $$('#tgpl > .tgfam').forEach(c => {
+      const rows = [...c.querySelectorAll('.tgr')].filter(x => x !== g.it);
+      if (!rows.length || c.classList.contains('fold')) return near(c, 'c');
+      rows.forEach(x => near(x, 'r'));
+      const h = c.querySelector('.tgfh');
+      if (h) near(h, 'h');
+    });
+  g.to = null;
+  g.line.hidden = true;
+  if (!best) return;
+  const line = (top, r) => {
+    Object.assign(g.line.style, { top: top - 1.5 + 'px', left: r.left + 'px', width: r.width + 'px' });
+    g.line.hidden = false;
+  };
+  if (best.t === 'f') {
+    const after = g.y > best.r.top + best.r.height / 2,
+      L = $$('#tgpl > .tgfam').filter(x => x !== g.it && x.dataset.f !== TG_LOOSE);
+    g.to = { i: L.indexOf(best.el) + (after ? 1 : 0) };
+    line((after ? best.r.bottom : best.r.top) + (after ? 6 : -6), best.r);
+    return;
+  }
+  const c = best.el.closest('.tgfam'),
+    fk = c.dataset.f;
+  if (best.t === 'c') {
+    c.classList.add('tgdrop');
+    g.to = { fk, i: -1 };
+  } else if (best.t === 'h') {
+    const first = [...c.querySelectorAll('.tgr')].find(x => x !== g.it);
+    g.to = { fk, i: 0 };
+    line(first.getBoundingClientRect().top, first.getBoundingClientRect());
+  } else {
+    const after = g.y > best.r.top + best.r.height / 2,
+      rows = [...c.querySelectorAll('.tgr')].filter(x => x !== g.it);
+    g.to = { fk, i: rows.indexOf(best.el) + (after ? 1 : 0) };
+    line(after ? best.r.bottom : best.r.top, best.r);
+  }
+}
+function tgdTick() {
+  const g = TGD;
+  if (!g) return;
+  const z = 64,
+    v = g.y < z ? -Math.ceil(((z - g.y) / z) * 14) : g.y > innerHeight - z ? Math.ceil(((g.y - (innerHeight - z)) / z) * 14) : 0;
+  if (v) {
+    window.scrollBy(0, v);
+    tgdMove();
+  }
+  g.raf = requestAnimationFrame(tgdTick);
+}
+function tgdEnd(ok) {
+  const g = TGD;
+  TGD = null;
+  if (!g) return;
+  cancelAnimationFrame(g.raf);
+  g.it.classList.remove('pdgon');
+  g.it.style.transform = '';
+  document.body.classList.remove('pdg');
+  g.line.remove();
+  $$('#tgpl .tgdrop').forEach(x => x.classList.remove('tgdrop'));
+  if (ok && g.to) tgDrop(g.kind, g.id, g.to);
+}
+/* applique un déplacement : famille à la place i, ou tag dans la carte fk à la place i (-1 : à la fin) */
+function tgDrop(kind, id, to) {
+  if (kind === 'f') {
+    const old = tgFamList().map(x => x[0]),
+      L = old.filter(x => x !== id);
+    L.splice(Math.max(0, Math.min(to.i, L.length)), 0, id);
+    if (L.join() === old.join()) return;
+    const F = { ...tgFams() };
+    L.forEach((k, n) => (F[k] = { ...F[k], o: n + 1 }));
+    S.prefs.tgFam = F;
+    tgSaveDefs();
+    toast('Famille déplacée');
+  } else {
+    const d = tgDefs()[id];
+    if (!d) return;
+    const f = to.fk === TG_LOOSE ? '' : tgFams()[to.fk] ? to.fk : '',
+      was = tgFamOf(d) || '',
+      old = tgList(f).map(x => x[0]),
+      L = old.filter(x => x !== id);
+    L.splice(to.i < 0 ? L.length : Math.min(to.i, L.length), 0, id);
+    if (f === was && L.join() === old.join()) return;
+    const D = { ...tgDefs() };
+    D[id] = { ...D[id] };
+    if (f) D[id].f = f;
+    else delete D[id].f;
+    L.forEach((k, n) => (D[k] = { ...D[k], o: n + 1 }));
+    S.prefs.tgDef = D;
+    tgSaveDefs();
+    if (f !== was) {
+      if (f && TG_FOLD.delete(f)) tgFoldSave(); // carte repliée : on la déplie pour montrer où le tag est allé
+      toast(f ? `« ${d.n} » rangé dans « ${tgFams()[f].n} »` : `« ${d.n} » n’a plus de famille`);
+    } else toast('Tag déplacé');
+  }
+  tgRefresh();
+}
+document.addEventListener('pointerdown', e => {
+  if (TGD || S.view !== 'mset' || S.moreSec !== 'tags' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const t = e.target.closest && e.target.closest('#tgpl .tggrip');
+  if (!t) return;
+  e.preventDefault();
+  const row = t.closest('.tgr'),
+    it = row || t.closest('.tgfam'),
+    line = document.createElement('div');
+  line.id = 'pdgl';
+  line.className = 'y';
+  line.hidden = true;
+  document.body.appendChild(line);
+  TGD = { kind: row ? 't' : 'f', id: row ? row.dataset.k : it.dataset.f, it, line, pid: e.pointerId, y0: e.clientY, y: e.clientY, s0: window.scrollY };
+  it.classList.add('pdgon');
+  document.body.classList.add('pdg');
+  if (navigator.vibrate) navigator.vibrate(12);
+  tgdMove();
+  TGD.raf = requestAnimationFrame(tgdTick);
+});
+document.addEventListener('pointermove', e => {
+  if (!TGD || e.pointerId !== TGD.pid) return;
+  TGD.y = e.clientY;
+  e.preventDefault();
+  tgdMove();
+});
+document.addEventListener(
+  'touchmove',
+  e => {
+    if (TGD) e.preventDefault();
+  },
+  { passive: false }
+);
+document.addEventListener('contextmenu', e => {
+  if (TGD) e.preventDefault();
+});
+document.addEventListener('pointerup', e => TGD && e.pointerId === TGD.pid && tgdEnd(true));
+document.addEventListener('pointercancel', e => TGD && e.pointerId === TGD.pid && tgdEnd(false));
+document.addEventListener('keydown', e => {
+  if (TGD && e.key === 'Escape') tgdEnd(false);
+});
+
+/* ---------- page d'un tag : ses chansons (une version par chanson, celle de l'espace choisi) ---------- */
+let TGV_P = null,
+  TGV_UNDO = null;
+const tgvState = { sf: null, open: false };
+function tgTagSongs(id) {
+  const seen = new Set(),
+    R = [];
+  for (const s of S.songs.values()) {
+    if (s._demo || s._vis || !Array.isArray(s.tg) || !s.tg.includes(id)) continue;
+    const fam = s.fam || famOf(s.id);
+    if (seen.has(fam)) continue;
+    seen.add(fam);
+    const r = famVersion(fam, spaceCur());
+    R.push(r && r.s && !r.s._demo && !r.s._vis && tgOf(r.s).includes(id) ? r.s : s);
+  }
+  return R;
+}
+function tgvPicker() {
+  if (TGV_P) return TGV_P;
+  TGV_P = songPicker({
+    key: 'tgv',
+    root: null,
+    mode: 'open',
+    inputId: 'tgvq',
+    label: 'Chercher dans les chansons du tag',
+    placeholder: 'Chercher dans ces chansons',
+    state: tgvState,
+    src: () => (S.tgCur ? tgTagSongs(S.tgCur) : []),
+    after: s => `<button class="ib tgvx" data-a="tgvrm" data-id="${esc(s.id)}" aria-label="Retirer le tag de cette chanson" title="Retirer le tag">${ic('x')}</button>`,
+    onOpen: id => openSong(id),
+    empty: () =>
+      `<li class="empty" style="display:block;border:0"><p class="b1">${tgTagSongs(S.tgCur).length ? 'Aucune chanson ne correspond' : 'Aucune chanson n’a encore ce tag'}</p><p class="sm">Touche « Ajouter des chansons », ou pose le tag depuis une chanson (menu ⋯ › Tags).</p></li>`
+  });
+  return TGV_P;
+}
+function tgTagRender() {
+  const id = S.tgCur,
+    d = tgDefs()[id],
+    v = $('#v-mset');
+  if (!d) {
+    S.moreSec = 'tags';
+    return rMoreSec();
+  }
+  sbUndock();
+  const fid = tgFamOf(d),
+    n = tgTagSongs(id).length,
+    P = tgvPicker();
+  if (P._tag !== id) {
+    P._tag = id;
+    P.q = '';
+    P.limit = P.o.limit || 200;
+  }
+  v.innerHTML = `<button class="btn back" data-a="goback">${ic('back')}Mes tags</button><div class="tgvh" style="--tgc:${tgHex(d.c)}"><h1><i class="tgdot"></i><span>${esc(d.n)}</span></h1><button class="ib" data-a="tgedit" data-k="${esc(id)}" aria-label="Modifier le tag" title="Modifier le tag">${ic('edit')}</button></div><p class="sm tgvsub">${fid ? 'Famille « ' + esc(tgFams()[fid].n) + ' » · ' : ''}${n ? plural(n, 'chanson') : 'aucune chanson'}</p><button class="btn acc tgvadd" data-a="tgvadd" data-k="${esc(id)}">${ic('plus')}Ajouter des chansons</button><div id="tgvk"></div>`;
+  P.o.root = $('#tgvk');
+  P.render();
+}
+
+/* fenêtre d'un tag : nom, couleur, famille, fusion, suppression (l'ordre se change en glissant, page Mes tags) */
 function tgEditOpen(id) {
   const d = tgDefs()[id];
   if (!d) return;
@@ -393,25 +654,37 @@ function tgEditOpen(id) {
     others = tgList().filter(([k]) => k !== id),
     n = tgCount(id);
   modal(
-    `${mhead('Tag', esc(d.n))}<p class="msec" style="margin-top:0">Nom</p><div class="row"><input type="text" id="tgen" value="${esc(d.n)}" maxlength="40" autocomplete="off" aria-label="Nom du tag" style="flex:1"><button class="btn acc" data-a="tgeren" data-k="${esc(id)}">Renommer</button></div>
+    `${mhead('Tag', esc(d.n))}<p class="msec" style="margin-top:0">Nom</p><div class="row"><input type="text" id="tgen" data-k="${esc(id)}" value="${esc(d.n)}" maxlength="40" autocomplete="off" aria-label="Nom du tag" style="flex:1"><button class="btn acc" data-a="tgeren" data-k="${esc(id)}">Renommer</button></div>
     <p class="msec">Couleur</p><div class="tgsw" role="group" aria-label="Couleur">${PC_SET.map(([c, l, x]) => `<button class="${c === d.c ? 'on' : ''}" data-a="tgecol" data-k="${esc(id)}" data-c="${c}" style="--tgc:${x}" aria-label="${l}" aria-pressed="${c === d.c}" title="${l}"></button>`).join('')}</div>
     <p class="msec">Famille</p><div class="spsp tgfp" role="group" aria-label="Famille"><button class="${fid ? '' : 'on'}" data-a="tgefam" data-k="${esc(id)}" data-f="" aria-pressed="${!fid}">Aucune</button>${tgFamList().map(([f, x]) => `<button class="${f === fid ? 'on' : ''}" data-a="tgefam" data-k="${esc(id)}" data-f="${esc(f)}" aria-pressed="${f === fid}">${esc(x.n)}</button>`).join('')}</div>
-    <p class="msec">Ordre</p><div class="row"><button class="btn" data-a="tgemove" data-k="${esc(id)}" data-d="-1">${ic('up')}Monter</button><button class="btn" data-a="tgemove" data-k="${esc(id)}" data-d="1">${ic('down')}Descendre</button></div>
     ${others.length ? `<p class="msec">Fusionner</p><p class="sm">Les chansons de « ${esc(d.n)} » prennent le tag choisi, puis « ${esc(d.n)} » disparaît.</p><div class="row"><select id="tgemg" aria-label="Fusionner avec">${others.map(([k, x]) => `<option value="${esc(k)}">${esc(x.n)}</option>`).join('')}</select><button class="btn" data-a="tgemerge" data-k="${esc(id)}">Fusionner</button></div>` : ''}
     <div class="g2" style="margin-top:16px"><button class="big dan" data-a="tgedel" data-k="${esc(id)}">${ic('trash')}Supprimer</button><button class="big" data-a="mclose">Fermer</button></div><p class="sm" style="margin-top:6px">${n ? 'Porté par ' + plural(n, 'chanson') + '.' : 'Porté par aucune chanson.'}</p>`
   );
   $('#modal .card').classList.add('tgcard');
 }
+/* fenêtre d'une famille : nom, nouveau tag dedans, suppression */
 function tgFamEditOpen(fid) {
   const f = tgFams()[fid];
   if (!f) return;
   const n = tgList(fid).length;
   modal(
-    `${mhead('Famille', esc(f.n))}<p class="msec" style="margin-top:0">Nom</p><div class="row"><input type="text" id="tgfn" value="${esc(f.n)}" maxlength="40" autocomplete="off" aria-label="Nom de la famille" style="flex:1"><button class="btn acc" data-a="tgfren" data-k="${esc(fid)}">Renommer</button></div>
-    <p class="msec">Ordre</p><div class="row"><button class="btn" data-a="tgfmove" data-k="${esc(fid)}" data-d="-1">${ic('up')}Monter</button><button class="btn" data-a="tgfmove" data-k="${esc(fid)}" data-d="1">${ic('down')}Descendre</button></div>
+    `${mhead('Famille', esc(f.n))}<p class="msec" style="margin-top:0">Nom</p><div class="row"><input type="text" id="tgfn" data-k="${esc(fid)}" value="${esc(f.n)}" maxlength="40" autocomplete="off" aria-label="Nom de la famille" style="flex:1"><button class="btn acc" data-a="tgfren" data-k="${esc(fid)}">Renommer</button></div>
+    <p class="msec">Nouveau tag dans la famille</p><div class="row"><input type="text" id="tgft" placeholder="Nom du tag" maxlength="40" autocomplete="off" aria-label="Nom du nouveau tag" style="flex:1" data-k="${esc(fid)}"><button class="btn" data-a="tgfnew" data-k="${esc(fid)}">${ic('plus')}Créer</button></div>
     <div class="g2" style="margin-top:16px"><button class="big dan" data-a="tgfdel" data-k="${esc(fid)}">${ic('trash')}Supprimer</button><button class="big" data-a="mclose">Fermer</button></div><p class="sm" style="margin-top:6px">${n ? `Supprimer la famille garde ses ${plural(n, 'tag')}, sans famille.` : 'Aucun tag dans cette famille.'}</p>`
   );
   $('#modal .card').classList.add('tgcard');
+}
+/* fenêtre « Nouvelle famille » */
+function tgFamNewOpen() {
+  const q = tgNorm(TGP_Q);
+  modal(
+    `${mhead('Nouvelle famille')}<p class="sm" style="margin-top:0">Une famille regroupe des tags (par exemple « À travailler » pour « couplet à revoir » et « paroles non complètes ») : la choisir dans les filtres revient à choisir tous ses tags.</p><div class="row" style="margin-top:10px"><input type="text" id="tgpf" value="${esc(q && !tgFind(q) ? q : '')}" placeholder="Nom de la famille" maxlength="40" autocomplete="off" aria-label="Nom de la nouvelle famille" style="flex:1"><button class="btn acc" data-a="tgpfamok">${ic('plus')}Créer</button></div>`
+  );
+  $('#modal .card').classList.add('tgcard');
+  setTimeout(() => {
+    const i = $('#tgpf');
+    if (i) i.focus();
+  }, 50);
 }
 
 /* ---------- saisie ---------- */
@@ -419,11 +692,15 @@ document.addEventListener('input', e => {
   if (e.target.id === 'tgq' && TGM) {
     TGM.q = e.target.value;
     tgSongList();
+  } else if (e.target.id === 'tgpq') {
+    TGP_Q = e.target.value;
+    TGP_NEW = null;
+    tgPageListUpd();
   }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || !e.target || !e.target.id) return;
-  const a = { tgq: 'tgcreate', tgbn: 'tgbnew', tgpn: 'tgpnew', tgpf: 'tgpfam' }[e.target.id];
+  const a = { tgq: 'tgcreate', tgbn: 'tgbnew', tgpq: 'tgpenter', tgpf: 'tgpfamok', tgft: 'tgfnew', tgen: 'tgeren', tgfn: 'tgfren' }[e.target.id];
   if (!a) return;
   e.preventDefault();
   if (a === 'tgcreate') {
@@ -435,7 +712,7 @@ document.addEventListener('keydown', e => {
     else A.tgcreate();
     return;
   }
-  A[a]();
+  A[a](e.target);
 });
 
 /* ---------- actions ---------- */
@@ -516,12 +793,90 @@ Object.assign(A, {
     if (dej) history.pushState({ v: 'mset', sec: 'tags' }, '');
   },
   tgpnew: () => {
-    const i = $('#tgpn');
-    if (i && tgCreate(i.value)) tgRefresh();
+    const id = tgCreate(TGP_Q);
+    if (!id) return;
+    TGP_Q = '';
+    TGP_NEW = id;
+    const d = tgDefs()[id];
+    toast(`Tag « ${d.n} » créé`);
+    tgRefresh();
+    const r = $(`#tgpl .tgr[data-k="${id}"]`);
+    if (r) r.scrollIntoView({ block: 'nearest' });
+    const i = $('#tgpq');
+    if (i) i.focus();
   },
-  tgpfam: () => {
-    const i = $('#tgpf');
-    if (i && tgFamCreate(i.value)) tgRefresh();
+  // Entrée dans le champ : ouvre le tag qui porte ce nom, sinon le crée
+  tgpenter: () => {
+    const q = tgNorm(TGP_Q);
+    if (!q) return;
+    const ex = tgFind(q);
+    if (ex) {
+      TGP_Q = '';
+      A.tgopenp({ dataset: { k: ex } });
+    } else A.tgpnew();
+  },
+  tgpfam: () => tgFamNewOpen(),
+  tgpfamok: () => {
+    const i = $('#tgpf'),
+      id = i && tgFamCreate(i.value);
+    if (!id) return;
+    closeModal();
+    if (norm(tgNorm(TGP_Q)) === norm(tgFams()[id].n)) TGP_Q = '';
+    toast(`Famille « ${tgFams()[id].n} » créée`);
+    tgRefresh();
+  },
+  tgfold: b => {
+    const k = b.dataset.f;
+    if (TG_FOLD.has(k)) TG_FOLD.delete(k);
+    else TG_FOLD.add(k);
+    tgFoldSave();
+    tgPageListUpd();
+  },
+  tgopenp: b => {
+    const id = b.dataset.k;
+    if (!tgDefs()[id]) return;
+    S.tgCur = id;
+    S.moreSec = 'tag';
+    show('mset');
+    history.pushState({ v: 'mset', sec: 'tag' }, '');
+  },
+  tgvadd: b => tgBulkOpen({ tag: b.dataset.k }),
+  tgvrm: async b => {
+    const s = S.songs.get(b.dataset.id),
+      id = S.tgCur,
+      d = tgDefs()[id];
+    if (!s || !d) return;
+    await tgSetSong(s, tgOf(s).filter(x => x !== id));
+    TGV_UNDO = { sid: s.id, id };
+    toastAct(`« ${d.n} » retiré de « ${lgTitle(s) || 'Sans titre'} »`, 'Annuler', 'tgvundo');
+    tgRefresh();
+  },
+  tgvundo: async () => {
+    const u = TGV_UNDO,
+      s = u && S.songs.get(u.sid);
+    TGV_UNDO = null;
+    $('#toast').hidden = true;
+    if (!s || !tgDefs()[u.id]) return;
+    if (!tgOf(s).includes(u.id)) await tgSetSong(s, [...tgOf(s), u.id]);
+    tgRefresh();
+  },
+  tgfnew: () => {
+    const i = $('#tgft'),
+      fid = i && i.dataset.k;
+    if (!i || !tgFams()[fid]) return;
+    const n = tgNorm(i.value);
+    if (!n) return;
+    const ex = tgFind(n),
+      id = ex || tgCreate(n, fid);
+    if (!id) return;
+    if (ex) {
+      if (tgFamOf(tgDefs()[ex]) !== fid) tgPatch(ex, { f: fid });
+      toast(`« ${tgDefs()[ex].n} » existait déjà : rangé dans « ${tgFams()[fid].n} »`);
+    } else toast(`Tag « ${n} » créé dans « ${tgFams()[fid].n} »`);
+    TG_FOLD.delete(fid);
+    tgFoldSave();
+    tgFamEditOpen(fid);
+    tgRefresh();
   },
   tgedit: b => tgEditOpen(b.dataset.k),
   tgfedit: b => tgFamEditOpen(b.dataset.k),
@@ -545,10 +900,6 @@ Object.assign(A, {
     tgEditOpen(b.dataset.k);
     tgRefresh();
   },
-  tgemove: b => {
-    tgMove('t', b.dataset.k, +b.dataset.d);
-    tgRefresh();
-  },
   tgemerge: b => {
     const a = b.dataset.k,
       to = ($('#tgemg') || {}).value,
@@ -558,6 +909,7 @@ Object.assign(A, {
     ask(`Fusionner « ${da.n} » dans « ${dt.n} » ? Les chansons de « ${da.n} » prennent « ${dt.n} ».`, 'Fusionner', async () => {
       const n = await tgMerge(a, to);
       toast(`« ${da.n} » fusionné dans « ${dt.n} »` + (n ? ` · ${plural(n, 'chanson')}` : ''));
+      if (S.moreSec === 'tag' && S.tgCur === a) S.tgCur = to; // page du tag fusionné : on passe à celle du tag gardé
       tgRefresh();
     }, false);
   },
@@ -569,7 +921,8 @@ Object.assign(A, {
     ask(`Supprimer le tag « ${d.n} » ?${n ? ` Il sera retiré de ${plural(n, 'chanson')}.` : ''}`, 'Supprimer', async () => {
       await tgDelete(id);
       toast(`Tag « ${d.n} » supprimé`);
-      tgRefresh();
+      if (S.view === 'mset' && S.moreSec === 'tag' && S.tgCur === id) history.back(); // retour à Mes tags
+      else tgRefresh();
     });
   },
   tgfren: b => {
@@ -579,10 +932,6 @@ Object.assign(A, {
     S.prefs.tgFam = { ...tgFams(), [fid]: { ...tgFams()[fid], n } };
     tgSaveDefs();
     tgFamEditOpen(fid);
-    tgRefresh();
-  },
-  tgfmove: b => {
-    tgMove('f', b.dataset.k, +b.dataset.d);
     tgRefresh();
   },
   tgfdel: b => {
