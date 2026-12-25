@@ -1781,6 +1781,7 @@ const A = {
     );
   },
   rpgo: b => {
+    rpQuiet(); // pas de retour automatique pendant ce saut (js/44-reprises-defilement.js)
     const k = b.dataset.k,
       n = +b.dataset.n;
     S.rp = S.rp || {};
@@ -2142,7 +2143,8 @@ const A = {
       v = b.dataset.v;
     S.prefs[k] = ['click', 'rpBan', 'rpNext', 'partFlash'].includes(k) ? v === '1' : v;
     if (k === 'gtLvl') S.gtFold = null;
-    if (['rpBan', 'vx', 'gtLvl', 'vxOnly', 'voice', 'lgPref', 'lgSub'].includes(k) && S.cur && cur()) rSong();
+    if (k === 'rpUnfold' || k === 'scMode') rTools();
+    if (['rpBan', 'rpUnfold', 'vx', 'gtLvl', 'vxOnly', 'voice', 'lgPref', 'lgSub'].includes(k) && S.cur && cur()) rSong();
     savePrefs();
     if (k === 'theme') {
       if (v === 'auto') delete document.documentElement.dataset.theme;

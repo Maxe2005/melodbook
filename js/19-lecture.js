@@ -548,6 +548,20 @@ function stageSeq() {
     out = [];
   if (!s || !sb) return out;
   const vis = el => el && el.offsetParent !== null;
+  // reprises dépliées (js/44-reprises-defilement.js) : chaque passage est écrit, l'ordre joué est celui de la page
+  if (rpUnf()) {
+    for (const sec of sb.querySelectorAll('.part')) {
+      const p = s.parts[+sec.dataset.pi];
+      if (!p) continue;
+      const one = sec.querySelector(':scope > .fprev') || (p.kind === 'staff' && sec.querySelector('.stfv'));
+      if (one) {
+        if (vis(one) && !(p.kind === 'staff' && staffEmpty(p) && !one.matches('.fprev'))) out.push({ el: one, reps: [] });
+        continue;
+      }
+      for (const el of sec.querySelectorAll('.ln')) if (vis(el) && !el.matches('.cmt, .gap')) out.push({ el, reps: [] });
+    }
+    return out;
+  }
   s.parts.forEach((p, pi) => {
     const sec = sb.querySelector(`.part[data-pi="${pi}"]`);
     if (!sec) return;

@@ -463,6 +463,19 @@ nav.tabs button.on .i {
   border-style: solid;
   opacity: 0.8;
 }
+.rpmk {
+  display: block;
+  height: 0;
+}
+/* bouton des outils « Déplier les reprises » (js/44-reprises-defilement.js) */
+.rpub {
+  margin-top: 8px;
+}
+.rpub.on {
+  border-color: var(--ch);
+  background: color-mix(in srgb, var(--ch) 12%, transparent);
+  color: var(--ch);
+}
 .rpflash {
   animation: rpf 1.6s ease-out;
 }

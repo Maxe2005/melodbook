@@ -879,6 +879,59 @@ async function rMoreSec() {
       'Vitesse de départ du défilement automatique, aussi réglable pendant la lecture. Une chanson peut retenir sa propre vitesse (bouton « Retenir pour cette chanson » dans les outils).'
     )}
    ${prefBlock(
+     'Chanson minutée',
+     prefSegm(
+       'scMode',
+       [
+         ['tm', 'Suivre le minutage'],
+         ['speed', 'Vitesse fixe']
+       ],
+       P.scMode === 'speed' ? 'speed' : 'tm'
+     ),
+     'Avec « Suivre le minutage », Défiler avance au rythme des lignes minutées, sans vidéo, reprises comprises ; − et + règlent le rythme (×0,5 à ×1,5).'
+   )}
+   ${prefBlock(
+     'Reprises pendant le défilement',
+     prefSegm(
+       'rpScroll',
+       [
+         ['replay', 'Rejouer'],
+         ['ignore', 'Ignorer']
+       ],
+       P.rpScroll === 'ignore' ? 'ignore' : 'replay'
+     ),
+     'Rejouer : en fin de partie ou de groupe ×N, la page remonte d’elle-même au début de la reprise, jusqu’au dernier passage.'
+   )}
+   ${
+     P.rpScroll !== 'ignore'
+       ? prefBlock(
+           'Remonter quand la fin de la reprise arrive',
+           prefSegm(
+             'rpAt',
+             [
+               ['h', 'En haut'],
+               ['m', 'Au milieu'],
+               ['b', 'En bas']
+             ],
+             ['m', 'b'].includes(P.rpAt) ? P.rpAt : 'h'
+           ),
+           'Hauteur de l’écran où la page remonte (en horizontal : à gauche, au milieu ou à droite) ; le début de la reprise vient s’y placer.'
+         )
+       : ''
+   }
+   ${prefBlock(
+     'Reprises à l’écran',
+     prefSegm(
+       'rpUnfold',
+       [
+         ['0', 'Signes et ×N'],
+         ['1', 'Dépliées']
+       ],
+       P.rpUnfold === '1' ? '1' : '0'
+     ),
+     'Dépliées : chaque passage est écrit en entier, sans retour en arrière. Aussi dans les outils de la chanson.'
+   )}
+   ${prefBlock(
      'Bandeau « Reprendre » en fin de reprise',
      prefSegm(
        'rpBan',

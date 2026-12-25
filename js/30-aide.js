@@ -204,7 +204,7 @@ Chordie (chordie.com) a surtout des chansons en anglais.
   {
     id: 'lire',
     titre: 'Lire une chanson',
-    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler métronome tempo tap vidéo youtube minutage suivre ligne surlignée appui long apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
+    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler déplier reprises dépliées minutage rythme métronome tempo tap vidéo youtube minutage suivre ligne surlignée appui long apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
     corps: `!!ecran
 
 ## Les outils
@@ -222,10 +222,14 @@ Sur téléphone, **touche la grille** pour ouvrir les outils en bas de l’écra
 ## Reprises
 Une partie ou un groupe de lignes à jouer plusieurs fois porte des signes de reprise et un ×N. En fin de reprise, le bandeau **Reprendre** compte les passages (1/3, 2/3…) : touche-le pour remonter au début de la reprise. Au dernier passage, il fait défiler la suite (réglable dans Plus › Lecture et scène).
 
+Pendant **Défiler**, la page remonte d’elle-même au début de la reprise quand sa fin arrive en haut de l’écran, et le bandeau compte le passage ; au dernier passage, elle continue. Dans Plus › Lecture et scène, tu peux choisir **Ignorer**, ou faire remonter la page quand la fin de la reprise arrive au milieu ou en bas de l’écran. Pendant la vidéo, le bandeau compte aussi le passage que tu entends.
+
+Le bouton **Déplier les reprises** des outils écrit chaque passage en entier (Refrain 1/2, Refrain 2/2…), sans signes ni retour en arrière : pratique pour défiler sans à-coups. Le même bouton les replie.
+
 !!reprise
 
 ## Défilement et métronome
-- **Défiler** fait descendre la chanson toute seule ; − et + changent la vitesse (de 1 à 10, par quarts de point jusqu’à 4, puis par demi-points). Un appui long sur − ou + la fait varier en continu.
+- **Défiler** fait descendre la chanson toute seule ; − et + changent la vitesse (de 1 à 10, par quarts de point jusqu’à 4, puis par demi-points). Un appui long sur − ou + la fait varier en continu. Une chanson minutée défile au rythme de son minutage, même sans vidéo, reprises comprises ; − et + règlent alors le rythme (×0,5 à ×1,5). Pour garder une vitesse fixe : Plus › Lecture et scène › Chanson minutée.
 - Changer la vitesse ne la garde pas : le bouton **Retenir pour cette chanson** apparaît alors sous la commande. La chanson s’ouvrira ensuite à cette vitesse (« Vitesse retenue », avec **Oublier** pour revenir à la vitesse de Plus › Lecture et scène). Elle est propre à ton compte : elle suit tes appareils, jamais le groupe.
 - Le bouton ♩ lance le métronome au tempo de la chanson ; − et + l’ajustent, et **Tap** le mesure quand tu tapes le rythme.
 
