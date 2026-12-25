@@ -1,6 +1,6 @@
 /* ---------- accords ---------- */
 const CH =
-  /^\(?[A-G][#b♯♭]?(?:maj|min|m|dim|aug|sus|add|M|\+|°|ø)?\d*(?:(?:sus|add|maj|M|no|b|#|\+|-)\d+)*(?:\((?:[#b♯♭+\-]?\d+|sus\d?|add\d+|maj\d*)(?:[,\/ ]?(?:[#b♯♭+\-]?\d+))*\))?(?:\/[A-G][#b♯♭]?)?\)?\*{0,3}$/;
+  /^\(?[A-G][#b♯♭]?(?:maj|Maj|MAJ|min|Min|MIN|m|dim|Dim|DIM|aug|Aug|AUG|sus|Sus|SUS|add|Add|ADD|M|\+|°|ø)?\d*(?:(?:sus|Sus|SUS|add|Add|ADD|maj|Maj|MAJ|M|no|No|NO|b|#|\+|-)\d+)*(?:\((?:[#b♯♭+\-]?\d+|[Ss]us\d?|[Aa]dd\d+|[Mm]aj\d*)(?:[,\/ ]?(?:[#b♯♭+\-]?\d+))*\))?(?:\/[A-G][#b♯♭]?)?\)?\*{0,3}$/;
 const OKT = /^(?:x\d+|\d+x|\|+|:?\|\|?:?|-+|n\.?c\.?|%|\(|\)|\.+|\/)$/i;
 /* « N.C. » (No Chord) : silence, aucun accord. Variantes reconnues : N.C., N.C, NC, n.c., (N.C.) */
 const NCR = /^\(?\s*n\.?c\.?\s*\)?$/i;
