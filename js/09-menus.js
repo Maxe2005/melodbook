@@ -127,7 +127,8 @@ function spSet(s, v) {
 function spBump(d) {
   const s = cur();
   if (!s) return;
-  spSet(s, spNext(spCur(s), d));
+  if (tmUse(s)) tmBump(d);
+  else spSet(s, spNext(spCur(s), d));
   rTools();
   if (typeof stageSetRefresh === 'function') stageSetRefresh();
 }
@@ -166,6 +167,9 @@ document.addEventListener('contextmenu', e => {
 });
 /* commande de vitesse − Défiler + et ligne « Retenir pour cette chanson » : réutilisable (fenêtre Réglages de la scène, M1) */
 function speedCtrlHTML(s) {
+  // chanson minutée : Défiler suit le minutage, − et + règlent le rythme (js/44-reprises-defilement.js)
+  if (tmUse(s))
+    return `<div class="seg"><button data-a="sdown" aria-label="Rythme plus lent">${ic('minus')}</button><button class="mid" data-a="scroll">${S.scroll ? ic('pause') + 'Pause' : ic('play', 1) + 'Défiler'}<small>minutage ${tmFmt(tmRate(s))}</small></button><button data-a="sup" aria-label="Rythme plus rapide">${ic('plus')}</button></div>`;
   const v = spCur(s),
     keep = v !== spBase(s),
     has = s.spd >= SPEED_MIN && s.spd <= SPEED_MAX;
@@ -185,6 +189,22 @@ let raf = 0,
   accu = 0;
 function step(t) {
   if (!S.scroll) return;
+  // chanson minutée : la page suit le minutage, reprises comprises (js/44-reprises-defilement.js)
+  if (TMS.on) {
+    if (S.view !== 'song' || !tmStep(t)) {
+      stopScroll();
+      rTools();
+      return;
+    }
+    raf = requestAnimationFrame(step);
+    return;
+  }
+  // fin de reprise atteinte : la page remonte au début de la reprise, le défilement attend la fin du saut
+  if (Date.now() < rpHoldT) {
+    last = t;
+    raf = requestAnimationFrame(step);
+    return;
+  }
   // en horizontal, la chanson glisse vers la gauche : une colonne pour la hauteur d'un écran de texte
   const hz = S.view === 'song' && typeof flowEl === 'function' && flowEl();
   if (last) {
@@ -198,11 +218,14 @@ function step(t) {
     }
   }
   last = t;
-  if (
-    hz
-      ? hz.scrollLeft >= hz.scrollWidth - hz.clientWidth - 2
-      : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
-  ) {
+  const atEnd = hz
+    ? hz.scrollLeft >= hz.scrollWidth - hz.clientWidth - 2
+    : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+  if (S.view === 'song' && rpCheck(hz, atEnd)) {
+    raf = requestAnimationFrame(step);
+    return;
+  }
+  if (atEnd) {
     stopScroll();
     rTools();
     return;
@@ -214,11 +237,14 @@ function startScroll() {
   plScroll(); // journal de jeu : le défilement lancé compte comme une partie (js/42-jeu.js)
   last = 0;
   accu = 0;
+  rpReset();
+  if (S.view === 'song' && tmUse(cur())) tmStart();
   raf = requestAnimationFrame(step);
 }
 function stopScroll() {
   S.scroll = false;
   cancelAnimationFrame(raf);
+  tmStop();
 }
 
 /* métronome visuel (+ son facultatif) */

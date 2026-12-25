@@ -63,7 +63,9 @@ const lineWords = l => {
 };
 /* Bandeau de fin de reprise : rappelle où reprendre ; un appui remonte au début et compte les passages */
 function rpEndHTML(key, n, label, words, tgt, print) {
-  if (S.prefs.rpBan === false) return '';
+  // bandeau masqué : un repère invisible garde la fin de la reprise pour le défilement (js/44-reprises-defilement.js)
+  if (S.prefs.rpBan === false)
+    return print ? '' : `<i class="rpmk" aria-hidden="true" data-k="${esc(key)}" data-n="${n}" data-tgt="${esc(tgt)}"></i>`;
   const done = (S.rp && S.rp[key]) || 0,
     last = done >= n - 1;
   if (print)
@@ -93,11 +95,34 @@ function grpLines(lines, fn, rd) {
   }
   return o;
 }
-function lineHTML(ln, s, opt, pi, li, mk) {
-  const rp = ln.rep > 1,
+/* Reprises dépliées (js/44-reprises-defilement.js) : chaque groupe ×N et ligne ×N écrits N fois, sans signes ;
+   fn(ligne, li, k) reçoit k, le n° du passage de la ligne dans l'ordre joué (compteur cnt partagé par les tours
+   de la partie : c'est l'indice de son minutage, ligne.tm[k]) */
+function unfoldLines(lines, fn, cnt) {
+  let o = '',
+    i = 0;
+  const put = j => {
+    for (let q = 0, n = lines[j].rep > 1 ? lines[j].rep : 1; q < n; q++) {
+      const k = cnt.get(j) || 0;
+      cnt.set(j, k + 1);
+      o += fn(lines[j], j, k);
+    }
+  };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.blk > 1 && l.brep > 1) {
+      const n = Math.min(l.blk, lines.length - i);
+      for (let g = 0; g < l.brep; g++) for (let j = i; j < i + n; j++) put(j);
+      i += n;
+    } else put(i++);
+  }
+  return o;
+}
+function lineHTML(ln, s, opt, pi, li, mk, k) {
+  const rp = ln.rep > 1 && !opt.unfold,
     st = rp || mk === 'gs' || mk === 'ps' ? rsStart() : '',
     en = rp ? rsEnd(ln.rep) : '';
-  const at = ` data-pi="${pi}" data-li="${li}"${rp ? ' data-rp="1"' : ''}`;
+  const at = ` data-pi="${pi}" data-li="${li}"${rp ? ' data-rp="1"' : ''}${k != null ? ` data-k="${k}"` : ''}`;
   let h;
   if (ln.k === 'bars')
     h = `<div class="ln bl${rp || st ? ' rpl rpb' : ''}"${at}>${st}${barsHTML(ln, s, opt.tr !== false, en)}</div>`;
@@ -117,7 +142,7 @@ function lineHTML(ln, s, opt, pi, li, mk) {
   // chanson en deux langues : l'autre langue sous la ligne, en plus petit (réglage, js/39-langues.js)
   if (ln._ot) h += `<div class="lgsub">${esc(ln._ot)}</div>`;
   // annotations : partagée (ln.note, dans la chanson) puis perso (couche personnelle, js/25-groupe.js)
-  if (opt.edit && S.annot && S.ed && S.ed.pi === pi && S.ed.li === li) h += ledHTML(s, ln);
+  if (opt.edit && S.annot && S.ed && S.ed.pi === pi && S.ed.li === li) h += k ? '' : ledHTML(s, ln);
   else if (opt.notes !== false) {
     if (ln.note) h += `<div class="lnn">${esc(ln.note)}</div>`;
     if (s.ann && s.ann.length) h += annLineHTML(annNotes(s, ln));
@@ -424,13 +449,18 @@ function modHTML(s, pi, tr) {
 }
 function bodyHTML(s, opt = {}) {
   s = lgView(s); // chanson en deux langues : la langue choisie (js/39-langues.js)
-  const yt = ytId(s.yt);
+  const yt = ytId(s.yt),
+    un = !!opt.unfold && !opt.print; // reprises dépliées (js/44-reprises-defilement.js) ; pas les portées
   return s.parts
-    .map(
-      (p, pi) =>
-        (opt.sing ? '' : modHTML(s, pi, opt.tr !== false)) +
-        `<section class="part${!opt.print && FOLD.has(p.id) ? ' folded' : ''}${opt.sing && stfHid(p) ? ' sghid' : ''}" id="p-${esc(p.id)}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print ? `${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span>` : `<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id) ? 'right' : 'down')}${p.rep > 1 ? rsStart() : ''}<span>${esc(p.name)}</span></button>`}${vxPartChip(s, p)}${repHTML(p.rep)}${!opt.print ? n0Btn(s, pi, !opt.sing) : ''}${!opt.print && p.kind === 'staff' && !staffEmpty(p) ? `<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>` : ''}${!opt.print && p.t != null && yt ? `<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play', 1)}${fmtT(p.t)}</button>` : ''}</h3>${!opt.print && FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? `<div class="stfv" data-pi="${pi}"></div>` : grpLines(p.lines, (ln, li, mk) => lineHTML(ln, s, opt, pi, li, mk), { pi, print: opt.print })}${p.rep > 1 && !(!opt.print && FOLD.has(p.id)) ? rpEndHTML('p' + pi, p.rep, 'au début de ' + p.name, lineWords(p.lines.find(l => !lineEmpty(l))), 'p-' + p.id, opt.print) : ''}</section>`
-    )
+    .map((p, pi) => {
+      const u = un && p.kind !== 'staff',
+        pr = u && p.rep > 1 ? p.rep : 1,
+        cnt = new Map();
+      let h = opt.sing ? '' : modHTML(s, pi, opt.tr !== false);
+      for (let r = 0; r < pr; r++)
+        h += `<section class="part${!opt.print && FOLD.has(p.id) ? ' folded' : ''}${opt.sing && stfHid(p) ? ' sghid' : ''}" id="p-${esc(p.id)}${r ? '-' + (r + 1) : ''}" data-pi="${pi}" style="--pc:${pcol(p)}"><h3 class="ph">${opt.print ? `${p.rep > 1 && !u ? rsStart() : ''}<span>${esc(p.name)}</span>` : `<button class="pfold" data-a="fold" data-id="${esc(p.id)}" aria-expanded="${!FOLD.has(p.id)}">${ic(FOLD.has(p.id) ? 'right' : 'down')}${p.rep > 1 && !u ? rsStart() : ''}<span>${esc(p.name)}</span></button>`}${vxPartChip(s, p)}${u ? (pr > 1 ? `<span class="rep rpn">${r + 1}/${pr}</span>` : '') : repHTML(p.rep)}${!opt.print ? n0Btn(s, pi, !opt.sing) : ''}${!opt.print && p.kind === 'staff' && !staffEmpty(p) ? `<button class="tcb" data-a="stfplayv" data-pi="${pi}" aria-label="Écouter la partition">${ic('music')}Écouter</button>` : ''}${!opt.print && p.t != null && yt ? `<button class="tcb" data-a="play" data-t="${p.t}" aria-label="Lire la vidéo à ${fmtT(p.t)}">${ic('play', 1)}${fmtT(p.t)}</button>` : ''}</h3>${!opt.print && FOLD.has(p.id) ? `<button class="fprev" data-a="fold" data-id="${esc(p.id)}">${esc(partPreview(p))}</button>` : p.kind === 'staff' ? `<div class="stfv" data-pi="${pi}"></div>` : u ? unfoldLines(p.lines, (ln, li, k) => lineHTML(ln, s, opt, pi, li, '', k), cnt) : grpLines(p.lines, (ln, li, mk) => lineHTML(ln, s, opt, pi, li, mk), { pi, print: opt.print })}${p.rep > 1 && !u && !(!opt.print && FOLD.has(p.id)) ? rpEndHTML('p' + pi, p.rep, 'au début de ' + p.name, lineWords(p.lines.find(l => !lineEmpty(l))), 'p-' + p.id, opt.print) : ''}</section>`;
+      return h;
+    })
     .join('');
 }
 

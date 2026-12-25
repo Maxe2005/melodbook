@@ -1070,7 +1070,7 @@ function lsIdx() {
   const v = [];
   s.parts.forEach((p, pi) =>
     (p.lines || []).forEach((l, li) => {
-      if (l.k === 'l' && l.tm) for (const t of l.tm) if (t != null) v.push({ t, pi, li, wd: wdSan(l.wd, l.text), text: l.text });
+      if (l.k === 'l' && l.tm) l.tm.forEach((t, k) => t != null && v.push({ t, pi, li, k, wd: wdSan(l.wd, l.text), text: l.text }));
     })
   );
   v.sort((a, b) => a.t - b.t);
@@ -1141,14 +1141,15 @@ function lsTick() {
   const v = lsIdx(),
     t = lsTime(),
     o = lsAt(v, t),
-    k = o ? o.pi + ':' + o.li : '',
-    el = o ? $(`#songc .sb .ln[data-pi="${o.pi}"][data-li="${o.li}"]`) : null;
+    k = o ? o.pi + ':' + o.li + ':' + o.k : '',
+    el = o ? tmEl(o) : null; // reprises dépliées : la copie du passage (js/44-reprises-defilement.js)
   for (const e of $$('#songc .lnow')) if (e !== el) e.classList.remove('lnow');
   if (el && !el.classList.contains('lnow')) el.classList.add('lnow');
   if (el && o.wd) lsWords(el, o, t);
   const playing = RYT.getPlayerState && RYT.getPlayerState() === 1;
   if (k === lsKey) return;
   lsKey = k;
+  if (o) rpFollow(o); // bandeaux « Reprendre » : passage en cours
   if (!el || !playing || !lsOn() || Date.now() < lsHold || S.stage) return;
   if (S.scroll) {
     stopScroll(); // le suivi remplace le défilement à vitesse fixe

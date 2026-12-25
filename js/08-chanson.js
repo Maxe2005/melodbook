@@ -456,7 +456,7 @@ function rSong() {
   // en horizontal, on garde la ligne en cours quand la chanson est redessinée (transposition, taille…)
   const fx = flowEl(),
     fk = fx && fx.dataset.id === s.id ? anchorKey(flowAnchor()) : null;
-  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${withChordFx(s, () => bodyHTML(s, { edit: true, sing: isSinger() }))}${stageEndHTML()}</div></div>${annDetHTML(s)}`;
+  h += `<div class="sbx" data-id="${esc(s.id)}"><div class="sb" style="font-size:${songFont()}px">${withChordFx(s, () => bodyHTML(s, { edit: true, sing: isSinger(), unfold: rpUnf() }))}${stageEndHTML()}</div></div>${annDetHTML(s)}`;
   el.innerHTML = h;
   document.body.classList.toggle('an', S.annot);
   document.body.classList.toggle('learn', !!S.learn);
@@ -503,7 +503,7 @@ function toolsHTML(s) {
   ${
     S.vis
       ? visToolsHTML(s)
-      : `<div class="g2">${grpLocked(s) ? `<button class="big" data-a="edit" aria-disabled="true" title="Verrouillée par un admin de ${esc(spName(spaceOf(s)))}">${ic('lock')}Verrouillée</button>` : `<button class="big" data-a="edit">${ic('edit')}Modifier</button>`}<button class="big" data-a="addto">${ic('list')}Listes…</button></div>
+      : `<div class="g2">${grpLocked(s) ? `<button class="big" data-a="edit" aria-disabled="true" title="Verrouillée par un admin de ${esc(spName(spaceOf(s)))}">${ic('lock')}Verrouillée</button>` : `<button class="big" data-a="edit">${ic('edit')}Modifier</button>`}<button class="big" data-a="addto">${ic('list')}Listes…</button></div>${rpUnfoldBtn(s)}
   <div class="g6${sing ? ' g5' : ''}"><button data-a="fav" class="${s.fav ? 'on' : ''}" aria-label="${s.fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ic('star', s.fav)}</button><button data-a="pin" class="${tab && tab.pin ? 'on' : ''}" aria-label="${tab && tab.pin ? 'Ne plus garder de côté' : 'Garder de côté'}">${ic('pin')}</button><button data-a="fdown" aria-label="Texte plus petit">A−</button><button data-a="fup" aria-label="Texte plus grand">A+</button><button data-a="smenu" aria-label="Plus d'options">${ic('dots')}</button></div>`
   }`;
 }
