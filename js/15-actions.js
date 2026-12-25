@@ -1312,6 +1312,20 @@ const A = {
     rLine(C.pi, C.li);
     rCell();
   },
+  /* coupe la ligne de grille avant l'accord touché : celui-ci et les suivants passent sur une nouvelle ligne juste dessous */
+  cellbr: () => {
+    const C = S.cel,
+      ln = lineOf(C.pi, C.li);
+    if (!ln || C.ci < 1 || C.ci >= (ln.cells || []).length) return;
+    const { pi, li, ci } = C;
+    closeModal();
+    mut(() => {
+      const nl = newLine('', [], 'bars');
+      nl.cells = ln.cells.splice(ci);
+      E.draft.parts[pi].lines.splice(li + 1, 0, nl);
+    });
+    toast('Grille coupée (annulable avec ↶)');
+  },
   celldel: () => {
     const C = S.cel,
       ln = lineOf(C.pi, C.li);

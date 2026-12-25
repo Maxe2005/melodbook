@@ -997,6 +997,7 @@ function rCell(first) {
   <div class="pkq">${QUALS.map(q => `<button data-a="cellq" data-q="${q}" class="${C.q === q && C.root ? 'on' : ''}">${q || 'maj'}</button>`).join('')}</div>
   <p class="pkl" id="cellbassl">Basse</p><div class="pkb" role="group" aria-labelledby="cellbassl">${['', ...ROOTS].map(r => `<button data-a="cellbass" data-r="${r}" class="${C.bass === r ? 'on' : ''}">${r ? '/' + r : '—'}</button>`).join('')}</div>
   <p class="pkl">Durée</p><div class="pkq">${durs.map(([b, l]) => `<button data-a="celldur" data-b="${b}" class="${Math.abs(C.b - b) < 1e-6 ? 'on' : ''}">${l}</button>`).join('')}</div>
+  ${C.ci > 0 ? `<button class="big" style="margin-bottom:8px" data-a="cellbr">${ic('right')}Passer à la ligne</button>` : ''}
   <div class="g3 pkact">${C.ci >= 0 ? `<button class="big dan" data-a="celldel">${ic('trash')}Retirer</button><span class="row" style="gap:4px;justify-content:center"><button class="ib" data-a="cellmv" data-d="-1" aria-label="Déplacer à gauche">${ic('back')}</button><button class="ib" data-a="cellmv" data-d="1" aria-label="Déplacer à droite">${ic('right')}</button></span>` : `<button class="big" data-a="mclose">Terminé</button><span></span>`}<button class="big acc" data-a="cellok">${ic('check')}${C.ci < 0 ? 'Ajouter' : 'Valider'}</button></div></div>`;
   if (first) modal(h, true);
   else {
