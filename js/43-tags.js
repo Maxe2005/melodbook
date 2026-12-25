@@ -251,10 +251,12 @@ function tgSongList() {
   }
   const loose = tgList('').filter(hit);
   if (loose.length) h += `${tgFamList().length ? '<p class="msec">Sans famille</p>' : ''}<div class="tgcol">${loose.map(row).join('')}</div>`;
-  if (!tgAny()) h += '<p class="sm tgempty">Aucun tag pour l’instant. Tape un nom ci-dessus, par exemple « en cours » ou « couplet à revoir », puis touche Créer.</p>';
+  if (!tgAny()) h += tgEmpty('Tape un nom ci-dessus, puis touche Créer.');
   else if (!h) h = '<p class="sm tgempty">Aucun tag ne correspond.</p>';
   el.innerHTML = h;
 }
+const tgEmpty = hint =>
+  `<div class="tgempty"><span class="tgeic">${ic('tag')}</span><b>Pas encore de tag</b><span class="sm">${hint}</span><span class="tgeex"><i>en cours</i><i>couplet à revoir</i><i>à chanter ce soir</i></span></div>`;
 function tgAfter() {
   if (S.view === 'song') {
     rSong();
@@ -371,7 +373,7 @@ function tgPageHTML() {
   }
   const loose = tgList('');
   if (loose.length || !fams.length)
-    h += `<div class="card2 plist tgfam">${fams.length ? '<div class="tgfh"><h2>Sans famille</h2></div>' : ''}${loose.length ? loose.map(row).join('') : '<p class="sm">Aucun tag pour l’instant.</p>'}</div>`;
+    h += `<div class="card2 plist tgfam">${fams.length ? '<div class="tgfh"><h2>Sans famille</h2></div>' : ''}${loose.length ? loose.map(row).join('') : tgEmpty('Crée ton premier tag avec le champ ci-dessus.')}</div>`;
   return h;
 }
 const tgPageSub = () => {
