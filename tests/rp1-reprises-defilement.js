@@ -1,4 +1,4 @@
-/* RP1 (5.81) : reprises et défilement. Servir le dépôt sur 8765 puis `node tests/rp1-reprises-defilement.js`.
+/* RP1 (5.81, bouton à côté de la tonalité en 5.82) : reprises et défilement. Servir le dépôt sur 8765 puis `node tests/rp1-reprises-defilement.js`.
    - Défiler à vitesse fixe : retour au début d'une partie ×2 quand son bandeau atteint la hauteur de lecture, compteur
      2/2, suite au dernier passage ; réglage Ignorer ; bandeau masqué (repère invisible).
    - Reprises dépliées (bouton des Outils) : partie, groupe et ligne ×N écrits N fois, data-k, 1/2 et 2/2, plus de
@@ -142,6 +142,8 @@ const fakeYT = () => {
     });
     const tb = nom === 'ordinateur' || nom === 'tablette' ? '#rail [data-a=rpunfold]' : '#tools [data-a=rpunfold]';
     ok((await page.locator(tb).count()) === 1, `${nom} : bouton « Déplier les reprises » dans les outils`);
+    ok((await page.locator('.tkrow [data-a=tdown] ~ *, .tkrow [data-a=rpunfold]').count()) >= 1 && (await page.evaluate(sel => !!$(sel).closest('.tkrow'), tb)), `${nom} : bouton Déplier à côté de la tonalité (5.82)`);
+    await page.screenshot({ path: `${CAP}/${nom}-outils.png` });
     await page.click(tb);
     await page.waitForTimeout(200);
     const u = await page.evaluate(() => ({
