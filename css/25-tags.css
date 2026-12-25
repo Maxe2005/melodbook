@@ -163,32 +163,233 @@ button.tgp {
 .segm.tgbm {
   margin: 4px 0 8px;
 }
-/* page Mes tags */
-.tgfh {
+/* page Mes tags (refonte 5.83) : champ chercher ou créer, cartes de familles repliables, glisser-déposer */
+.tgtop {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  align-items: center;
+  margin: 4px 0 8px;
 }
-.tgfh h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.tgtop .srch {
+  flex: 1;
+  min-width: 0;
   margin: 0;
 }
-.tgfh h2 svg {
+.tgfadd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin: 12px 0 0;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tgfadd .i {
   width: 18px;
   height: 18px;
 }
-.prow.tgrowp .pt {
+.tgfoot {
+  margin: 14px 2px 4px;
+}
+.tgfam {
+  padding: 4px 6px;
+  transition: box-shadow 0.15s;
+}
+.tgfam.tgdrop {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.tgfh {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+}
+.tgfam:not(.fold) .tgfh {
+  border-bottom: 1px solid var(--line);
+}
+.tgft {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.tgfam[data-f='_'] .tgft {
+  padding-left: 36px;
+}
+.tgft:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.tgft > .i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--mute);
+}
+.tgfn {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  min-width: 0;
 }
-.prow.tgrowp .tgp {
-  font-size: 14px;
-  padding: 3px 10px 3px 8px;
+.tgfn b {
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tgfn small {
+  color: var(--mute);
+  font-size: 12px;
+}
+.tgdots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+  max-width: 40%;
+  justify-content: flex-end;
+}
+.tgdots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tgc);
+}
+.tggrip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  min-height: 44px;
+  color: var(--mute);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tggrip svg {
+  width: 18px;
+  height: 18px;
+}
+.tgr {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.tgr:last-child {
+  border-bottom: 0;
+}
+.tgro {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px 6px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.tgr:not(:has(.tggrip)) .tgro {
+  padding-left: 10px;
+}
+.tgro .tgp {
+  font-size: 15px;
+  padding: 4px 12px 4px 9px;
+  flex: 0 1 auto;
+}
+.tgro small {
+  margin-left: auto;
+  flex: none;
+  color: var(--mute);
+  font-size: 13px;
+}
+.tgro > .i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--mute);
+}
+.tgr.pdgon,
+.tgfam.pdgon {
+  background: var(--s1);
+}
+.tgnewly {
+  animation: tgflash 1.6s ease-out;
+}
+@keyframes tgflash {
+  0%,
+  40% {
+    background: color-mix(in srgb, var(--acc) 22%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.tgdz {
+  margin: 10px 8px 12px;
+}
+#tgpl .btn.tgnew {
+  margin: 0 0 8px;
+}
+@media (hover: hover) {
+  .tgro:hover,
+  .tgft:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    border-radius: 10px;
+  }
+}
+/* page d'un tag */
+.tgvh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tgvh h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.tgvh h1 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tgvh h1 .tgdot {
+  width: 16px;
+  height: 16px;
+}
+.tgvsub {
+  margin: 2px 0 12px;
+}
+.btn.tgvadd {
+  margin-bottom: 12px;
+}
+.ib.tgvx {
+  color: var(--mute);
 }
 /* fenêtre d'un tag : nuancier */
 .tgsw {

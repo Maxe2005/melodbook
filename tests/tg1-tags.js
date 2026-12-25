@@ -2,7 +2,8 @@
    Création depuis la page de la chanson (fenêtre Tags, Entrée), pastilles de l'en-tête et de la recherche (masquables),
    couche perso (le tag suit les versions de la famille, jamais dans la chanson envoyée au groupe), filtre Avec un tag /
    Sans tag, choix de tags et de familles (Au moins un / Tous), pastilles actives, Tout effacer, tags sur plusieurs
-   chansons (ajouter, retirer, depuis une liste), page Mes tags (famille, couleur, renommer, fusionner, supprimer),
+   chansons (ajouter, retirer, depuis une liste), page Mes tags (5.83 : chercher ou créer,
+   glisser les tags et les familles, replier, page d'un tag avec ses chansons, couleur, renommer, fusionner, supprimer),
    fusion à trois des définitions (acctMerge). Trois tailles, captures dans CAP (/tmp/tg1). */
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -10,6 +11,7 @@ const BASE = 'http://localhost:8765/';
 const CAP = process.env.CAP || '/tmp/tg1';
 fs.mkdirSync(CAP, { recursive: true });
 let bad = 0;
+const tgOfIds = L => L || [];
 const ok = (c, m) => {
   console.log((c ? 'OK  ' : 'FAIL') + ' ' + m);
   if (!c) bad++;
@@ -154,41 +156,121 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     await page.waitForTimeout(200);
     ok((await page.$$('#v-search .res .tgrow')).length === 0, `${nom} : pastilles de tag masquées par le réglage`);
     await page.evaluate(() => { delete S.prefs.pastOff; rSearch(); });
-    // --- page Mes tags
+    // --- page Mes tags (refonte 5.83)
     await page.evaluate(() => { S.moreSec = 'biblio'; show('mset'); });
     await page.waitForTimeout(200);
     ok((await page.textContent('#v-mset')).includes('Mes tags'), `${nom} : ligne Mes tags dans Bibliothèque`);
     await page.click('#v-mset [data-a=tgpage]');
     await page.waitForTimeout(300);
     ok((await page.evaluate(() => S.moreSec)) === 'tags' && (await page.textContent('#v-mset .btn.back')).trim() === 'Bibliothèque', `${nom} : page Mes tags, retour Bibliothèque`);
-    ok((await page.$$('#v-mset .tgrowp')).length === 3, `${nom} : 3 tags listés`);
+    ok((await page.$$('#tgpl .tgr')).length === 3 && (await page.$$('#tgpl .tgfam')).length === 2, `${nom} : 3 tags, 2 cartes (famille, Sans famille)`);
     await page.screenshot({ path: `${CAP}/${nom}-mes-tags.png`, fullPage: true });
-    const eid = await page.evaluate(() => tgFind('en cours'));
-    await page.click(`#v-mset [data-a=tgedit][data-k="${eid}"]`);
+    const eid = await page.evaluate(() => tgFind('en cours')),
+      cid = await page.evaluate(() => tgFind('couplet à revoir')),
+      pid = await page.evaluate(() => tgFind('paroles non complètes')),
+      fid = await page.evaluate(() => tgFamList()[0][0]);
+    // glisser : par la poignée, d'une carte vers l'autre puis dans l'ordre
+    const drag = async (from, to, dy = 0) => {
+      const a = await page.$(from), z = await page.$(to);
+      const ra = await a.boundingBox(), rz = await z.boundingBox();
+      await page.mouse.move(ra.x + ra.width / 2, ra.y + ra.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(ra.x + ra.width / 2, ra.y + ra.height / 2 + 8, { steps: 2 });
+      await page.mouse.move(rz.x + rz.width / 2, rz.y + rz.height / 2 + dy, { steps: 8 });
+      await page.waitForTimeout(80);
+      await page.mouse.up();
+      await page.waitForTimeout(250);
+    };
+    await drag(`#tgpl .tgr[data-k="${eid}"] .tggrip`, `#tgpl .tgr[data-k="${cid}"]`, 10);
+    const o1 = await page.evaluate(f => tgList(f).map(x => x[1].n).join(), fid);
+    ok(o1 === 'couplet à revoir,en cours,paroles non complètes', `${nom} : tag glissé dans la famille, après « couplet » (${o1})`);
+    await drag(`#tgpl .tgr[data-k="${pid}"] .tggrip`, `#tgpl .tgr[data-k="${cid}"]`, -10);
+    const o2 = await page.evaluate(f => tgList(f).map(x => x[1].n).join(), fid);
+    ok(o2 === 'paroles non complètes,couplet à revoir,en cours', `${nom} : ordre changé en glissant (${o2})`);
+    // nouvelle famille, puis glisser une famille au-dessus de l'autre
+    await page.click('#tgpl [data-a=tgpfam]');
+    await page.waitForTimeout(150);
+    await page.fill('#tgpf', 'Ambiance');
+    await page.press('#tgpf', 'Enter');
+    await page.waitForTimeout(250);
+    const f2 = await page.evaluate(() => Object.keys(S.prefs.tgFam).find(k => S.prefs.tgFam[k].n === 'Ambiance'));
+    ok(!!f2 && (await page.$$('#tgpl .tgfam')).length === 3 && !!(await page.$(`#tgpl .tgfam[data-f="${f2}"] .tgdz`)), `${nom} : famille créée, vide, avec l'invite à glisser`);
+    await drag(`#tgpl .tgfam[data-f="${f2}"] > .tgfh .tggrip`, `#tgpl .tgfam[data-f="${fid}"] .tgfh`, -10);
+    ok((await page.evaluate(() => tgFamList().map(x => x[1].n).join())) === 'Ambiance,À travailler', `${nom} : familles réordonnées en glissant`);
+    // replier : la carte ne montre plus que son en-tête et des points de couleur ; on peut y lâcher un tag
+    await page.click(`#tgpl [data-a=tgfold][data-f="${fid}"]`);
+    await page.waitForTimeout(150);
+    ok((await page.$$(`#tgpl .tgfam[data-f="${fid}"].fold .tgr`)).length === 0 && (await page.$$(`#tgpl .tgfam[data-f="${fid}"] .tgdots i`)).length === 3, `${nom} : famille repliée, 3 points`);
+    ok((await page.evaluate(() => localStorage.getItem('sb.tgfold'))).includes(fid), `${nom} : repli retenu`);
+    await page.screenshot({ path: `${CAP}/${nom}-mes-tags-replie.png`, fullPage: true });
+    await page.evaluate(() => { S.prefs.tgDef[tgFind('en cours')].f = undefined; delete S.prefs.tgDef[tgFind('en cours')].f; tgRefresh(); });
+    await page.waitForTimeout(150);
+    await drag(`#tgpl .tgr[data-k="${eid}"] .tggrip`, `#tgpl .tgfam[data-f="${fid}"]`);
+    ok((await page.evaluate(id => tgFamOf(S.prefs.tgDef[id]), eid)) === fid && (await page.evaluate(f => tgList(f).pop()[0], fid)) === eid, `${nom} : tag lâché sur une famille repliée, rangé à la fin`);
+    ok(!(await page.$(`#tgpl .tgfam[data-f="${fid}"].fold`)), `${nom} : la famille se déplie pour montrer le tag`);
+    // chercher : filtre en direct, Créer, Entrée ouvre le tag existant
+    await page.fill('#tgpq', 'cou');
+    await page.waitForTimeout(120);
+    ok((await page.$$('#tgpl .tgr')).length === 2 && (await page.$$('#tgpl .tggrip')).length === 0 && !!(await page.$('#tgpl [data-a=tgpnew]')), `${nom} : recherche (2 tags, sans poignée, Créer proposé)`);
+    await page.fill('#tgpq', 'à chanter');
+    await page.press('#tgpq', 'Enter');
+    await page.waitForTimeout(250);
+    ok(!!(await page.evaluate(() => tgFind('à chanter'))) && (await page.$$('#tgpl .tgr')).length === 4, `${nom} : tag créé depuis le champ`);
+    await page.fill('#tgpq', 'en cours');
+    await page.press('#tgpq', 'Enter');
+    await page.waitForTimeout(300);
+    // --- page d'un tag
+    ok((await page.evaluate(() => [S.moreSec, S.tgCur].join())) === 'tag,' + eid && (await page.textContent('#v-mset .tgvh h1')).trim() === 'en cours', `${nom} : Entrée ouvre la page du tag`);
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('#tgvk .res li .t1')].map(e => e.firstChild.textContent.trim()).join());
+    ok((await rows()) === 'Alpha,Bravo', `${nom} : chansons du tag (${await rows()})`);
+    await page.screenshot({ path: `${CAP}/${nom}-page-tag.png`, fullPage: true });
+    await page.click('#tgvk [data-a=tgvrm][data-id=Bravo]');
+    await page.waitForTimeout(250);
+    ok((await rows()) === 'Alpha' && !tgOfIds(await page.evaluate(() => tgOf(S.songs.get('Bravo')))).length, `${nom} : tag retiré d'une chanson`);
+    await page.click('#toast [data-a=tgvundo]');
+    await page.waitForTimeout(250);
+    ok((await rows()) === 'Alpha,Bravo', `${nom} : Annuler remet le tag`);
+    await page.click('#v-mset [data-a=tgvadd]');
+    await page.waitForTimeout(250);
+    ok((await page.evaluate(id => TGB && TGB.tag === id && TGB.mode === 'add', eid)) === true, `${nom} : Ajouter des chansons, tag déjà choisi`);
+    await page.click('#modal [data-a=mclose]');
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { TGB = null; });
+    await page.click('#v-mset .tgvh [data-a=tgedit]');
     await page.waitForTimeout(200);
+    ok(!(await page.$('#modal [data-a=tgemove]')), `${nom} : plus de Monter / Descendre dans la fenêtre du tag`);
     await page.click('#modal [data-a=tgecol][data-c=turquoise]');
     await page.fill('#tgen', 'En chantier');
-    await page.click('#modal [data-a=tgeren]');
+    await page.press('#tgen', 'Enter');
     await page.waitForTimeout(200);
     ok((await page.evaluate(id => JSON.stringify([S.prefs.tgDef[id].n, S.prefs.tgDef[id].c]), eid)) === '["En chantier","turquoise"]', `${nom} : renommé et recoloré`);
+    ok((await page.textContent('#v-mset .tgvh h1')).trim() === 'En chantier', `${nom} : titre de la page à jour`);
     await page.screenshot({ path: `${CAP}/${nom}-fenetre-tag.png` });
-    // fusion de « En chantier » dans « couplet à revoir »
-    const cid = await page.evaluate(() => tgFind('couplet à revoir'));
+    // fusion de « En chantier » dans « couplet à revoir » : la page passe au tag gardé
     await page.selectOption('#tgemg', cid);
     await page.click('#modal [data-a=tgemerge]');
     await page.waitForTimeout(150);
     await page.click('#modal [data-a=mok]');
     await page.waitForTimeout(400);
-    const mg = await page.evaluate(c => [!!S.prefs.tgDef[tgFind('en chantier') || 'x'], ['Alpha', 'Bravo'].map(id => tgOf(S.songs.get(id)).join()).join('|'), c], cid);
-    ok(!mg[0] && mg[1] === `${cid}|${cid}`, `${nom} : fusion (${mg[1]})`);
-    // suppression
-    await page.click(`#v-mset [data-a=tgedit][data-k="${cid}"]`);
+    const mg = await page.evaluate(c => [!!S.prefs.tgDef[tgFind('en chantier') || 'x'], ['Alpha', 'Bravo'].map(id => tgOf(S.songs.get(id)).join()).join('|'), S.tgCur === c], cid);
+    ok(!mg[0] && mg[1] === `${cid}|${cid}` && mg[2], `${nom} : fusion (${mg[1]}), page du tag gardé`);
+    // retour : Mes tags, puis Bibliothèque
+    await page.click('#v-mset .btn.back');
+    await page.waitForTimeout(300);
+    ok((await page.evaluate(() => S.moreSec)) === 'tags', `${nom} : retour de la page du tag vers Mes tags`);
+    await page.click(`#tgpl [data-a=tgopenp][data-k="${cid}"]`);
+    await page.waitForTimeout(300);
+    // suppression depuis la page du tag : retour à Mes tags
+    await page.click('#v-mset .tgvh [data-a=tgedit]');
     await page.waitForTimeout(150);
     await page.click('#modal [data-a=tgedel]');
     await page.waitForTimeout(150);
     await page.click('#modal [data-a=mok]');
-    await page.waitForTimeout(400);
-    ok((await page.evaluate(() => ['Alpha', 'Bravo'].every(id => !S.songs.get(id).tg))), `${nom} : tag supprimé, retiré des chansons`);
+    await page.waitForTimeout(500);
+    ok((await page.evaluate(() => ['Alpha', 'Bravo'].every(id => !S.songs.get(id).tg))) && (await page.evaluate(() => S.moreSec)) === 'tags', `${nom} : tag supprimé, retiré des chansons, retour à Mes tags`);
+    await page.click('#v-mset .btn.back');
+    await page.waitForTimeout(300);
+    ok((await page.evaluate(() => S.moreSec)) === 'biblio', `${nom} : retour de Mes tags vers Bibliothèque`);
     // --- fusion à trois des définitions
     const m = await page.evaluate(() => {
       const base = { tgDef: { a1: { n: 'A', o: 1 }, b1: { n: 'B', o: 2 } } },

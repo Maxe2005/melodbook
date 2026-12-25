@@ -218,6 +218,7 @@ const MORE_SECS = [
   ['polices', 'Polices', 'eye', 1], // sous-pages d'Apparence, hors de la liste de Plus
   ['couleurs', 'Couleurs', 'eye', 1],
   ['tags', 'Mes tags', 'tag', 1], // sous-page de Bibliothèque (js/43-tags.js)
+  ['tag', 'Tag', 'tag', 1], // page d'un tag, sous-page de Mes tags (S.tgCur, js/43-tags.js)
   ['dispo', 'Disposition', 'layout'],
   ['lecture', 'Lecture et scène', 'play'],
   ['sons', 'Sons', 'sound'],
@@ -704,6 +705,7 @@ async function rMoreSec() {
     sec = MORE_SECS.find(x => x[0] === k) || MORE_SECS[0];
   if (k === 'aide') return rAide(); // sous-page du guide : js/30-aide.js
   if (k === 'admin') return adminOpen(); // Administration : js/40-admin.js, chargé à la demande
+  if (k === 'tag') return tgTagRender(); // page d'un tag et de ses chansons : js/43-tags.js
   const P = S.prefs,
     url = location.href.replace(/[?#].*$/, '');
   if (k === 'sauve') {

@@ -180,6 +180,11 @@ window.addEventListener('popstate', e => {
     e.state.sec !== S.moreSec
   )
     S.moreSec = 'appar';
+  // page d'un tag : le retour revient à Mes tags ; Mes tags ouverte depuis Bibliothèque : le retour y revient (js/43-tags.js)
+  if (S.view === 'mset' && e.state && e.state.v === 'mset') {
+    if (S.moreSec === 'tag' && e.state.sec !== 'tag') S.moreSec = 'tags';
+    else if (S.moreSec === 'tags' && S.tgFrom === 'biblio' && e.state.sec !== 'tags') S.moreSec = 'biblio';
+  }
   show((e.state && e.state.v) || 'search', true);
 });
 function render() {
