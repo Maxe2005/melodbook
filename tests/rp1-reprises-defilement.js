@@ -231,6 +231,28 @@ const fakeYT = () => {
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => !S.scroll && !TMS.on && !$$('#songc .lnow').length), `${nom} : minutage : arrêt en fin de chanson`);
 
+    // ---- réglages de la scène (5.85) ----
+    await page.evaluate(() => {
+      stageOn(true);
+      A.stagegear();
+    });
+    await page.waitForTimeout(300);
+    const sg = await page.evaluate(() => ['scMode', 'rpScroll', 'rpAt', 'rpUnfold'].filter(k => $(`#modal .stgm [data-a=pref][data-k="${k}"]`)).length);
+    ok(sg === 4, `${nom} : réglages de la scène : les 4 réglages du défilement (${sg})`);
+    await page.click('#modal .stgm [data-a=pref][data-k="rpAt"][data-v="m"]');
+    await page.waitForTimeout(200);
+    const sg2 = await page.evaluate(() => ({ v: S.prefs.rpAt, on: !!$('#modal .stgm [data-k="rpAt"][data-v="m"].on') }));
+    ok(sg2.v === 'm' && sg2.on, `${nom} : réglages de la scène : « Au milieu » retenu et affiché`);
+    if (nom === 'telephone') {
+      await page.evaluate(() => $('#modal .stgm [data-k="scMode"]').scrollIntoView({ block: 'start' }));
+      await page.screenshot({ path: `${CAP}/${nom}-reglages-scene.png` });
+    }
+    await page.evaluate(() => {
+      closeModal();
+      stageOn(false);
+      S.prefs.rpAt = 'h';
+    });
+
     // ---- réglages ----
     if (nom === 'telephone') {
       await page.evaluate(() => {
