@@ -676,3 +676,121 @@ html[data-lay='phone'] body.sb #v-search .spsp {
 html[data-lay='phone'] body.sb #v-addsongs {
   padding-bottom: calc(var(--sbh, 60px) + 16px);
 }
+/* panneau de filtres allégé (5.84) */
+/* « Chercher dans » : étiquette à droite dans le champ de recherche */
+.sprow .srch input {
+  padding-right: 96px;
+}
+.sprow .srch .spdans {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 50%;
+  min-height: 30px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srch .spdans .i {
+  position: static;
+  transform: none;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--mute);
+}
+.sprow .srch .spdans.on {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.spdm {
+  display: flex;
+  flex-direction: column;
+}
+/* pastille active : toucher le nom la retire, ⇄ passe de « avec » à « sans » */
+.tri.trx {
+  padding: 0 3px 0 0;
+  gap: 0;
+}
+.tri.trx.no {
+  padding: 0 2px 0 0;
+}
+.tri.trx > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0 8px 0 12px;
+}
+.tri.trx.no > button:first-child {
+  padding-left: 11px;
+}
+.tri.trx > .trinv {
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.tri.trx > .trinv .i {
+  width: 16px;
+  height: 16px;
+}
+/* section repliable « Contenu de la chanson » */
+.spcf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 12px 0 6px;
+  padding: 10px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.spcf .i {
+  width: 18px;
+  height: 18px;
+}
+.spcf small {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--mute);
+}
+.sphid {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+/* tri sur la ligne du nombre de chansons, tout à droite */
+.spcl .spsb {
+  width: 40px;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  align-self: center;
+}
+.spk.none .spcl .spsb {
+  display: none;
+}

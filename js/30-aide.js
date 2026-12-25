@@ -204,7 +204,7 @@ Chordie (chordie.com) a surtout des chansons en anglais.
   {
     id: 'lire',
     titre: 'Lire une chanson',
-    mots: 'lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler déplier reprises dépliées minutage rythme métronome tempo tap vidéo youtube minutage suivre ligne surlignée appui long apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
+    mots: 'filtres filtre panneau chercher dans partout inverser sans contenu de la chanson cachés trier tri lecture outils transposer transposition tonalité dièse bémol plan parties replier déplier reprise bandeau reprendre défilement automatique défiler déplier reprises dépliées minutage rythme métronome tempo tap vidéo youtube minutage suivre ligne surlignée appui long apprendre analyser annoter annotation versions pdf imprimer envoyer onglets favoris épingle',
     corps: `!!ecran
 
 ## Les outils
@@ -252,11 +252,18 @@ Si la chanson a un lien YouTube, la pastille **Vidéo** la lance. Une partie min
 - Dans Recherche › Artistes, l’étoile à droite du champ ne garde que tes artistes favoris (étoile pleine = actif). Ajoute un artiste avec l’étoile de sa page ou de sa ligne.
 - Une chanson ouverte remplace l’onglet en cours. L’épingle **garde de côté** une chanson : son onglet reste en haut de la page pendant que tu en ouvres d’autres.
 
+## Filtres de la recherche
+Le bouton **Filtres** (l’entonnoir à droite du champ) ouvre le panneau. En haut, l’essentiel : **Favoris**, **Préférées**, **Oubliées**, **Jamais jouées**, **Grille à compléter**, puis **Mes tags**. Le reste (texte seul, vidéo, tonalité, partition…) est rangé sous **Contenu de la chanson**, une section repliable qui reste comme tu l’as laissée. Une pastille qu’aucune chanson n’a est cachée, et nommée en bas du panneau.
+- Touche une pastille pour l’activer ; touche-la encore pour la retirer.
+- Active, elle porte un bouton **⇄** qui l’inverse : « Vidéo » barré en rouge veut dire **sans vidéo**.
+- L’étiquette **Partout**, dans le champ, choisit où chercher les mots : titre, artiste, paroles.
+- Le bouton de tri est sur la ligne du nombre de chansons, tout à droite.
+
 ## Mes tags
 Des étiquettes à toi (« en cours », « couplet à revoir », « paroles non complètes »…), que personne d’autre ne voit, même sur une chanson d’un groupe ou du catalogue. Elles suivent toutes les versions de la chanson et tous tes appareils.
 - Menu ⋯ de la chanson › **Tags** : coche des tags, ou tape un nom et touche **Créer**. Les tags s’affichent sous le titre ; les toucher rouvre la fenêtre.
 - Plusieurs chansons d’un coup : menu ⋯ de la recherche › **Tags sur plusieurs chansons**, ou menu ⋯ d’une liste › **Tags sur ses chansons** (ses chansons sont déjà cochées). Choisis le tag, **Ajouter** ou **Retirer**, coche les chansons.
-- Bouton **Filtres** de la recherche, section **Mes tags** : **Avec un tag** / **Sans tag**, puis touche un ou plusieurs tags ; avec plusieurs, choisis **Au moins un** ou **Tous**.
+- Bouton **Filtres** de la recherche, section **Mes tags** : **Avec un tag**, ou **Choisir des tags…** : une fenêtre avec une recherche et tes familles repliables (**Toute la famille** les choisit toutes). Les tags choisis s’affichent en pastilles dans le panneau ; avec plusieurs, choisis **Au moins un** ou **Tous**.
 - Plus › Bibliothèque › **Mes tags** : créer, renommer, changer la couleur ou l’ordre, fusionner deux tags, supprimer. Une **famille** (facultative) regroupe des tags : la choisir dans les filtres revient à choisir tous ses tags.`
   },
   {

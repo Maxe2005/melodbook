@@ -86,7 +86,7 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     ok(un[0] === 9 && un[1] === 1 && un[2] === 1, `${nom} : journal d'un autre appareil ajouté, le mien gardé`);
     // tris
     ok((await titles())[0] === 'Amsterdam', `${nom} : A → Z par défaut`);
-    ok((await page.locator('#spk .spsb').count()) === 1, `${nom} : bouton Trier à côté de Filtres`);
+    ok((await page.locator('#spk .spcl .spsb').count()) === 1, `${nom} : bouton Trier sur la ligne du nombre de chansons (5.84)`);
     if (nom === 'telephone') await page.screenshot({ path: CAP + '/telephone-recherche.png' });
     await page.click('#spk .spsb');
     await page.waitForTimeout(200);
@@ -126,9 +126,8 @@ const VP = { telephone: [390, 844], tablette: [1024, 768], ordinateur: [1440, 90
     });
     t = await titles();
     ok(t.join() === 'Bruxelles,Emmenez-moi,La Javanaise', `${nom} : pastille Oubliées (${t.join(', ')})`);
-    ok((await page.locator('#spk .sppanel .spl', { hasText: 'Ce que je joue' }).count()) === 1, `${nom} : groupe « Ce que je joue » dans Filtres`);
+    ok((await page.locator('#spk .sppanel [data-k=forgot]').count()) >= 1, `${nom} : pastille Oubliées dans Filtres (groupe Afficher, 5.84)`);
     if (nom === 'telephone') {
-      await page.locator('#spk .sppanel .spl', { hasText: 'Ce que je joue' }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: CAP + '/telephone-filtres.png' });
     }
     ok(!(await page.locator('#spk [data-a="plrand"]').count()), `${nom} : pas de bouton « Une au hasard »`);

@@ -413,3 +413,93 @@ button.tgp {
   flex: 1;
   min-width: 0;
 }
+/* panneau Filtres (5.84) : Choisir des tags, tags choisis */
+.btn.tgchoose {
+  min-height: 36px;
+  border-radius: 99px;
+  font-size: 14px;
+  gap: 6px;
+}
+.btn.tgchoose .i {
+  width: 16px;
+  height: 16px;
+}
+.tgchosen {
+  margin-top: 8px;
+}
+/* fenêtre Choisir des tags */
+.tgcl {
+  margin-top: 8px;
+}
+.tgcf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.tgcft {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.tgcft:disabled {
+  opacity: 1;
+}
+.tgcft .i {
+  width: 18px;
+  height: 18px;
+}
+.tgcft small,
+.tgcr small,
+.tgcall small {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+.tgcall,
+.tgcr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  padding: 0;
+}
+.tgcall {
+  font-size: 13px;
+  min-height: 44px;
+}
+.tgcall .gsck {
+  width: 20px;
+  height: 20px;
+}
+.tgcr {
+  width: 100%;
+  min-height: 42px;
+  padding-left: 24px;
+  font-size: 15px;
+  text-align: left;
+}
+.tgcr small {
+  margin-left: auto;
+}
+:is(.tgcr.on, .tgcall.on) .gsck {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #1b1530;
+}
+.tgcr.imp .gsck {
+  opacity: 0.45;
+}
