@@ -1,6 +1,6 @@
 // Mélod’Book — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'melodbook-5.93';
+const VERSION = 'melodbook-5.94';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './lib/abcjs-basic-min.js',
   './lib/jspdf.umd.min.js',
@@ -94,24 +94,28 @@ const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
   './js/28-video.js',
   './js/affichage-initial.js'];
 
+// Les fichiers sont relus sur le réseau (cache: 'reload') : sinon le cache HTTP du navigateur (10 min sur GitHub Pages)
+// pouvait glisser d'anciens fichiers dans la nouvelle version, d'où des mises à jour à moitié faites.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));
-  self.skipWaiting();
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+const ROOT = new URL('./', location).pathname;
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('./index.html', c)); return r; })
-      .catch(() => caches.match('./index.html')));
+    // index.html vient du même cache que les scripts : la page est toujours d'une seule version.
+    // La nouvelle version s'installe à côté puis la page se recharge (js/17-demarrage.js).
+    if (url.pathname === ROOT || url.pathname === ROOT + 'index.html')
+      e.respondWith(caches.match('./index.html').then(r => r || fetch(req)).catch(() => fetch(req)));
     return;
   }
-  e.respondWith(caches.match(req, {ignoreSearch: true}).then(r => r || fetch(req).then(res => {
-    const c = res.clone(); caches.open(VERSION).then(x => x.put(req, c)); return res;
+  e.respondWith(caches.match(req, {ignoreSearch: true}).then(r => r || fetch(req, {cache: 'no-cache'}).then(res => {
+    if (res.ok) { const c = res.clone(); caches.open(VERSION).then(x => x.put(req, c)); }
+    return res;
   })));
 });

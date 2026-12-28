@@ -79,8 +79,7 @@
       show('mset');
     } else render();
   }
-  if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href))
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+  swSetup();
   try {
     if (
       navigator.storage &&
@@ -92,3 +91,40 @@
       navigator.storage.persist().catch(() => {});
   } catch (e) {}
 })();
+
+/* ---------- mises à jour de l'app ----------
+   Le service worker sert toujours une version complète et cohérente (index.html + scripts du même cache).
+   Une nouvelle version s'installe en arrière-plan (fichiers relus sur le réseau, sans cache HTTP), puis prend
+   la main : si rien n'a encore été touché depuis l'ouverture, la page se recharge seule ; sinon un bandeau
+   propose « Recharger », pour ne pas couper une modification en cours. Vérification à l'ouverture, au retour
+   dans l'app et toutes les 30 minutes. */
+let swTouched = false;
+function swSetup() {
+  if (!('serviceWorker' in navigator) || !/^https:|^http:\/\/localhost/.test(location.href)) return;
+  const sw = navigator.serviceWorker;
+  const hadCtl = !!sw.controller;
+  ['pointerdown', 'keydown'].forEach(ev =>
+    addEventListener(ev, () => (swTouched = true), { once: true, capture: true })
+  );
+  let done = false;
+  sw.addEventListener('controllerchange', () => {
+    if (!hadCtl || done) return; // première installation : la page vient déjà du réseau
+    done = true;
+    S.swNew = true;
+    if (!swTouched) location.reload();
+    else swBanner();
+  });
+  sw.register('sw.js', { updateViaCache: 'none' })
+    .then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => document.hidden || check());
+      setInterval(check, 30 * 60 * 1000);
+    })
+    .catch(() => {});
+}
+function swBanner() {
+  const t = $('#toast');
+  clearTimeout(toastT);
+  t.innerHTML = `<span>Nouvelle version de l’app prête</span> · <button class="tact" data-a="swreload">Recharger</button>`;
+  t.hidden = false;
+}

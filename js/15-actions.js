@@ -2118,6 +2118,7 @@ const A = {
     if (!r) A.bexport();
     else if (r !== 'abort') bkMark();
   },
+  swreload: () => location.reload(),
   reload: () => {
     try {
       sessionStorage.setItem('sb.resume', S.view === 'mset' ? 'more:' + S.moreSec : 'more');
