@@ -58,7 +58,7 @@ html[data-lay='pc'] nav.tabs button {
 }
 
 /* ordinateur : chevron en bas de la barre pour la replier sur les icônes (html.nc) ou la déplier */
-.navtog {
+nav.tabs .navtog {
   display: none;
 }
 html[data-lay='pc'] nav.tabs .navtog {
