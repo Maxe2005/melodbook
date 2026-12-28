@@ -20,7 +20,9 @@ function navBuild() {
     // 5e onglet, tout à droite, réservé au super admin : bascule entre le mode normal et le mode administration
     (typeof isSuperUser === 'function' && isSuperUser()
       ? `<button data-a="admsw" class="admsw">${ic(adm ? 'exit' : 'lock')}${adm ? 'Normal' : 'Admin'}</button>`
-      : '');
+      : '') +
+    // ordinateur : petit chevron en bas pour replier la barre sur les icônes (comme en tablette) ou la déplier
+    `<button data-a="navtog" class="navtog" aria-label="Replier ou déplier la barre">${ic('back')}</button>`;
   document.body.classList.toggle('adm', adm);
   S.navSu = typeof isSuperUser === 'function' && isSuperUser();
   navOn();
