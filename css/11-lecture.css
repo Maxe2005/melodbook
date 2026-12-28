@@ -2,29 +2,6 @@
 :is(body.rl, body.rlh) {
   --rw: 260px;
 }
-html[data-lay='pc'] :is(body.rl, body.rlh) {
-  --sbw: 88px;
-}
-#rail {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  z-index: 4;
-  overscroll-behavior: contain;
-}
-
-/* la barre latérale se réduit aux icônes pour laisser la place à la chanson */
-:is(body.rl, body.rlh) .sbt {
-  display: none;
-}
-html[data-lay='pc'] :is(body.rl, body.rlh) nav.tabs button {
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 64px;
-  padding: 0;
-  font-size: 12px;
-}
 :is(body.rl, body.rlh) main {
   max-width: none;
 }
