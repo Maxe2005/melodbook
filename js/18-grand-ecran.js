@@ -19,10 +19,19 @@ function applyLayout() {
     root.dataset.lay = lay;
     if (typeof setStkH === 'function') setTimeout(setStkH, 0);
   }
+  root.classList.toggle('nc', lay === 'pc' && !!S.prefs.navFold);
   navH();
   if (typeof applySbar === 'function') applySbar();
 }
 addEventListener('resize', applyLayout);
+/* ordinateur : la barre latérale se replie sur les icônes (largeur de la tablette) ou se déplie, choix retenu sur l'appareil */
+Object.assign(A, {
+  navtog: () => {
+    S.prefs.navFold = !S.prefs.navFold;
+    savePrefs();
+    applyLayout();
+  }
+});
 
 /* menus contextuels : la carte s'ouvre près du pointeur (ou du bouton) au lieu du bas de l'écran */
 function modalAt(h, x, y, top) {

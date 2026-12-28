@@ -57,6 +57,44 @@ html[data-lay='pc'] nav.tabs button {
   font-size: 15px;
 }
 
+/* ordinateur : chevron en bas de la barre pour la replier sur les icônes (html.nc) ou la déplier */
+.navtog {
+  display: none;
+}
+html[data-lay='pc'] nav.tabs .navtog {
+  display: flex;
+  margin-top: auto;
+  flex-direction: row;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0;
+  gap: 0;
+}
+html[data-lay='pc'] nav.tabs .navtog .i {
+  width: 20px;
+  height: 20px;
+}
+html[data-lay='pc'] nav.tabs .navtog:hover {
+  color: var(--ink);
+}
+html[data-lay='pc'].nc {
+  --sbw: 88px;
+}
+html[data-lay='pc'].nc .sbt {
+  display: none;
+}
+html[data-lay='pc'].nc nav.tabs button:not(.navtog) {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 0;
+  font-size: 12px;
+}
+html[data-lay='pc'].nc nav.tabs .navtog .i {
+  transform: scaleX(-1);
+}
+
 /* fenêtres centrées (le choix d'accord, fenêtre légère, reste en bas) */
 html:not([data-lay='phone']) #modal:not(.light) {
   align-items: center;
