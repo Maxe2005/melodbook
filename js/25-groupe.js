@@ -202,7 +202,7 @@ function toastAct(m, label, a) {
   t.innerHTML = `<span>${esc(m)}</span> · <button class="tact" data-a="${a}">${esc(label)}</button>`;
   t.hidden = false;
   clearTimeout(toastT);
-  toastT = setTimeout(() => (t.hidden = true), 6000);
+  toastT = setTimeout(toastEnd, 6000);
 }
 S.gupd = [];
 function grpAnnounce() {

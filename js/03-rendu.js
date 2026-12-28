@@ -471,7 +471,12 @@ function toast(m) {
   t.textContent = m;
   t.hidden = false;
   clearTimeout(toastT);
-  toastT = setTimeout(() => (t.hidden = true), 2800);
+  toastT = setTimeout(toastEnd, 2800);
+}
+/* fin d'un message : le bandeau « nouvelle version » revient s'il attend (js/17-demarrage.js) */
+function toastEnd() {
+  if (S.swNew) swBanner();
+  else $('#toast').hidden = true;
 }
 function modal(h, light) {
   const m = $('#modal');
