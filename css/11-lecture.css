@@ -2,6 +2,13 @@
 :is(body.rl, body.rlh) {
   --rw: 260px;
 }
+#rail {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  overscroll-behavior: contain;
+}
 :is(body.rl, body.rlh) main {
   max-width: none;
 }
