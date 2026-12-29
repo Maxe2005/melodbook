@@ -246,6 +246,7 @@ function sfFix(sf, keys = SF_DEF) {
   sf = sf && typeof sf === 'object' ? sf : {};
   for (const k of keys) if (![1, -1].includes(sf[k])) sf[k] = 0;
   if (!Array.isArray(sf.tg)) sf.tg = []; // choix de tags et de familles (js/43-tags.js)
+  if (!Array.isArray(sf.tgx)) sf.tgx = []; // ceux qu'il faut exclure (« sans ce tag », 5.95)
   sf.tgm = sf.tgm === 1 ? 1 : 0;
   delete sf.lib; // filtre Bibliothèque (4.x) : remplacé par le sélecteur d'espace (specs 5.0, § 5.1)
   const i = sf.in && typeof sf.in === 'object' ? sf.in : {};
@@ -337,7 +338,8 @@ function spCompute(P) {
     // tags perso choisis (js/43-tags.js) : une condition de plus, comptée à part pour chaque tag et famille
     tgOn = spTagOn(P),
     tsel = tgOn ? tgSelFix(sf) : [],
-    tsets = tgSelSets(tsel),
+    tsets = tgSelSets(tsel.filter(k => !sf.tgx.includes(k))),
+    xsets = tgSelSets(tsel.filter(k => sf.tgx.includes(k))),
     tkeys = tgOn ? [...tgList().map(([id]) => 't:' + id), ...tgFamList().map(([id]) => 'f:' + id)] : [],
     tkset = tgSelSets(tkeys),
     tcnt = {};
@@ -356,7 +358,7 @@ function spCompute(P) {
     let f = 0;
     for (let i = 0; i < ci.length; i++) if (fl & (1 << ci[i])) f |= 1 << i;
     const tg = tgOn ? tgOf(s) : null;
-    base.push({ s, f, r: rk ? rk.r : 0, sub: rk ? rk.sub : 0, p: !!(rk && rk.p), i: i0, tg, tp: !tgOn || tgPass(tg, tsets, sf.tgm) });
+    base.push({ s, f, r: rk ? rk.r : 0, sub: rk ? rk.sub : 0, p: !!(rk && rk.p), i: i0, tg, tp: !tgOn || tgPass(tg, tsets, sf.tgm, xsets) });
   }
   const st = chips.map(k => sf[k]),
     ok = (f, i, v) => !v || !!(f & (1 << i)) === (v === 1),
@@ -695,6 +697,7 @@ Object.assign(A, {
     for (const k of spChips(P)) sf[k] = 0;
     sf.in = { t: 1, a: 1, l: 1 };
     sf.tg = [];
+    sf.tgx = [];
     if (P.o.onClear) P.o.onClear();
     spSave(P);
   },

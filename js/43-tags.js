@@ -7,6 +7,7 @@
      sur toutes les versions (perso, groupe, officielle), jamais envoyée dans un groupe ni au catalogue.
    - Recherche (js/31-filtres.js) : pastille « Avec un tag / Sans tag » (groupe « Mes tags »), choix de tags et de
      familles (sf.tg = ['t:id', 'f:id'…], sf.tgm : 0 = au moins un, 1 = tous), pastilles sur chaque ligne (tgRowHTML).
+     5.95 : un choix peut être inversé, « sans ce tag » (sf.tgx : clés de sf.tg à exclure, toujours toutes exclues).
    - Fenêtres : tags d'une chanson (tgSongOpen), tags sur plusieurs chansons (tgBulkOpen), Plus › Bibliothèque ›
      Mes tags (tgPageHTML) et la fenêtre d'un tag ou d'une famille. */
 
@@ -166,21 +167,33 @@ function tgSelFix(sf) {
     k => typeof k === 'string' && ((k[0] === 't' && D[k.slice(2)]) || (k[0] === 'f' && F[k.slice(2)]))
   );
   sf.tgm = sf.tgm === 1 ? 1 : 0;
+  sf.tgx = (Array.isArray(sf.tgx) ? sf.tgx : []).filter(k => sf.tg.includes(k));
   return sf.tg;
 }
+/* choix « avec » et choix « sans » (5.95) */
+const tgSelInc = sf => tgSelFix(sf).filter(k => !sf.tgx.includes(k));
+const tgSelExc = sf => tgSelFix(sf).filter(k => sf.tgx.includes(k));
 /* ensembles de tags de chaque choix (une famille vaut tous ses tags) */
 const tgSelSets = sel =>
   sel.map(k => new Set(k[0] === 't' ? [k.slice(2)] : tgList(k.slice(2)).map(x => x[0])));
-const tgPass = (tags, sets, all) =>
-  !sets.length || (all ? sets.every(S2 => tags.some(t => S2.has(t))) : sets.some(S2 => tags.some(t => S2.has(t))));
+const tgPass = (tags, sets, all, xs) =>
+  !(xs && xs.some(S2 => tags.some(t => S2.has(t)))) &&
+  (!sets.length || (all ? sets.every(S2 => tags.some(t => S2.has(t))) : sets.some(S2 => tags.some(t => S2.has(t)))));
 const tgSelName = k => (k[0] === 't' ? (tgDefs()[k.slice(2)] || {}).n : (tgFams()[k.slice(2)] || {}).n) || '';
 /* pastilles des choix actifs, panneau replié */
 function tgActivePills(P, sf, inPanel) {
+  const inc = tgSelInc(sf).length,
+    pk = esc(P.o.key);
   return tgSelFix(sf)
-    .map(
-      k =>
-        `<button class="pill tgsel" data-a="sptgrm" data-pk="${esc(P.o.key)}" data-k="${esc(k)}" aria-label="Retirer le filtre ${esc(tgSelName(k))}"${k[0] === 't' ? ` style="--tgc:${tgHex(tgDefs()[k.slice(2)].c)}"` : ''}>${k[0] === 'f' ? ic('tag') : '<i class="tgdot"></i>'}${esc(tgSelName(k))}${!inPanel && sf.tgm && sf.tg.length > 1 ? ' <small>(tous)</small>' : ''}${ic('x')}</button>`
-    )
+    .map(k => {
+      const no = sf.tgx.includes(k),
+        n = tgSelName(k),
+        pill = `<button class="pill tgsel${no ? ' no' : ''}" data-a="sptgrm" data-pk="${pk}" data-k="${esc(k)}" aria-label="Retirer le filtre ${no ? 'sans ' : ''}${esc(n)}"${k[0] === 't' ? ` style="--tgc:${tgHex(tgDefs()[k.slice(2)].c)}"` : ''}>${k[0] === 'f' ? ic('tag') : '<i class="tgdot"></i>'}${no ? 'Sans ' : ''}${esc(n)}${!no && !inPanel && sf.tgm && inc > 1 ? ' <small>(tous)</small>' : ''}${ic('x')}</button>`;
+      // dans le panneau : ⇄ passe de « avec ce tag » à « sans ce tag », comme les autres pastilles
+      return inPanel
+        ? `<span class="tgpx">${pill}<button class="tginv" data-a="sptgx" data-pk="${pk}" data-k="${esc(k)}" aria-label="Inverser : ${no ? 'avec' : 'sans'} ${esc(n)}" title="Inverser : ${no ? 'avec' : 'sans'} ce tag">${ic('swap')}</button></span>`
+        : pill;
+    })
     .join('');
 }
 /* section « Mes tags » du panneau (5.84) : la pastille Avec un tag / Sans tag (tris), le bouton Choisir des tags,
@@ -190,7 +203,7 @@ function tgPanelHTML(P, sf, tris) {
     sel = tgSelFix(sf);
   let h = `<div class="tris">${tris}<button class="btn tgchoose" data-a="tgcopen" data-pk="${k}">${ic('tag')}${sel.length ? 'Modifier les tags (' + sel.length + ')' : 'Choisir des tags…'}</button></div>`;
   if (sel.length) h += `<div class="pills tgchosen">${tgActivePills(P, sf, true)}</div>`;
-  if (sel.length > 1)
+  if (tgSelInc(sf).length > 1)
     h += `<div class="segm tgm" role="group" aria-label="Combiner les tags choisis"><button data-a="sptgm" data-pk="${k}" data-m="0" class="${sf.tgm ? '' : 'on'}" aria-pressed="${!sf.tgm}">Au moins un</button><button data-a="sptgm" data-pk="${k}" data-m="1" class="${sf.tgm ? 'on' : ''}" aria-pressed="${!!sf.tgm}">Tous</button></div>`;
   return h;
 }
@@ -210,7 +223,7 @@ function tgChooseOpen(pk) {
   open.add('');
   TGC = { pk, q: '', open };
   modal(
-    `${mhead('Choisir des tags', 'Pour filtrer la recherche')}<div class="srch tgq">${ic('search')}<input type="search" id="tgcq" placeholder="Chercher un tag" autocomplete="off" aria-label="Chercher un tag" maxlength="40"></div><div id="tgcl" class="tgcl"></div><div class="g2" style="margin-top:12px"><button class="big" data-a="tgcclr">Effacer</button><button class="big acc" data-a="mclose" id="tgcok">Terminé</button></div>`
+    `${mhead('Choisir des tags', 'Touche une fois : avec ce tag ; deux fois : sans ce tag')}<div class="srch tgq">${ic('search')}<input type="search" id="tgcq" placeholder="Chercher un tag" autocomplete="off" aria-label="Chercher un tag" maxlength="40"></div><div id="tgcl" class="tgcl"></div><div class="g2" style="margin-top:12px"><button class="big" data-a="tgcclr">Effacer</button><button class="big acc" data-a="mclose" id="tgcok">Terminé</button></div>`
   );
   $('#modal .card').classList.add('tgcard');
   tgChooseList();
@@ -225,10 +238,13 @@ function tgChooseList() {
     q = norm(TGC.q.trim()),
     hit = ([, d]) => !q || norm(d.n).includes(q),
     box = on => `<span class="gsck">${on ? ic('check') : ''}</span>`,
+    no = k => sf.tgx.includes(k),
+    // toucher : avec ce tag, une deuxième fois : sans ce tag (5.95), une troisième : rien
     row = ([id, d], imp) => {
       const key = 't:' + id,
-        on = sel.includes(key);
-      return `<button class="tgcr${on ? ' on' : imp ? ' imp' : ''}" data-a="tgcpick" data-k="${esc(key)}" role="checkbox" aria-checked="${on}" style="--tgc:${tgHex(d.c)}">${box(on || imp)}<i class="tgdot"></i><span>${esc(d.n)}</span><small>${tc[key] || 0}</small></button>`;
+        on = sel.includes(key),
+        x = on && no(key);
+      return `<button class="tgcr${on ? (x ? ' on no' : ' on') : imp ? ' imp' : ''}" data-a="tgcpick" data-k="${esc(key)}" role="checkbox" aria-checked="${on ? (x ? 'mixed' : 'true') : 'false'}" aria-label="${esc(d.n)}${x ? ', sans ce tag' : ''}" style="--tgc:${tgHex(d.c)}">${x ? `<span class="gsck">${ic('x')}</span>` : box(on || imp)}<i class="tgdot"></i><span>${esc(d.n)}${x ? ' <em class="tgno">sans</em>' : ''}</span><small>${tc[key] || 0}</small></button>`;
     };
   let h = '';
   for (const [fid, f] of tgFamList()) {
@@ -238,9 +254,10 @@ function tgChooseList() {
     if (q && !L.length) continue;
     const fk = 'f:' + fid,
       fon = sel.includes(fk),
+      fno = fon && no(fk),
       open = !!q || TGC.open.has(fid),
       ns = all.filter(([id]) => sel.includes('t:' + id)).length;
-    h += `<div class="tgcf"><button class="tgcft" data-a="tgcfold" data-f="${esc(fid)}" aria-expanded="${open}"${q ? ' disabled' : ''}>${ic(open ? 'down' : 'right')}<b>${esc(f.n)}</b><small>${fon ? 'toute la famille' : ns ? ns + ' sur ' + all.length : plural(all.length, 'tag')}</small></button><button class="tgcall${fon ? ' on' : ''}" data-a="tgcpick" data-k="${esc(fk)}" role="checkbox" aria-checked="${fon}" aria-label="Toute la famille ${esc(f.n)}, ${plural(tc[fk] || 0, 'chanson')}">${box(fon)}Toute la famille <small>${tc[fk] || 0}</small></button></div>`;
+    h += `<div class="tgcf"><button class="tgcft" data-a="tgcfold" data-f="${esc(fid)}" aria-expanded="${open}"${q ? ' disabled' : ''}>${ic(open ? 'down' : 'right')}<b>${esc(f.n)}</b><small>${fon ? 'toute la famille' : ns ? ns + ' sur ' + all.length : plural(all.length, 'tag')}</small></button><button class="tgcall${fon ? (fno ? ' on no' : ' on') : ''}" data-a="tgcpick" data-k="${esc(fk)}" role="checkbox" aria-checked="${fon ? (fno ? 'mixed' : 'true') : 'false'}" aria-label="Toute la famille ${esc(f.n)}${fno ? ', sans ces tags' : ''}, ${plural(tc[fk] || 0, 'chanson')}">${fno ? `<span class="gsck">${ic('x')}</span>` : box(fon)}${fno ? 'Sans la famille' : 'Toute la famille'} <small>${tc[fk] || 0}</small></button></div>`;
     if (open) h += `<div class="tgcg">${L.map(t => row(t, fon)).join('')}</div>`;
   }
   const loose = tgList('').filter(hit);
@@ -1023,6 +1040,16 @@ Object.assign(A, {
     if (!P) return;
     const sf = spSf(P);
     sf.tg = tgSelFix(sf).filter(x => x !== b.dataset.k);
+    tgSelFix(sf);
+    spSave(P);
+  },
+  sptgx: b => {
+    const P = spOf(b);
+    if (!P) return;
+    const sf = spSf(P),
+      k = b.dataset.k;
+    tgSelFix(sf);
+    sf.tgx = sf.tgx.includes(k) ? sf.tgx.filter(x => x !== k) : [...sf.tgx, k];
     spSave(P);
   },
   tgcopen: b => tgChooseOpen(b.dataset.pk),
@@ -1032,7 +1059,13 @@ Object.assign(A, {
     const sf = spSf(P),
       sel = tgSelFix(sf),
       k = b.dataset.k;
-    sf.tg = sel.includes(k) ? sel.filter(x => x !== k) : [...sel, k];
+    // rien → avec → sans → rien
+    if (!sel.includes(k)) sf.tg = [...sel, k];
+    else if (!sf.tgx.includes(k)) sf.tgx = [...sf.tgx, k];
+    else {
+      sf.tg = sel.filter(x => x !== k);
+      sf.tgx = sf.tgx.filter(x => x !== k);
+    }
     spSave(P);
     tgChooseList();
   },
@@ -1040,6 +1073,7 @@ Object.assign(A, {
     const P = TGC && PICKERS[TGC.pk];
     if (!P) return;
     spSf(P).tg = [];
+    spSf(P).tgx = [];
     spSave(P);
     tgChooseList();
   },

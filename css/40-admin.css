@@ -507,3 +507,101 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   background: var(--acc);
   color: var(--onacc);
 }
+
+/* Catalogue › À publier (5.95) : deux boutons au bout de chaque ligne, sans l'étoile des favoris */
+.apk .res .ib[data-a='favrow'] {
+  display: none;
+}
+.apk .res li {
+  gap: 6px;
+}
+.btn.apb {
+  flex: none;
+  min-height: 38px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 14px;
+}
+.btn.apb .i {
+  width: 18px;
+  height: 18px;
+}
+.apk .apd {
+  font-weight: 500;
+  color: var(--acc);
+}
+.apk .apso {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.apk .apso .i {
+  width: 16px;
+  height: 16px;
+}
+#admseg .apn {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-left: 2px;
+}
+/* téléphone : Différences en icône seule, pour laisser la place au titre */
+@media (max-width: 560px) {
+  .btn.apb[data-a='apdiff'] span {
+    display: none;
+  }
+  .btn.apb[data-a='apdiff'] {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+/* l'officielle a changé depuis ma copie */
+.apk .apmv {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--noteink);
+}
+.apk .apmv .i {
+  width: 14px;
+  height: 14px;
+}
+.apk .spact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  justify-content: flex-end;
+}
+/* barre de la sélection « Choisir plusieurs » */
+.apsel {
+  margin: 6px 0 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--s1);
+  display: grid;
+  gap: 8px;
+}
+.apsel .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.apsel .row .sm {
+  margin-left: auto;
+}
+.apsel .btn .i {
+  width: 16px;
+  height: 16px;
+}
+.apsel .apend {
+  font-weight: 600;
+}
+.apsel .row:last-child .btn {
+  flex: 1;
+  justify-content: center;
+}
