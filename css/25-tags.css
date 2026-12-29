@@ -503,3 +503,39 @@ button.tgp {
 .tgcr.imp .gsck {
   opacity: 0.45;
 }
+/* « sans ce tag » (5.95) : pastille rouge comme les autres filtres « sans », ⇄ pour inverser dans le panneau */
+.tgpx {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+}
+.tginv {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: none;
+  color: var(--mute);
+  padding: 0;
+}
+.tginv .i {
+  width: 16px;
+  height: 16px;
+}
+:is(.tgcr.no, .tgcall.no) .gsck {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.tgcr .tgno {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+  margin-left: 4px;
+}

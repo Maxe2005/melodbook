@@ -507,3 +507,52 @@ html[data-lay='phone'] body.sb #v-adm .admsq .segm {
   background: var(--acc);
   color: var(--onacc);
 }
+
+/* Catalogue › À publier (5.95) : deux boutons au bout de chaque ligne, sans l'étoile des favoris */
+.apk .res .ib[data-a='favrow'] {
+  display: none;
+}
+.apk .res li {
+  gap: 6px;
+}
+.btn.apb {
+  flex: none;
+  min-height: 38px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 14px;
+}
+.btn.apb .i {
+  width: 18px;
+  height: 18px;
+}
+.apk .apd {
+  font-weight: 500;
+  color: var(--acc);
+}
+.apk .apso {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.apk .apso .i {
+  width: 16px;
+  height: 16px;
+}
+#admseg .apn {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-left: 2px;
+}
+/* téléphone : Différences en icône seule, pour laisser la place au titre */
+@media (max-width: 560px) {
+  .btn.apb[data-a='apdiff'] span {
+    display: none;
+  }
+  .btn.apb[data-a='apdiff'] {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+}
