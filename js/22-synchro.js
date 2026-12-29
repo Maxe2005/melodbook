@@ -875,7 +875,9 @@ function clFail(e) {
   clState(
     'err',
     c === 'permission-denied'
-      ? 'accès refusé par la base (règles Firestore)'
+      ? S.swNew
+        ? 'accès refusé : cette version de l’app (' + APPV + ') n’est plus à jour, recharge-la'
+        : 'accès refusé par la base (règles Firestore), version de l’app : ' + APPV
       : c === 'unavailable'
         ? 'serveur injoignable'
         : c || 'erreur inconnue'

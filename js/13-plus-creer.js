@@ -688,6 +688,11 @@ function plusState() {
   if (!CL.user && !CL.meta.on) return [esc('Non connecté : tes données restent sur ' + DEVICE), file];
   if (!navigator.onLine || CL.st === 'offline')
     return [esc('Hors ligne : les modifications seront envoyées au retour du réseau'), known];
+  if (CL.st === 'err' && S.swNew)
+    return [
+      `Synchro refusée : cette version de l’app n’est plus à jour · <button class="hlink lnk" data-a="swreload">Recharger</button>`,
+      known
+    ];
   if (CL.st === 'err')
     return [
       `Synchro en erreur · <button class="hlink lnk" data-a="msec" data-k="compte">voir Compte et groupes</button>`,
