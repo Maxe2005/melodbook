@@ -299,7 +299,8 @@ function parseBars(l, sig) {
     .split('|')
     .map(x => x.replace(/:/g, '').trim())
     .filter(Boolean)) {
-    const tk = bar.split(/\s+/).filter(Boolean);
+    const tk = bar.split(/\s+/).filter(t => t && !/^\*+$/.test(t));
+    if (!tk.length) continue;
     if (tk.length === 1 && /^(%|\/)$/.test(tk[0])) {
       if (prev && prev.length > 1) {
         const cp = prev.map(c => ({ ...c }));
