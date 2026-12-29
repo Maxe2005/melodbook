@@ -1083,7 +1083,9 @@ const A = {
   pgrid: () => {
     const pi = S.pm,
       sig = E.draft.sig || 4,
-      todo = E.draft.parts[pi].lines.filter(l => l.k === 'l' && (l.ch.length || isGrid(lineRaw(l))));
+      todo = E.draft.parts[pi].lines.filter(
+        l => l.k === 'l' && ((l.ch || []).length || isGrid(lineRaw(l)) || isChordLine(l.text || ''))
+      );
     closeModal();
     if (!todo.length) {
       toast('Aucune ligne avec des accords à passer en grille');

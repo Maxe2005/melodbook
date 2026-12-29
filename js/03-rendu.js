@@ -191,7 +191,7 @@ function barsToText(cells, sig, rp) {
   return '| ' + bs.join(' | ') + ' |' + (rp > 1 ? ' x' + rp : '');
 }
 /* Grilles « jazz » : |F#   |F#   |A#m  |A#m  |  — tolère ||: :||, ‖, mesures vides (= répétition), N.C., x2 */
-const gridTok = t => CH.test(t) || /^(%|\.+|\/+|-|n\.?c\.?)$/i.test(t);
+const gridTok = t => CH.test(t) || /^(%|\.+|\/+|-|n\.?c\.?|\*{1,3})$/i.test(t);
 function gridRep(s) {
   let rp = 0;
   s = s
