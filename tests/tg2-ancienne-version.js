@@ -6,10 +6,14 @@
    - appareil qui a encore les tags : il les garde et les renvoie une fois, puis ne répond plus à la version ancienne ;
    - appareil déjà vidé : rien n'est renvoyé (l'effacement ne passe pas pour une suppression), puis les tags
      reviennent quand l'autre appareil les renvoie ;
-   - vraie suppression (5.96, tgv) et tag créé sur une 5.76–5.95 (sans tgv) : toujours pris en compte. */
+   - vraie suppression (5.96, tgv) et tag créé sur une 5.76–5.95 (sans tgv) : toujours pris en compte ;
+   - Mes tags : tags sans nom (posés sur des chansons, sans définition) recréés sous un nom provisoire. Captures dans CAP (/tmp/tg2). */
 const { execSync } = require('child_process');
 const { chromium } = require('playwright');
+const fs = require('fs');
 const BASE = 'http://localhost:8765/';
+const CAP = process.env.CAP || '/tmp/tg2';
+fs.mkdirSync(CAP, { recursive: true });
 let bad = 0;
 const ok = (c, m) => {
   console.log((c ? 'OK  ' : 'FAIL') + ' ' + m);
@@ -91,6 +95,36 @@ const old = src575.slice(src575.indexOf('function acctClean(o)'), src575.indexOf
   ok(r.del === 0, 'suppression de tous les tags sur une 5.96 : suivie');
   ok(r.add === 'a1,b2,c3', `tag créé sur une 5.76–5.95 : pris (${r.add})`);
   ok(r.noMark, 'appareil sans tags et base effacée : document sans tgv');
+  // --- tags sans nom : recréés depuis Mes tags (téléphone)
+  const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch: true }),
+    p2 = await ctx2.newPage();
+  p2.on('pageerror', e => ok(false, 'erreur ' + e.message));
+  await p2.goto(BASE + 'index.html');
+  await p2.waitForFunction(() => typeof S !== 'undefined' && S.songs && typeof tgRescue === 'function');
+  await p2.waitForTimeout(500);
+  await p2.evaluate(async () => {
+    const mk = (id, tg) => normalizeSong({ id, title: id, artist: 'Brassens', tg, parts: [{ kind: 'lines', type: 'couplet', lines: [{ k: 'l', text: 'la la', ch: [] }] }] });
+    for (const [id, tg] of [['Alpha', ['a1', 'b2']], ['Bravo', ['a1']], ['Charlie', ['b2', 'k9']], ['Delta', null]]) await saveSong(mk(id, tg));
+    S.prefs.tgDef = { k9: { n: 'Gardé', c: 'vert', o: 1 } }; // un tag encore connu
+    savePrefs();
+    S.moreSec = 'tags';
+    show('mset');
+  });
+  await p2.waitForTimeout(400);
+  const card = await p2.evaluate(() => ($('.tgresc') || {}).textContent || '');
+  ok(/2 tags sans nom/.test(card) && /3 chansons/.test(card), `carte des tags sans nom : ${card.slice(0, 40)}`);
+  await p2.screenshot({ path: CAP + '/telephone-tags-sans-nom.png' });
+  await p2.click('[data-a=tgrescue]');
+  await p2.waitForTimeout(400);
+  const res = await p2.evaluate(() => ({
+    d: Object.entries(S.prefs.tgDef).sort((a, b) => a[1].o - b[1].o).map(([id, d]) => id + '=' + d.n).join(),
+    alpha: tgOf(S.songs.get('Alpha')).length,
+    card: !!$('.tgresc')
+  }));
+  ok(res.d === 'k9=Gardé,a1=Tag retrouvé 1,b2=Tag retrouvé 2', `tags recréés avec leur identifiant, le plus porté d'abord (${res.d})`);
+  ok(res.alpha === 2 && !res.card, 'tags de nouveau sur les chansons, carte partie');
+  await p2.screenshot({ path: CAP + '/telephone-tags-recrees.png' });
+  await ctx2.close();
   await b.close();
   console.log(bad ? bad + ' échec(s)' : 'tout est bon');
   process.exit(bad ? 1 : 0);
