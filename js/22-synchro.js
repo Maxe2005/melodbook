@@ -202,11 +202,55 @@ function loadScript([src, sri]) {
     document.head.appendChild(sc);
   });
 }
+/* ---------- pas de synchro depuis une version périmée (5.96) ----------
+   Une version ancienne qui se synchronise peut effacer ce qu'elle ne connaît pas (tags disparus, 5.96). Avant
+   de se connecter, et à chaque retour dans l'app ou du réseau, on lit la version publiée (sw.js, sans cache) :
+   si elle est plus récente que APPV, rien ne part ni n'arrive (SDK pas chargé, ou réseau Firestore coupé)
+   jusqu'au rechargement dans la nouvelle version (js/17-demarrage.js le fait seul). Sans réponse (hors
+   ligne, délai de 5 s), on ne bloque pas : la vérification reprend au retour du réseau. */
+const verNum = v => String(v || '').split('.').map(x => parseInt(x, 10) || 0);
+function verNewer(a, b) {
+  const A = verNum(a),
+    B = verNum(b);
+  for (let i = 0; i < Math.max(A.length, B.length); i++) if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0);
+  return false;
+}
+CL.stale = '';
+async function appPublished() {
+  if (!/^https?:/.test(location.protocol)) return '';
+  try {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null,
+      t = setTimeout(() => ac && ac.abort(), 5000);
+    const r = await fetch('sw.js?v=' + Date.now(), { cache: 'no-store', ...(ac ? { signal: ac.signal } : {}) });
+    clearTimeout(t);
+    if (!r.ok) return '';
+    const m = /melodbook-([0-9.]+)/.exec(await r.text());
+    return m ? m[1] : '';
+  } catch (e) {
+    return '';
+  }
+}
+async function appCheck() {
+  if (CL.stale) return true;
+  const v = await appPublished();
+  if (!v || !verNewer(v, APPV)) return false;
+  CL.stale = v;
+  if (CL.fs) CL.fs.disableNetwork().catch(() => {});
+  // la nouvelle version s'installe en arrière-plan, puis la page se recharge (ou propose Recharger)
+  clState('err', `nouvelle version ${v} en cours d’installation : la synchro reprendra dans la nouvelle version`);
+  return true;
+}
+window.addEventListener('online', () => CLOUD_ON && appCheck());
+document.addEventListener('visibilitychange', () => document.hidden || !CLOUD_ON || appCheck());
 /* charge le SDK et prépare la connexion (une seule fois) */
 function cloudInit() {
   if (!CLOUD_ON) return Promise.resolve(false);
   if (CL.init) return CL.init;
   CL.init = (async () => {
+    if (await appCheck()) {
+      CL.init = null;
+      return false;
+    }
     for (const l of FB_LIBS) await loadScript(l);
     const app = firebase.initializeApp(FIREBASE_CONFIG);
     CL.auth = app.auth();
@@ -2352,7 +2396,7 @@ function acctPush(j) {
         x = d.exists ? d.data() || {} : null,
         cu = x ? +x.u || 0 : 0;
       if (cu !== ru) return { j: x && typeof x.j === 'string' ? x.j : '', u: cu };
-      t.set(ref, { j, u });
+      t.set(ref, { j, u, av: APPV_N }); // av : les règles refusent une version d'avant la 5.96 (av < 5096) (firestore.rules)
       return null;
     })
     .then(

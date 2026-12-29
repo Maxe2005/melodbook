@@ -3,6 +3,8 @@
    Le code t'appartient : modifie-le librement.
    ========================================================= */
 const APPV = '5.96';
+/* version en nombre (5.96 → 5096, 5.100 → 5100), écrite avec les réglages du compte : voir okPrefs dans firestore.rules */
+const APPV_N = (([a, b]) => a * 1000 + b)(APPV.split('.').map(Number));
 const $ = (s, r = document) => r.querySelector(s),
   $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s =>

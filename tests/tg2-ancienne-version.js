@@ -95,6 +95,25 @@ const old = src575.slice(src575.indexOf('function acctClean(o)'), src575.indexOf
   ok(r.del === 0, 'suppression de tous les tags sur une 5.96 : suivie');
   ok(r.add === 'a1,b2,c3', `tag créé sur une 5.76–5.95 : pris (${r.add})`);
   ok(r.noMark, 'appareil sans tags et base effacée : document sans tgv');
+  // --- pas de synchro depuis une version périmée : la version publiée (sw.js) est lue avant de se connecter
+  const g = await page.evaluate(async () => ({
+    cmp: [verNewer('5.97', '5.96'), verNewer('5.100', '5.99'), verNewer('5.96', '5.96'), verNewer('5.9', '5.10'), verNewer('6.0', '5.99')].join(),
+    same: await appCheck(),
+    n: APPV_N
+  }));
+  ok(g.cmp === 'true,true,false,false,true', `comparaison des versions (${g.cmp})`);
+  ok(g.same === false && g.n === 5096, 'même version publiée : la synchro peut partir (APPV_N 5096)');
+  await page.route('**/sw.js*', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: "const VERSION = 'melodbook-5.97';" }));
+  const st = await page.evaluate(async () => {
+    let off = 0;
+    CL.fs = { disableNetwork: () => (off++, Promise.resolve()) };
+    const a = await appCheck(),
+      init = await cloudInit();
+    return { a, init, off, stale: CL.stale, sdk: typeof firebase !== 'undefined', err: CL.err };
+  });
+  ok(st.a && st.stale === '5.97' && st.off === 1, 'version plus récente publiée : réseau Firestore coupé');
+  ok(st.init === false && !st.sdk && /5\.97/.test(st.err), `connexion pas lancée tant que l'app n'est pas à jour (${st.err})`);
+  await page.unroute('**/sw.js*');
   // --- tags sans nom : recréés depuis Mes tags (téléphone)
   const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch: true }),
     p2 = await ctx2.newPage();
