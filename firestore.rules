@@ -87,10 +87,13 @@ service cloud.firestore {
             || (d.c == 'json' && d.j is string && d.j.size() < 950000 && !('z' in d)));
     }
 
-    // réglages du compte : { j: JSON des réglages (vue, voix, couleurs, artistes favoris), u: date }
+    // réglages du compte : { j: JSON des réglages (vue, voix, couleurs, artistes favoris, tags), u: date,
+    // av: version de l'app, 5.96 → 5096 }. av ≥ 5096 : une version d'avant la 5.96 ne peut plus les écrire (elle
+    // effaçait les tags perso qu'elle ne connaissait pas).
     function okPrefs() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['j', 'u']) && d.j is string && d.j.size() < 40000 && d.u is number;
+      return d.keys().hasOnly(['j', 'u', 'av']) && d.j is string && d.j.size() < 40000 && d.u is number
+        && d.av is int && d.av >= 5096;
     }
 
     // profil (écrit seulement si la synchro perso est activée, § 3.1) : { name, email, sync, u }

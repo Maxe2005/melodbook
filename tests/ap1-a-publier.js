@@ -1,4 +1,4 @@
-/* AP1 (5.95) : Plus › Administration › Catalogue › À publier (super admin Max, vraies règles, émulateur) : mes versions
+/* AP1 (5.97) : Plus › Administration › Catalogue › À publier (super admin Max, vraies règles, émulateur) : mes versions
    perso en trois sections (pas encore dans l'officiel, différentes, identiques repliée), nombre dans l'onglet, tri,
    filtre « sans ce tag » (aussi dans la recherche), Différences (comparateur) puis Publier des passages, Publier une
    chanson entière, Suivre une version identique, ouvrir une chanson et revenir. Mêmes prérequis que co2c. Captures
