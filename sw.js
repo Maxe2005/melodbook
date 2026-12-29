@@ -1,6 +1,6 @@
 // Mélod’Book — service worker : l'app fonctionne sans connexion.
 // Change VERSION à chaque mise à jour du code pour forcer le rafraîchissement.
-const VERSION = 'melodbook-5.94';
+const VERSION = 'melodbook-5.96';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './lib/abcjs-basic-min.js',
   './lib/jspdf.umd.min.js',
@@ -107,6 +107,8 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
   if (url.origin !== location.origin) return;
+  // sw.js lu par la page : version publiée, toujours sur le réseau (pas de synchro depuis une version périmée, js/22)
+  if (url.pathname === ROOT + 'sw.js') return;
   if (req.mode === 'navigate') {
     // index.html vient du même cache que les scripts : la page est toujours d'une seule version.
     // La nouvelle version s'installe à côté puis la page se recharge (js/17-demarrage.js).

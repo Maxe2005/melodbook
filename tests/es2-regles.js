@@ -154,6 +154,13 @@ const item = (j, extra = {}) => ({
       setDoc(doc(db('out'), `users/${U.out.uid}/songs/x`), item({ id: 'x' }, { by: 'out@test.fr' }))
     )
   );
+  // réglages du compte (5.96) : une version d'avant la 5.96 (sans av, ou av < 5096) ne peut plus les écrire
+  const pf = `users/${U.out.uid}/prefs/compte`;
+  await t('réglages du compte : 5.96 (av 5096) écrit', assertSucceeds(setDoc(doc(db('out'), pf), { j: '{"v":2}', u: 1, av: 5096 })));
+  await t('réglages du compte : version suivante écrit', assertSucceeds(setDoc(doc(db('out'), pf), { j: '{"v":2}', u: 2, av: 5097 })));
+  await t('réglages du compte : version ancienne (sans av) refusée', assertFails(setDoc(doc(db('out'), pf), { j: '{"v":2}', u: 3 })));
+  await t('réglages du compte : av 5095 refusé', assertFails(setDoc(doc(db('out'), pf), { j: '{"v":2}', u: 3, av: 5095 })));
+  await t('réglages du compte : av non entier refusé', assertFails(setDoc(doc(db('out'), pf), { j: '{"v":2}', u: 3, av: '5096' })));
   await t(
     'accepté : ne s’accepte pas lui-même',
     assertFails(setDoc(doc(db('wait'), 'access', U.wait.uid), { ok: true, u: 1 }))
