@@ -2205,8 +2205,29 @@ function acctMergeMap(mine, base, their, fresh) {
   }
   return out;
 }
-const acctJSON = () => JSON.stringify(Object.assign({ v: 2 }, acctClean(S.prefs)));
+/* tgv: 1 marque un document qui dit vrai sur les tags perso (5.96 et après) : « pas de tags » y est une vraie
+   suppression. Une version d'avant la 5.76 ne connaît ni tgDef ni tgFam : elle renvoie les réglages sans eux,
+   ce qui passait pour une suppression de tous les tags sur les autres appareils (tags disparus, 5.96).
+   Un appareil ne met tgv que s'il a des tags, ou si sa base en ligne disait déjà vrai : un appareil vidé par
+   une version ancienne ne fait donc pas passer cet effacement pour une suppression. Voir acctTgTrust. */
+function acctJSON() {
+  const c = acctClean(S.prefs),
+    b = CL.meta.acct && CL.user && CL.meta.acct.uid === CL.user.uid ? CL.meta.acct : null,
+    tgv = !!(c.tgDef || c.tgFam) || !!(b && acctTgTrust(b.j));
+  return JSON.stringify(Object.assign({ v: 2 }, tgv ? { tgv: 1 } : {}, c));
+}
 const ACCT_EMPTY = '{"v":2}';
+/* le document en ligne dit-il vrai sur les tags ? Oui s'il porte tgv (5.96+) ou s'il contient des tags
+   (5.76 à 5.95 : ces versions les connaissent). Sinon, il vient peut-être d'une version d'avant les tags :
+   on garde ceux de la base, et l'on n'efface rien. */
+function acctTgTrust(j) {
+  try {
+    const o = JSON.parse(j);
+    return o.tgv === 1 || !!(o.tgDef && Object.keys(o.tgDef).length) || !!(o.tgFam && Object.keys(o.tgFam).length);
+  } catch (e) {
+    return false;
+  }
+}
 function acctParse(j) {
   try {
     return acctClean(JSON.parse(j));
@@ -2286,6 +2307,12 @@ function acctRec() {
   // écrit par une version d'avant 4.07 : elle ignore ces champs, on garde ceux de la base
   if (r.u && base && !acctIsV2(r.j))
     their = Object.assign({}, their, { hl: base.hl, pc: base.pc, favArt: base.favArt });
+  // écrit par une version d'avant les tags (5.76) : elle ne les a pas vus, ce n'est pas une suppression.
+  // On garde ceux de la base et on les renvoie une fois. Si la version ancienne tourne encore, elle les efface
+  // de nouveau : on ne répond plus (sinon les deux appareils se répondraient sans fin), les tags restent ici
+  // et repartent au prochain changement de réglage fait sur cet appareil.
+  const tgOld = !!(r.u && base && !acctTgTrust(r.j));
+  if (tgOld) their = Object.assign({}, their, { tgDef: base.tgDef, tgFam: base.tgFam });
   const res = acctMerge(acctParse(lj), base, their, !!r.u);
   let ch = false;
   for (const k of ACCT) {
@@ -2302,7 +2329,10 @@ function acctRec() {
     saveMeta('prefs', S.prefs);
     if (['song', 'more', 'search', 'list'].includes(S.view)) render();
   }
-  if (acctJSON() !== r.j) acctPush(acctJSON());
+  if (acctJSON() !== r.j && (!tgOld || !CL.acctTgBack)) {
+    if (tgOld) CL.acctTgBack = true;
+    acctPush(acctJSON());
+  }
 }
 /* envoi dans une transaction : elle relit le document et n'écrit que s'il est encore celui que l'on a
    fusionné (CL.acctR). Sinon (un autre appareil a écrit entre-temps) on refait la fusion. Hors ligne, rien
