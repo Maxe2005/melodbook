@@ -1815,17 +1815,30 @@ async function admPubOwnAfter(L, n) {
    Menu de l'étiquette d'une version perso (ou de groupe) : chanson entière si la famille n'est pas au catalogue,
    sinon passages choisis par l'écran de fusion. Même chemin que « Publier au catalogue » d'une bibliothèque visitée ;
    l'auteur, c'est moi : personne n'est prévenu. */
-function admPubOwn(s = cur()) {
-  if (!ownPubOk(s)) return;
-  closeModal();
+/* ce qu'il faut pour publier ma version s : { sp, au (moi), fam, L, x, t, off } */
+function admOwnCtx(s) {
   const sp = spaceOf(s),
     me = CL.user,
     au = { uid: me.uid, email: String(me.email || '').toLowerCase(), n: myName() || String(me.email || 'moi').split('@')[0] },
-    fam = String(s.fam || famOf(s.id)),
-    L = { k: sp === 'me' ? 'me' : 'g', title: spName(sp), songs: [], st: '', own: s.id },
-    x = { id: s.id, s: clone(strip(s)), by: au.email },
-    t = s.title || 'Sans titre',
-    off = offOf(fam);
+    fam = String(s.fam || famOf(s.id));
+  return {
+    sp,
+    au,
+    fam,
+    L: { k: sp === 'me' ? 'me' : 'g', title: spName(sp), songs: [], st: '', own: s.id },
+    x: { id: s.id, s: clone(strip(s)), by: au.email },
+    t: s.title || 'Sans titre',
+    off: offOf(fam)
+  };
+}
+/* l'officielle a-t-elle changé depuis que ma version en est partie ? (5.95 ; up.u : date de la version de départ) */
+const ownOffMoved = (s, off) => !!(s && off && s.up && s.up.s === 'officiel' && s.up.id === off.id && +off.updated > +s.up.u);
+const OWN_MOVED = 'Attention : la version officielle a été modifiée depuis que ta version en est partie.';
+function admPubOwn(s = cur()) {
+  if (!ownPubOk(s)) return;
+  closeModal();
+  const { sp, au, fam, L, x, t, off } = admOwnCtx(s),
+    mv = ownOffMoved(s, off);
   if (!/^[\w-]+$/.test(fam)) return toast('Chanson illisible');
   if (off) {
     const a = clone(strip(off));
@@ -1839,7 +1852,7 @@ function admPubOwn(s = cur()) {
       la: 'Officiel',
       lb: sp === 'me' ? 'Ma version' : spName(sp),
       ok: 'Publier ces choix',
-      intro: `« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de ta version. ${
+      intro: `${mv ? OWN_MOVED + ' Garde ses changements là où tu ne veux pas les effacer. ' : ''}« ${t} » est déjà au catalogue. Choisis, passage par passage, ce que tu reprends de ta version. ${
         sp === 'me'
           ? 'Si les deux versions deviennent identiques, ta version perso suit l’officielle ; sinon elle reste telle quelle.'
           : 'La version du groupe n’est pas modifiée.'
@@ -1857,6 +1870,13 @@ function admPubOwn(s = cur()) {
     () => admPubNew(L, x, fam, au),
     false
   );
+}
+/* ma version remplace l'officielle telle quelle (5.95) : même chemin que des passages choisis, tous de mon côté */
+async function admPubReplace(s) {
+  if (!ownPubOk(s)) return;
+  const { au, fam, L, x, off } = admOwnCtx(s);
+  if (!off) return admPubNew(L, x, fam, au);
+  await admPubMerge(off.id, clone(strip(s)), L, x, fam, au);
 }
 Object.assign(A, {
   admpub: b => admPub(b.dataset.id)
@@ -2025,13 +2045,16 @@ A.admsub = b => {
 
 
 /* ---------- À publier (5.95) ----------
-   Catalogue › À publier : mes versions perso que je pourrais publier dans l'officiel, en trois sections : pas encore
-   dans l'officiel, différentes de la version officielle, identiques (repliée : « Suivre » la fait suivre l'officielle).
-   L'interface de la recherche (songPicker clé admpub : tous les filtres, tags avec ou sans), un tri à part (ADM.pub.so,
-   retenu sur l'appareil, prefs.apso). Toucher une chanson l'ouvre (vue Chanson, retour « À publier » dans le bandeau) ;
-   Différences ouvre le comparateur (Officiel | Ma version) ; Publier passe par admPubOwn (chanson entière ou passages
-   choisis). État de chaque chanson gardé en mémoire tant que ni elle ni l'officielle ne changent (AP_C). */
-ADM.pub = { q: '', st: { sf: null, open: false } };
+   Catalogue › À publier : mes versions perso que je pourrais publier dans l'officiel, en sections : pas encore dans
+   l'officiel, différentes de la version officielle, identiques (repliée : « Suivre » la fait suivre l'officielle),
+   écartées (repliée : « Remettre »). L'interface de la recherche (songPicker clé admpub : tous les filtres, tags avec
+   ou sans), un tri à part (prefs.apso). Toucher une chanson l'ouvre (vue Chanson, retour « À publier » dans le
+   bandeau) ; Différences ouvre le comparateur (Officiel | Ma version) ; Publier passe par admPubOwn (chanson entière
+   ou passages choisis). « Choisir plusieurs » coche des chansons : Publier (les nouvelles entrent entières, les
+   différentes remplacent leur officielle, admPubReplace) ou Écarter. Écartée : prefs.apx = { id: updated }, tant
+   que la version perso ne change pas. Une version partie d'une officielle modifiée depuis porte un avertissement
+   (ownOffMoved). État de chaque chanson gardé en mémoire tant que ni elle ni l'officielle ne changent (AP_C). */
+ADM.pub = { q: '', st: { sf: null, open: false }, sel: null, busy: false };
 const AP_SORTS = [
   ['recent', 'Modifiées récemment', 'clock'],
   ['title', 'Titre', 'sort'],
@@ -2039,8 +2062,10 @@ const AP_SORTS = [
   ['diff', 'Plus de différences', 'merge']
 ];
 const apSo = () => (AP_SORTS.some(x => x[0] === S.prefs.apso) ? S.prefs.apso : 'recent');
+const apX = () => (S.prefs.apx && typeof S.prefs.apx === 'object' ? S.prefs.apx : {});
+const apOut = s => +apX()[s.id] === (+s.updated || 0);
 const AP_C = new Map();
-/* { k: 0 nouvelle | 1 différente | 2 identique, n: passages différents, off } d'une version perso */
+/* { k: 0 nouvelle | 1 différente | 2 identique, n: différences, off, mv: officielle modifiée depuis } */
 function apState(s) {
   const fam = s.fam || famOf(s.id),
     off = offOf(fam),
@@ -2060,12 +2085,15 @@ function apState(s) {
     AP_C.set(s.id, c);
   }
   c.off = off;
+  c.mv = c.k === 1 && ownOffMoved(s, off);
   return c;
 }
+/* section : 0 nouvelle, 1 différente, 2 identique, 3 écartée */
+const apSec = s => (apState(s).k < 2 && apOut(s) ? 3 : apState(s).k);
 const apKeep = s => !!s && !s._demo && !s._vis && spaceOf(s) === 'me' && /^[\w-]+$/.test(String(s.fam || famOf(s.id)));
 const apSongs = () => [...S.songs.values()].filter(apKeep);
-/* nombre de chansons à publier (nouvelles et différentes), pour l'onglet */
-const apCount = () => (isSuperUser() ? apSongs().filter(s => apState(s).k < 2).length : 0);
+/* nombre de chansons à publier (nouvelles et différentes, pas écartées), pour l'onglet */
+const apCount = () => (isSuperUser() ? apSongs().filter(s => apSec(s) < 2).length : 0);
 function apSrc() {
   const L = apSongs(),
     so = apSo(),
@@ -2087,12 +2115,28 @@ function apSub(s) {
   if (c.k === 1) return `${a} · <b class="apd">${c.n ? plural(c.n, 'différence') : 'infos différentes'}</b>${w}`;
   return a + w;
 }
+const apTags = s =>
+  apState(s).mv ? `<span class="apmv">${ic('clock')}L’officielle a changé depuis ta copie</span>` : '';
 function apAfter(s) {
+  if (ADM.pub.sel) return '';
   const c = apState(s),
     id = esc(s.id);
+  if (apSec(s) === 3)
+    return `<button class="btn apb" data-a="apback" data-id="${id}" title="Remettre dans la liste à publier">${ic('refresh')}<span>Remettre</span></button>`;
   if (c.k === 2)
     return `<button class="btn apb" data-a="apfollow" data-id="${id}" title="Ta version perso, identique, suivra l’officielle">${ic('link')}<span>Suivre</span></button>`;
   return `${c.k === 1 ? `<button class="btn apb" data-a="apdiff" data-id="${id}" aria-label="Voir les différences avec l’officielle" title="Différences avec l’officielle">${ic('merge')}<span>Différences</span></button>` : ''}<button class="btn acc apb" data-a="appub" data-id="${id}" aria-label="Publier dans l’officiel" title="${c.k === 1 ? 'Choisir les passages à publier' : 'Publier la chanson entière'}">${ic('share')}<span>Publier</span></button>`;
+}
+/* barre de la sélection (Choisir plusieurs) : tout cocher, nombre, Publier, Écarter, Terminé */
+function apHead(P) {
+  const sel = ADM.pub.sel;
+  if (!sel) return '';
+  for (const id of [...sel]) if (!apKeep(S.songs.get(id)) || apState(S.songs.get(id)).k === 2) sel.delete(id);
+  const ok = P.rows.filter(x => apState(x.s).k < 2),
+    all = ok.length && ok.every(x => sel.has(x.s.id)),
+    n = sel.size,
+    dis = n && !ADM.pub.busy ? '' : ' disabled';
+  return `<div class="apsel"><div class="row"><button class="linkb" data-a="apall"${ok.length ? '' : ' hidden'}>${all ? 'Tout désélectionner' : 'Tout sélectionner'}</button><span class="sm">${n ? plural(n, 'chanson') + ' cochée' + (n > 1 ? 's' : '') : 'Coche des chansons'}</span><button class="linkb apend" data-a="apselend">Terminé</button></div><div class="row"><button class="btn acc" data-a="apselpub"${dis}>${ic('share')}Publier${n ? ' (' + n + ')' : ''}</button><button class="btn" data-a="apselout"${dis}>${ic('x')}Écarter</button></div></div>`;
 }
 let AP_P = null;
 function apPicker() {
@@ -2112,14 +2156,19 @@ function apPicker() {
     sections: [
       { label: 'Pas encore dans l’officiel' },
       { label: 'Différentes de la version officielle' },
-      { label: 'Identiques à la version officielle', fold: true }
+      { label: 'Identiques à la version officielle', fold: true },
+      { label: 'Écartées', fold: true }
     ],
-    pre: s => apState(s).k,
+    pre: apSec,
     sub: apSub,
+    tags: apTags,
     after: apAfter,
+    head: apHead,
+    sendable: s => apState(s).k < 2,
+    onSel: () => {},
     actions: () => {
       const l = AP_SORTS.find(x => x[0] === apSo());
-      return `<button class="lnk apso" data-a="apsort" aria-label="Trier : ${esc(l[1])}">${ic(l[2])}${esc(l[1])}</button>`;
+      return `${ADM.pub.sel ? '' : `<button class="lnk apso" data-a="apselon">${ic('check')}Choisir plusieurs</button>`}<button class="lnk apso" data-a="apsort" aria-label="Trier : ${esc(l[1])}">${ic(l[2])}${esc(l[1])}</button>`;
     },
     onOpen: id => openSong(id),
     empty: () =>
@@ -2131,6 +2180,8 @@ function apPicker() {
 }
 function apRender(v) {
   const P = apPicker();
+  P.o.mode = ADM.pub.sel ? 'check' : 'open';
+  P.o.sel = ADM.pub.sel || undefined;
   if (!v.querySelector(':scope > #apspk')) v.innerHTML = `<div class="top"><h1>Catalogue</h1></div><div id="apspk" class="apk"></div>`;
   P.o.root = $('#apspk', v);
   P.q = ADM.pub.q;
@@ -2139,7 +2190,7 @@ function apRender(v) {
   if (m) m.innerHTML = admSegHTML();
   sbMeasure();
 }
-/* comparateur : l'officielle à gauche, ma version à droite ; Publier des passages ou ouvrir ma version */
+/* comparateur : l'officielle à gauche, ma version à droite ; publier des passages, tout remplacer, ouvrir ma version */
 function apDiff(id) {
   const s = S.songs.get(id),
     c = s && apState(s);
@@ -2151,8 +2202,10 @@ function apDiff(id) {
     la: 'Officiel',
     lb: 'Ma version',
     backLbl: 'À publier',
+    tog: c.mv ? { cur: '', items: [], note: OWN_MOVED } : undefined,
     actions: [
       { label: 'Publier des passages…', cls: 'acc', fn: () => (cmpClose(), apPub(id)) },
+      { label: 'Remplacer l’officielle par ma version', fn: () => apReplaceAsk([id], () => cmpClose()) },
       { label: 'Ouvrir ma version', fn: () => (cmpClose(), openSong(id)) }
     ]
   });
@@ -2163,6 +2216,58 @@ function apPub(id) {
   if (!ownPubOk(s)) return toast('Le catalogue n’est pas encore prêt sur cet appareil');
   admPubOwn(s);
 }
+/* publier plusieurs chansons d'un coup : les nouvelles entrent entières, les différentes remplacent leur officielle */
+function apReplaceAsk(ids, before) {
+  const L = ids.map(id => S.songs.get(id)).filter(s => apKeep(s) && apState(s).k < 2);
+  if (!L.length) return;
+  if (!ownPubOk(L[0])) return toast('Le catalogue n’est pas encore prêt sur cet appareil');
+  const nw = L.filter(s => apState(s).k === 0).length,
+    rp = L.length - nw,
+    mv = L.filter(s => apState(s).mv).length,
+    one = L.length === 1 ? '« ' + (L[0].title || 'Sans titre') + ' »' : '';
+  const parts = [];
+  if (nw) parts.push(one && nw ? `${one} entre dans l’officiel telle quelle` : `${plural(nw, 'chanson')} entre${nw > 1 ? 'nt' : ''} dans l’officiel telle${nw > 1 ? 's' : ''} quelle${nw > 1 ? 's' : ''}`);
+  if (rp) parts.push(one ? `ta version de ${one} remplace l’officielle` : `${rp} version${rp > 1 ? 's' : ''} officielle${rp > 1 ? 's' : ''} remplacée${rp > 1 ? 's' : ''} par la tienne (l’ancienne reste dans l’historique)`);
+  ask(
+    `${L.length > 1 ? `Publier ${plural(L.length, 'chanson')} ? ` : ''}${parts.join(' ; ')}.${mv ? ` ${mv > 1 ? mv + ' officielles ont' : 'L’officielle a'} changé depuis ta copie : ${mv > 1 ? 'leurs' : 'ses'} changements seront remplacés.` : ''} Tes versions perso suivront ensuite l’officielle.`,
+    L.length > 1 ? 'Publier ' + L.length : rp ? 'Remplacer' : 'Publier',
+    async () => {
+      if (before) before();
+      await apRun(L);
+    },
+    !!mv
+  );
+}
+async function apRun(L) {
+  ADM.pub.busy = true;
+  let n = 0;
+  for (const s of L) {
+    if (!S.songs.has(s.id)) continue;
+    try {
+      await admPubReplace(s);
+      n++;
+    } catch (e) {
+      console.warn('publier', e);
+    }
+  }
+  ADM.pub.busy = false;
+  if (ADM.pub.sel) ADM.pub.sel.clear();
+  if (L.length > 1) toast(`${plural(n, 'chanson')} publiée${n > 1 ? 's' : ''} dans l’officiel`);
+  if (S.view === 'adm') rAdmin();
+}
+function apOutSet(ids, on) {
+  const X = { ...apX() };
+  for (const id of ids) {
+    const s = S.songs.get(id);
+    if (!s) continue;
+    if (on) X[id] = +s.updated || 0;
+    else delete X[id];
+  }
+  // les versions qui n'existent plus sont oubliées
+  for (const id of Object.keys(X)) if (!S.songs.has(id)) delete X[id];
+  S.prefs.apx = X;
+  savePrefs();
+}
 Object.assign(A, {
   appub: b => apPub(b.dataset.id),
   apdiff: b => apDiff(b.dataset.id),
@@ -2172,6 +2277,37 @@ Object.assign(A, {
     const t = await dupFollow(s);
     if (!t) return toast('Elle n’est plus identique à l’officielle');
     toast(`« ${s.title || 'Sans titre'} » : ${dupTxt(t)}`);
+    rAdmin();
+  },
+  apback: b => {
+    apOutSet([b.dataset.id], false);
+    rAdmin();
+  },
+  apselon: () => {
+    ADM.pub.sel = new Set();
+    rAdmin();
+  },
+  apselend: () => {
+    ADM.pub.sel = null;
+    rAdmin();
+  },
+  apall: () => {
+    const P = AP_P,
+      sel = ADM.pub.sel;
+    if (!P || !sel) return;
+    const ok = P.rows.filter(x => apState(x.s).k < 2);
+    if (ok.every(x => sel.has(x.s.id))) ok.forEach(x => sel.delete(x.s.id));
+    else ok.forEach(x => sel.add(x.s.id));
+    P.update();
+  },
+  apselpub: () => ADM.pub.sel && apReplaceAsk([...ADM.pub.sel]),
+  apselout: () => {
+    const sel = ADM.pub.sel;
+    if (!sel || !sel.size) return;
+    const n = sel.size;
+    apOutSet([...sel], true);
+    sel.clear();
+    toast(`${plural(n, 'chanson')} écartée${n > 1 ? 's' : ''} : elle${n > 1 ? 's' : ''} revien${n > 1 ? 'nent' : 't'} si tu ${n > 1 ? 'les' : 'la'} modifies`);
     rAdmin();
   },
   apsort: () =>

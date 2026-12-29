@@ -214,7 +214,7 @@ const clickOk = async page => {
   await P.click('#modal [data-a="apsortk"][data-k="title"]');
   await P.waitForTimeout(300);
   s = await st();
-  ok(s.ids.slice(0, 2).join() === 'm2,m1' && /Titre/.test(await P.evaluate(() => $('#apspk .apso').textContent)), 'tri Titre (Perso deux, Perso un) retenu : ' + s.ids.join());
+  ok(s.ids.slice(0, 2).join() === 'm2,m1' && /Titre/.test(await P.evaluate(() => $('#apspk [data-a="apsort"]').textContent)), 'tri Titre (Perso deux, Perso un) retenu : ' + s.ids.join());
   ok(await P.evaluate(() => S.prefs.apso === 'title'), 'tri retenu dans les réglages');
   // filtre « sans ce tag »
   await P.click('#apspk [data-a="spopen"]');
@@ -281,6 +281,70 @@ const clickOk = async page => {
   ok(await waitFor(P, () => !S.songs.has('o3__me') && !$('#apspk [data-id="o3__me"]')), 'Suivre : la version identique suit l’officielle');
   s = await st();
   ok(/À publier\s*1/.test(s.seg) && s.ids.join() === 'm1', 'reste Perso un : ' + s.ids.join());
+  // ---------- plusieurs d'un coup, écarter, officielle modifiée depuis ma copie, remplacer ----------
+  await P.evaluate(async () => {
+    const mk = (id, title, t, extra = {}) =>
+      normalizeSong({ id, fam: id.split('__')[0], sp: 'me', title, artist: 'Max', parts: [{ id: 'p1', name: 'Couplet', type: 'couplet', lines: t.map((x, i) => ({ id: 'l' + (i + 1), k: 'l', text: x, ch: [] })) }], ...extra });
+    await saveSong(mk('m3', 'Perso trois', ['m trois a']));
+    await saveSong(mk('m4', 'Perso quatre', ['m quatre a']));
+    const n = clone(strip(S.songs.get('o3')));
+    Object.assign(n, { id: 'o3__me', sp: 'me', up: { s: 'officiel', id: 'o3', u: 1 } });
+    n.parts[0].lines[0].text = 'o trois a, version Max';
+    delete n.ctb;
+    await saveSong(normalizeSong(n));
+    rAdmin();
+  });
+  await P.waitForTimeout(400);
+  ok(await P.evaluate(() => /L’officielle a changé depuis ta copie/.test($('#apspk [data-id="o3__me"]').closest('li').textContent) && !/a changé/.test($('#apspk [data-id="m3"]').closest('li').textContent)), 'avertissement « L’officielle a changé depuis ta copie » sur o3__me seulement');
+  await shot(P, 'telephone-officielle-changee.png');
+  await P.click('#apspk [data-a="apselon"]');
+  await P.waitForTimeout(300);
+  ok(await P.evaluate(() => !!$('#apspk .apsel') && !!$('#apspk [data-a="spsel"][data-id="m3"]') && !$('#apspk [data-a="appub"]')), 'Choisir plusieurs : cases, barre de sélection, plus de boutons par ligne');
+  await P.click('#apspk [data-a="spsel"][data-id="m3"]');
+  await P.click('#apspk [data-a="spsel"][data-id="m4"]');
+  await P.waitForTimeout(200);
+  ok(/2 chansons cochées/.test(await P.evaluate(() => $('#apspk .apsel').textContent)), 'deux chansons cochées');
+  await shot(P, 'telephone-choisir-plusieurs.png');
+  await P.click('#apspk [data-a="apselpub"]');
+  await P.waitForTimeout(300);
+  ok(/Publier 2 chansons/.test(await P.evaluate(() => $('#modal').textContent)), 'confirmation : Publier 2 chansons');
+  await clickOk(P);
+  await settle(P, 6000);
+  ok(!!(await onlineSong('groups/officiel/songs/m3__officiel')) && !!(await onlineSong('groups/officiel/songs/m4__officiel')), 'Perso trois et quatre entrées au catalogue');
+  ok(await waitFor(P, () => !S.songs.has('m3') && !S.songs.has('m4') && !$('#apspk [data-id="m3"]')), 'elles sortent de la liste (leurs versions perso suivent l’officielle)');
+  await P.click('#apspk [data-a="spsel"][data-id="m1"]');
+  await P.click('#apspk [data-a="apselout"]');
+  await P.waitForTimeout(300);
+  await P.click('#apspk [data-a="apselend"]');
+  await P.waitForTimeout(300);
+  s = await st();
+  ok(!s.ids.includes('m1') && s.hd.some(h => /Écartées\s*1/.test(h)) && /À publier\s*1/.test(s.seg), 'Écarter : Perso un dans « Écartées », hors du compte : ' + s.hd.join(' / ') + ' · ' + s.seg);
+  await P.click('#apspk li.sphd:has-text("Écartées") button');
+  await P.waitForTimeout(200);
+  await P.click('#apspk [data-a="apback"][data-id="m1"]');
+  await P.waitForTimeout(300);
+  s = await st();
+  ok(s.ids.includes('m1') && /À publier\s*2/.test(s.seg), 'Remettre : Perso un revient');
+  await P.evaluate(async () => {
+    apOutSet(['m1'], true);
+    const m = S.songs.get('m1');
+    m.parts[0].lines[0].text = 'm un a modifiée';
+    await saveSong(m);
+    rAdmin();
+  });
+  await P.waitForTimeout(300);
+  ok((await st()).ids.includes('m1'), 'une chanson écartée revient quand elle change');
+  await P.click('#apspk [data-a="apdiff"][data-id="o3__me"]');
+  ok(await waitFor(P, () => S.df && /modifiée depuis que ta version en est partie/.test($('#cmpbody').textContent)), 'comparateur : avertissement officielle modifiée');
+  await shot(P, 'telephone-differences-remplacer.png');
+  await P.click('#cmpbody [data-a="dfact"][data-i="1"]');
+  await P.waitForTimeout(300);
+  ok(/remplace l’officielle/.test(await P.evaluate(() => $('#modal').textContent)) && /changé depuis ta copie/.test(await P.evaluate(() => $('#modal').textContent)), 'Remplacer : confirmation avec l’avertissement');
+  await clickOk(P);
+  await settle(P, 5000);
+  const o3 = await onlineSong('groups/officiel/songs/o3');
+  ok(o3 && txt(o3) === 'o trois a, version Max', 'officielle o3 remplacée par ma version');
+  ok(await waitFor(P, () => S.view === 'adm' && !S.cmp && !S.songs.has('o3__me')), 'retour à la liste, ma version suit l’officielle');
   // recherche normale : « sans ce tag » aussi
   await P.evaluate(() => admQuit());
   await P.waitForTimeout(300);
