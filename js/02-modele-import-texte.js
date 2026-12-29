@@ -235,7 +235,7 @@ function chordsAt(l) {
   const tk = [],
     re = /\S+/g;
   let m;
-  while ((m = re.exec(l))) tk.push({ p: m.index, t: m[0] });
+  while ((m = re.exec(l))) if (!/^\*+$/.test(m[0])) tk.push({ p: m.index, t: m[0] });
   return optToks(tk).map(x => ({ p: x.p, c: normNC(x.c) }));
 }
 function finishParts(parts) {
