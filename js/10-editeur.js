@@ -883,6 +883,17 @@ function repIn(r, n) {
     lgrpPage(pi, li);
   }
 }
+/* Ligne d'accords seule (texte vide ou lui-même une ligne d'accords) : ses accords, positionnés par colonne, sinon null */
+function lineChordsOnly(ln) {
+  if (!ln || ln.k !== 'l') return null;
+  const t = ln.text || '';
+  if (!t.trim()) return ln.ch.length ? ln.ch : null;
+  if (!ln.ch.length && isChordLine(t)) {
+    const ch = chordsAt(t);
+    return ch.length ? ch : null;
+  }
+  return null;
+}
 function lmenu(pi, li) {
   const ln = lineOf(pi, li),
     p = E.draft.parts[pi];
@@ -903,6 +914,7 @@ function lmenu(pi, li) {
     tile('lmv', 'down', 'Descendre', 'data-w="1"'),
     li > 0 ? tile('lsplit', 'sci', 'Nouvelle partie ici') : '',
     ln.k === 'bars' && li > 0 && p.lines[li - 1].k === 'bars' ? tile('lmerge', 'back', 'Fusionner avec la précédente') : '',
+    lineChordsOnly(ln) && p.lines[li + 1] && p.lines[li + 1].k === 'l' ? tile('lmergelyr', 'back', 'Fusionner avec les paroles en dessous') : '',
     ln.ch.length ? tile('lclr', 'erase', 'Effacer les accords') : '',
     ln.k === 'l' ? tile('vxadd', 'plus', 'Ligne de voix') : ''
   ])}

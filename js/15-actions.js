@@ -1366,6 +1366,24 @@ const A = {
     });
     toast('Lignes fusionnées (annulable avec ↶)');
   },
+  /* ligne d'accords (mal reconnue à l'import) + paroles en dessous → une seule ligne, chaque accord à sa position */
+  lmergelyr: () => {
+    const { pi, li } = S.lm,
+      ls = E.draft.parts[pi].lines,
+      ln = ls[li],
+      nx = ls[li + 1],
+      ch = lineChordsOnly(ln);
+    if (!ch || !nx || nx.k !== 'l') return;
+    closeModal();
+    mut(() => {
+      const mx = Math.max(...ch.map(c => c.p));
+      if (nx.text.length < mx + 1) nx.text = nx.text.padEnd(mx + 1, ' ');
+      nx.ch = nx.ch.concat(ch.map(c => ({ ...c })));
+      if (ln.note) nx.note = nx.note ? ln.note + '\n' + nx.note : ln.note;
+      ls.splice(li, 1);
+    });
+    toast('Accords fusionnés avec les paroles (annulable avec ↶)');
+  },
   ldup: () => {
     const { pi, li } = S.lm;
     closeModal();
