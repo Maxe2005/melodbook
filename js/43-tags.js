@@ -427,41 +427,6 @@ const tgGrip = `<span class="tggrip" aria-hidden="true" title="Glisser pour chan
 function tgPageHTML() {
   return `<div class="tgtop"><div class="srch">${ic('search')}<input type="search" id="tgpq" value="${esc(TGP_Q)}" placeholder="Chercher ou créer un tag" maxlength="40" autocomplete="off" aria-label="Chercher ou créer un tag"></div></div><div id="tgpl">${tgPageList()}</div><p class="sm tgfoot">Visibles par toi seul, même sur les chansons d’un groupe ou du catalogue. Pose-les depuis une chanson (menu ⋯ › Tags) ou sur plusieurs chansons à la fois (menu ⋯ de la recherche ou d’une liste).</p>`;
 }
-/* tags orphelins (5.96) : identifiants posés sur des chansons mais sans définition (définitions effacées en
-   ligne par une version d'avant les tags, voir acctTgTrust dans js/22-synchro.js). Rangés par nombre de chansons. */
-function tgOrphans(C) {
-  const D = tgDefs();
-  return Object.keys(C || tgCounts())
-    .filter(id => TG_ID.test(id) && !D[id])
-    .sort((a, b) => C[b].size - C[a].size || (a < b ? -1 : 1));
-}
-const tgRescueHTML = (C, nq) => {
-  const L = nq ? [] : tgOrphans(C);
-  if (!L.length) return '';
-  const n = new Set();
-  for (const id of L) C[id].forEach(x => n.add(x));
-  return `<div class="card2 tgresc"><p><b>${L.length} tag${L.length > 1 ? 's' : ''} sans nom</b> sur ${plural(n.size, 'chanson')}</p><p class="sm">Leurs noms ont été perdus, mais tes chansons les portent encore. Recrée-les sous un nom provisoire (« Tag retrouvé 1 »…), puis renomme-les : la page de chaque tag montre ses chansons.</p><button class="btn acc" data-a="tgrescue">${ic('plus')}Recréer ${L.length > 1 ? 'ces tags' : 'ce tag'}</button></div>`;
-};
-/* recrée les tags orphelins avec leur identifiant : ils réapparaissent sur leurs chansons */
-function tgRescue() {
-  const L = tgOrphans(tgCounts()),
-    D = (S.prefs.tgDef = { ...tgDefs() });
-  let k = 0,
-    o = Math.max(0, ...Object.values(D).map(d => d.o || 0)),
-    i = 1;
-  const used = new Set(Object.values(D).map(d => norm(d.n)));
-  for (const id of L) {
-    if (Object.keys(D).length >= TG_MAX) break;
-    while (used.has(norm('Tag retrouvé ' + i))) i++;
-    const n = 'Tag retrouvé ' + i++,
-      c = PC_SET[(Object.keys(D).length + 3) % PC_SET.length][0];
-    used.add(norm(n));
-    D[id] = { n, c, o: ++o };
-    k++;
-  }
-  tgSaveDefs();
-  return k;
-}
 function tgPageList() {
   const q = tgNorm(TGP_Q),
     nq = norm(q),
@@ -485,10 +450,9 @@ function tgPageList() {
           : '';
       return `<div class="card2 tgfam${open ? '' : ' fold'}" data-f="${esc(fk)}">${head}${open ? `<div class="tgfl">${L.length ? L.map(row).join('') : `<p class="sm tgdz">${fam ? 'Glisse un tag ici (poignée ⠿) pour le ranger dans cette famille.' : 'Tous tes tags sont rangés dans une famille.'}</p>`}</div>` : ''}</div>`;
     };
-  const resc = tgRescueHTML(C, nq);
   if (!tgAny() && !fams.length)
-    return resc + (q ? `<button class="btn tgnew" data-a="tgpnew">${ic('plus')}Créer le tag « ${esc(q)} »</button>` : '') + (resc ? '' : tgEmpty('Tape un nom dans le champ ci-dessus, puis Entrée.')) + tgFamAdd(nq);
-  let h = resc + (q && !tgFind(q) ? `<button class="btn tgnew" data-a="tgpnew">${ic('plus')}Créer le tag « ${esc(q)} »</button>` : '');
+    return (q ? `<button class="btn tgnew" data-a="tgpnew">${ic('plus')}Créer le tag « ${esc(q)} »</button>` : '') + tgEmpty('Tape un nom dans le champ ci-dessus, puis Entrée.') + tgFamAdd(nq);
+  let h = q && !tgFind(q) ? `<button class="btn tgnew" data-a="tgpnew">${ic('plus')}Créer le tag « ${esc(q)} »</button>` : '';
   for (const [fid, f] of fams) {
     const all = tgList(fid),
       L = all.filter(hit);
@@ -900,11 +864,6 @@ Object.assign(A, {
       TGP_Q = '';
       A.tgopenp({ dataset: { k: ex } });
     } else A.tgpnew();
-  },
-  tgrescue: () => {
-    const n = tgRescue();
-    if (n) toast(n > 1 ? `${n} tags recréés : renomme-les depuis leur page` : 'Tag recréé : renomme-le depuis sa page');
-    tgRefresh();
   },
   tgpfam: () => tgFamNewOpen(),
   tgpfamok: () => {

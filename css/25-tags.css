@@ -503,13 +503,3 @@ button.tgp {
 .tgcr.imp .gsck {
   opacity: 0.45;
 }
-/* tags sans nom à recréer (5.96) */
-.tgresc {
-  margin: 8px 0;
-}
-.tgresc p {
-  margin: 0 0 6px;
-}
-.tgresc .btn {
-  margin-top: 4px;
-}
