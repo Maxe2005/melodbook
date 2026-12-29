@@ -11,7 +11,7 @@ const isChordLine = l => {
   if (!tk.length) return false;
   let c = 0;
   for (const t of tk) {
-    if (CH.test(t)) c++;
+    if (CH.test(t) || isNC(t)) c++;
     else if (!OKT.test(t)) return false;
   }
   return c > 0;
